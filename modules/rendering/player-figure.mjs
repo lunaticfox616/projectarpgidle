@@ -39,7 +39,7 @@ class PlayerFigureRenderer {
      * 휘두름에 적힌 룬을 따른다(이동 칸의 룬을 쓰는 동안에는 주 룬이 아니다). */
     getStageHeroSwingLook(timing, stance) {
         const name = (timing.attack && timing.attack.skillName) || this.deps.activeSkill(), skill = this.deps.skills[name] || {};
-        return { spell: (skill.tags || []).includes('spell'), basicSkill: !!skill.basicSkill || name === '기본 공격',
+        return { spell: (skill.tags || []).includes('spell'),
             throwsWeapon: stance === 'flask' && HANA_THROWN_FLASK_GEMS.has(this.deps.atlas[name]?.id),
             motion: this.deps.stageView.poseMotions[timing.attack && timing.attack.pose] || this.deps.actors.motionFor(name, this.deps.appearance(), stance) };
     }

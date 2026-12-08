@@ -447,7 +447,7 @@ class StageActors {
     /** 이어지는 휘두름만 직전 타격 자세를 준비 자세로 쓴다. 시뮬레이터는 탐색 가능한 타임라인을 넘긴다. */
     mobileWeaponView(state, now, shape, baseKey) {
         if (!stageWeaponAlternates(state.stance, shape)) return {};
-        const fixedSlam = state.motion === 'slam' && !state.basicSkill;
+        const fixedSlam = state.motion === 'slam';
         if (state.spell || fixedSlam) {
             this.weaponChain = null;
             return { fixedSlam };
@@ -589,7 +589,7 @@ class StageActors {
      * @param {number} y feet y (CSS px)
      * @param {{classId:string, skinId?:string, stance:string, tile:number, facing:string, moving?:boolean, moveRate?:number, moveDirection?:string,
      *   attack?:?object, spell?:boolean, throwsWeapon?:boolean, motion?:?string, hurtAt?:?number, downProgress?:?number,
-     *   alpha?:number, running?:boolean, basicSkill?:boolean, weaponCombat?:boolean, weaponStrikeIndex?:number,
+     *   alpha?:number, running?:boolean, weaponCombat?:boolean, weaponStrikeIndex?:number,
      *   weaponFollowThrough?:boolean, weaponHoldFinish?:boolean}} state (motion: 그 룬의 동작 이름, motionFor)
      * @param {number} now visual clock
      * @returns {boolean} false when the set is not ready (the caller falls back to the other sprite sets)

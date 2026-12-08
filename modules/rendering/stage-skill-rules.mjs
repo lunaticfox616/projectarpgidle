@@ -56,7 +56,7 @@ class StageSkillRules {
     rulePlayChop(gem, ref, look) {
         const hero = this.K.heroSpot(), chop = gem.map.chop, half = this.deps.stageSkillVfx.clipWidth(ref) / 2, ms = Math.min(110, Math.max(80, this.deps.stageSkillVfx.clipLength(ref) * 0.4));
         this.deps.stageSkillVfx.play(ref, this.K.at(hero, look.face * (Math.max(this.REACH * 0.5, half - 10) + (chop.dx || 0)), 0),
-            { face: look.face, ramp: look.ramp, rot: chop.rot * Math.PI / 180, fall: { from: chop.from, to: chop.to, ms } });
+            { face: look.face, ramp: look.ramp, rot: chop.rot * Math.PI / 180, flat: chop.flat, fall: { from: chop.from, to: chop.to, ms } });
         const reach = look.face * Math.max(this.REACH * 0.6, 50);
         [].concat(gem.map.impact || []).forEach((impact, index) => {
             const nudge = index === 1 && chop.ground ? look.face * 14 : 0;
