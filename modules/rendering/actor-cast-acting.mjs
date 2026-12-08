@@ -94,8 +94,10 @@ function chorusAfter(enemy, now) {
     return { style: CHORUS, phase: 'after', dx: 0, dy: 0, share: Math.max(0, since - CHORUS_AFTER_HOLD_MS) / (CHORUS_AFTER_MS - CHORUS_AFTER_HOLD_MS), frame: undefined };
 }
 
-export function chorusBloomOrigin(position, dot) {
-    return {x:Math.round(position.x + CHORUS.x * dot),y:Math.round(position.y + CHORUS.y * dot)};
+/** @param {{x:number,y:number}} [bud] 그림에서 발을 기준으로 잰 발사점. */
+export function chorusBloomOrigin(position, dot, bud = CHORUS) {
+    const { x, y } = bud;
+    return {x:Math.round(position.x + x * dot),y:Math.round(position.y + y * dot)};
 }
 
 /** The screen-dot rim a casting actor wears over its usual one (js/rendering/stage-roster.mjs castHalo), or null. */
@@ -116,8 +118,9 @@ const flaring = acting => acting.phase === 'release' && acting.share < 0.85;
 
 /** These two authored attacks get local acting. Other roster actors use their existing pose unchanged. */
 export function stageActorCastActing(deps, enemy, actor) {
-    if (actor.id === 'bossAct1') return rootletActing(deps, enemy);
-    if (actor.id !== 'act9-chorus-bulbs') return null;
+    const id = actor.sourceId ?? actor.id;
+    if (id === 'bossAct1') return rootletActing(deps, enemy);
+    if (id !== 'act9-chorus-bulbs') return null;
     const acting = chorusActing(deps, enemy);
     // The clock (seconds) its light and motes move on.
     return acting && { ...acting, time: deps.getCombatTime() / 1000 };
@@ -128,8 +131,8 @@ export function drawActorCastAccent(ctx, acting, position, dot, reduced) {
     if (acting.phase === 'recover') return;
     const scale = Math.max(1, Math.round(dot));
     const {style, share, phase} = acting;
+    if (style === CHORUS) return drawChorusBud(ctx, acting, { ...chorusBloomOrigin(position, dot, position.bud), tile: position.projection?.tileH }, reduced);
     const x = Math.round(position.x + style.x * dot), y = Math.round(position.y + style.y * dot);
-    if (style === CHORUS) return drawChorusBud(ctx, acting, { x, y, tile: position.projection?.tileH }, reduced);
     const span = reduced ? 3 : phase === 'wind' ? 3 + Math.round(share * 2) : 5 + Math.round(share * 3);
     ctx.save();
     ctx.globalAlpha *= reduced ? .8 : phase === 'wind' ? .75 + share * .2 : .95 - share * .55;

@@ -1,0 +1,292 @@
+@layer overrides {
+@media (max-width: 1080px) and (orientation: portrait) {
+  :root body.mobile-primary-navigation.mobile-story-navigation {
+    --story-nav-icon-size: 48px;
+    --story-nav-emblem-size: calc(var(--story-nav-icon-size) - 12px);
+    --story-nav-transition: 100ms;
+    --mobile-primary-nav-height: calc(2 * var(--story-nav-icon-size) + 4px);
+    --mobile-nav-height: calc(var(--mobile-primary-nav-height) + env(safe-area-inset-bottom));
+  }
+
+  @media (max-height: 720px) {
+    :root body.mobile-primary-navigation.mobile-story-navigation {
+      --story-nav-icon-size: 44px;
+    }
+  }
+
+  :root body.mobile-primary-navigation.mobile-story-navigation.reduced-effects {
+    --story-nav-transition: 0ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root body.mobile-primary-navigation.mobile-story-navigation {
+      --story-nav-transition: 0ms;
+    }
+  }
+
+  :root body.mobile-primary-navigation.mobile-story-navigation #tab-header-bottom {
+    --story-nav-left: max(6px, env(safe-area-inset-left));
+    --story-nav-right: max(6px, env(safe-area-inset-right));
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, var(--story-nav-icon-size));
+    align-content: start;
+    gap: 0;
+    min-height: var(--mobile-nav-height);
+    padding: 0 var(--story-nav-right) env(safe-area-inset-bottom) var(--story-nav-left);
+    border-width: 1px 3px 3px;
+    border-image-width: 4px;
+  }
+
+  :root body.mobile-primary-navigation.mobile-story-navigation #tab-header-bottom > :is(.tab-btn, .mobile-nav-more) {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+    width: auto;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    justify-content: center;
+    overflow: visible;
+    font-size: 0;
+    line-height: 0;
+    touch-action: manipulation;
+  }
+
+  :root body.mobile-primary-navigation.mobile-story-navigation #btn-mobile-nav-more { --px-icon: 20; }
+  .mobile-story-navigation #tab-header-bottom > #btn-tab-battle {
+    --story-nav-art: url('../../assets/ui/pixel/nav-clean/battle-normal.png');
+    --story-nav-hover: url('../../assets/ui/pixel/nav-clean/battle-hover.png');
+    --story-nav-pressed: url('../../assets/ui/pixel/nav-clean/battle-pressed.png');
+  }
+  .mobile-story-navigation #tab-header-bottom > #btn-tab-map {
+    --story-nav-art: url('../../assets/ui/pixel/nav-clean/map-normal.png');
+    --story-nav-hover: url('../../assets/ui/pixel/nav-clean/map-hover.png');
+    --story-nav-pressed: url('../../assets/ui/pixel/nav-clean/map-pressed.png');
+  }
+  .mobile-story-navigation #tab-header-bottom > #btn-tab-char {
+    --story-nav-art: url('../../assets/ui/pixel/nav-clean/passive-normal.png');
+    --story-nav-hover: url('../../assets/ui/pixel/nav-clean/passive-hover.png');
+    --story-nav-pressed: url('../../assets/ui/pixel/nav-clean/passive-pressed.png');
+  }
+  .mobile-story-navigation #tab-header-bottom > #btn-tab-season {
+    --story-nav-art: url('../../assets/ui/pixel/nav-clean/loop-normal.png');
+    --story-nav-hover: url('../../assets/ui/pixel/nav-clean/loop-hover.png');
+    --story-nav-pressed: url('../../assets/ui/pixel/nav-clean/loop-pressed.png');
+  }
+  .mobile-story-navigation #tab-header-bottom > #btn-tab-stump {
+    --story-nav-art: url('../../assets/ui/pixel/nav-clean/stump-normal.png');
+    --story-nav-hover: url('../../assets/ui/pixel/nav-clean/stump-hover.png');
+    --story-nav-pressed: url('../../assets/ui/pixel/nav-clean/stump-pressed.png');
+  }
+  .mobile-story-navigation #tab-header-bottom > #btn-mobile-nav-more {
+    --story-nav-art: url('../../assets/ui/pixel/nav-clean/explore-normal.png');
+    --story-nav-hover: url('../../assets/ui/pixel/nav-clean/explore-hover.png');
+    --story-nav-pressed: url('../../assets/ui/pixel/nav-clean/explore-pressed.png');
+  }
+  .mobile-story-navigation #tab-header-bottom > #btn-tab-settings {
+    --story-nav-art: url('../../assets/ui/pixel/nav-clean/settings-normal.png');
+    --story-nav-hover: url('../../assets/ui/pixel/nav-clean/settings-hover.png');
+    --story-nav-pressed: url('../../assets/ui/pixel/nav-clean/settings-pressed.png');
+  }
+  /* Keep the button's accessible name without adding a visual caption. */
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation #tab-header-bottom > .tab-btn[data-caption]::before {
+    content: none;
+  }
+
+  :root body.mobile-primary-navigation.mobile-story-navigation #btn-mobile-nav-more > span:first-child {
+    display: none;
+  }
+
+  :root body.mobile-primary-navigation.mobile-story-navigation #tab-header-bottom > :is(.tab-btn, .mobile-nav-more) > :is(.noti-dot, .inventory-full-warning) {
+    pointer-events: none;
+  }
+
+  :root body.mobile-primary-navigation.mobile-story-navigation #mobile-explore-routes {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--px-bronze-lo);
+  }
+  :root body.mobile-primary-navigation.mobile-story-navigation #mobile-explore-routes button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 3px 5px;
+    border: 1px solid var(--px-bronze-lo);
+    background: var(--px-board), var(--px-stone-control);
+    color: var(--px-copy);
+    font: 12px/15px var(--font-pixel);
+  }
+  :root body.mobile-primary-navigation.mobile-story-navigation #mobile-explore-routes button:disabled {
+    opacity: .52;
+  }
+
+  :root body[data-ui-skin].mobile-story-navigation #tab-season .merged-tab-shell > .merged-tab-subtabs:not([hidden]) {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 0 8px;
+    padding: 3px;
+    border: 1px solid var(--px-bronze-lo);
+    background: var(--px-wood-dark), var(--px-stone);
+    background-color: var(--color-surface);
+  }
+
+  :root body[data-ui-skin].mobile-story-navigation #tab-season .merged-tab-subtabs > .window-tab {
+    min-height: 44px;
+    padding-inline: 4px;
+    gap: 4px;
+  }
+
+  :root body[data-ui-skin].mobile-story-navigation #tab-season .window-tab-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  :root body[data-ui-skin].mobile-story-navigation #tab-season .merged-tab-shell:has(> .merged-tab-subtabs:not([hidden])) .codex-heading {
+    display: none;
+  }
+
+  :root body[data-ui-skin].mobile-story-navigation #tab-season #tab-codex .vertical-tab-btn {
+    min-height: 44px;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+
+  :root body[data-ui-skin].mobile-story-navigation #tab-season #tab-codex .vertical-tab-panels {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more) {
+    border: 0;
+    border-radius: 0;
+    border-image: var(--portrait-compact-normal) 34 / 12px / 0 stretch;
+    box-shadow: none;
+    background: var(--px-wood-dark), var(--px-stone);
+    color: #d0b995;
+    transition: color var(--story-nav-transition);
+  }
+
+  /* Paint the shared rails once, above both neighboring frames. */
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom::before {
+    content: '';
+    position: absolute;
+    inset: 0 var(--story-nav-right) auto var(--story-nav-left);
+    height: calc(2 * var(--story-nav-icon-size));
+    z-index: 2;
+    background:
+      linear-gradient(#6a503a, #6a503a) 25% top / 1px 100% no-repeat,
+      linear-gradient(#6a503a, #6a503a) 50% top / 1px 100% no-repeat,
+      linear-gradient(#6a503a, #6a503a) 75% top / 1px 100% no-repeat;
+    pointer-events: none;
+  }
+
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom::after {
+    content: '';
+    position: absolute;
+    inset: var(--story-nav-icon-size) var(--story-nav-right) auto var(--story-nav-left);
+    height: 1px;
+    z-index: 2;
+    background-color: #6a503a;
+    pointer-events: none;
+  }
+
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more)::after {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: var(--story-nav-emblem-size);
+    height: var(--story-nav-emblem-size);
+    background: var(--story-nav-art, none) center / contain no-repeat;
+    filter: none;
+    image-rendering: auto;
+    transition: filter var(--story-nav-transition);
+    pointer-events: none;
+  }
+
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):is([aria-pressed="true"], .mobile-nav-more.active, [aria-expanded="true"]) {
+    color: #ffdfa1;
+    background: radial-gradient(ellipse at center, #684b2b70, transparent 75%), var(--px-wood-dark), var(--px-stone);
+  }
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):is([aria-pressed="true"], .mobile-nav-more.active, [aria-expanded="true"])::after {
+    filter: brightness(1.15);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(.nav-locked, [aria-disabled="true"]):hover {
+      color: #fff1ca;
+      border-image-source: var(--portrait-compact-hover);
+      background: radial-gradient(ellipse at center, #7c573578, transparent 76%), var(--px-wood-dark), var(--px-stone);
+    }
+    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(.nav-locked, [aria-disabled="true"]):hover::after {
+      background-image: var(--story-nav-hover, var(--story-trade-emblem));
+      filter: none;
+    }
+  }
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(.nav-locked, [aria-disabled="true"]):is(:active, [data-story-nav-pressed]) {
+    border-image-source: var(--portrait-compact-pressed);
+  }
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(.nav-locked, [aria-disabled="true"]):is(:active, [data-story-nav-pressed])::after {
+    background-image: var(--story-nav-pressed, var(--story-trade-emblem));
+    filter: none;
+    transition-duration: 0ms;
+  }
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more).nav-locked {
+    color: #938a7b;
+  }
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more).nav-locked::after {
+    filter: saturate(.63) brightness(.61);
+  }
+  /* Use the existing trade emblem without shrinking its icon to stretch the outer frame. */
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade {
+    --story-trade-emblem: var(--px-button-art);
+  }
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade::after {
+    width: 34px;
+    height: 34px;
+    background: var(--story-trade-emblem) center / 44px 44px no-repeat;
+    clip-path: inset(0 round 5px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade:hover:not(.nav-locked) {
+      --story-trade-emblem: var(--px-button-art-hover);
+    }
+  }
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade:is(:active, [data-story-nav-pressed]):not(.nav-locked) {
+    --story-trade-emblem: var(--px-button-art-down);
+  }
+
+  /* A root follows the lower edge of the emblem, leaving the symbol legible behind it. */
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation #tab-header-bottom > :is(.tab-btn, .mobile-nav-more).nav-locked::before {
+    content: '';
+    display: block;
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: center / min(100%, 96px) 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23211611' stroke-width='4' stroke-linejoin='round' d='M8 33h8l7 3h8l10 4h15l9-3h12l10-5M25 36l-6 5h-6m35-1 5-5 7-2m9 4 4 4h8'/%3E%3Cpath fill='none' stroke='%236c4c2e' stroke-width='2' stroke-linejoin='round' d='M8 33h8l7 3h8l10 4h15l9-3h12l10-5M25 36l-6 5h-6m35-1 5-5 7-2m9 4 4 4h8'/%3E%3Cpath fill='none' stroke='%23937047' d='M11 32h5l7 3h6m12 4h15l9-3h10l7-4'/%3E%3Cpath fill='%23221a13' d='M71 12h2V9l2-2h6l2 2v3h2v11H71z'/%3E%3Cpath fill='%23c4a16a' d='M74 12V9l2-1h4l2 1v3h-2V10h-4v2zM72 13h12v9H72zm6 2-2 2 1 1v2h2v-2l1-1z' fill-rule='evenodd'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):focus-visible {
+    outline: 2px solid #ffe3a8;
+    outline-offset: -3px;
+  }
+
+  :root body[data-ui-skin].mobile-story-navigation.mobile-battle-tab:has(#tab-battle.active) #mobile-toast-root {
+    --mobile-toast-bottom: calc(182px + var(--mobile-nav-height));
+  }
+  :root body[data-ui-skin].mobile-story-navigation.mobile-battle-tab:has(#tab-battle.active) .tutorial-action-card {
+    bottom: calc(182px + var(--mobile-nav-height));
+  }
+}
+}

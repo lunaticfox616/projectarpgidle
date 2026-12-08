@@ -1,0 +1,367 @@
+@layer overrides {
+.player-vitals-free-area { display: none; }
+#btn-combat-gear { display: none; }
+.mobile-hero-profile { display: contents; }
+.mobile-hero-portrait {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--px-bronze-hi, var(--color-line));
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.mobile-hero-portrait > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  image-rendering: pixelated;
+}
+.mobile-hero-portrait:hover > img { filter: brightness(1.1); }
+.mobile-hero-portrait:active > img { filter: brightness(.85); }
+.mobile-hero-portrait:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+@media (max-width: 1080px) and (orientation: portrait) {
+  :root body.mobile-battle-tab.mobile-battle-split #battle-column {
+    container-name: portrait-vitals;
+  }
+
+  #battle-column[data-inline-player-effects] {
+    --portrait-effect-size: 16px;
+    --portrait-effect-space: 22px;
+  }
+  :root body.mobile-battle-split #tab-battle #battle-column[data-inline-player-effects] .player-hud-shell .player-hud-status-tools {
+    display: none;
+  }
+  :root body.mobile-story-navigation.mobile-battle-split #tab-battle #battle-column .player-hud-shell {
+    --portrait-gear-size: var(--portrait-rune-size, 44px);
+    position: relative;
+    box-sizing: border-box;
+    min-height: calc(var(--portrait-gear-size) + 8px);
+    padding-inline-end: calc(var(--portrait-gear-size) + 16px);
+  }
+  :root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear {
+    position: absolute;
+    inset: 0 8px 0 auto;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: var(--portrait-gear-size);
+    height: var(--portrait-gear-size);
+    margin-block: auto;
+    padding: 0;
+    font: 12px/1 var(--font-pixel);
+    touch-action: manipulation;
+  }
+  :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear {
+    border: 0;
+    border-radius: 0;
+    background: url('../../assets/ui/pixel/nav-clean/equipment-normal.png') center / contain no-repeat;
+    box-shadow: none;
+    image-rendering: pixelated;
+  }
+  body.mobile-story-navigation:not(.high-contrast) #btn-combat-gear .combat-gear-label { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear:hover:not(.nav-locked) {
+      background-image: url('../../assets/ui/pixel/nav-clean/equipment-hover.png');
+    }
+  }
+  :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear:active:not(.nav-locked) {
+    background-image: url('../../assets/ui/pixel/nav-clean/equipment-pressed.png');
+  }
+  :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear.nav-locked {
+    filter: saturate(.65) brightness(.7);
+  }
+  body.mobile-story-navigation #btn-combat-gear.starter-equip-tutorial-pending:not(:focus-visible) {
+    outline: 1px solid #70d8ff;
+    outline-offset: -2px;
+  }
+  :root body.mobile-story-navigation #btn-combat-gear:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  #btn-combat-gear > .noti-dot {
+    position: absolute;
+    inset: 5px 5px auto auto;
+    margin: 0;
+    pointer-events: none;
+  }
+  #btn-combat-gear > .inventory-full-warning {
+    position: absolute;
+    inset: auto 2px 3px;
+    margin: 0;
+    padding: 1px 0;
+    border-radius: 0;
+    font-size: 10px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  #tab-battle #battle-column[data-inline-player-effects] .player-hud-vitals {
+    padding-block-start: var(--portrait-effect-space);
+  }
+  :root body.mobile-battle-split #tab-battle #battle-column[data-inline-player-effects] .mobile-battle-vitals .combat-hp-bar {
+    overflow: visible;
+  }
+  #tab-battle #battle-column[data-inline-player-effects] .combat-hp-bar > #ui-hp-bar {
+    border-radius: inherit;
+  }
+  #tab-battle #battle-column[data-inline-player-effects] .combat-hp-bar > #ui-player-ailments-under {
+    position: absolute;
+    inset: auto 0 calc(100% + 6px);
+    z-index: 4;
+    height: var(--portrait-effect-size);
+    gap: 8px;
+  }
+  #battle-column[data-inline-player-effects] .combat-effect-group {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+  }
+  #battle-column[data-inline-player-effects] .combat-effect-group.is-harmful > :first-child {
+    margin-inline-start: auto;
+  }
+  #tab-battle #battle-column[data-inline-player-effects] #ui-player-ailments-under .combat-effect-icon {
+    flex: 0 0 var(--portrait-effect-size);
+    width: var(--portrait-effect-size);
+    min-width: var(--portrait-effect-size);
+    max-width: var(--portrait-effect-size);
+    height: var(--portrait-effect-size);
+    min-height: var(--portrait-effect-size);
+    box-shadow: inset 0 0 0 1px var(--effect-color);
+  }
+  #battle-column[data-inline-player-effects] .combat-effect-group:focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: -1px;
+  }
+  #battle-column[data-inline-player-effects] #ui-player-ailments-under .combat-effect-time {
+    display: none;
+  }
+  #battle-column[data-inline-player-effects] #ui-player-ailments-under .combat-effect-badge {
+    right: 0;
+    bottom: 0;
+    min-width: 9px;
+    height: 9px;
+    font-size: 7px;
+    line-height: 7px;
+  }
+
+  :root body.mobile-battle-split #tab-battle #battle-column .mobile-hero-profile .player-hud-identity-row:not([data-ascended]) #ui-player-class-label,
+  :root body.mobile-battle-split #tab-battle #battle-column .mobile-hero-profile .player-hud-identity-row[data-ascended] #ui-player-name-label {
+    display: none;
+  }
+
+  @container portrait-vitals style(--portrait-vitals-mode: standard) {
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals:not([hidden]) {
+      min-height: 0;
+    }
+
+    #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) {
+      grid-template-areas: "life level" "experience progress";
+      grid-template-rows: auto auto;
+    }
+    #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) .player-hud-vitals { grid-area: life; }
+    #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) .combat-exp-bar {
+      grid-area: experience;
+      justify-self: center;
+      width: 75%;
+    }
+    #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) #ui-exp-level-label { grid-area: level; }
+    #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) #ui-exp-note { grid-area: progress; }
+
+    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell:has(> .mobile-hero-profile) {
+      --portrait-profile-column: clamp(54px, 15vw, 62px);
+      --portrait-size: clamp(44px, 11.65vw, 48px);
+      --portrait-name-height: 14px;
+      --portrait-name-gap: 2px;
+      --portrait-rune-size: calc(var(--portrait-size) + var(--portrait-name-gap) + var(--portrait-name-height));
+      --portrait-minimap-column: clamp(44px, 12vw, 54px);
+      --portrait-rune-column-index: 3;
+      grid-template-columns: var(--portrait-profile-column) var(--portrait-minimap-column) minmax(0, 1fr);
+      column-gap: 6px;
+    }
+    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell:not([data-custom-hud-layout]):has(> .mobile-hero-profile):has(> #act-exploration-panel[hidden]) {
+      --portrait-rune-column-index: 2;
+      grid-template-columns: var(--portrait-profile-column) minmax(0, 1fr);
+    }
+    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell > .mobile-hero-profile {
+      display: grid;
+      grid-area: 1 / 1;
+      justify-items: center;
+      align-self: start;
+      min-width: 0;
+      gap: var(--portrait-name-gap);
+    }
+
+    #tab-battle #battle-column .player-hud-shell .mobile-hero-profile .mobile-hero-portrait {
+      grid-area: 1 / 1;
+      box-sizing: border-box;
+      width: var(--portrait-size);
+      height: var(--portrait-size);
+    }
+    #tab-battle #battle-column .player-hud-shell .mobile-hero-profile .player-hud-identity-row {
+      display: block;
+      grid-area: 2 / 1;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+      text-align: center;
+      color: var(--px-copy);
+      font: var(--font-weight-emphasis) 12px/var(--portrait-name-height) var(--font-pixel);
+    }
+    #tab-battle #battle-column .player-hud-shell .mobile-hero-profile .player-hud-identity-row > * {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell:has(> .mobile-hero-profile) #act-exploration-panel { grid-area: 1 / 2; }
+    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell:has(> .mobile-hero-profile) .player-hud-skill-rack { grid-area: 1 / var(--portrait-rune-column-index); }
+    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell:has(> .mobile-hero-profile) [data-slot-count="1"] .player-hud-skill-slot.primary {
+      box-sizing: border-box;
+      flex-basis: var(--portrait-rune-size);
+      width: var(--portrait-rune-size);
+      height: var(--portrait-rune-size);
+      padding: 6px;
+    }
+    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell[data-custom-hud-layout]:has(> .mobile-hero-profile) {
+      grid-template-columns: var(--portrait-profile-column) var(--battle-layout-columns);
+    }
+    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell[data-custom-hud-layout]:has(> .mobile-hero-profile) :is(#act-exploration-panel, .player-hud-skill-rack) {
+      grid-area: 1 / calc(var(--battle-layout-column) + 1);
+    }
+  }
+
+  @container portrait-vitals style(--portrait-vitals-mode: free) {
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals:not([hidden]) {
+      --portrait-vitals-area-height: clamp(82px, 13dvh, 112px);
+      display: grid;
+      position: relative;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 8px;
+      padding: 0;
+    }
+
+    #tab-battle #battle-column .mobile-battle-vitals .player-vitals-free-area {
+      display: block;
+      grid-area: 1 / 1 / 2 / -1;
+      height: var(--portrait-vitals-area-height);
+      pointer-events: none;
+    }
+
+    #tab-battle #battle-column .mobile-battle-vitals .player-hud-identity-row {
+      grid-area: 2 / 1;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 5px;
+      min-height: 23px;
+      max-width: none;
+      padding-inline: 8px 0;
+    }
+
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame {
+      display: grid;
+      position: static;
+      grid-area: 2 / 2;
+      grid-template: minmax(23px, auto) / auto auto;
+      align-items: center;
+      gap: 6px;
+      padding-inline: 0 8px;
+    }
+
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals :is(.player-hud-vitals, .player-hud-exp) {
+      display: contents;
+    }
+
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals :is(#ui-exp-level-label, #ui-exp-note) {
+      grid-row: 1;
+      margin-inline-start: 0;
+    }
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals #ui-exp-level-label { grid-column: -3; }
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals #ui-exp-note { grid-column: -2; }
+
+    /* Use the same top-left origin as the board. Bounds keep presets inside it on narrow screens. */
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .mobile-hero-portrait,
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame :is(.combat-hp-bar, .combat-exp-bar) {
+      position: absolute;
+      grid-area: auto;
+      justify-self: auto;
+      box-sizing: border-box;
+      width: var(--vital-width);
+      height: var(--vital-height);
+      min-width: 0;
+      min-height: 0;
+      margin: 0;
+      inset: clamp(var(--vital-min-y, 0px), calc(var(--vital-y) * var(--portrait-vitals-area-height)), calc(var(--portrait-vitals-area-height) - var(--vital-height))) auto auto
+        clamp(0px, calc(var(--vital-x) * 100%), calc(100% - var(--vital-width)));
+    }
+
+    #tab-battle #battle-column .mobile-battle-vitals .mobile-hero-portrait {
+      --vital-x: var(--portrait-vitals-portrait-x, .025);
+      --vital-y: var(--portrait-vitals-portrait-y, .16);
+      --vital-height: clamp(24px, calc(var(--portrait-vitals-portrait-height, .60) * var(--portrait-vitals-area-height)), var(--portrait-vitals-area-height));
+      --vital-width: var(--vital-height);
+    }
+
+    #tab-battle #battle-column .mobile-battle-vitals .combat-hp-bar {
+      --vital-x: var(--portrait-vitals-life-x, .19);
+      --vital-y: var(--portrait-vitals-life-y, .18);
+      --vital-min-y: var(--portrait-effect-space, 0px);
+      --vital-width: clamp(72px, calc(var(--portrait-vitals-life-width, .66) * 100%), 100%);
+      --vital-height: clamp(18px, calc(var(--portrait-vitals-life-height, .25) * var(--portrait-vitals-area-height)), calc(var(--portrait-vitals-area-height) - var(--vital-min-y)));
+      container: authored-life / inline-size;
+      z-index: 2;
+    }
+
+    @container authored-life (max-width: 104px) {
+      :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-energy-shield] .combat-hp-bar .hp-text {
+        inset: 0;
+        width: auto;
+        height: auto;
+        grid-template-columns: repeat(3, max-content);
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: row;
+        align-items: center;
+        gap: 0 1px;
+        font-size: clamp(7px, min(16cqi, calc(var(--vital-height) / 2 - 2px)), 10px);
+        line-height: 1.2;
+      }
+      :root body[data-ui-skin="rift"].mobile-battle-split:not(.high-contrast) #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-energy-shield] .combat-hp-bar .hp-text {
+        inset: -4px -18px -7px;
+      }
+      :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-energy-shield] .combat-hp-bar .hp-text > :is(#ui-hp, #ui-maxhp) {
+        font-size: inherit;
+        line-height: inherit;
+      }
+      :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-energy-shield] .portrait-shield-number {
+        grid-area: 2 / 1 / 3 / -1;
+        margin-inline-start: 0;
+      }
+    }
+
+    #tab-battle #battle-column .mobile-battle-vitals .combat-exp-bar {
+      --vital-x: var(--portrait-vitals-experience-x, .19);
+      --vital-y: var(--portrait-vitals-experience-y, .43);
+      --vital-width: clamp(50px, calc(var(--portrait-vitals-experience-width, .66) * 100%), 100%);
+      --vital-height: clamp(8px, calc(var(--portrait-vitals-experience-height, .12) * var(--portrait-vitals-area-height)), var(--portrait-vitals-area-height));
+      z-index: 1;
+    }
+
+    :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .combat-hp-bar .hp-detail-trigger {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+  }
+}
+}

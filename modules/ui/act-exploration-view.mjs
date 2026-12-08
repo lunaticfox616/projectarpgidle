@@ -1,5 +1,5 @@
 import { createDrawFloorEdges, createDrawMarkers } from './act-exploration-minimap.mjs';
-import { stopWalking, closeExplorationGateHint, restoreExplorationTooltip, hoverFrame, steer, render, mode, toggleAuto, commandMove, lockOnAt, hover, choose, holdMove, expand, hint, departureClick } from './act-exploration-actions.mjs';
+import { stopWalking, closeExplorationGateHint, restoreExplorationTooltip, hoverFrame, steer, render, mode, toggleAuto, commandMove, lockOnAt, hover, choose, holdMove, expand, hint, departureClick, syncMapDock } from './act-exploration-actions.mjs';
 
 /** Owns this screen's transient state. deps reads the current game after save replacement. */
 export function createActExplorationView(deps) {
@@ -21,7 +21,13 @@ function initialize(runtime) {
     runtime.state.gateHintRun = null;
     runtime.state.BASE = ['run','map','packs','visited','discovered','status','sealed'];
     runtime.state.MODES = ['run','status','mode','hotkey','locked'];
-    runtime.state.MARK = ['gx','gy','goalX','goalY','large','mobile'];
+    runtime.state.MARK = ['gx','gy','goalX','goalY','large','mobile','mini','dock','portrait'];
+    runtime.state.mapDock = {
+        panel: runtime.deps.document.getElementById('mobile-combat-map-dock'),
+        canvas: runtime.deps.document.getElementById('act-exploration-map-dock'),
+        battle: runtime.deps.document.getElementById('tab-battle'),
+        portrait: runtime.deps.window.matchMedia?.('(orientation: portrait)')
+    };
     runtime.state.shown = {};
     runtime.state.baseRev = 0;
     runtime.state.MAP_INK = {fog:'#050807',grid:'rgba(201,164,92,.06)',floor:'#7d7152',wall:'#26342c',edge:'rgba(240,214,150,.85)'};
@@ -50,5 +56,6 @@ function disposeActExplorationView(runtime) {
     runtime.gateDialog = null;
     runtime.state.gateHintRun = null;
     restoreExplorationTooltip(runtime);
+    syncMapDock(runtime, false);
     runtime.state.shown = {};
 }

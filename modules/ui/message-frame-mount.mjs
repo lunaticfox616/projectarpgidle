@@ -55,6 +55,46 @@ export function placePhoneFeed(runtime) {
         button.classList.toggle('active', on);
         button.setAttribute('aria-selected', String(on));
     });
+    syncPhoneFeedToolbar(runtime, feed, social, chat);
+}
+
+function syncPhoneFeedToolbar(runtime, feed, social, chat) {
+    const { document, uiDisplay } = runtime.deps;
+    const portrait = document.body.dataset.uiSkin === 'rift' && uiDisplay?.mobileSplitBattle
+        && uiDisplay.matches('(max-width: 1080px) and (orientation: portrait)');
+    const toggle = feed.querySelector('#btn-combat-feed-tab');
+    if (!toggle) return;
+    toggle.parentElement.setAttribute('role', portrait ? 'group' : 'tablist');
+    toggle.setAttribute('aria-controls', portrait ? 'log tab-social' : 'log');
+    syncPhoneFeedCaption(toggle, portrait, chat);
+    movePhoneFeedActions(runtime, social, toggle, portrait, chat);
+}
+
+function syncPhoneFeedCaption(toggle, portrait, chat) {
+    toggle.querySelector('.combat-feed-log-caption').hidden = portrait && chat;
+    toggle.querySelector('.combat-feed-chat-caption').hidden = !portrait || !chat;
+    if (portrait) {
+        toggle.removeAttribute('role');
+        toggle.removeAttribute('aria-selected');
+        toggle.setAttribute('aria-pressed', String(chat));
+    } else {
+        toggle.removeAttribute('aria-pressed');
+        toggle.setAttribute('role', 'tab');
+    }
+}
+
+function movePhoneFeedActions(runtime, social, toggle, portrait, chat) {
+    const { document } = runtime.deps;
+    const settings = document.getElementById('btn-combat-chat-settings');
+    if (portrait && chat) {
+        if (settings.parentElement !== social) social.prepend(settings);
+    } else if (settings.parentElement !== toggle.parentElement) {
+        document.getElementById('btn-combat-log-toggle').before(settings);
+    }
+    const dot = document.getElementById('noti-social-dock');
+    if (runtime.state.mounted || !dot) return;
+    const notificationTarget = portrait ? toggle : document.getElementById('btn-combat-chat-tab');
+    if (dot.parentElement !== notificationTarget) notificationTarget.appendChild(dot);
 }
 
 /** Opening chat reveals its panel. Boot also selects the log and must preserve its saved fold. */

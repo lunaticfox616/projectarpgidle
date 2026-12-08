@@ -114,8 +114,8 @@ export class MobileBattlePreview {
         dockBattlePreview(this.deps, host);
         const mobile = this.deps.display.matches('(max-width: 1080px)');
         const battle = this.deps.document.getElementById('tab-battle').classList.contains('active');
-        const blocked = mobile && !battle && this.blocked();
-        const display = mobile && !battle && !blocked && this.deps.game.settings.showMobileBattlePip !== false ? 'grid' : 'none';
+        const show = mobile && !battle && host.dataset.compactContext !== 'equipment';
+        const display = show && !this.blocked() && this.deps.game.settings.showMobileBattlePip !== false ? 'grid' : 'none';
         if (host.style.display !== display) host.style.display = display;
         this.syncTimer(schedule);
     }

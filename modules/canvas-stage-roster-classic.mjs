@@ -1,8 +1,19 @@
+import { gothicPixelRoster } from './rendering/gothic-pixel-roster.mjs';
 import { createStageRoster } from './rendering/stage-roster.mjs';
+import { stageArtMode } from './common/stage-art-scale.mjs';
 
+const hasStoryMonsterArt = stageArtMode(window.location, window.URLSearchParams, window.document?.documentElement?.dataset?.stageArt) === 'mobile-pixellab';
+const roster = hasStoryMonsterArt ? gothicPixelRoster(MONSTER_STAGE_ROSTER) : MONSTER_STAGE_ROSTER;
 const native = createStageRoster({
+    useObjectMonsterArt: () => hasStoryMonsterArt,
+    useStoryMonsterArt(owner, enemy) {
+        if (!hasStoryMonsterArt || !owner) return false;
+        if (enemy.chaosActRuler === true) return true;
+        const run = actExplorationState.current(owner), act = Number(run?.act);
+        return !run?.source && act >= 1 && act <= 10;
+    },
     get outlinePalette() { return BATTLE_SPRITE_OUTLINES; },
-    get MONSTER_STAGE_ROSTER() { return typeof MONSTER_STAGE_ROSTER === 'undefined' ? undefined : MONSTER_STAGE_ROSTER; },
+    get MONSTER_STAGE_ROSTER() { return roster; },
     get stagePictures() { return stagePictures; },
     get performance() { return performance; },
     get OUTSIDE_CHAOS_ZONE_ID() { return OUTSIDE_CHAOS_ZONE_ID; },

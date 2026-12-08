@@ -96,6 +96,8 @@ const STAGE_ROOMS = Object.freeze({
      * 2026-10-13 사용자: 새 브라우저로 여니 방이 "엄청 좁아졌어"(쓰던 창에서는 테스트 패널로 키워 둔 크기였다). 바탕값을 가장 큰 크기로
      * 올렸다(가로 6 → 10, 깊이 2 → 4): 방은 가로 21칸, 깊이 9칸이다. */
     grow: Object.freeze({ wide: 10, deep: 4 }),
+    /** 새 액트 탐험의 공통 덧칸. 진행 중인 탐험은 저장한 방 열쇠를 사용한다. */
+    storyGrow: Object.freeze({ wide: 6, deep: 2 }),
     wideSteps: Object.freeze([0, 2, 4, 6, 8, 10]),
     deepSteps: Object.freeze([0, 2, 4]),
     /** 방 사이를 띄우는 칸 수: 경계하는 무리의 귀(12칸)와 튀는 피해(12칸)가 옆 방에 닿지 않게 그보다 넓다. */

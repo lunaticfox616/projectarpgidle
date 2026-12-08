@@ -4,15 +4,7 @@
 // 16-dot sprites that stood in were removed on 2026-11-11 (사용자: 구버전 맵 방식은 쓰지 않는다). DOM buttons provide touch/keyboard hit areas only.
 class ExplorationObjectView {
     constructor(deps, interaction) {
-        this.interaction = interaction;
-        this.deps = deps;
-        this.RIM = {chest:'#ffd36b',sealed:'#e0b4ff',nest:'#ff9a6a',pot:'#f3d6a4',crate:'#f3d6a4'};
-        this.RIM_HOT = '#fff8e6';
-        this.RIM_GRADE = {silver:'#e4eefa',gold:'#ffbf2e'};
-        this.rimColour = row=>(row.kind==='chest'&&this.RIM_GRADE[row.grade])||this.RIM[row.kind];
-        this.SILVER_HALO = 0.3;
-        this.DRAW_REACH = 3;
-        this.NAME_FONT = `12px ${this.deps.i18n.fontFamily("'Galmuri11'")}`;
+        this.interaction = interaction, this.deps = deps, this.RIM = { chest: "#ffd36b", sealed: "#e0b4ff", nest: "#ff9a6a", pot: "#f3d6a4", crate: "#f3d6a4" }, this.RIM_HOT = "#fff8e6", this.RIM_GRADE = { silver: "#e4eefa", gold: "#ffbf2e" }, this.rimColour = (row) => row.kind === "chest" && this.RIM_GRADE[row.grade] || this.RIM[row.kind], this.SILVER_HALO = 0.3, this.DRAW_REACH = 3, this.NAME_FONT = `12px ${this.deps.i18n.fontFamily("'Galmuri11'")}`;
     }
 
     /** 누른 물건(상자의 pendingId): 주인공이 다가가 열거나 부술 때까지 테가 밝은 채로 멈추고 머리 위에 금빛 화살표가 선다
@@ -76,11 +68,9 @@ class ExplorationObjectView {
     }
 
     /** 누른 물건 위의 금빛 화살표: 그림의 맨 위, 이름이 달린 물건(몬스터가 나오는 것)은 이름 위에 선다. */
-    targetArrow(owner,ctx,actor,view) {
-        const row=actor.object,tile=view.gridProj.tileW,dot=this.deps.stageActors.scaleFor(tile);
-        const top=this.deps.stageObjects.top(owner,this.look(row),{x:actor.point.x,y:actor.y,dot});
-        const label=this.deps.actExplorationState.objects.isEvent(row)?actor.y-tile*.98-8:Infinity;   // nameLabel의 글 위 끝
-        this.deps.targetMarks.arrow(ctx,actor.point.x,Math.min(top,label)-dot*2,dot);
+    targetArrow(owner, ctx, actor, view) {
+        const row = actor.object, tile = view.gridProj.tileW, dot = this.deps.stageActors.scaleFor(tile), top = this.deps.stageObjects.top(owner, this.look(row), { x: actor.point.x, y: actor.y, dot }), labelHeight = this.deps.stageActors.mobileArt ? 0.74 : 0.98, label = this.deps.actExplorationState.objects.isEvent(row) ? actor.y - tile * labelHeight - 8 : 1 / 0;
+        this.deps.targetMarks.arrow(ctx, actor.point.x, Math.min(top, label) - dot * 2, dot);
     }
 
     /** 무대의 숨 쉬는 테. 은빛 상자는 테로 읽힌다: 덜 꺼지는 숨(.75~1)과 그 바깥 한 도트의 옅은 테(SILVER_HALO). */
@@ -97,20 +87,18 @@ class ExplorationObjectView {
     }
 
     /** 옆에서 보는 무대(js/canvas-stage-objects.js): 캐릭터와 같은 도트 크기의 그림으로, 같은 그림자와 숨 쉬는 테, 흔들림, 도화선 막대. */
-    drawStaged(owner, ctx,actor,view) {
-        const row=actor.object,dot=this.deps.stageActors.scaleFor(view.gridProj.tileW),now=this.deps.getCombatTime(),tile=view.gridProj.tileW;
-        const shake=row.phase==='warning'?Math.round(Math.sin(now/45))*dot*2:0,at={x:actor.point.x+shake,y:actor.y,dot};
-        ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=this.fade(owner, row);
-        ctx.fillStyle='rgba(10,6,4,.4)';ctx.beginPath();ctx.ellipse(at.x+dot*2,at.y-dot,tile*.36,tile*.085,0,0,Math.PI*2);ctx.fill();
-        if(actor.ready&&this.RIM[row.kind])this.drawStagedRim(owner, ctx,row,at);
-        this.deps.stageObjects.draw(owner,ctx,this.look(row),at);
-        this.nameLabel(ctx,row,at.x,at.y-tile*.98);
-        if(row.phase==='warning') {
-            const width=tile*.7,left=at.x-width/2,top=at.y-tile*.78;
-            ctx.fillStyle='#1a120d';ctx.fillRect(left-dot,top-dot,width+dot*2,dot*4);
-            ctx.fillStyle=row.kind==='sealed'?'#b47ae0':'#dfae75';ctx.fillRect(left,top,width*(1-row.remainingMs/this.deps.actExplorationState.objects.warningMs[row.kind]),dot*2);
+    drawStaged(owner, ctx, actor, view) {
+        const row = actor.object, dot = this.deps.stageActors.scaleFor(view.gridProj.tileW), now = this.deps.getCombatTime(), tile = view.gridProj.tileW, mobile = !!this.deps.stageActors.mobileArt, shake = row.phase === "warning" ? Math.round(Math.sin(now / 45)) * dot * 2 : 0, at = { x: actor.point.x + shake, y: actor.y, dot };
+        if (ctx.save(), ctx.imageSmoothingEnabled = false, ctx.globalAlpha = this.fade(owner, row), ctx.fillStyle = "rgba(10,6,4,.4)", ctx.beginPath(), this.objectShadow(ctx, at, tile, mobile), ctx.fill(), actor.ready && this.RIM[row.kind] && this.drawStagedRim(owner, ctx, row, at), this.deps.stageObjects.draw(owner, ctx, this.look(row), at), this.nameLabel(ctx, row, at.x, at.y - tile * (mobile ? 0.74 : 0.98)), row.phase === "warning") {
+            const width = tile * (mobile ? 0.54 : 0.7), left = at.x - width / 2, top = at.y - tile * (mobile ? 0.62 : 0.78);
+            ctx.fillStyle = "#1a120d", ctx.fillRect(left - dot, top - dot, width + dot * 2, dot * 4), ctx.fillStyle = row.kind === "sealed" ? "#b47ae0" : "#dfae75", ctx.fillRect(left, top, width * (1 - row.remainingMs / this.deps.actExplorationState.objects.warningMs[row.kind]), dot * 2);
         }
         ctx.restore();
+    }
+
+    objectShadow(ctx, at, tile, mobile) {
+        const { dot } = at;
+        ctx.ellipse(at.x + dot * (mobile ? 1 : 2), at.y - dot * (mobile ? 0.5 : 1), tile * (mobile ? 0.27 : 0.36), tile * (mobile ? 0.07 : 0.085), 0, 0, Math.PI * 2);
     }
 
     nameLabel(ctx,row,x,y) {

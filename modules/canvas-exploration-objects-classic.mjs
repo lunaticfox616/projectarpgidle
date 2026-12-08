@@ -15,7 +15,11 @@ const native = createExplorationObjectActions({
     get _t() { return _t; },
     get addLog() { return addLog; },
     // Resolve the current game at the action boundary, not when the DOM button was created.
-    request: id => actExplorationProgress.objects.request(id)
+    request: id => actExplorationProgress.objects.request(id),
+    actOnePassageAvailable: owner => actExplorationProgress.canUseActOnePassage(owner),
+    enterActOnePassage: () => {
+        if (actExplorationProgress.canUseActOnePassage(game)) window.changeZone(1);
+    }
 });
 native.install();
 actExplorationView.objects = {

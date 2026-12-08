@@ -1,6 +1,14 @@
 import { stageCache } from './stage-cache.mjs';
 import { getEnemyOutlineStyle } from './enemy-outline.mjs';
 import { stageActorCastActing, drawActorCastAccent, chorusBloomOrigin, castRimOf, drawCastGround } from './actor-cast-acting.mjs';
+import { STORY_16_MONSTER_BODY, STORY_16_CHORUS_BUD } from './act-mobile-monster-art.mjs';
+import { PRO_16_MONSTER_BODY, PRO_16_CHORUS_BUD } from './pro-16-monster-art.mjs';
+import { OBJECT_MONSTER_ART, OBJECT_MONSTER_BODY, OBJECT_MONSTER_ELITE_VARIANTS, OBJECT_MONSTER_GOLD_SLIME,
+    objectMonsterFrame, objectMonsterLift } from './object-monster-art.mjs';
+import { OBJECT_MONSTER_ANIMATION, objectMonsterCastFrame, objectMonsterTimings } from './object-monster-animation.mjs';
+import { createMobileBossLook } from './mobile-boss-look.mjs';
+import { MOBILE_HIVE_BOSS_ART } from './mobile-boss-art.mjs';
+import { MOBILE_MONSTER_ART_DOT } from '../common/stage-art-scale.mjs';
 
 /** 옆에서 보는 무대의 몬스터 새 그림 (data/monster-stage-roster.js, docs/stage-view-20261011.md).
  * 몬스터마다 걷기와 공격 두 장을 쓴다. 공격은 앞서와 같은 규칙으로 타격 프레임을 때린 순간에 맞춘다(js/canvas-monster-actors.js).
@@ -18,11 +26,22 @@ import { stageActorCastActing, drawActorCastAccent, chorusBloomOrigin, castRimOf
  */
 const OBSERVER_IDLE_MS = [720, 440, 460, 570, 460, 540];
 const OBSERVER_CAST = Object.freeze({ attackMs: [75, 95, 95, 90, 85, 170, 90, 80, 75, 75, 80], impactFrame: 5 });
+const FIRST_ACT_BODY = Object.freeze({
+    'act1-slime': [28, 13, 26, 22, 24],
+    'act1-worm': [28, 14, 20, 20, 11],
+    'act1-ant': [28, 14, 25, 24, 23]
+});
+const WISP_BODY = [24, 12, 23, 16, 19];
+const ROOT_BODY = [24, 11, 22, 17, 17];
+const WISP_VISUAL = /^wisp-(?:b0[1-6]|h0[1-7]|s0[1-5])$/;
+const ROOT_WEAPON_VISUAL = /^root-(?:greatsword|scimitar|shortbow|orb|flask|censer)$/;
 // Authored front/rear/upper mouth pixels in the 233x146 attack sheet; feet are (129,143).
 const CERBERUS_MOUTHS = [
     [[204,73],[108,61],[184,22]], [[210,93],[110,70],[187,64]], [[181,121],[104,87],[219,111]],
     [[208,89],[112,66],[205,54]], [[210,79],[112,62],[207,53]], [[204,75],[110,62],[184,24]]
 ];
+
+const repeatedFrameTimes = (count, ms) => Object.freeze(Array(count).fill(ms));
 
 class StageRoster {
     constructor(deps) {
@@ -47,6 +66,9 @@ class StageRoster {
         this.OBSERVER_IDLE_MS = OBSERVER_IDLE_MS;
         this.OBSERVER_CAST = OBSERVER_CAST;
         this.sheets = new Map();
+        this.objectLooks = new Map();
+        this.mobileLooks = new WeakMap();
+        this.mobileBossLooks = new WeakMap();
         this.mapLooks = new Set();
         this.sweepAt = 0;
         this.scales = new Map();
@@ -62,20 +84,27 @@ class StageRoster {
         this.frac = value => value - Math.floor(value);
         this.sum = list => list.reduce((total, value) => total + value, 0);
         this.seedOf = enemy => Math.abs(enemy.id || 0);
-        this.load = (file, version = this.table().version) => this.deps.stagePictures.openPicture(`${this.table().path}${file}?v=${version}`);
+        this.load = (file, version = this.table().version, path = this.table().path) => this.deps.stagePictures.openPicture(`${path}${file}?v=${version}`);
         this.idlePair = entry => !this.mapLooks.has(entry[0]) && this.tick - entry[1].at > stageCache.HOT_MS;
         this.readySheet = sheet => !sheet || sheet.ready;
-        this.rest = actor => (actor.attackMs ? { clip: 'attack', index: 0 } : { clip: 'walk', index: 0 });
+        this.rest = actor => ({ clip: actor.objectBody ? 'still' : actor.attackMs ? 'attack' : 'walk', index: 0 });
         this.hangs = actor => actor.still && this.AIRBORNE.includes(actor.gait);
         this.hangLift = (enemy, p) => Math.round(this.HANG_DOTS * (0.5 + 0.5 * Math.sin((p.now + this.seedOf(enemy) * 211) * 2 * Math.PI / this.HANG_MS)));
-        this.inkedLook = actor => this.deps.STAGE_INKED_LOOKS.includes(actor.id);
-        this.lookOf = (enemy, p) => ({ outline: p.rim || getEnemyOutlineStyle(enemy, this.deps.outlinePalette), flash: p.flash, shade: p.shade || 0,
-            glaze: this.deps.stageNewRunes.glazeOf(enemy) || (typeof this.deps.combatIncidents === 'object' ? this.deps.combatIncidents.glazeOf(enemy) : null) });
+        this.inkedLook = actor => actor.dotScale !== undefined || this.deps.STAGE_INKED_LOOKS.includes(actor.id);
+        this.lookOf = (enemy, p, actor) => ({ outline: p.rim || getEnemyOutlineStyle(enemy, this.deps.outlinePalette), flash: p.flash, shade: p.shade || 0,
+            glaze: this.glazeOf(enemy, actor) });
         this.looks = () => (this.table() ? Object.values(this.table().actors).map(actor => [actor.id, actor.name]).sort((a, b) => a[1].localeCompare(b[1], this.deps.i18n.locale)) : []);
         this.CERBERUS_MOUTHS = CERBERUS_MOUTHS;
     }
 
     settings(owner) { return (typeof owner === 'object' && owner.settings) || {}; }
+
+    glazeOf(enemy, actor) {
+        const runeGlaze = this.deps.stageNewRunes.glazeOf(enemy);
+        if (runeGlaze) return runeGlaze;
+        if (enemy.critter === 'gold' && actor.sourceId === OBJECT_MONSTER_GOLD_SLIME) return null;
+        return this.deps.combatIncidents?.glazeOf(enemy) ?? null;
+    }
 
     /** The roster actor an enemy shows: the look picked in the test panel, its own look (or the look it wears for now,
      * data wears), or (a story boss) its asset key. */
@@ -83,12 +112,92 @@ class StageRoster {
         const data = this.table();
         if (!data) return null;
         const look = enemy.spriteVariantId || enemy.monsterVisualId;
-        const own = data.actors[data.wears[look] || look] || data.actors[enemy.bossAssetKey];
-        return data.actors[this.settings(owner).stageMonsterLook] || own || null;
+        const override = data.actors[this.settings(owner).stageMonsterLook];
+        if (override) return override;
+        const actor = data.actors[data.wears[look] || look] || data.actors[enemy.bossAssetKey];
+        return this.activeLook(owner, enemy, actor, look);
+    }
+
+    activeLook(owner, enemy, actor, look) {
+        if (!actor) return null;
+        if (enemy.isBoss) {
+            return this.useMobileBossArt(owner, enemy, actor.id) ? this.mobileBossActor(actor) : actor;
+        }
+        if (this.deps.useObjectMonsterArt?.() && Object.hasOwn(OBJECT_MONSTER_BODY, look)) return this.objectActor(actor, look, enemy);
+        return this.deps.useStoryMonsterArt?.(owner, enemy) ? this.mobileActor(actor) : actor;
+    }
+
+    useMobileBossArt(owner, enemy, actorId) {
+        return this.deps.useStoryMonsterArt?.(owner, enemy) ||
+            (this.deps.useObjectMonsterArt?.() && Object.hasOwn(MOBILE_HIVE_BOSS_ART, actorId));
+    }
+
+    mobileBossActor(actor) {
+        if (!this.mobileBossLooks.has(actor)) this.mobileBossLooks.set(actor, createMobileBossLook(actor, this.lookScale(actor)));
+        return this.mobileBossLooks.get(actor);
+    }
+
+    objectActor(actor, baseLook, enemy) {
+        const eliteLook = enemy.isElite ? OBJECT_MONSTER_ELITE_VARIANTS[baseLook] : null;
+        const look = baseLook === 'act1-slime' && enemy.critter ? OBJECT_MONSTER_GOLD_SLIME : (eliteLook ?? baseLook);
+        if (this.objectLooks.has(look)) return this.objectLooks.get(look);
+        const [width, height] = OBJECT_MONSTER_BODY[look];
+        const frame = objectMonsterFrame(look);
+        const objectClips = OBJECT_MONSTER_ANIMATION[look] ?? {};
+        const object = { ...actor, ...frame, ...objectMonsterTimings(actor, objectClips, frame), id: `object-32-${look}`, sourceId: look,
+            objectBody: true, objectClips, width, height,
+            sheetPath: OBJECT_MONSTER_ART.path, version: objectClips.version ?? OBJECT_MONSTER_ART.version };
+        this.objectLooks.set(look, object);
+        return object;
+    }
+
+    mobileActor(actor) {
+        if (this.mobileLooks.has(actor)) return this.mobileLooks.get(actor);
+        const body = PRO_16_MONSTER_BODY[actor.id];
+        const mobile = body ? this.proMobileActor(actor, body) : this.previousMobileActor(actor);
+        this.mobileLooks.set(actor, mobile);
+        return mobile;
+    }
+
+    previousMobileActor(actor) {
+        const { id } = actor;
+        const storyBody = STORY_16_MONSTER_BODY[id];
+        const nativeBody = storyBody || FIRST_ACT_BODY[id] ||
+            (WISP_VISUAL.test(id) ? WISP_BODY : null) || (ROOT_WEAPON_VISUAL.test(id) ? ROOT_BODY : null);
+        if (!nativeBody) return actor;
+        const [size, x, y, width, height] = nativeBody;
+        const artId = storyBody ? `story-16-${id}` : `act1-16-${id.replace(/^act1-/, '')}`;
+        return { ...actor, id: artId, sourceId: id, w: size, h: size, feet: [x, y], width, height,
+            dotScale: MOBILE_MONSTER_ART_DOT, version: storyBody ? 'pixellab-story-1' : 'pixellab-act1-1' };
+    }
+
+    /** @param {readonly [number, number, number, number, number]} body */
+    proMobileActor(actor, body) {
+        const [size, x, y, width, height] = body;
+        const walkMs = actor.walkMs.length === 6 ? actor.walkMs : repeatedFrameTimes(6, this.sum(actor.walkMs) / 6);
+        const { attackMs, impactFrame } = actor;
+        const strikeMs = this.proAttackTimes(attackMs, impactFrame);
+        return { ...actor, id: 'forest-pro-' + actor.id, sourceId: actor.id, w: size, h: size, feet: [x, y],
+            width, height, dotScale: MOBILE_MONSTER_ART_DOT, version: 'pixellab-forest-pro-2', walkMs, walkCols: 6,
+            attackMs: strikeMs, attackCols: 6, impactFrame: 3 };
+    }
+
+    proAttackTimes(durations, impactFrame) {
+        if (durations.length === 6 && impactFrame === 3) return durations;
+        const windUp = this.sum(durations.slice(0, impactFrame));
+        const recover = this.sum(durations.slice(impactFrame + 1));
+        return [...repeatedFrameTimes(3, windUp / 3), durations[impactFrame], ...repeatedFrameTimes(2, recover / 2)];
     }
 
     letGo(id, pair) {
+        if (pair.mobilePictures) {
+            for (const picture of pair.mobilePictures) this.deps.stagePictures.closePicture(picture);
+            this.sheets.delete(id);
+            return;
+        }
         this.deps.stagePictures.closePicture(pair.walk);
+        if (pair.idle) this.deps.stagePictures.closePicture(pair.idle);
+        if (pair.hit) this.deps.stagePictures.closePicture(pair.hit);
         if (pair.attack) this.deps.stagePictures.closePicture(pair.attack);
         if (pair.special) this.deps.stagePictures.closePicture(pair.special);
         if (pair.death) this.deps.stagePictures.closePicture(pair.death);
@@ -112,11 +221,17 @@ class StageRoster {
         const data = this.table();
         if (!data) return;
         this.tick = this.deps.performance.now();
-        this.mapLooks = new Set(enemies.map(enemy => this.actorFor(owner, enemy)).filter(Boolean).map(actor => actor.id));
-        if (owner.currentZoneId === this.deps.OUTSIDE_CHAOS_ZONE_ID && enemies.some(e => e.isWoodsman))
-            this.deps.WOODSMAN_BATTLE.stumps.summons.forEach(row => this.mapLooks.add(row.look));
+        const looks = new Map();
+        for (const enemy of enemies) {
+            const actor = this.actorFor(owner, enemy);
+            if (actor) looks.set(actor.id, actor);
+        }
+        if (owner.currentZoneId === this.deps.OUTSIDE_CHAOS_ZONE_ID && enemies.some(e => e.isWoodsman)) {
+            for (const { look } of this.deps.WOODSMAN_BATTLE.stumps.summons) looks.set(look, data.actors[look]);
+        }
+        this.mapLooks = new Set(looks.keys());
         this.sweepAt = this.tick + stageCache.HOT_MS * 2;
-        for (const id of this.mapLooks) this.pairOf(data.actors[id]);
+        for (const actor of looks.values()) this.pairOf(actor);
     }
 
     /** keepFor가 건 때가 됐다: 이 지도의 무리가 아닌 그림 가운데 한동안 그려지지 않은 것을 놓는다. */
@@ -127,7 +242,7 @@ class StageRoster {
 
     /** { walk, attack, special, death } once the sheets decode (attack and special are null for an actor without that art), 'loading' meanwhile,
      * also while a sheet that failed to arrive waits to be fetched again (js/canvas-stage-pictures.js; until 2026-11-11 a failed file drew the
-     * older art for the whole visit). The defeat sheet (death, story bosses) is not waited for: a deploy
+     * older art for the whole visit). The defeat sheet is not waited for: a deploy
      * without it draws the old death (drawDeath reads its own readiness). */
     pairOf(actor) {
         let pair = this.sheets.get(actor.id);
@@ -139,16 +254,40 @@ class StageRoster {
             this.trim();
         }
         pair.at = this.tick;
+        if (actor.mobileBoss) return pair.idle.ready ? pair : 'loading';
+        if (actor.objectBody) return pair.still.ready ? pair : 'loading';
         return pair.walk.ready && this.readySheet(pair.attack) && this.readySheet(pair.special) ? pair : 'loading';
     }
 
     /** Starts decoding the actor's sheets; the ones it has no art for are null. */
     openPair(actor) {
-        const sheet = (has, clip) => (has ? this.load(actor.id + '-' + clip + '.png', actor.version) : null);
+        if (actor.mobileBoss) return this.openMobileBossPair(actor);
+        if (actor.objectBody) return this.openObjectPair(actor);
+        const sheet = (has, clip) => (has ? this.load(actor.id + '-' + clip + '.png', actor.version, actor.sheetPath) : null);
         const forms = actor.id === 'pinnacle_observer' ? this.load(this.OBSERVER_FORMS) : null;
         const formActor = forms ? { ...actor, w: 216, feet: [111, 167] } : null;
         return { walk: sheet(true, 'walk'), attack: sheet(actor.attackMs, 'attack'), special: sheet(actor.special, 'special'),
+            idle: sheet(actor.idleMs, 'idle'), hit: sheet(actor.hitCols, 'hit'),
             death: sheet(actor.death, 'death'), forms, formActor, at: this.tick };
+    }
+
+    openObjectPair(actor) {
+        const sheet = suffix => this.load(`${actor.sourceId}${suffix}.png`, actor.version, actor.sheetPath);
+        const still = sheet('');
+        const idle = actor.objectClips.idle ? sheet('-idle') : null;
+        const walk = actor.objectClips.walkUsesIdle ? idle : (actor.objectClips.walk ? sheet('-walk') : null);
+        const attack = actor.objectClips.attack ? sheet('-attack') : null;
+        const death = actor.objectClips.death ? sheet('-death') : null;
+        return { still, idle, walk, attack, death, mobilePictures: [still, idle, walk === idle ? null : walk, attack, death].filter(Boolean), at: this.tick };
+    }
+
+    openMobileBossPair(actor) {
+        const pictures = new Map();
+        const clips = Object.entries(actor.mobileBoss.clips).map(([key, { file }]) => {
+            if (!pictures.has(file)) pictures.set(file, this.load(file, actor.version, ''));
+            return [key, pictures.get(file)];
+        });
+        return { ...Object.fromEntries(clips), mobilePictures: [...pictures.values()], at: this.tick };
     }
 
     /** The walk clip's frame: by the clock for clips made to play at their own pace and for monsters that fly, else by the
@@ -167,13 +306,37 @@ class StageRoster {
 
     /** { clip, index, hop, breath }: the strike, else hanging in the air or flying on, else the walk clip, else standing with a
      * breath. */
-    poseOf(enemy, actor, p) {
+    poseOf(enemy, actor, p, pair) {
+        if (actor.mobileBoss) return this.mobileBossPose(enemy, actor, p, pair);
         const strike = this.striking(enemy, actor, p), lift = this.hangs(actor) ? this.hangLift(enemy, p) : 0;
         if (strike) return lift ? { ...strike, hop: (strike.hop || 0) + lift } : strike;
+        if (pair?.hit?.ready && p.flash) return { clip: 'hit', index: 0 };
+        return this.passivePose(enemy, actor, p, pair, lift);
+    }
+
+    passivePose(enemy, actor, p, pair, lift) {
         if (this.hangs(actor)) return { ...this.rest(actor), hop: lift };
-        if (this.AIRBORNE.includes(actor.gait)) return { clip: 'walk', index: this.walkFrame(enemy, actor, p) };
-        if (p.moving) return { clip: 'walk', index: this.walkFrame(enemy, actor, p) };
+        const idle = pair?.idle?.ready;
+        if (p.moving || (this.AIRBORNE.includes(actor.gait) && !(actor.objectBody && idle))) return { clip: 'walk', index: this.walkFrame(enemy, actor, p) };
+        if (idle) {
+            const phase = (p.now + this.seedOf(enemy) * 137) % this.sum(actor.idleMs);
+            return { clip: 'idle', index: this.deps.monsterMotion.frameAt(actor.idleMs, phase) };
+        }
         return { ...this.rest(actor), breath: this.frac((p.now + this.seedOf(enemy) * 211) / this.BREATH_MS) < 0.45 };
+    }
+
+    mobileBossPose(enemy, actor, p, pair) {
+        return this.striking(enemy, actor, p) || (p.moving
+            ? { clip: 'walk', index: this.walkFrame(enemy, actor, p) }
+            : this.mobileBossIdlePose(enemy, actor, p, pair));
+    }
+
+    mobileBossIdlePose(enemy, actor, p, pair) {
+        const clock = p.now + this.seedOf(enemy) * 137, baseMs = this.sum(actor.idleMs);
+        const other = pair.idleAlternate?.ready ? actor.mobileBoss.clips.idleAlternate.ms : [];
+        const phase = clock % (baseMs + this.sum(other));
+        if (phase < baseMs) return { clip: 'idle', index: this.deps.monsterMotion.frameAt(actor.idleMs, phase) };
+        return { clip: 'idleAlternate', index: this.deps.monsterMotion.frameAt(other, phase - baseMs) };
     }
 
     /** Veila's cast takes its wind-up and release from the same clock as the normal attack clips. */
@@ -201,7 +364,7 @@ class StageRoster {
         const held = this.deps.stageNewRunes.heldAt(enemy);
         const time = held === null ? p : { ...p, now: held, moving: false };
         if (!pair.forms?.ready || enemy.monsterVisualId !== 'pinnacle_observer' || owner.currentZoneId !== this.deps.BEYOND_BOUNDARY_UNLOCK_BOSS_ID) {
-            return this.poseOf(enemy, actor, time);
+            return this.poseOf(enemy, actor, time, pair);
         }
         return this.observerPose(owner, enemy, actor, time);
     }
@@ -255,9 +418,18 @@ class StageRoster {
 
     /** Where a clip's frame sits in its sheet (a grid, `cols` to a row). */
     cellOf(actor, pose) {
-        const cols = pose.clip === 'forms' ? this.OBSERVER_FORM_COLS
-            : pose.clip === 'attack' ? actor.attackCols : (pose.clip === 'special' ? actor.special.cols : actor.walkCols);
+        if (pose.clip === 'still') return { x: 0, y: 0 };
+        const cols = actor.mobileBoss ? actor.mobileBoss.clips[pose.clip].cols : this.legacyCols(actor, pose.clip);
         return { x: (pose.index % cols) * actor.w, y: Math.floor(pose.index / cols) * actor.h };
+    }
+
+    legacyCols(actor, clip) {
+        if (clip === 'death') return actor.death.cols;
+        return clip === 'forms' ? this.OBSERVER_FORM_COLS
+            : clip === 'attack' ? actor.attackCols
+                : clip === 'special' ? actor.special.cols
+                    : clip === 'idle' ? actor.idleCols
+                        : clip === 'hit' ? actor.hitCols : actor.walkCols;
     }
 
     /** The pose on the working surface: the rim (the silhouette a dot out on four sides; a look without its own dark line gets a
@@ -329,6 +501,7 @@ class StageRoster {
 
     /** 그 외형을 그리는 배율(data/stage-view.js STAGE_MONSTER_SCALE, js/combat-grid.js getStageLookScale). 표에 없으면 1. */
     lookScale(actor) {
+        if (actor.dotScale !== undefined) return actor.dotScale;
         if (!this.scales.has(actor.id)) this.scales.set(actor.id, this.deps.getStageLookScale(actor.id));
         return this.scales.get(actor.id);
     }
@@ -358,30 +531,59 @@ class StageRoster {
         if (pair === 'loading') { this.shadow(ctx, actor, p, dot, 0); return true; }
         const visible = this.visiblePose(owner, enemy, actor, p, pair);
         const acting = stageActorCastActing(this.deps,enemy,actor);
-        const pose = acting?.frame === undefined ? visible : { ...visible, clip: 'attack', index: acting.frame };
+        const pose = this.shownPose(enemy, actor, p, pair, { visible, acting });
         this.drawRosterPose(ctx,enemy,actor,{p,pair,pose,dot,acting});
         return true;
     }
 
+    shownPose(enemy, actor, p, pair, { visible, acting }) {
+        const pose = acting?.frame === undefined ? visible : this.castPose(actor, visible, acting.frame);
+        return actor.mobileBoss && !pair[pose.clip]?.ready ? this.mobileBossIdlePose(enemy, actor, p, pair) : pose;
+    }
+
+    castPose(actor, visible, frame) {
+        if (actor.objectClips?.attack) return { ...visible, clip: 'attack', index: objectMonsterCastFrame(frame, actor) };
+        if (!actor.mobileBoss || !actor.special) return { ...visible, clip: 'attack', index: frame };
+        const { impactFrame, frames, motionKey } = actor.special;
+        const indices = [0, Math.floor(impactFrame / 2), impactFrame - 1, impactFrame, Math.min(impactFrame + 1, frames - 1), frames - 1];
+        return { ...visible, clip: motionKey, index: indices[frame], strikeFrame: impactFrame };
+    }
+
+    paintedPose(actor, pair, pose) {
+        if (!actor.objectBody || pose.clip === 'still') return pose;
+        const picture = pair[pose.clip];
+        if (picture?.ready && picture.width === actor.w * this.legacyCols(actor, pose.clip) && picture.height === actor.h) return pose;
+        return { ...pose, clip: 'still', index: 0 };
+    }
+
     drawRosterPose(ctx,enemy,actor,{p,pair,pose,dot,acting}) {
-        const hop = pose.hop || 0;
+        const painted = this.paintedPose(actor, pair, pose);
+        const lift = actor.objectBody ? objectMonsterLift(actor.gait, pose.clip, pose.index, painted.clip !== 'still') : 0;
+        const hop = (pose.hop || 0) + lift;
         const art = pose.clip === 'forms' ? pair.formActor : actor;
-        const size = this.picture(pair, art, pose, this.lookOf(enemy, p));
+        const size = this.picture(pair, art, painted, this.lookOf(enemy, p, art));
         this.shadow(ctx, actor, p, dot, hop);
         drawCastGround(ctx, acting, p, p.projection);
         this.deps.noteEnemyDrawnHeight(enemy, actor.height * dot);   // 뛰는 높이는 넣지 않는다: 체력 막대가 걸음마다 따라 튄다
-        const west = this.deps.stageView.facing(enemy, p.facing) === 'west';
-        this.notePlacement(enemy, actor, p, { dot, west, hop, frame: pose.index, clip: pose.clip, strikeFrame: pose.strikeFrame });
+        const west = !actor.frontFacing && this.deps.stageView.facing(enemy, p.facing) === 'west';
+        const effects = this.effectScales(enemy, actor, p, dot);
+        this.notePlacement(enemy, actor, p, { dot: effects.dot, west, hop, frame: pose.index, clip: pose.clip, strikeFrame: pose.strikeFrame });
         ctx.save();
         if (west) { ctx.translate(p.x * 2, 0); ctx.scale(-1, 1); }
-        const position = this.castPosition(p,dot,acting);
+        const position = this.castPosition(p, effects.cast, acting);
         const left = this.deps.monsterMotion.snap(position.x - (size.pad + art.feet[0]) * dot);
         const top = this.deps.monsterMotion.snap(position.y - (size.pad + art.feet[1] + hop) * dot);
         const rim = castRimOf(acting);
-        if (rim) this.castHalo(ctx, { pair, art, pose, rim }, { x: left + size.pad * dot, y: top + size.pad * dot, dot, p: p.projection });
+        if (rim) this.castHalo(ctx, { pair, art, pose: painted, rim }, { x: left + size.pad * dot, y: top + size.pad * dot, dot, p: p.projection });
         this.deps.stageDots.blit(ctx, size.canvas, { x: 0, y: 0, w: size.width, h: size.height }, { x: left, y: top, scale: dot }, size.fixed);
-        if (acting) this.castAccent(ctx, {acting,actor,enemy,west}, {x:position.x,y:position.y-hop*dot,axis:p.x,dot,projection:p.projection});
+        if (acting) this.castAccent(ctx, {acting,actor,enemy,west}, {x:position.x,y:position.y-hop*dot,axis:p.x,dot:effects.dot,projection:p.projection});
         ctx.restore();
+    }
+
+    effectScales(enemy, actor, p, dot) {
+        if (!actor.mobileBoss) return { dot, cast: dot / (actor.dotScale ?? 1) };
+        const legacy = this.dotFor(enemy, actor.mobileBoss.legacy, p);
+        return { dot: legacy, cast: legacy };
     }
 
     /** A casting actor's rim in screen dots (its art may be drawn below one pixel a dot): a lilac band inside a dark one. */
@@ -398,9 +600,12 @@ class StageRoster {
     }
 
     castAccent(ctx, {acting,actor,enemy,west}, position) {
-        if (actor.id === 'act9-chorus-bulbs') {
-            const at = chorusBloomOrigin(position,position.dot);
+        if ((actor.sourceId ?? actor.id) === 'act9-chorus-bulbs') {
+            const bud = actor.objectBody ? OBJECT_MONSTER_ART.chorusBud : actor.id === 'forest-pro-act9-chorus-bulbs' ? PRO_16_CHORUS_BUD
+                : actor.dotScale === undefined ? undefined : STORY_16_CHORUS_BUD;
+            const at = chorusBloomOrigin(position, position.dot, bud);
             this.chorusSockets.set(enemy, {x:west?position.axis*2-at.x:at.x,y:at.y,projection:position.projection});
+            position = { ...position, bud };
         }
         drawActorCastAccent(ctx,acting,position,position.dot,this.deps.uiDisplay.reducedEffects());
     }
@@ -415,15 +620,19 @@ class StageRoster {
         return { x:p.x+Math.round(acting.dx*dot), y:p.y+Math.round(acting.dy*dot) };
     }
 
-    /** 스토리 보스가 쓰러지는 그림(data/monster-stage-roster.js 쓰러짐): 쓰러진 뒤 p.deathMs가 흐른 프레임을 마지막 장에 멈춰 그린다.
-     * 발을 (p.x, p.y)에 두고 그림자는 서 있을 때와 같다. 테두리와 흰빛은 두르지 않는다. p는 draw와 같다. 쓰러짐 그림이 없거나(무대가
-     * 꺼졌거나, 이 배포에 그림이 없거나) 아직 풀리지 않았으면 false: 부른 쪽이 예전 사라짐 연출을 그린다. */
+    /** 보스는 쓰러진 뒤 흐른 시간, 일반 몬스터는 쓰러짐 연출의 진행률로 프레임을 고른다.
+     * 발과 그림자를 같은 자리에 두고, 시트를 아직 쓸 수 없으면 기존 사라짐 연출로 돌아간다. */
     drawDeath(owner, ctx, enemy, p) {
         this.tick = this.deps.performance.now();
-        const actor = this.actorFor(owner, enemy), death = actor ? actor.death : null;
-        const pair = death ? this.pairOf(actor) : null, sheet = pair && pair !== 'loading' ? pair.death : null;
-        if (!sheet || !sheet.ready) return false;
-        this.blitClip(ctx, enemy, actor, p, { source: sheet.source, clip: death, index: this.deps.monsterMotion.frameAt(death.ms, Math.max(0, p.deathMs)) });
+        const actor = this.actorFor(owner, enemy);
+        if (!actor?.death) return false;
+        const pair = this.pairOf(actor);
+        if (pair === 'loading' || !pair.death?.ready) return false;
+        const death = actor.death, sheet = pair.death;
+        const elapsed = enemy.isBoss ? Math.max(0, p.deathMs) : (p.deathProgress ?? 0) * this.sum(death.ms);
+        const index = this.deps.monsterMotion.frameAt(death.ms, elapsed);
+        const glaze = actor.objectBody && this.glazeOf(enemy, actor);
+        this.blitClip(ctx, enemy, actor, p, { source: sheet.source, clip: death, index, glaze });
         return true;
     }
 
@@ -433,24 +642,31 @@ class StageRoster {
         this.tick = this.deps.performance.now();
         const actor = this.actorFor(owner, enemy);
         if (!actor) return false;
-        this.blitClip(ctx, enemy, actor, p, art);
+        this.blitClip(ctx, enemy, actor.mobileBoss?.legacy ?? actor, p, art);
         return true;
     }
 
     /** 그림 한 장(art, drawClip과 같다)을 그 보스의 배율, 그림자, 바라보는 쪽으로 발 자리에 찍는다(테두리와 흰빛은 두르지 않는다). */
     blitClip(ctx, enemy, actor, p, art) {
-        const { source, clip, index } = art, dot = this.dotFor(enemy, actor, p), cols = clip.cols || clip.frames;
+        const { source, clip, index, glaze } = art, dot = this.dotFor(enemy, actor, p), cols = clip.cols || clip.frames;
         const from = { x: (index % cols) * clip.w, y: Math.floor(index / cols) * clip.h, w: clip.w, h: clip.h };
+        const at = { x: this.deps.monsterMotion.snap(p.x - clip.feet[0] * dot), y: this.deps.monsterMotion.snap(p.y - clip.feet[1] * dot), scale: dot };
         this.shadow(ctx, actor, p, dot, 0);
         ctx.save();
-        if (this.deps.stageView.facing(enemy, p.facing) === 'west') { ctx.translate(p.x * 2, 0); ctx.scale(-1, 1); }
-        this.deps.stageDots.blit(ctx, source, from, { x: this.deps.monsterMotion.snap(p.x - clip.feet[0] * dot), y: this.deps.monsterMotion.snap(p.y - clip.feet[1] * dot), scale: dot }, true);
+        if (!actor.frontFacing && this.deps.stageView.facing(enemy, p.facing) === 'west') { ctx.translate(p.x * 2, 0); ctx.scale(-1, 1); }
+        this.deps.stageDots.blit(ctx, source, from, at, true);
+        if (glaze) {
+            const tint = this.tintedFrame({ death: { source } }, { ...actor, ...clip }, { clip: 'death', index }, glaze.color);
+            ctx.globalAlpha *= glaze.alpha;
+            this.deps.stageDots.blit(ctx, tint, { ...from, x: 0, y: 0 }, at, true);
+        }
         ctx.restore();
     }
 
     notePlacement(enemy, actor, p, pose) {
         if (!enemy.isBoss) return;
-        this.placements.set(enemy.id, { x: p.x, y: p.y, ...pose, actor: actor.id, strikeFrame: pose.strikeFrame ?? actor.impactFrame, at: this.tick });
+        const strikeFrame = actor.mobileBoss?.legacy.impactFrame ?? pose.strikeFrame ?? actor.impactFrame;
+        this.placements.set(enemy.id, { x: p.x, y: p.y, ...pose, actor: actor.sourceId ?? actor.id, strikeFrame, at: this.tick });
         // 쓰러진 보스의 자리는 지운다(2026-10-26: 한 판에 만난 보스마다 하나씩 남았다). placementOf는 1초 안의 자리만 돌려준다.
         if (this.placements.size > 8) for (const [id, placed] of this.placements) if (this.tick - placed.at > 1000) this.placements.delete(id);
     }

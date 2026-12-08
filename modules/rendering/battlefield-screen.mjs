@@ -17,7 +17,7 @@ function effectShake(fx, now, profileFor) {
     return shakeStrength(fx, profile) * (1 - age / duration);
 }
 
-/** Screen overlays only. Foreground effects close before lighting; health bars remain above it. */
+/** Screen overlays only. Foreground effects close before lighting; enemy bars draw above it. */
 export class BattlefieldScreen {
     constructor(deps, bars) { this.deps = deps; this.bars = bars; }
 
@@ -92,7 +92,6 @@ export class BattlefieldScreen {
         this.deps.readability.draw(ctx);
         if (scene.observerScene) return;
         scene.protectHero = !this.deps.actors.down();
-        if (scene.protectHero) this.bars.player(ctx, scene);
         const locked = this.deps.exploration.lockedEnemy(this.deps.exploration.current(this.deps.game()));
         this.bars.enemies(ctx, scene.layout.filter(entry => entry.drawn), locked ? scene.targets.concat(locked.id) : scene.targets, scene);
         this.bars.lockOn(ctx, scene, locked);

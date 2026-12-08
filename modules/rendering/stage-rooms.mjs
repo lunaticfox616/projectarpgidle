@@ -1,4 +1,13 @@
 import { drawAtlasPassageFloor } from './atlas-passage-floor.mjs';
+import { TRIAL_TERRAIN } from './stage-trial-terrain.mjs';
+const NATIVE_TERRAIN_CHAINS = Object.freeze({
+    meteor_fall_site: Object.freeze({ region: 'meteor', steps: 2 }),
+    beehive_run: Object.freeze({ region: 'beehive', steps: true }),
+});
+const NATIVE_TERRAIN_FLOOR_REGIONS = Object.freeze({ sky_tower: 'sky', underworld_core: 'underworld', labyrinth_endless: 'labyrinth' });
+const CHAOS_TERRAIN_REGIONS = Object.freeze(['chaos', 'deep-chaos', 'chaos-realm']);
+const NATIVE_CONTENT_ROLES = Object.freeze(['entry', 'battle', 'elite', 'optional', 'boss']);
+const matchesLabyrinthLayout = (source, layout) => !source.pocket && source.act === layout?.act;
 /** 방 단위 무대를 그리는 쪽 (2026-10-11 사용자: "던파처럼 방 하나마다 이동하는 방식"). 지도는 js/act-exploration-rooms.js,
  * 문을 지나는 규칙은 js/act-exploration-doors.js에 있고 여기는 그리기만 한다.
  * - 방이 화면보다 좁으면 가운데에 두고, 넓으면 방 끝에서 멈추며 주인공을 따라간다. 짧은 가로 화면에서는 주인공과 공격을 준비하는 적의 머리를 보호한다.
@@ -121,14 +130,17 @@ class StageRoomsView {
     heroRow(room, cell, view) {
         const deep = view.height / view.rows, dot = deep / this.deps.STAGE_VIEW.depth / this.deps.STAGE_VIEW.heroTile, head = this.deps.STAGE_VIEW.headroom;
         const gy = Math.max(room.y0, Math.min(room.y1, cell.gy));
-        return gy + .5 + (this.deps.stageView.anchorY() * view.height - head.dots * dot - head.top) / deep;
+        const shortSplit = this.deps.uiDisplay.battleHudAtSide && this.deps.uiDisplay.mobileSplitBattle;
+        const top = shortSplit ? Math.min(head.top, view.height * 0.18) : head.top;
+        return gy + .5 + (this.deps.stageView.anchorY() * view.height - head.dots * dot - top) / deep;
     }
 
     /** 방의 세로 자리: 바닥의 앞쪽 끝이 화면의 정해진 높이(STAGE_ROOMS.floorBottom)에 오게 한다. 그 위로 바닥 다섯 줄, 그 위가 배경이다. */
     roomFocusRow(room, view) {
         // 왼쪽 HUD는 전장 바닥을 덮지 않는다. 위치만 내리고 tallestTile의 기존 확대율은 유지한다.
         const gap = this.deps.STAGE_VIEW.heroTile * this.deps.STAGE_VIEW.minDot + this.deps.STAGE_ROOMS.sideHudGap;
-        const floor = this.deps.uiDisplay.battleHudAtSide ? Math.max(0, Math.min(this.deps.STAGE_ROOMS.floorBottom.sideHud, 1 - gap / view.height))
+        const sideHud = this.deps.uiDisplay.battleHudAtSide && !this.deps.uiDisplay.mobileSplitBattle;
+        const floor = sideHud ? Math.max(0, Math.min(this.deps.STAGE_ROOMS.floorBottom.sideHud, 1 - gap / view.height))
             : this.deps.stageView.floorShare(view.width, view.height);
         return room.y1 + 1 - (floor - this.deps.stageView.anchorY()) * view.rows;
     }
@@ -282,6 +294,10 @@ class StageRoomsView {
         if (act) this.deps.stageRegion.warm('act-' + String(Number(act[1]) + 1).padStart(2, '0'));
     }
 
+    nativeTerrainWaiting(map, room, terrainZone) {
+        return Boolean(this.deps.stageRegion?.nativePending?.({ map, room }, terrainZone));
+    }
+
     /** @returns {boolean} whether the run is a room-by-room stage and its room was drawn (the caller then skips the map picture and fog) */
     background(owner, ctx, run, p, area) {
         const map = this.mapOf(run), room = map ? this.roomOf(owner, run) : null;
@@ -290,25 +306,89 @@ class StageRoomsView {
         if (this.deps.stageScene.pending(map)) { this.drawWaitDark(ctx, area); return true; }
         // 방 그림은 그리기 밖에서 준비된다: 아직 없으면 어둠을 두고 기다린다(걷기와 전투는 그대로 간다).
         const view = this.deps.stageRoomPictures.roomPictureFor(map, room, p.tileW / this.WIDE, this.aheadRoom(owner, run, map, room));
-        this.noteRoom(run, room, this.deps.performance.now(), !view);
-        if (!view) { this.drawWaitDark(ctx, area); return true; }
-        const box = view.box;
-        this.deps.stageScene.drawFar(ctx, view, p, area);
+        const terrainZone = this.nativeTerrainZone(run, map, room);
+        const waiting = !view || this.nativeTerrainWaiting(map, room, terrainZone);
+        this.noteRoom(run, room, this.deps.performance.now(), waiting);
+        if (waiting) { this.drawWaitDark(ctx, area); return true; }
+        const shadedFront = this.deps.stageScene.drawFar(ctx, view, p, area, terrainZone);
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(view.canvas, p.mapX + box.x * p.tileW, p.mapY + box.y * p.tileH, this.deps.stageDots.span(box.columns * p.tileW), this.deps.stageDots.span(box.rows * p.tileH));
-        this.drawChaosHaze(owner, ctx, map, area);
+        this.drawCachedRoomShade(ctx, view, p, run, shadedFront);
+        this.drawChaosHaze(owner, ctx, map, area, terrainZone);
         this.drawSpecialGround(owner, ctx, map, p);
         drawAtlasPassageFloor(ctx, p, owner, room, this.deps);
-        for (const row of this.deps.actExplorationDoors.doorsHere(run)) this.drawDoor(ctx, row, p, run);
-        this.drawFrontShade(ctx, view, p, area);
+        this.drawThresholds(ctx, view, p, shadedFront ? null : area, run);
         if (typeof this.deps.stageOcean === 'object') this.deps.stageOcean.back(ctx, view, p, area); // 심해: 먼 입자와 가디언 방의 리프트
         return true;
     }
 
+    drawCachedRoomShade(ctx, { map, box, canvas }, p, run, shadedFront) {
+        const oceanGuardian = run.zoneId === 'ocean_depth' && run.source?.arena === true && map.region === 'ocean-trench';
+        // 전용 전장 바닥은 화면 끝까지 자체 그늘을 그린다. 예전 그늘의 잘린 아래 끝을 겹치지 않는다.
+        if (shadedFront && (map.colonyDefense || map.grandBreach || oceanGuardian)) return;
+        ctx.drawImage(canvas, p.mapX + box.x * p.tileW, p.mapY + box.y * p.tileH, this.deps.stageDots.span(box.columns * p.tileW), this.deps.stageDots.span(box.rows * p.tileH));
+    }
+
+    nativeTerrainZone(run, map, room) {
+        if (run.zoneId === 'ocean_depth') return this.oceanTerrainZone(run, map, room);
+        if (run.zoneId === 'cosmos_challenge') return this.cosmosTerrainZone(run, map);
+        const trial = TRIAL_TERRAIN[run.zoneId];
+        if (trial) return this.trialTerrainZone(run, map, trial);
+        const floorRegion = NATIVE_TERRAIN_FLOOR_REGIONS[run.zoneId];
+        if (floorRegion) return this.floorTerrainZone(run, map, floorRegion);
+        const chain = NATIVE_TERRAIN_CHAINS[run.zoneId];
+        if (chain) return this.chainTerrainZone(run, map, chain);
+        if (room.host || !NATIVE_CONTENT_ROLES.includes(room.role)) return null;
+        return run.zoneId === 'atlas_map' || CHAOS_TERRAIN_REGIONS.includes(map.region) ? this.deps.getZone(run.zoneId) : null;
+    }
+
+    chainTerrainZone(run, map, chain) {
+        if (map.region !== chain.region || run.source?.chain !== chain.steps || run.source.arena) return null;
+        return this.deps.getZone(run.zoneId);
+    }
+
+    oceanTerrainZone(run, map, room) {
+        const source = run.source;
+        if (!source) return null;
+        const guardian = map.region === 'ocean-trench';
+        if (source.arena === true) return guardian && (room.role === 'boss' || room.role === 'entry') ? this.deps.getZone(run.zoneId) : null;
+        if (guardian || !Number.isInteger(source.chain) || source.chain < 1) return null;
+        return this.deps.getZone(run.zoneId);
+    }
+
+    cosmosTerrainZone(run, map) {
+        const source = run.source;
+        if (map.region !== 'cosmos' || source?.style !== 'act' || source.arena) return null;
+        if (!Number.isInteger(source.chain) || source.chain < 1) return null;
+        return this.deps.getZone(run.zoneId);
+    }
+
+    trialTerrainZone(run, map, terrain) {
+        const source = run.source;
+        if (map.region !== terrain.region || source?.style !== 'map' || source.arena || source.chain || source.pocket) return null;
+        const zone = this.deps.getZone(run.zoneId);
+        return source.id === zone?.exploration?.id ? zone : null;
+    }
+
+    floorTerrainZone(run, map, region) {
+        const source = run.source;
+        if (map.region !== region || source?.style !== 'act' || source.arena || source.chain) return null;
+        const zone = this.deps.getZone(run.zoneId);
+        if (region === 'labyrinth' && !matchesLabyrinthLayout(source, zone?.exploration)) return null;
+        return zone;
+    }
+
+    drawThresholds(ctx, view, p, shadeArea, run) {
+        const marks = this.deps.stageDoorMarks, doors = this.deps.actExplorationDoors.doorsHere(run);
+        if (!marks.floorPassages) for (const row of doors) this.drawDoor(ctx, row, p, run);
+        if (shadeArea && !this.deps.stageScene.usesFiniteTerrain(view.map, view.kit)) this.drawFrontShade(ctx, view, p, shadeArea);
+        if (marks.floorPassages) for (const row of doors) marks.drawPassage(ctx, run, row, p, view.map.region);
+    }
+
     /** 혼돈 층계는 깊을수록 붉은 보랏빛이 조금씩 짙어진다(STAGE_ROOMS.chaosHaze): 방 그림과 소품 위, 문과 배우 아래에 화면 전체로 한 번,
      * 가장자리에 한 번 더 덮는다. */
-    drawChaosHaze(owner, ctx, map, area) {
-        const rule = this.deps.STAGE_ROOMS.chaosHaze, zone = map.region === 'chaos' ? this.deps.getZone(owner.currentZoneId) : null;
+    drawChaosHaze(owner, ctx, map, area, terrainZone) {
+        const rule = this.deps.STAGE_ROOMS.chaosHaze;
+        const zone = map.region === 'chaos' ? (terrainZone || this.deps.getZone(owner.currentZoneId)) : null;
         const floor = zone && zone.type === 'abyss' ? Math.min(rule.floors, Math.floor(zone.depth || this.deps.getAbyssDepthFromZoneId(zone.id) || 1)) : 1;
         if (floor < 2) return;
         const share = (floor - 1) / (rule.floors - 1), cx = area.width / 2, cy = area.height / 2;

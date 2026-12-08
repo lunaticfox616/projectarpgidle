@@ -59,8 +59,9 @@ class StageRoomPictures {
     /** 그 방의 그림 한 장을 가리키는 말. */
     specOf(map, room, dot) {
         const mode = this.modeOf(map), version = typeof this.deps.STAGE_REGIONS === 'object' ? this.deps.STAGE_REGIONS.version : '';
+        const floorArt = this.deps.scenePreparation.floorArtVersion?.(map, room);
         if (!this.mapIds.has(map)) this.mapIds.set(map, ++this.lastMapId);
-        return { map, room, dot, mode, key: [this.mapIds.get(map), room.id, mode.kit, version, dot, this.deps.uiDisplay.battleRenderScale].join('|') };
+        return { map, room, dot, mode, key: [this.mapIds.get(map), room.id, mode.kit, version, floorArt, dot, this.deps.uiDisplay.battleRenderScale].join('|') };
     }
 
     roomPictureFor(map, room, dot, ahead) {

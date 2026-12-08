@@ -245,14 +245,21 @@ export function overviewHtml(runtime, reader) {
     const all = entries(runtime).filter(e => e.region.id !== runtime.deps.WORLD_MAP.atlas.entrance);
     const open = all.filter(e => e.state.open), others = othersHtml(runtime);
     if (!open.some(e => e.region.id === runtime.state.picked)) runtime.state.picked = null;
+    const selected = resting(runtime, open);
+    const side = selected ? `<div class="wm-side-wrap">${placeSelectHtml(runtime, open, selected)}${sideFor(runtime, selected)}</div>` : '';
+    if (runtime.api.compactWorldMap) return compactOverviewHtml(runtime, side, others);
     // 잠긴 곳은 바로 다음 액트만 보인다(2026-11-09 사용자: 아직 닿지 않은 곳이 너무 많으니 차근차근 생기게): 나머지는 열릴 때 나타난다.
     const shown = all.filter(e => e.state.open || e.state.next);
     const layers = `<svg class="wm-lines" viewBox="0 0 ${runtime.deps.WORLD_MAP.width} ${runtime.deps.WORLD_MAP.height}" aria-hidden="true">${shown.map(runtime.handlers.linesHtml).join('')}${nextLinkHtml(runtime, all)}</svg>`
         + shown.map(runtime.handlers.zoneHtml).join('') + shown.map(runtime.handlers.markHtml).join('') + shown.map(runtime.handlers.tagHtml).join('');
-    const selected = resting(runtime, open);
-    const side = selected ? `<div class="wm-side-wrap">${placeSelectHtml(runtime, open, selected)}${sideFor(runtime, selected)}</div>` : '';
     return `<div class="world-map${others ? ' has-others' : ''}">${side}<div class="wm-view"><div class="wm-map" role="group" aria-label="${(0, runtime.deps._t)('세계 지도')}">`
         + `<div class="wm-art" style="background-image:url('${runtime.deps.WORLD_MAP.src}')"></div>${layers}${atlasEntranceHtml(runtime)}</div></div>${others}</div>`;
+}
+
+function compactOverviewHtml(runtime, side, others) {
+    const atlas = runtime.state.api.available('map-explore-worldtree')
+        ? `<button type="button" class="wm-chip wm-compact-atlas" onclick="explorationAtlasUi.enter('map-explore-worldtree')">${(0, runtime.deps._t)('세계수 아틀라스')}</button>` : '';
+    return `<div class="world-map is-compact">${side}${atlas}${others}</div>`;
 }
 
 function placeSelectHtml(runtime, open, selected) {
@@ -294,7 +301,10 @@ export function bangHtml(runtime) { return `<em style="background-image:url('${g
 
 export function turnToAtlas(runtime, button) { return spreadFrom(runtime, button, button.closest('.wm-map'), runtime.deps.WORLD_MAP.atlas.src, () => runtime.deps.explorationAtlasUi.enter('map-explore-worldtree')); }
 
-export function turnToWorld(runtime, button) { return spreadFrom(runtime, button, button.closest('.as-chart'), runtime.deps.WORLD_MAP.src, () => runtime.deps.explorationAtlasUi.open()); }
+export function turnToWorld(runtime, button) {
+    if (runtime.api.compactWorldMap) return runtime.deps.explorationAtlasUi.open();
+    return spreadFrom(runtime, button, button.closest('.as-chart'), runtime.deps.WORLD_MAP.src, () => runtime.deps.explorationAtlasUi.open());
+}
 
 export function resting(runtime, open) { return open.find(e => e.region.id === runtime.state.picked) || open.find(e => e.state.current) || open.filter(e => e.region.type === 'act').pop() || open[0]; }
 

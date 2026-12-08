@@ -1,12 +1,6 @@
 import { clampNumber } from '../common/numbers.mjs';
 import { BattlefieldBossBarPlacement, shiftedBossBar } from './battlefield-boss-bar-placement.mjs';
 
-function playerBarLook(hpPct, now) {
-    if (hpPct >= 0.6) return { fill: '#20bf6b', height: 6, alpha: 0.97 };
-    if (hpPct >= 0.35) return { fill: '#e0a530', height: 6, alpha: 0.97 };
-    return { fill: '#e2453c', height: 8, alpha: 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(now / 140)) };
-}
-
 function enemyBarWidth(enemy, tileW) {
     if (enemy.isBoss) return 96;
     const base = enemy.isElite ? 44 : 32;
@@ -37,34 +31,9 @@ export class BattlefieldBars {
     exclusions(extra, compact = false) { return this.bossRects.concat(compact ? this.barRects : [], extra); }
     reserve(enemy, rect) { (enemy.isBoss ? this.bossRects : this.barRects).push(rect); }
 
-    player(ctx, scene) {
-        const look = playerBarLook(scene.hpPct, scene.now);
-        const width = 48, height = look.height, head = this.deps.heroHeadY(scene.now), pos = scene.light;
-        const top = head === null ? pos.y - 82 * this.deps.heroSizeScale : head - 10;
-        const x = Math.round(pos.x - width / 2), y = Math.round(top) - (height - 6);
-        ctx.save();
-        ctx.globalAlpha = look.alpha;
-        ctx.fillStyle = 'rgba(6, 5, 4, 0.72)';
-        ctx.fillRect(x, y, width, height);
-        if (scene.ghostPct > scene.hpPct + 0.003) {
-            ctx.fillStyle = 'rgba(255, 126, 76, 0.58)';
-            ctx.fillRect(x, y, Math.max(1, Math.round(width * scene.ghostPct)), height);
-        }
-        ctx.fillStyle = look.fill;
-        ctx.fillRect(x, y, Math.max(2, Math.round(width * scene.hpPct)), height);
-        if (scene.esPct > 0) {
-            ctx.fillStyle = 'rgba(75,123,236,0.85)';
-            ctx.fillRect(x, y, Math.max(1, Math.round(width * scene.esPct)), height);
-        }
-        ctx.strokeStyle = 'rgba(6, 5, 4, 0.9)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x - 0.5, y - 0.5, width + 1, height + 1);
-        ctx.restore();
-    }
-
-    shown(enemy, targeted) {
+    shown(enemy) {
         if (this.deps.woodsmanActive(enemy)) return false;
-        return targeted || enemy.isElite || enemy.isBoss || enemy.hp < enemy.maxHp || (enemy.energyShield || 0) < (enemy.maxEnergyShield || 0);
+        return enemy.isElite || enemy.isBoss || enemy.hp < enemy.maxHp || (enemy.energyShield || 0) < (enemy.maxEnergyShield || 0);
     }
 
     layout(entry, tileW) {
@@ -102,7 +71,7 @@ export class BattlefieldBars {
 
     enemy(ctx, entry, targeted, tileW) {
         const enemy = entry.enemy;
-        if (!this.shown(enemy, targeted)) { this.cast(ctx, entry, enemy); return; }
+        if (!this.shown(enemy)) { this.cast(ctx, entry, enemy); return; }
         const rect = this.layout(entry, tileW), { x, y, width, baseY } = rect;
         ctx.save();
         ctx.globalAlpha = 0.96;
@@ -125,17 +94,17 @@ export class BattlefieldBars {
 
     enemies(ctx, layout, targetIds, scene) {
         this.dispose();
-        this.placeBossBars(ctx, layout, scene, targetIds);
+        this.placeBossBars(ctx, layout, scene);
         layout.forEach(entry => this.enemy(ctx, entry, targetIds.includes(entry.enemy.id), scene.tileW));
     }
 
-    placeBossBars(ctx, layout, scene, targetIds) {
+    placeBossBars(ctx, layout, scene) {
         const bosses = layout.filter(entry => entry.enemy.isBoss);
         if (!bosses.length) return;
         const hero = scene.protectHero ? this.heroSpace(scene) : null;
         const relocated = [];
         let normalBars;
-        const blockers = () => (normalBars ??= this.otherBars(layout, scene.tileW, targetIds)).concat(relocated);
+        const blockers = () => (normalBars ??= this.otherBars(layout, scene.tileW)).concat(relocated);
         for (const entry of bosses) {
             const enemy = entry.enemy, cast = this.activeCast(enemy);
             const origin = { x: entry.x, y: entry.y - this.body.barLift(enemy),
@@ -153,8 +122,8 @@ export class BattlefieldBars {
         return { x: light.x - half, y: head - 16, w: half * 2, h: light.y - head + 20 };
     }
 
-    otherBars(layout, tileW, targets) {
-        return layout.filter(({ enemy }) => !enemy.isBoss && this.shown(enemy, targets.includes(enemy.id)))
+    otherBars(layout, tileW) {
+        return layout.filter(({ enemy }) => !enemy.isBoss && this.shown(enemy))
             .map(({ enemy, x, y }) => {
                 const label = enemy.isElite || enemy.huntRisk;
                 const w = label ? 160 : enemyBarWidth(enemy, tileW) + 6;

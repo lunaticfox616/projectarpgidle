@@ -1,8 +1,8 @@
 import { TAB_HEADER_NOTI_KEYS, TAB_UNLOCK_BUTTON_KEYS } from './tab-notification-keys.mjs';
 import { MERGED_TAB_GROUPS } from './tab-definitions.mjs';
-import { getOrderedTabGroups, getTabGroupForId, isTabGroupingActive, getActiveTabGroup, isNotiEnabled, isMobilePrimaryNavigationEnabled, getTabHeaderUiSignature, getTabNotiSignature } from './tab-navigation-queries.mjs';
+import { getOrderedTabGroups, getTabGroupForId, isTabGroupingActive, getActiveTabGroup, isNotiEnabled, isMobilePrimaryNavigationEnabled, isMobileStoryNavigation, isMergedTabAvailable, isTabSurfaceAvailable, getTabHeaderUiSignature, getTabNotiSignature } from './tab-navigation-queries.mjs';
 import { scheduleViewFrame } from './view-frames.mjs';
-import { renderTabOrderSettings } from './tab-mobile-menu.mjs';
+import { MOBILE_STORY_NAV_IDS, renderTabOrderSettings, syncNavButtonLock, syncNavButtonVisibility } from './tab-mobile-menu.mjs';
 import { clearTabHeaderDragState, updateBottomTabSpacing, applyTabHeaderOrder } from './tab-header-layout.mjs';
 import { syncMergedTabLauncherState, syncMergedTabLauncherVisibility, closeRelockedTabSurfaces, renderMergedTabPanels } from './tab-merged-panels.mjs';
 
@@ -122,27 +122,40 @@ export function updateTabNotificationDots(runtime) {
     let dockDot = runtime.deps.document.getElementById('noti-social-dock');
     if (dockDot) dockDot.style.display = (runtime.deps.game.noti.social && isNotiEnabled(runtime, 'social')) ? 'block' : 'none';
     syncMergedTabLauncherState(runtime);
+    syncGearLauncherNotices(runtime);
+}
+
+function syncGearLauncherNotices(runtime) {
+    const { deps } = runtime;
     // 첫 루프의 시작 무기가 장착을 기다리면 장비 단추에 표시를 단다
-    let itemsTabButton = runtime.deps.document.getElementById('btn-tab-items');
-    if (itemsTabButton) itemsTabButton.classList.toggle('starter-equip-tutorial-pending', !!(0, runtime.deps.getStarterWeaponTutorialTarget)());
+    const pending = !!(0, deps.getStarterWeaponTutorialTarget)();
+    const items = deps.document.getElementById('btn-tab-items');
+    const gear = deps.document.getElementById('btn-combat-gear');
+    const dot = deps.document.getElementById('noti-combat-gear');
+    items?.classList.toggle('starter-equip-tutorial-pending', pending);
+    gear?.classList.toggle('starter-equip-tutorial-pending', pending);
+    if (dot) dot.style.display = deps.game.noti.items && isNotiEnabled(runtime, 'items') ? 'block' : 'none';
 }
 
 /** 해금 단추 표시. 휴대폰 하단 메뉴의 지도는 열리기 전에도 흐린 잠금 칸으로 자리를 지킨다 — 액트 1을 마쳐 지도가 열리는 순간
  * 메뉴 칸이 넷에서 다섯으로 늘며 스킬룬 칸이 밀리던 것을 막는다(누르면 notifyLockedTab이 여는 조건을 알린다). */
 export function syncTabUnlockButton(runtime, key) {
     let button = runtime.deps.document.getElementById('btn-tab-' + key);
+    if (isMobileStoryNavigation(runtime) && MOBILE_STORY_NAV_IDS.includes(button.id)) {
+        const unlocked = isTabSurfaceAvailable(runtime, 'tab-' + key);
+        syncNavButtonVisibility(button, unlocked, !unlocked);
+        return;
+    }
     let reserved = key === 'map' && !runtime.deps.game.unlocks.map && isMobilePrimaryNavigationEnabled(runtime)
         && !runtime.deps.contentProgression.opening.applies(runtime.deps.game) && runtime.deps.game.settings.tabLayouts.mobile.tabPlacement['btn-tab-map'] !== 'bottom';
-    button.classList.toggle('nav-locked', reserved);
-    if (reserved) button.setAttribute('aria-disabled', 'true');
-    else button.removeAttribute('aria-disabled');
-    button.style.display = runtime.deps.game.unlocks[key] || reserved ? 'flex' : 'none';
+    syncNavButtonVisibility(button, runtime.deps.game.unlocks[key], reserved);
 }
 
 export function updateTabUnlockButtons(runtime) {
     TAB_UNLOCK_BUTTON_KEYS.forEach(runtime.handlers.syncTabUnlockButton);
     let battleBtn = runtime.deps.document.getElementById('btn-tab-battle');
     if (battleBtn) battleBtn.style.display = isMobilePrimaryNavigationEnabled(runtime) ? 'flex' : 'none';
+    syncCombatGearLock(runtime);
     syncMergedTabLauncherVisibility(runtime);
     // 해금 상태가 바뀌면 "열려 있는" 병합 창의 내부 탭 목록과 표시 중인 화면도 다시 맞춘다.
     // 이게 없으면 루프 정산으로 큐브가 잠긴 뒤에도 큐브 화면이 그대로 남고,
@@ -157,6 +170,11 @@ export function updateTabUnlockButtons(runtime) {
     hideOutOfGroupTabButtons(runtime);
     // 데스크톱 창형 레일은 그룹 섹션 단위로 표시되므로, 해금 변경 시 빈 그룹을 함께 숨긴다.
     if (typeof runtime.deps.syncDesktopRailGroups === 'function' && runtime.deps.document.body.classList.contains('desktop-windowed-ui')) (0, runtime.deps.syncDesktopRailGroups)();
+}
+
+function syncCombatGearLock(runtime) {
+    const gear = runtime.deps.document.getElementById('btn-combat-gear');
+    if (gear) syncNavButtonLock(gear, isMobileStoryNavigation(runtime) && !isMergedTabAvailable(runtime, 'tab-items'));
 }
 
 export function isUngatedPersistentTabButton(runtime, btn) {

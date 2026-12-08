@@ -3,6 +3,7 @@ import { createSummonFigureRenderer } from './rendering/summon-figure.mjs';
 import { createPlayerOcclusionRenderer } from './rendering/player-occlusion.mjs';
 import { createPlayerTintRenderer } from './rendering/player-tint.mjs';
 import { getHanaSwingTiming, getHeroHitTintStrength as hitStrength } from './rendering/player-figure-timing.mjs';
+import { selectedHeroSkin } from './domain/hero-selection.mjs';
 
 const hero = createPlayerFigureRenderer({
     get actors() { return stageActors; },
@@ -16,7 +17,9 @@ const hero = createPlayerFigureRenderer({
         return stageActors.stanceFor(owner.equipment?.['무기'], owner.settings?.stageStance || 'auto');
     },
     appearance: () => getHeroAppearanceId(),
+    skin: () => selectedHeroSkin(window.GameModules.state.game),
     activeSkill: () => window.GameModules.state.game.activeSkill,
+    combatRunning: () => !window.GameModules.state.game.combatHalted,
     runMotion: () => actExplorationState.current(window.GameModules.state.game)?.motion,
     playerAir: () => battleVisualState.playerAir,
     effects: () => battleFx,

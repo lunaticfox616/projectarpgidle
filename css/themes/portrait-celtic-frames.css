@@ -1,0 +1,535 @@
+@layer overrides {
+@media (max-width: 1080px) and (orientation: portrait) {
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) {
+    --portrait-panel-frame: url('../../assets/ui/pixel/celtic-wood-window.png') 17 / 11px 12px / 0 stretch;
+    --portrait-banner-frame: url('../../assets/ui/pixel/celtic-wood-rail.png') 6 18 / 4px 9px / 0 stretch;
+    --portrait-tile-frame: url('../../assets/ui/pixel/celtic-wood-tile.png') 14 / 8px / 0 stretch;
+    --portrait-muted-small-frame: url('../../assets/ui/pixel/celtic-thin-control-muted.png') 8 11 / 6px 8px / 0 stretch;
+    --portrait-button-normal: url('../../assets/ui/pixel/portrait-wood-button-normal.png');
+    --portrait-button-hover: url('../../assets/ui/pixel/portrait-wood-button-hover.png');
+    --portrait-button-pressed: url('../../assets/ui/pixel/portrait-wood-button-pressed.png');
+    --portrait-button-slice: 25 fill / 8px 9px / 0 stretch;
+    --portrait-compact-normal: url('../../assets/ui/pixel/portrait-wood-compact-normal.png');
+    --portrait-compact-hover: url('../../assets/ui/pixel/portrait-wood-compact-hover.png');
+    --portrait-compact-pressed: url('../../assets/ui/pixel/portrait-wood-compact-pressed.png');
+    --portrait-compact-slice: 28 fill / 7px / 0 stretch;
+    --portrait-strip-normal: url('../../assets/ui/pixel/portrait-wood-strip-normal.png');
+    --portrait-strip-hover: url('../../assets/ui/pixel/portrait-wood-strip-hover.png');
+    --portrait-strip-pressed: url('../../assets/ui/pixel/portrait-wood-strip-pressed.png');
+    --portrait-strip-slice: 13 20 fill / 5px 8px / 0 stretch;
+    --portrait-wood-text-edge: 0 1px #24150e, 1px 0 #24150e, 0 -1px #24150e, -1px 0 #24150e;
+    --portrait-quatrefoil-frame: url('../../assets/ui/pixel/gear-quatrefoil-frame.png') 14 / 7px / 0 stretch;
+    --portrait-quatrefoil-left: url('../../assets/ui/pixel/gear-quatrefoil-left.png');
+    --portrait-quatrefoil-right: url('../../assets/ui/pixel/gear-quatrefoil-right.png');
+    --portrait-quatrefoil-side-inset: 4px;
+    --portrait-quatrefoil-height: 10px;
+    --portrait-panel-fill: linear-gradient(160deg, #29201c, #181416 72%);
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    .ui-goal-drawer:not(.expanded) .ui-goal-panel, #item-tab-equip .equipment-window .eqw-mobile-loadouts,
+    #tab-skills #skill-tab-equip .support-slots, #tab-season .loop-roadmap-toolbar, #passive-tree-planner, #passive-search-panel
+  ) {
+    border-color: transparent;
+    border-image: var(--portrait-panel-frame);
+    background-clip: border-box;
+    image-rendering: pixelated;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle .combat-feed, #tab-header-main, .ui-goal-drawer.expanded .ui-goal-panel,
+    #act-exploration-dialog, .game-dialog-card, #mobile-effects-sheet, #passive-mobile-detail, #player-life-detail:popover-open,
+    #tab-stump :is(#stump-box-summary, #stump-box-storage, #stump-box-detail:popover-open)
+  ) { background: var(--portrait-panel-fill); }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #tab-season .loop-roadmap-toolbar {
+    border-image-width: 6px 9px;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle .combat-feed, #tab-header-main, .ui-goal-drawer.expanded .ui-goal-panel,
+    #act-exploration-dialog, .game-dialog-card, #mobile-effects-sheet,
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card), #stump-equip-host .equipment-window .eqw-bag-card,
+    #ui-equipment-inventory-inspector:popover-open, #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker),
+    #ui-exploration-atlas, #ui-atlas .atlas-shell, #tab-map .map-overview-card, #tab-settings .cfg-block,
+    #passive-mobile-detail, #player-life-detail:popover-open,
+    #tab-stump :is(#stump-box-summary, #stump-box-storage, #stump-box-detail:popover-open, #stump-cube, #stump-box-more:has(.stump-more-body))
+  ) {
+    border-color: transparent;
+    border-image: none;
+    background-clip: border-box;
+    image-rendering: pixelated;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle .combat-feed, .ui-goal-drawer.expanded .ui-goal-panel, #ui-atlas .atlas-shell, #tab-map .map-overview-card,
+    #tab-settings .cfg-block, #tab-stump :is(#stump-box-summary, #stump-box-storage, #stump-cube, #stump-box-more:has(.stump-more-body))
+  ) { position: relative; }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card), #stump-equip-host .equipment-window .eqw-bag-card
+  ) { --portrait-quatrefoil-side-inset: 2px; }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list > .search-result-list {
+    background-image: url('../../assets/ui/pixel/inventory-cell-walnut.png');
+    background-size: var(--equipment-grid-cell-size) var(--equipment-grid-cell-size);
+    image-rendering: pixelated;
+  }
+
+  /* Each cell contributes only its right and bottom edges, so shared seams stay one pixel wide. */
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list .equipment-grid-cell {
+    border: 0;
+    border-radius: 0;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list .equipment-grid-cell:where(:not(.occupied-filtered, .drop-valid, .drop-invalid, .drop-swap)) {
+    background: transparent;
+    box-shadow: inset -1px -1px 0 #423327;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list .equipment-grid-cell.occupied-filtered {
+    background: repeating-linear-gradient(135deg, rgba(96, 65, 43, .32) 0 4px, rgba(29, 23, 20, .3) 4px 8px);
+    box-shadow: inset -1px -1px 0 #423327;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list .equipment-grid-cell.drop-valid {
+    background: rgba(68, 171, 103, .34);
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list .equipment-grid-cell.drop-invalid {
+    background: rgba(188, 62, 62, .32);
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list .equipment-grid-cell.drop-swap {
+    background: rgba(227, 189, 114, .28);
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list .equipment-grid-cell:is(:hover, :focus-visible):where(:not(.drop-valid, .drop-invalid, .drop-swap)) {
+    outline: 1px solid #a8875b;
+    outline-offset: -1px;
+  }
+
+  /* Scale the rails to taller slots while keeping the corners small and the rarity fill visible. */
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast)
+    :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equip-list > .equipment-slot:where(:not(.is-corrupted, .is-equip-drop-valid, .is-equip-drop-invalid)) {
+    border-image: url('../../assets/ui/pixel/equipped-slot-walnut.png') 6 / 4px / 0 stretch;
+    image-rendering: pixelated;
+  }
+
+  /* The rails meet the solid tips with 1px overlap and leave the hollow center clear. */
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle .combat-feed, #tab-header-main, .ui-goal-drawer.expanded .ui-goal-panel,
+    #act-exploration-dialog, .game-dialog-card, #mobile-effects-sheet,
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card), #stump-equip-host .equipment-window .eqw-bag-card,
+    #ui-equipment-inventory-inspector:popover-open, #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker),
+    #ui-exploration-atlas, #ui-atlas .atlas-shell, #tab-map .map-overview-card, #tab-settings .cfg-block,
+    #passive-mobile-detail, #player-life-detail:popover-open,
+    #tab-stump :is(#stump-box-summary, #stump-box-storage, #stump-box-detail:popover-open, #stump-cube, #stump-box-more:has(.stump-more-body))
+  )::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--portrait-quatrefoil-side-inset);
+    height: auto;
+    border: 1px solid transparent;
+    border-image: var(--portrait-quatrefoil-frame);
+    background: none;
+    --ornament-top: calc(50% - var(--portrait-quatrefoil-height) / 2 + 1px);
+    --ornament-bottom: calc(50% + var(--portrait-quatrefoil-height) / 2 - 1px);
+    mask-image: linear-gradient(black var(--ornament-top), transparent var(--ornament-top) var(--ornament-bottom), black var(--ornament-bottom));
+    pointer-events: none;
+  }
+
+  /* A 12px mark overlaps a 2px rail centered 1px in from the same edge. */
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle .combat-feed, #tab-header-main, .ui-goal-drawer.expanded .ui-goal-panel,
+    #act-exploration-dialog, .game-dialog-card, #mobile-effects-sheet,
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card), #stump-equip-host .equipment-window .eqw-bag-card,
+    #ui-equipment-inventory-inspector:popover-open, #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker),
+    #ui-exploration-atlas, #ui-atlas .atlas-shell, #tab-map .map-overview-card, #tab-settings .cfg-block,
+    #passive-mobile-detail, #player-life-detail:popover-open,
+    #tab-stump :is(#stump-box-summary, #stump-box-storage, #stump-box-detail:popover-open, #stump-cube, #stump-box-more:has(.stump-more-body))
+  )::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--portrait-quatrefoil-side-inset) - 5px);
+    height: auto;
+    z-index: 1;
+    background:
+      var(--portrait-quatrefoil-left) left center / 12px var(--portrait-quatrefoil-height) no-repeat,
+      var(--portrait-quatrefoil-right) right center / 12px var(--portrait-quatrefoil-height) no-repeat;
+    pointer-events: none;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #tab-settings .cfg-block {
+    padding-block-start: 12px;
+    padding-inline: 14px;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #tab-season .codex-stat {
+    border-image: var(--portrait-tile-frame);
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation.mobile-primary-navigation:not(.high-contrast) #tab-header-bottom {
+    border-image: var(--portrait-banner-frame);
+    border-image-width: 4px;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #tab-char #tree-container::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 1px solid transparent;
+    border-image: var(--portrait-panel-frame);
+    border-image-width: 6px;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  /* The map stays in its canvas. These rails are the existing, noninteractive overlay. */
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #battle-column .player-hud-shell #act-exploration-panel:has(> canvas[data-map-art="gothic"])::after {
+    border-image: var(--portrait-tile-frame);
+    border-image-width: 5px;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #mobile-combat-map-dock:has(> canvas[data-map-art="gothic"])::after {
+    border-image: var(--portrait-panel-frame);
+    border-image-width: 5px 7px;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #tab-skills #skill-tab-equip .support-slots::after {
+    content: none;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-season .merged-tab-subtabs, #tab-map .exploration-toolbar, #act-exploration-dialog .act-exploration-heading
+  ) {
+    border-color: transparent;
+    border-image: var(--portrait-banner-frame);
+    background: var(--portrait-panel-fill);
+    box-shadow: none;
+    image-rendering: pixelated;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-items #item-tab-equip.active > #equipment-live-battle[role="group"] {
+    border-color: transparent;
+    background: var(--portrait-panel-fill);
+    box-shadow: none;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-items :is(
+    .gear-route-bar[data-owner]:not([hidden]), #item-tab-equip.active > #equipment-live-battle[role="group"]
+  ) {
+    border-image: var(--portrait-top-frame, var(--portrait-banner-frame));
+    border-image-width: var(--portrait-top-frame-width, 3px 8px);
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #tab-items .gear-route-bar[data-owner]:not([hidden]) {
+    --gear-route-icon-size: 24px;
+    --gear-route-divider: #62503d;
+    --portrait-top-frame: var(--portrait-strip-normal) var(--portrait-strip-slice);
+    --portrait-top-frame-width: 5px 8px;
+    position: relative;
+    gap: 0;
+    padding: 2px;
+    border-color: transparent;
+    background: linear-gradient(#2b231c, #1d1814);
+    box-shadow: none;
+    image-rendering: pixelated;
+
+    & .subtab-btn {
+      min-height: 46px;
+      border: 0;
+      border-radius: 0;
+      border-image: none;
+      background: rgb(34 23 18 / .26);
+      box-shadow: none;
+      color: #f5e3bc;
+      text-shadow: var(--portrait-wood-text-edge);
+    }
+
+    & > .gear-item-routes > .subtab-btn:not([hidden], [data-content-locked], [style*="display:none"], [style*="display: none"]) ~ .subtab-btn,
+    &.has-item-routes:has(> .gear-item-routes:not([hidden])) > .window-tab-strip > .window-tab[data-tab-id="tab-skills"] {
+      border-inline-start: 1px solid var(--gear-route-divider);
+    }
+
+    & #btn-item-tab-equip::before, & .window-tab[data-tab-id="tab-skills"] > .window-tab-icon {
+      width: var(--gear-route-icon-size);
+      height: var(--gear-route-icon-size);
+      background: var(--gear-route-icon) center / contain no-repeat;
+      opacity: 1;
+    }
+
+    & #btn-item-tab-equip { --gear-route-icon: url('../../assets/ui/pixel/gear-route-sword.png'); }
+    & .window-tab[data-tab-id="tab-skills"] {
+      --gear-route-icon: url('../../assets/ui/pixel/gear-route-rune.png');
+
+      & > .window-tab-icon { order: 1; filter: none; }
+    }
+    & .window-tab::before { content: none; }
+
+    & .subtab-btn:is([aria-current="page"], [aria-selected="true"]):not(:disabled, [aria-disabled="true"]) {
+      background: rgb(211 167 117 / .13);
+      box-shadow: inset 0 -2px #f0bf78;
+      color: #fff5d9;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      & .subtab-btn:not(:disabled, [aria-disabled="true"], [aria-current="page"], [aria-selected="true"]):hover {
+        background: rgb(207 163 115 / .1);
+        color: #fff5d9;
+      }
+    }
+
+    & .subtab-btn:not(:disabled, [aria-disabled="true"]):active {
+      background: rgb(31 17 12 / .62);
+      box-shadow: inset 0 2px #ce925e;
+      color: #fff5d9;
+    }
+
+    & .subtab-btn:focus-visible { box-shadow: inset 0 0 0 2px #f3d392; }
+    & .subtab-btn:is(:disabled, [aria-disabled="true"]) { color: #9c8d77; }
+
+    @media (max-width: 374px) { --gear-route-icon-size: 16px; }
+
+    @media (min-width: 375px) {
+      &.has-item-routes:has(> .gear-item-routes:not([hidden]) > #btn-item-tab-equip:not([hidden], [data-content-locked])):not(
+        :has(> .gear-item-routes > .subtab-btn:not(#btn-item-tab-equip, [hidden], [data-content-locked], [style*="display:none"], [style*="display: none"])),
+        :has(> .window-tab-strip > .window-tab:not([data-tab-id="tab-items"], [data-tab-id="tab-skills"], [hidden]))
+      ):has(> .window-tab-strip:not([hidden]) > .window-tab[data-tab-id="tab-skills"]:not([hidden])) {
+        & > .window-tab-strip > .window-tab[data-tab-id="tab-skills"] { border-inline-start-color: transparent; }
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 2px;
+          z-index: 1;
+          background:
+            url('../../assets/ui/pixel/hud-quatrefoil-mini-pro.png') center / 9px no-repeat,
+            linear-gradient(var(--gear-route-divider) 0 calc(50% - 4px), transparent calc(50% - 4px) calc(50% + 4px), var(--gear-route-divider) calc(50% + 4px)) center / 1px 100% no-repeat;
+          opacity: .86;
+          pointer-events: none;
+        }
+      }
+    }
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #act-exploration-dialog .act-exploration-heading {
+    border-image-width: 2px 8px;
+    padding-inline: 7px;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #act-exploration-dialog :is(.act-exploration-modes, .act-exploration-dialog-actions) > button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #ui-exploration-atlas .wm-side, #tab-season #tab-codex .vertical-tab-sidebar
+  ) { border-color: transparent; border-image: var(--portrait-muted-small-frame); image-rendering: pixelated; }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    .combat-zone-row > #btn-combat-return, #btn-combat-return, #btn-combat-chat-settings,
+    #ui-goal-pin, #ui-goal-toggle, #mobile-effects-sheet > header > button,
+    #tab-char .passive-mobile-camera button, #tab-stump :is(.stump-rules-button, .stump-rules-close),
+    #ui-equipment-inventory-inspector .equipment-grid-inspector-close
+  ) {
+    --portrait-wood-normal: var(--portrait-compact-normal);
+    --portrait-wood-hover: var(--portrait-compact-hover);
+    --portrait-wood-pressed: var(--portrait-compact-pressed);
+    --portrait-wood-slice: var(--portrait-compact-slice);
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle :is(.combat-feed-title > button:not(#btn-combat-chat-settings), #mobile-effects-toggle), #mobile-combat-map-dock > header > button,
+    #act-exploration-dialog :is(.act-exploration-modes, .act-exploration-dialog-actions) > button,
+    #tab-skills :is(.subtab-row > .subtab-btn, .skill-picker-tab, [data-gem-page], [data-gem-fold]),
+    #tab-items :is(.equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange, .eqw-dl-more, .eqw-pane-switch > [data-pane], .eqw-summary-toggle, #ui-equipment-tag-reset),
+    #ui-equipment-inventory-inspector .eqw-compare-tabs > button,
+    #tab-map :is(.subtab-btn, .vertical-tab-btn, #mobile-map-navigation select),
+    #tab-season :is(.window-tab, .vertical-tab-btn, #btn-toggle-past-loop-milestones),
+    #tab-settings :is(.settings-sections > button, .cfg-select, .cfg-disclosure > summary),
+    #tab-char :is(#passive-preset-drawer > summary, #passive-search-drawer > summary, .passive-investment-summary-toggle),
+    #passive-search-panel button, #tab-stump :is(.stump-filters button, .stump-storage-tools select, .stump-more-tab, .stump-fold, .cl-exchange > summary)
+  ) {
+    --portrait-wood-normal: var(--portrait-strip-normal);
+    --portrait-wood-hover: var(--portrait-strip-hover);
+    --portrait-wood-pressed: var(--portrait-strip-pressed);
+    --portrait-wood-slice: var(--portrait-strip-slice);
+  }
+
+  /* Only action controls receive the filled art and its interaction states. */
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle :is(.combat-zone-actions > button, .combat-feed-title > button, .combat-zone-row > #btn-combat-return, #mobile-effects-toggle),
+    #mobile-combat-map-dock > header > button, #mobile-effects-sheet > header > button,
+    #tab-social.is-feed-chat > #btn-combat-chat-settings, #loop-ready-banner > button, #act-one-passage,
+    #act-exploration-dialog :is(.act-exploration-modes, .act-exploration-dialog-actions) > button,
+    .game-dialog-card .game-dialog-actions > .game-dialog-btn:not(.game-dialog-btn-primary),
+    #battle-hud-layout-dialog .battle-layout-tools button,
+    .ui-goal-panel :is(#ui-goal-action, #ui-goal-pin, #ui-goal-toggle),
+    #item-tab-equip :is(#equipment-live-battle > button, .eqw-summary-toggle, .eqw-dl-more, .eqw-pane-switch > [data-pane], #ui-equipment-tag-reset),
+    :is(#item-tab-equip, #stump-equip-host) :is(#eqw-bag-tools, .eqw-rail-tool:not(.is-danger), .equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange),
+    #ui-equipment-inventory-inspector :is(.equipment-grid-inspector-actions > button, .equipment-grid-inspector-close, .eqw-compare-tabs > button),
+    #tab-skills :is(.subtab-row > .subtab-btn, .skill-picker-tab, [data-gem-page], [data-gem-fold], [data-gem-bulk-seal], .gem-upgrade-btn, [data-condition-action], .cl-exchange > summary),
+    #tab-map :is(.subtab-btn, .vertical-tab-btn, .exploration-toolbar button, #mobile-map-navigation select, .map-route-action, .map-enter-btn, .map-reward-btn, .encounter-footer > button),
+    #ui-exploration-atlas :is(.atlas-hunt-now, .atlas-hunt-select, .atlas-claim, .atlas-arena, .exploration-home, .exploration-place-tab, .wm-go, .wm-chip, .wm-brief-row > button),
+    #tab-season :is(.window-tab, .vertical-tab-btn, #btn-toggle-past-loop-milestones),
+    #tab-header-main .mobile-tab-drawer-head button, #mobile-explore-routes button, #tab-header-main > .tab-btn,
+    #tab-settings :is(.settings-sections > button, .cfg-select, .cfg-btn:not(.cfg-btn--danger), .cloud-actions > button:not(#btn-cloud-delete), .cfg-disclosure > summary),
+    #tab-char :is(#passive-preset-drawer > summary, #passive-search-drawer > summary, .passive-investment-summary-toggle, .passive-mobile-camera button, #btn-passive-tree-reset),
+    #passive-mobile-detail :is(header button, footer button), #passive-search-panel button,
+    #tab-stump :is(.stump-rules-button, .stump-rules-close, .stump-filters button, .stump-storage-tools :is(button, select), .stump-cube-quick > button, .stump-frame-action, .stump-more-tab, .stump-fold, .cl-exchange > summary, .stump-actions button:not([data-stump-action$="discard"])),
+    #crafting-workspace :is(.craft-target-actions button, .cl-imprint-actions button, .cl-fold-toggle, #cl-method-select, #cl-inventory-open, .cl-primary:not(.cl-stop), [data-command="auto"], .cl-study-controls button),
+    #item-tab-knitting :is(.knit-toolbar button, .knit-card button)
+  ) {
+    border-color: transparent;
+    border-image: var(--portrait-wood-normal, var(--portrait-button-normal)) var(--portrait-wood-slice, var(--portrait-button-slice));
+    background-color: #261e17;
+    background-image: none;
+    box-shadow: none;
+    color: #fff0cb;
+    text-shadow: var(--portrait-wood-text-edge);
+    image-rendering: pixelated;
+
+    /* Native selects paint their indicator in the center, where a filled border would cover it. */
+    &:is(select) {
+      border-image-slice: 13 20;
+      border-image-width: 5px 4px;
+      background-image: linear-gradient(#362a21, #211a15);
+
+      &:focus-visible { box-shadow: inset 0 0 0 2px #ffe3a9; }
+    }
+
+    &:is(.active, .is-active, .is-on, [open] > summary, [aria-current="page"], [aria-pressed="true"], [aria-selected="true"], [aria-expanded="true"]):not(
+      :disabled, [aria-disabled="true"], [aria-current="false"], [aria-pressed="false"], [aria-selected="false"]
+    ) {
+      outline: 1px solid #c59460;
+      outline-offset: -4px;
+      color: #fff8df;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:not(:disabled, [aria-disabled="true"]):hover {
+        border-image-source: var(--portrait-wood-hover, var(--portrait-button-hover));
+        color: #fff8df;
+      }
+    }
+
+    &:not(:disabled, [aria-disabled="true"]):active {
+      border-image-source: var(--portrait-wood-pressed, var(--portrait-button-pressed));
+      color: #fff8df;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #ffe3a9;
+      outline-offset: -4px;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    &:is(:disabled, [aria-disabled="true"]) {
+      color: #ebd4b0;
+      opacity: .62;
+    }
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #item-tab-equip .eqw-summary-details > summary {
+    -webkit-tap-highlight-color: rgb(181 134 74 / .26);
+
+    &:focus-visible > .eqw-summary-toggle {
+      outline: 2px solid #ffe3a9;
+      outline-offset: -3px;
+    }
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-map #ui-chaos-map-list .map-chaos-tile,
+    #tab-map #ui-chaos-map-list .map-item--deep-chaos .abyss-entry-button,
+    #tab-map #ui-exploration-atlas .wm-brief-row .abyss-entry-button
+  ) {
+    --abyss-wood-art: var(--abyss-wood-normal, var(--portrait-button-normal));
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    border-image: none;
+    background: #291d31;
+    box-shadow: none;
+    color: #f7ebff;
+    text-shadow: 0 1px #170b20;
+
+    &.abyss-entry-button {
+      min-width: 64px;
+      min-height: 44px;
+      padding: 5px 9px;
+      font: 12px/1.35 var(--font-pixel);
+      text-align: center;
+    }
+
+    &.map-chaos-tile {
+      --abyss-wood-normal: var(--portrait-compact-normal);
+      --abyss-wood-hover: var(--portrait-compact-hover);
+      --abyss-wood-pressed: var(--portrait-compact-pressed);
+      --abyss-wood-slice: var(--portrait-compact-slice);
+
+      :is(small, em) { color: #dfcde8; }
+      b { color: #e4ccff; }
+      &.is-cleared:not(.is-current) b { color: #c8acd9; }
+      &:is(.is-next, .is-current) em { color: #f3d28c; }
+      &.is-next:not(:focus-visible) { outline: 1px dashed #c9a366; outline-offset: -3px; }
+      &.is-current:not(:focus-visible) { outline: 2px solid #e0c283; outline-offset: -3px; }
+    }
+
+    /* Tint just the wood, leaving the floor numbers, element dots and power warning above it. */
+    &.map-chaos-tile::before,
+    &.abyss-entry-button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-image: var(--abyss-wood-art) var(--abyss-wood-slice, var(--portrait-button-slice));
+      filter: grayscale(.65) sepia(.55) hue-rotate(236deg) saturate(1.45) brightness(1.08);
+      image-rendering: pixelated;
+      pointer-events: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:not(:disabled):hover { --abyss-wood-art: var(--abyss-wood-hover, var(--portrait-button-hover)); }
+    }
+
+    &:not(:disabled):active { --abyss-wood-art: var(--abyss-wood-pressed, var(--portrait-button-pressed)); }
+
+    &:focus-visible {
+      outline: 2px solid #edd5ff;
+      outline-offset: -4px;
+    }
+  }
+
+  :root body[data-ui-skin="rift"].mobile-story-navigation #tab-map .map-item--deep-chaos {
+    /* Leave the entry reachable beside the floating battle preview at the bottom of the list. */
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+
+    .map-item-actions {
+      min-width: 0;
+      flex-shrink: 1;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+
+      @media (max-width: 390px) {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+    }
+  }
+}
+}

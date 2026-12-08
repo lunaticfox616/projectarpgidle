@@ -67,11 +67,15 @@ export function chaosTileClass(runtime, facts, next, parts) {
 export function chaosTileHtml(runtime, facts, next, hideReward) {
     const parts = (0, runtime.deps.getMapPowerEstimateParts)(facts.zone), depth = (0, runtime.deps.getAbyssDepthFromZoneId)(facts.id), state = chaosStateText(runtime, facts, next);
     const cut = !hideReward && reduced(runtime, facts) ? `, ${(0, runtime.deps._t)('보상 감소')}` : '';
-    const dots = ((0, runtime.deps.getChaosBossElements)(facts.zone) || []).map(key => `<i class="map-power-element is-${key}" aria-label="${(0, runtime.deps.getMapEstimateElementName)(key)}"></i>`).join('');
+    const elements = (0, runtime.deps.getChaosBossElements)(facts.zone) || [];
+    const dots = elements.map(key => `<i class="map-power-element is-${key}"></i>`).join('');
+    const names = elements.map(key => (0, runtime.deps.getMapEstimateElementName)(key)).filter(Boolean);
+    const elementLabel = names.length ? `, ${(0, runtime.deps._t)('보스 속성')} ${names.join(', ')}` : '';
+    const label = esc(runtime, `${(0, runtime.deps._t)('혼돈')} ${depth}, ${state}${elementLabel}`);
     const go = facts.current ? ` onclick="switchTab('tab-battle')"` : ` data-exploration-departure onclick="changeZone(${facts.id})"`;
     const tip = parts ? ` ${parts.attrs} ${runtime.state.POWER_TIP}` : '';
-    return `<button type="button" class="${chaosTileClass(runtime, facts, next, parts)}"${go} aria-label="${(0, runtime.deps._t)('혼돈')} ${depth}, ${state}"${tip}>`
-        + `<small>${(0, runtime.deps._t)('혼돈')}</small><b>${depth}</b><span class="map-chaos-dots">${dots}</span><em>${state}${cut}</em>${runtime.deps.worldTreeBarkUi.barkMapChipHtml(facts.zone)}${parts ? parts.environment : ''}</button>`;
+    return `<button type="button" class="${chaosTileClass(runtime, facts, next, parts)}"${go} aria-label="${label}"${tip}>`
+        + `<small>${(0, runtime.deps._t)('혼돈')}</small><b>${depth}</b><span class="map-chaos-dots" aria-hidden="true">${dots}</span><em>${state}${cut}</em>${runtime.deps.worldTreeBarkUi.barkMapChipHtml(facts.zone)}${parts ? parts.environment : ''}</button>`;
 }
 
 export function chaosHtml(runtime, list) {

@@ -1,6 +1,6 @@
-import { TAB_HEADER_NOTI_KEYS, TAB_UNLOCK_BUTTON_KEYS } from './tab-notification-keys.mjs';
+import { TAB_UNLOCK_BUTTON_KEYS } from './tab-notification-keys.mjs';
 export function syncStaticTabHeader(runtime) {
-    TAB_HEADER_NOTI_KEYS.forEach(key => { let el=runtime.deps.document.getElementById('noti-' + key); if(!el) return; el.style.display = (runtime.deps.game.noti[key] && (0, runtime.deps.isNotiEnabled)(key)) ? 'block' : 'none'; });
+    // The tab header refresh owns the dots, including notices from a launcher's other panes.
     TAB_UNLOCK_BUTTON_KEYS.forEach(runtime.deps.syncTabUnlockButton);
     let battleBtn = runtime.deps.document.getElementById('btn-tab-battle');
     if (battleBtn) battleBtn.style.display = (0, runtime.deps.isMobilePrimaryNavigationEnabled)() ? 'flex' : 'none';
@@ -36,5 +36,7 @@ export function getStaticRenderContext(runtime) {
 
 export function syncStaticTradeButton(runtime) {
     const tradeButton = runtime.deps.document.getElementById('btn-tab-trade'); // 거래 창의 메뉴 단추(2026-11-06): 열 칸이 하나라도 있으면 보인다
-    if (tradeButton) tradeButton.style.display = runtime.deps.contentProgression.canOpen('tab-trade') ? 'flex' : 'none';
+    // The merged launcher owns both visibility and the lock state of its fixed portrait cell.
+    if (!tradeButton || runtime.deps.document.body.classList.contains('mobile-story-navigation')) return;
+    tradeButton.style.display = runtime.deps.contentProgression.canOpen('tab-trade') ? 'flex' : 'none';
 }

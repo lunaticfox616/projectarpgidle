@@ -6,6 +6,11 @@ export function isMobilePrimaryNavigationEnabled(runtime) {
     return runtime.deps.uiDisplay.matches('(max-width: 1080px)');
 }
 
+export function isMobileStoryNavigation(runtime) {
+    return runtime.deps.uiDisplay.mobileSplitBattle && isMobilePrimaryNavigationEnabled(runtime)
+        && runtime.deps.uiDisplay.matches('(orientation: portrait)');
+}
+
 export function getOrderedTabGroups(runtime) {
     runtime.deps.game.settings = runtime.deps.game.settings || {};
     let order = Array.isArray(runtime.deps.tabLayoutUi.current().tabGroupOrder) ? runtime.deps.tabLayoutUi.current().tabGroupOrder : [];
@@ -45,6 +50,7 @@ export function getTabHeaderUiSignature(runtime) {
         runtime.deps.i18n.language,
         mobileBattle,
         isMobilePrimaryNavigationEnabled(runtime) ? 'mobilePrimary' : 'legacyTabs',
+        isMobileStoryNavigation(runtime) ? 'storyTabs' : '',
         (runtime.deps.game.settings && runtime.deps.game.settings.tabNotiEnabled === false) ? 'notiOff' : 'notiOn',
         // 알림 점은 getTabNotiSignature가 따로 본다(점 하나에 머리 전체를 다시 그리지 않게).
         TAB_HEADER_NOTI_KEYS.map(key => `${key}:${unlocks[key] ? 1 : 0}`).join('|'),

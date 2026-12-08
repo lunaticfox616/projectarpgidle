@@ -30,7 +30,8 @@ export function renderCombatSkillSlot(runtime, entry) {
     let keyAttrs = key ? ` aria-keyshortcuts="${key}"` : '';
     let keyCap = key ? `<i class="combat-hud-key" aria-hidden="true">${key}</i>` : '';
     let role = (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(runtime.state.COMBAT_SKILL_SLOT_LABELS[entry.kind]));
-    return `<button type="button" class="player-hud-skill-slot ${entry.kind}" data-gem-name="${gemName}" data-slot-kind="${entry.kind}"${keyAttrs} data-info-tooltip-anchor="1" aria-label="${role}, ${name}">${art}${cooldown}${keyCap}<span class="mobile-hud-rune-name" aria-hidden="true">${name}</span></button>`;
+    const controls = entry.kind === 'mobility' ? '' : ' aria-controls="tab-skills"';
+    return `<button type="button" class="player-hud-skill-slot ${entry.kind}" data-gem-name="${gemName}" data-slot-kind="${entry.kind}"${keyAttrs}${controls} data-info-tooltip-anchor="1" aria-label="${role}, ${name}">${art}${cooldown}${keyCap}</button>`;
 }
 
 export function bindCombatSkillSlot(runtime, button) {
@@ -45,6 +46,7 @@ export function bindCombatSkillSlot(runtime, button) {
     listenView(runtime, button, 'click', () => {
         if (!current()) return;
         if (button.dataset.slotKind === 'mobility') { runtime.deps.hotkeysUi.useMobility(button); return; }
+        (0, runtime.deps.hideInfoTooltip)();
         (0, runtime.deps.openTabPane)('tab-skills');
     });
 }
@@ -80,8 +82,11 @@ export function renderCombatSkillHud(runtime) {
     if (runtime.skillHost !== host) releaseCombatHudSkills(runtime);
     if (!host) return;
     runtime.skillHost = host;
-    let entries = getCombatSkillHudEntries(runtime);
-    let signature = runtime.deps.i18n.locale + '|' + entries.map(entry => `${entry.kind}:${entry.name}:${entry.hotkey || ''}`).join('|');
+    const entries = getCombatSkillHudEntries(runtime);
+    const portrait = runtime.deps.document.body.classList.contains('mobile-battle-split')
+        && runtime.deps.uiDisplay?.matches('(orientation: portrait)');
+    const visible = portrait ? entries.slice(0, 1) : entries;
+    const signature = runtime.deps.i18n.locale + '|' + visible.length + '|' + entries.map(entry => `${entry.kind}:${entry.name}:${entry.hotkey || ''}`).join('|');
     if (host.dataset.signature !== signature) {
         releaseCombatHudSkills(runtime);
         runtime.skillHost = host;
@@ -90,8 +95,8 @@ export function renderCombatSkillHud(runtime) {
             if (spec) (0, runtime.deps.getSkillGemVfxImage)(spec.asset);
         });
         host.dataset.signature = signature;
-        host.dataset.slotCount = String(entries.length);
-        host.innerHTML = entries.map(runtime.handlers.renderCombatSkillSlot).join('');
+        host.dataset.slotCount = String(visible.length);
+        host.innerHTML = visible.map(runtime.handlers.renderCombatSkillSlot).join('');
         host.querySelectorAll('.player-hud-skill-slot').forEach(runtime.handlers.bindCombatSkillSlot);
     }
     refreshCombatSkillCooldowns(runtime, host);

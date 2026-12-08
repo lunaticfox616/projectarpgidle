@@ -21,6 +21,7 @@ const actExplorationUi = createActExplorationView({
     get cancelAnimationFrame() { return windowCancelAnimationFrame; },
     get requestAnimationFrame() { return windowRequestAnimationFrame; },
     get actTitleCard() { return actTitleCard; },
+    get stageDirector() { return window.stageDirector; },
     get stageDoorMarks() { return stageDoorMarks; },
     get bossMoves() { return bossMoves; },
     get actExplorationMotion() { return actExplorationMotion; },

@@ -115,4 +115,14 @@
     #ui-exploration-atlas .world-map { padding: 10px; }
     #ui-exploration-atlas .wm-side { grid-template-columns: minmax(0, 1fr); }
 }
+body[data-compact-world-map] #map-explore-hunting .map-overview-card { display: none; }
+#ui-exploration-atlas .world-map.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+}
+#ui-exploration-atlas .world-map.is-compact .wm-side-wrap { grid-column: 1; grid-row: auto; }
+#ui-exploration-atlas .world-map.is-compact .wm-place-picker { display: flex; }
+#ui-exploration-atlas .world-map.is-compact .wm-side { height: auto; }
+#ui-exploration-atlas .world-map.is-compact .wm-chip { min-height: 44px; }
 }

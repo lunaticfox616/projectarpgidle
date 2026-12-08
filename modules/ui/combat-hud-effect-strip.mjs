@@ -38,8 +38,9 @@ export function syncEffectNode(runtime, live, fresh) {
 }
 
 export function updatePlayerCombatEffectHud(runtime, pStats, hpAilBar) {
-    let markup = buildPlayerCombatEffectIcons(runtime, pStats, (0, runtime.deps.getCombatTime)());
     const strip = runtime.deps.document.getElementById('ui-player-ailments-under');
+    const split = strip?.parentElement?.classList?.contains('combat-hp-bar');
+    const markup = buildPlayerCombatEffectIcons(runtime, pStats, (0, runtime.deps.getCombatTime)(), split);
     if (strip && strip.__lastHtml !== markup) {
         patchCombatEffectStrip(runtime, strip, markup);
         updateEffectSummary(runtime, strip);
@@ -61,9 +62,10 @@ function updateEffectSummary(runtime, strip) {
     const button = runtime.deps.document.getElementById('mobile-effects-toggle');
     const first = button?.querySelector('.mobile-effects-first');
     if (!first) return;
-    const effect = strip.firstElementChild;
+    const icons = strip.querySelectorAll('.combat-effect-icon');
+    const effect = icons[0];
     const name = effect?.getAttribute('aria-label') || '';
-    const count = strip.childElementCount > 1 ? '+' + (strip.childElementCount - 1) : '';
+    const count = icons.length > 1 ? '+' + (icons.length - 1) : '';
     setElementText(runtime, button.querySelector('b'), count);
     setElementText(runtime, first, name);
     const color = effect?.style.getPropertyValue('--effect-color') || '';

@@ -7,7 +7,8 @@ export function createWorldMapView(deps) {
     for (const [name, handler] of Object.entries(handlers)) runtime.handlers[name] = handler.bind(undefined, runtime);
     initialize(runtime);
 
-    runtime.api = { overviewHtml: runtime.handlers.overviewHtml, placeTabsHtml: runtime.handlers.placeTabsHtml, offMapRoutes: runtime.handlers.offMapRoutes, pick: runtime.handlers.pick, pickAct: runtime.handlers.pickAct, link: runtime.handlers.link, atlasIcon: runtime.handlers.atlasIcon, turnToAtlas: runtime.handlers.turnToAtlas, turnToWorld: runtime.handlers.turnToWorld, atlasEntranceSpot: runtime.handlers.atlasEntranceSpot };
+    runtime.api = { overviewHtml: runtime.handlers.overviewHtml, placeTabsHtml: runtime.handlers.placeTabsHtml, offMapRoutes: runtime.handlers.offMapRoutes, pick: runtime.handlers.pick, pickAct: runtime.handlers.pickAct, link: runtime.handlers.link, atlasIcon: runtime.handlers.atlasIcon, turnToAtlas: runtime.handlers.turnToAtlas, turnToWorld: runtime.handlers.turnToWorld, atlasEntranceSpot: runtime.handlers.atlasEntranceSpot,
+        get compactWorldMap() { return deps.uiDisplay?.compactWorldMap === true; } };
 
     runtime.api.dispose = () => disposeWorldMapView(runtime);
     return runtime.api;

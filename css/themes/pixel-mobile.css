@@ -301,6 +301,20 @@
   /* 알림: 세로용 자리(기록 막대 위 254 · 302px)는 가로에서 HUD와 지역 줄을 덮는다 — 기록은 메뉴 띠 위, 게임 알림은 전장 오른쪽 위 */
   :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) #mobile-toast-root { --mobile-toast-bottom: calc(84px + env(safe-area-inset-bottom)); }
   :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) .game-toast-region { top: 84px; bottom: auto; }
+  @media (max-height: 480px) {
+    /* HUD가 전장 바로 아래에 있으므로 알림을 전장 안에 둔다. */
+    :root body[data-ui-skin].mobile-battle-tab.mobile-battle-split:has(#tab-battle.active) .game-toast-region {
+      top: max(6px, env(safe-area-inset-top));
+      width: min(300px, 46vw);
+      max-height: 24dvh;
+      overflow-y: auto;
+    }
+    :root body[data-ui-skin].mobile-battle-tab.mobile-battle-split:has(#tab-battle.active) #mobile-toast-root {
+      --mobile-toast-bottom: 76dvh;
+      max-height: calc(24dvh - env(safe-area-inset-top));
+      overflow-y: auto;
+    }
+  }
   :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) .tutorial-action-card { bottom: calc(84px + env(safe-area-inset-bottom)); }
   /* 따라 하기 카드: 기본 크기(356x162)로는 메뉴 띠 위 270px 안에서 가리키는 칸 옆에 둘 자리가 없어 늘 숨었다(첫 스킬룬, 첫 스킬트리 안내 글이
      가로 화면에서는 한 번도 보이지 않았다). 좁고 낮게 해 칸 옆에 선다 */
@@ -316,7 +330,7 @@
   :root body[data-ui-skin].mobile-primary-navigation.mobile-tab-drawer-open #tab-header-main {
     max-height: calc(100dvh - var(--mobile-primary-nav-height) - env(safe-area-inset-bottom) - 14px);
   }
-  /* 묶음 창(장비와 스킬룬, 루프 패시브와 해금, 스킬트리와 전직과 재능, 저널과 도감과 기록)의 탭 줄은 왼쪽 세로 칸: 몸통이 200px쯤이라 위에 두면
+  /* 묶음 창(장비와 스킬룬, 루프 패시브와 해금과 도감, 스킬트리와 전직과 재능, 저널과 기록)의 탭 줄은 왼쪽 세로 칸: 몸통이 200px쯤이라 위에 두면
      내용은 120px쯤만 보였다. 화면을 내려도 탭 줄은 따라온다 */
   :root body[data-ui-skin] .merged-tab-shell:has(> .window-tab-strip:not([hidden])) { display: grid; grid-template-columns: 136px minmax(0, 1fr); column-gap: 10px; align-items: start; }
   :root body[data-ui-skin] .merged-tab-shell > .window-tab-strip:not([hidden]) { grid-column: 1; grid-row: 1; grid-auto-flow: row; grid-auto-columns: auto; margin: 0; position: sticky; top: 8px; z-index: 2; }

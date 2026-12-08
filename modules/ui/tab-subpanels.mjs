@@ -1,5 +1,6 @@
 import { selectSubtab, acknowledgeEquipmentTab } from '../state/navigation-selection.mjs';
 import { markGearRouteSelection } from './tab-merged-panels.mjs';
+import { syncMobilePrimaryNavigationState } from './tab-mobile-menu.mjs';
 
 export function runWindowOpenHooks(runtime, tabId, shownId) {
     const { deps } = runtime;
@@ -131,6 +132,7 @@ export function switchMapSubtab(runtime, subtabId) {
     renderMapRegion(runtime, subtabId);
     deps.renderMobileMapNavigation();
     deps.explorationAtlasUi.syncLocation();
+    if (deps.document.body.classList.contains('mobile-story-navigation')) syncMobilePrimaryNavigationState(runtime);
 }
 
 function reopenMapExplore(runtime, subtabId) {
@@ -164,21 +166,30 @@ export function syncSingleSubtabRows(runtime) {
     });
 }
 
-export function notifyLockedTab(runtime, tabId) {
-    const reserved = !!runtime.deps.document.getElementById('btn-' + tabId)?.classList.contains('nav-locked');
-    runtime.deps.addLog(getLockedTabMessage(runtime, tabId), 'attack-monster', { toast:reserved });
+export function notifyLockedTab(runtime, tabId, prompt = false) {
+    const { deps } = runtime;
+    const message = getLockedTabMessage(runtime, tabId);
+    if (prompt) {
+        deps.showGameToast(message, { tone: 'info' });
+        return;
+    }
+    const reserved = !!deps.document.getElementById('btn-' + tabId)?.classList.contains('nav-locked');
+    deps.addLog(message, 'attack-monster', { toast:reserved });
 }
 
 function getLockedTabMessage(runtime, tabId) {
-    if (tabId === 'tab-char') return runtime.deps._t('루프 2부터 해금 탭에서 스킬트리를 열 수 있습니다.');
     const messages = {
-        'tab-season':'루프 1을 클리어하면 루프 탭이 열립니다.',
-        'tab-items':'장비나 제작 재화를 얻으면 장비 탭이 열립니다.',
+        'tab-char':'루프 2부터 해금 탭에서 패시브 해금',
+        'tab-trade':'NPC 조우 또는 거래 기능 해금 필요',
+        'tab-season':'루프 1 완료 후 루프 해금',
+        'tab-items':'장비나 제작 재화 획득 시 장비 해금',
         'tab-skills':'새 스킬룬이나 보조스킬룬을 획득하면 스킬룬 탭이 열립니다.',
         'tab-codex':'첫 고유 아이템을 획득하면 도감 탭이 열립니다.',
-        'tab-map':'액트 1을 마치면 지도가 열립니다.',
+        'tab-map':'액트 1 완료 후 지도 해금',
+        'mobile-nav-more':'액트 1 완료 후 콘텐츠 해금',
+        'tab-stump':'액트 10 완료 후 그루터기 함 해금',
         'tab-traits':'전직 시련을 통과하면 전직 탭이 열립니다.',
         'tab-talent':'재능 개화 시련을 클리어하면 재능 탭이 열립니다.'
     };
-    return messages[tabId] || '아직 해금되지 않은 탭입니다.';
+    return runtime.deps._t(messages[tabId] || '아직 해금되지 않은 탭입니다.');
 }

@@ -21,7 +21,7 @@ const CRYSTAL_MS = 220;
 
 /** One dot of these marks at the current tile size. */
 export function chorusDot(footprint) {
-    return Math.max(2, Math.round(footprint.tileH / 13));
+    return Math.max(1, Math.round(footprint.tileH / 20));
 }
 
 function frameAt(frames, age) {
@@ -31,17 +31,15 @@ function frameAt(frames, age) {
 /** Two frames of violet light on the stone around the cell (a tint pool with a little added light at its heart). */
 function paintLandingFlash(ctx, { x, y, tileW, tileH }, age, empty) {
     if (age >= 80) return;
-    const fade = (1 - age / 80) ** 2 * (empty ? 0.75 : 1);
-    paintGlow(ctx, { x, y, rx: tileW * 1.05, ry: tileH * 1.1, colour: POOL, alpha: 0.55 * fade, mode: 'source-over' });
-    paintGlow(ctx, { x, y, rx: tileW * 0.55, ry: tileH * 0.6, colour: ADD, alpha: 0.9 * fade });
+    const fade = (1 - age / 80) ** 2 * (empty ? 0.65 : 0.85);
+    paintGlow(ctx, { x, y, rx: tileW * 0.56, ry: tileH * 0.6, colour: POOL, alpha: 0.36 * fade, mode: "source-over" }), paintGlow(ctx, { x, y, rx: tileW * 0.32, ry: tileH * 0.36, colour: ADD, alpha: 0.55 * fade });
 }
 
 /** On a hit, a column of violet light rising behind the hero out of the cell (drawn under the actors, never over the sprite). */
 function paintColumn(ctx, { x, y, tileW, tileH }, age) {
-    if (age >= 200) return;
-    const fade = (1 - age / 200) ** 1.4, rise = 0.8 + 0.6 * Math.min(1, age / 50);
-    paintGlow(ctx, { x, y: y - tileH * rise, rx: tileW * 0.8, ry: tileH * (1.2 + rise), colour: POOL, alpha: 0.6 * fade, mode: 'source-over' });
-    paintGlow(ctx, { x, y: y - tileH * rise, rx: tileW * 0.5, ry: tileH * (1 + rise), colour: ADD, alpha: 0.9 * fade });
+    if (age >= 180) return;
+    const fade = (1 - age / 180) ** 1.4, rise = 0.45 + 0.35 * Math.min(1, age / 50);
+    paintGlow(ctx, { x, y: y - tileH * rise, rx: tileW * 0.42, ry: tileH * (0.65 + rise * 0.5), colour: POOL, alpha: 0.34 * fade, mode: "source-over" }), paintGlow(ctx, { x, y: y - tileH * rise, rx: tileW * 0.26, ry: tileH * (0.5 + rise * 0.4), colour: ADD, alpha: 0.48 * fade });
 }
 
 function makeShard(random, { tileW, tileH }, empty) {
@@ -58,20 +56,12 @@ function makeShard(random, { tileW, tileH }, empty) {
 export function paintChorusFloor(ctx, footprint, age, look) {
     if (age < 0 || age >= CRYSTAL_MS) return;
     const p = chorusDot(footprint), { x, y, tileW, tileH } = footprint, u = age / 190;
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    if (!look.empty) paintColumn(ctx, footprint, age);
-    paintLandingFlash(ctx, footprint, age, look.empty);
-    if (u < 1) paintRing(ctx, { cx: x, cy: y + tileH * 0.08, r: tileW * (0.14 + 0.32 * easeOut(u)), squash: tileH / tileW, alpha: (1 - u) ** 1.2,
-        thick: u < 0.45 ? 2 : 1, core: LILAC, light: POOL, p, mode: 'source-over' });
-    if (look.image) {
-        const frame = frameAt(look.empty ? LOW_CRYSTALS : CRYSTALS, age), scale = Math.max(1, Math.round(tileW * 1.6 / 115));
-        ctx.drawImage(look.image, (frame % 3) * 128, Math.floor(frame / 3) * 64, 128, 64,
-            Math.round(x - 64 * scale), Math.round(y + tileH * 0.22 - 57 * scale), 128 * scale, 64 * scale);
+    if (ctx.save(), ctx.imageSmoothingEnabled = false, look.empty || paintColumn(ctx, footprint, age), paintLandingFlash(ctx, footprint, age, look.empty), u < 1 && paintRing(ctx, { cx: x, cy: y + tileH * 0.08, r: tileW * (0.14 + 0.32 * easeOut(u)), squash: tileH / tileW, alpha: (1 - u) ** 1.2, thick: u < 0.45 ? 2 : 1, core: LILAC, light: POOL, p, mode: "source-over" }), look.image) {
+        const random = frameAt(look.empty ? LOW_CRYSTALS : CRYSTALS, age), dw = Math.round(tileW * 1.12), dh = Math.round(dw * 0.5);
+        ctx.save(), ctx.imageSmoothingEnabled = true, ctx.imageSmoothingQuality = "high", ctx.drawImage(look.image, random % 3 * 128, Math.floor(random / 3) * 64, 128, 64, Math.round(x - dw * 0.5), Math.round(y + tileH * 0.2 - dh * 0.88), dw, dh), ctx.restore();
     }
-    const shards = emitter(`chorus-shards:${look.key}:${tileW}`, look.empty ? 7 : 13, random => makeShard(random, footprint, look.empty));
-    paintDebris(ctx, shards, { x, y, t: age / 1000, p, g: tileH * 95, drag: 3, life: 0.22, tones: SHARDS, shadow: SHARDS[0], highlight: PALE });
-    ctx.restore();
+    const shards = emitter(`chorus-shards:${look.key}:${tileW}`, look.empty ? 7 : 13, (random) => makeShard(random, footprint, look.empty));
+    paintDebris(ctx, shards, { x, y, t: age / 1e3, p, g: tileH * 95, drag: 3, life: 0.22, tones: SHARDS, shadow: SHARDS[0], highlight: PALE }), ctx.restore();
 }
 
 function makeSideSpark(random, { tileW }) {

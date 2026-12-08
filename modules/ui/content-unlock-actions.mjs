@@ -66,6 +66,7 @@ export function syncRoute(runtime, route, locked) {
     const closed = launcher ? !(0, runtime.deps.getSelectedMergedTabId)(group[0]) : locked;
     runtime.deps.document.getElementById('btn-' + route)?.toggleAttribute('data-content-locked', closed);
     if (!launcher) runtime.deps.document.getElementById(route)?.toggleAttribute('data-content-locked', locked);
+    if (route === 'tab-skills') runtime.deps.document.getElementById('btn-combat-skill-window')?.toggleAttribute('data-content-locked', locked);
 }
 
 export function resetClosedSelection(runtime, key, fallback, rootId) {

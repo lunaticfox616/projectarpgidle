@@ -1,6 +1,21 @@
 @layer components {
 /* Mobile-only layer (phase 2). */
 .mobile-map-navigation { display: none; }
+#equipment-live-battle { display: none; }
+
+@media (max-width: 1080px) and (orientation: portrait) {
+  #item-tab-equip > #equipment-live-battle {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
+    margin-bottom: 6px; padding: 0 4px 0 8px; min-height: 44px; border: 1px solid var(--px-bronze, #665138);
+    background: var(--px-panel, #241e1a); color: var(--px-copy, #e6dcc6); font: 12px/16px var(--font-pixel, sans-serif);
+  }
+  #equipment-live-battle-status { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  #equipment-live-battle-status::before { content: ''; flex: none; width: 7px; height: 7px; background: #9f927f; }
+  #equipment-live-battle[data-state="active"] #equipment-live-battle-status::before { background: #9bd28d; }
+  #equipment-live-battle[data-state="paused"] #equipment-live-battle-status::before { background: #e0ae69; }
+  #equipment-live-battle-message { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--px-copy-muted, #c6b79d); }
+  #equipment-live-battle button { min-width: 48px; min-height: 44px; padding: 2px 8px; }
+}
 
 #passive-mobile-detail { display: none; }
 .passive-mobile-camera { display: none; }

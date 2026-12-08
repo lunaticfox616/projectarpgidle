@@ -38,17 +38,19 @@ export function unseenIds(runtime) {
 export function nodeHtml(runtime, def, L, marks) {
     const at = L.pos.get(def.id), state = stateOf(runtime, def), style = `left:${at.left}px;top:${at.top}px;width:${at.w}px;height:${at.h}px`, name = (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(def.name));
     if (state === 'unknown') return `<button type="button" class="unlock-unknown" disabled style="${style}">${runtime.deps._t('아직 알 수 없음')}</button>`;
-    if (at.step) return `<button type="button" class="unlock-pip ${nodeClass(runtime, def, state, marks)}" data-unlock-select="${def.id}" data-tip="${tipOf(runtime, def, true)}" aria-label="${name}" style="${style}">${(0, runtime.deps.escapeHTML)(upgradeEffect(runtime, def.series, def.rank))}${view_unseenHtml(runtime, def, marks)}</button>`;
+    const railName = L.isVertical && at.step ? `<small class="unlock-pip-name">${(0, runtime.deps.escapeHTML)(view_cardName(runtime, def))}</small>` : '';
+    if (at.step) return `<button type="button" class="unlock-pip ${nodeClass(runtime, def, state, marks)}" data-unlock-select="${def.id}" data-tip="${tipOf(runtime, def, true)}" aria-label="${name}" style="${style}">${railName}${(0, runtime.deps.escapeHTML)(upgradeEffect(runtime, def.series, def.rank))}${view_unseenHtml(runtime, def, marks)}</button>`;
     const chip = state !== 'owned' && def.cost ? `<small class="unlock-chip">${def.cost}P</small>` : '';
     const second = L.cardH >= runtime.state.UNLOCK_BOARD_SIZE.gainFrom ? `<small class="unlock-card-gain">${(0, runtime.deps.escapeHTML)(cardGain(runtime, def))}</small>` : '';
-    return `<button type="button" class="unlock-card ${nodeClass(runtime, def, state, marks)}" data-unlock-select="${def.id}" data-tip="${tipOf(runtime, def, false)}" aria-label="${name}" style="${style};--icon:${at.h - 2}px">
+    return `<button type="button" class="unlock-card ${nodeClass(runtime, def, state, marks)}" data-unlock-select="${def.id}" data-tip="${tipOf(runtime, def, false)}" aria-label="${name}" style="${style};--icon:${L.isVertical ? 24 : at.h - 2}px">
             <span class="unlock-ic"><img src="${runtime.deps.contentUnlockUi.art(def)}" alt="" draggable="false" loading="lazy">${chip}</span><span class="unlock-card-text"><b>${(0, runtime.deps.escapeHTML)(view_cardName(runtime, def))}</b>${second}</span>${view_unseenHtml(runtime, def, marks)}</button>`;
 }
 
 export function edgesHtml(runtime, L, marks) {
     const rank = { 'is-dim': 0, 'is-next': 1, 'is-lit': 2 }, edges = [];
     runtime.state.unlockBoard.rows.forEach(def => runtime.deps.contentProgression.parents(def).forEach(from => {
-        const points = runtime.state.unlockBoard.edgePoints(L, from, def.id), long = Math.abs(points[points.length - 1][0] - points[0][0]) > 300;
+        const points = runtime.state.unlockBoard.edgePoints(L, from, def.id), axis = L.isVertical ? 1 : 0;
+        const long = Math.abs(points.at(-1)[axis] - points[0][axis]) > 300;
         const state = unknownUnlock(runtime, def) ? 'is-dim' : runtime.deps.contentProgression.isUnlocked(def.id) ? 'is-lit' : runtime.deps.contentProgression.isUnlocked(from) ? 'is-next' : 'is-dim';
         edges.push({ from, to: def.id, points, long, state, side: def.after !== from, fresh: marks.lit.has(from) && marks.fresh.has(def.id) });
     }));
@@ -65,6 +67,7 @@ export function nowEntry(runtime, board) {
 
 export function nowLeft(runtime, scroller) {
     const now = nowEntry(runtime, runtime.state.view_layoutNow.board);
+    if (runtime.state.view_layoutNow.isVertical) return scroller.scrollLeft;
     return Math.max(0, now.x + now.w - scroller.clientWidth * 0.72);
 }
 
@@ -78,16 +81,29 @@ export function railLabelsHtml(runtime, L) {
     return [...rails.values()].map(span => `<div class="unlock-rail fam-${runtime.state.unlockBoard.familyOf(span.def)}" data-card-end="${span.first}" style="left:${span.left}px;width:${span.right - span.left}px;top:${span.top}px"><span>${(0, runtime.deps.escapeHTML)(view_cardName(runtime, span.def))}</span></div>`).join('');
 }
 
-export function canvasHtml(runtime, L, marks, height) {
+function verticalBands(runtime, L, now) {
+    const tierStyle = row => `top:${row.top}px;height:${row.h}px`;
+    const ticks = L.board.loops.map(row => `<span class="unlock-tick${row === now ? ' is-now' : ''}" style="${tierStyle(row)}"${row === now ? ' aria-current="step"' : ''}>${row.loop}L</span>`).join('');
+    const bands = L.board.loops.map(row => `<span class="unlock-col${Math.floor(row.loop / 5) % 2 ? ' is-alt' : ''}" style="${tierStyle(row)}"></span>`).join('');
+    const lanes = Array.from({ length: L.board.count }, (_, lane) => `<span class="unlock-lane" style="left:${L.ruler + lane * L.pitch}px;width:${L.pitch}px"></span>`).join('');
+    return `${bands}${lanes}<div class="unlock-now" style="${tierStyle(now)}" aria-label="${runtime.deps._t('현재 루프')}"></div><div class="unlock-ruler" style="width:${L.ruler}px">${ticks}</div>`;
+}
+
+function boardBands(runtime, L) {
     const board = L.board, now = nowEntry(runtime, board);
+    if (L.isVertical) return verticalBands(runtime, L, now);
     const ticks = board.loops.map(row => `<span class="unlock-tick${row === now ? ' is-now' : ''}${row.loop < now.loop ? ' is-past' : ''}${row.loop % 5 === 0 ? ' is-major' : ''}" style="left:${row.x}px;width:${row.w}px">${row.loop}</span>`).join('');
     const bands = board.loops.map(row => `<span class="unlock-col${Math.floor(row.loop / 5) % 2 ? ' is-alt' : ''}" style="left:${row.x}px;width:${row.w}px"></span>`).join('')
         + Array.from({ length: board.count }, (_, lane) => (lane % 2 ? `<span class="unlock-lane" style="top:${runtime.state.boardSIZE.ruler + lane * L.pitch}px;height:${L.pitch}px"></span>` : '')).join('');
-    return `${bands}<div class="unlock-past" style="width:${now.x}px"></div><div class="unlock-now" style="left:${now.x}px;width:${now.w}px"></div><div class="unlock-ruler">${ticks}</div>
-            <svg class="unlock-lines" width="${board.width}" height="${height}" aria-hidden="true">${edgesHtml(runtime, L, marks)}</svg>${railLabelsHtml(runtime, L)}${runtime.state.unlockBoard.rows.map(def => nodeHtml(runtime, def, L, marks)).join('')}`;
+    return `${bands}<div class="unlock-past" style="width:${now.x}px"></div><div class="unlock-now" style="left:${now.x}px;width:${now.w}px"></div><div class="unlock-ruler">${ticks}</div>`;
+}
+
+export function canvasHtml(runtime, L, marks, height) {
+    return `${boardBands(runtime, L)}<svg class="unlock-lines" width="${L.board.width}" height="${height}" aria-hidden="true">${edgesHtml(runtime, L, marks)}</svg>${L.isVertical ? '' : railLabelsHtml(runtime, L)}${runtime.state.unlockBoard.rows.map(def => nodeHtml(runtime, def, L, marks)).join('')}`;
 }
 
 export function overviewHtml(runtime, L) {
+    if (L.isVertical) return verticalOverview(runtime, L);
     const total = L.board.width, step = 38 / L.board.count;
     const ticks = runtime.state.unlockBoard.rows.map(def => {
         const at = L.pos.get(def.id);
@@ -95,6 +111,15 @@ export function overviewHtml(runtime, L) {
     }).join('');
     const now = nowEntry(runtime, L.board);
     return `<div class="unlock-over" data-unlock-over="1">${ticks}<span class="unlock-over-now" style="left:${((now.x + now.w / 2) / total * 100).toFixed(2)}%"></span><span class="unlock-over-win"></span></div>`;
+}
+
+function verticalOverview(runtime, L) {
+    const dots = runtime.state.unlockBoard.rows.map(def => {
+        const at = L.pos.get(def.id);
+        return `<i class="fam-${runtime.state.unlockBoard.familyOf(def)} is-${stateOf(runtime, def)}" style="left:${at.cx / L.board.width * 100}%;top:${at.y / L.fullHeight * 100}%"></i>`;
+    }).join('');
+    const now = nowEntry(runtime, L.board);
+    return `<div class="unlock-over" data-unlock-over="1">${dots}<span class="unlock-over-now" style="top:${(now.top + now.h / 2) / L.fullHeight * 100}%"></span><span class="unlock-over-win"></span></div>`;
 }
 
 export function pointsHtml(runtime) {
@@ -105,10 +130,10 @@ export function pointsHtml(runtime) {
     return `<div class="unlock-stat is-points" data-tip="${(0, runtime.deps.escapeHTML)(tip)}"><span>${(0, runtime.deps._t)('해금 포인트')}</span><strong>${points.balance}<small>P</small></strong></div>`;
 }
 
-export function headHtml(runtime) {
+export function headHtml(runtime, vertical = false) {
     const ready = readyRows(runtime).length;
     return `<header class="unlocks-head">${pointsHtml(runtime)}<button type="button" class="unlock-stat is-ready" data-unlock-next="1"${ready ? '' : ' disabled'}><span>${(0, runtime.deps._t)('해금 가능')}</span><strong>${ready}</strong></button>
-            <div class="unlock-over-slot"></div><div class="unlock-stat is-total"><span>${(0, runtime.deps._t)('전체')}</span><strong>${view_openCount(runtime)}<small>/${runtime.state.unlockBoard.rows.length}</small></strong></div></header>`;
+            ${vertical ? '' : '<div class="unlock-over-slot"></div>'}<div class="unlock-stat is-total"><span>${(0, runtime.deps._t)('전체')}</span><strong>${view_openCount(runtime)}<small>/${runtime.state.unlockBoard.rows.length}</small></strong></div></header>`;
 }
 
 export function view_parentsOpen(runtime, def) { return runtime.deps.contentProgression.parents(def).every(id => runtime.deps.contentProgression.isUnlocked(id)); }

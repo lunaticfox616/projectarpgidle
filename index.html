@@ -16,6 +16,18 @@
     <!-- 배포 묶음(웹·앱)을 만들 때 그 커밋의 시각으로 바뀐다(scripts/lib/game-build.js). 저장마다 남아, 더 새 판의 저장을 옛 판이 열지 않는다(js/save.js). -->
     <meta name="game-build" content="dev">
     <title>Rignin</title>
+    <script>
+    (() => {
+        const html = document.documentElement;
+        const requested = new URLSearchParams(location.search).get('art');
+        const packaged = html.dataset.stageArt === '16px' || window.rigninDesktop || window.Capacitor?.isNativePlatform?.();
+        const initial = requested === '16px' || requested === 'original' ? requested : packaged ? '16px' : 'original';
+        let selected;
+        try { selected = localStorage.getItem('rignin-stage-art'); }
+        catch (error) { console.warn('[stage-art] 기기 설정을 읽지 못했습니다.', error); }
+        html.dataset.stageArt = selected === '16px' || selected === 'original' ? selected : initial;
+    })();
+    </script>
     <script id="app-update-registration">
     (() => {
         // The PC build (desktop/preload.cjs sets window.rigninDesktop) ships its files and is updated by Steam: no worker cache.
@@ -349,7 +361,14 @@
         <h2 style="display:none;" data-i18n>플레이어</h2>
     </div>
 
-    <div class="mobile-battle-vitals" hidden><img class="mobile-hero-portrait" alt=""></div>
+    <div class="mobile-battle-vitals" hidden>
+        <div class="player-vitals-free-area" aria-hidden="true"></div>
+        <div class="mobile-hero-profile">
+            <button class="mobile-hero-portrait" type="button" aria-label="캐릭터 능력치" aria-controls="tab-character" data-tip="캐릭터 능력치" data-i18n-attr="aria-label data-tip" onclick="openTabPane('tab-character')">
+                <img alt="">
+            </button>
+        </div>
+    </div>
     <div class="panel combat-panel" style="position: relative;">
         <h2 style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #3d3d5c; padding-bottom: 5px;">
             <span style="font-size: 12px; font-weight: normal; color: var(--copy-bright); flex: 1; text-align: center;" id="ui-combat-zone" data-i18n>액트 1: 뿌리끝 성소</span>
@@ -371,6 +390,7 @@
             <div class="combat-zone-actions">
                 <button id="btn-combat-loop-advance" class="combat-action-btn" onclick="handleCombatLoopAdvanceButton()" data-i18n>루프 진행</button>
                 <button id="btn-act-exploration-auto" class="combat-action-btn" type="button" aria-pressed="true" aria-label="자동 이동 켜짐, 눌러서 바꾸기" onclick="actExplorationUi.toggleAuto()" hidden data-i18n-attr="aria-label"><b data-i18n>자동</b><i class="combat-hud-key" aria-hidden="true" hidden></i></button>
+                <button id="btn-combat-skill-window" class="combat-action-btn" type="button" aria-controls="tab-skills" onclick="openTabPane('tab-skills')" data-content-locked data-i18n>스킬룬</button>
                 <button id="btn-combat-return" class="combat-action-btn" data-exploration-departure onclick="sideEncounterUi.returnFromBattle()" data-i18n>귀환</button>
                 <button id="btn-combat-goal-toggle" class="combat-action-btn combat-goal-toggle" type="button" aria-controls="ui-goal-drawer" aria-expanded="false" onclick="toggleGoalDrawer()" hidden data-i18n>목표</button>
             </div>
@@ -390,7 +410,10 @@
                             <div class="combat-es-overlay" id="ui-es-track" aria-label="에너지 보호막" data-i18n-attr="aria-label">
                                 <div id="ui-es-bar" class="hp-bar-fill player-es" style="--gauge-fill: 0%; display: none;"></div>
                             </div>
-                            <div class="hp-text" id="player-life-label"><span id="ui-hp">100</span> / <span id="ui-maxhp">100</span></div>
+                            <div class="hp-text" id="player-life-label">
+                                <span id="ui-hp">100</span> / <span id="ui-maxhp">100</span>
+                                <span class="portrait-shield-number" id="ui-es-portrait" role="group" aria-label="에너지 보호막" data-i18n-attr="aria-label"><span id="ui-es-portrait-current"></span><span class="portrait-shield-max" id="ui-es-portrait-max"></span></span>
+                            </div>
                             <button type="button" class="hp-detail-trigger" popovertarget="player-life-detail" aria-label="플레이어 생명력" aria-describedby="player-life-label" data-i18n-attr="aria-label"></button>
                             <div class="combat-es-text" id="ui-es-inline">0</div>
                         </div>
@@ -416,15 +439,22 @@
                     <span class="mobile-hud-rune-label" data-i18n>장착 룬</span>
                     <div id="ui-combat-skill-gems" class="player-hud-skill-slots"></div>
                 </div>
-                <button type="button" id="mobile-effects-toggle" popovertarget="mobile-effects-sheet" aria-haspopup="dialog">
-                    <span class="mobile-effects-caption" data-i18n>상태</span>
-                    <span class="mobile-effects-value"><strong><span class="mobile-effects-first"></span><span data-i18n>효과 없음</span></strong><b></b></span>
+                <button id="btn-combat-gear" type="button" aria-label="장비" aria-controls="tab-items" data-tip="장비" data-i18n-attr="aria-label data-tip" onclick="openTabPane('tab-items')">
+                    <span class="combat-gear-label" aria-hidden="true" data-i18n>장비</span>
+                    <span id="noti-combat-gear" class="noti-dot" aria-hidden="true"></span>
+                    <span id="inventory-full-combat-gear" class="inventory-full-warning" data-i18n>가득 참</span>
                 </button>
+                <div class="player-hud-status-tools">
+                    <button type="button" id="mobile-effects-toggle" popovertarget="mobile-effects-sheet" aria-haspopup="dialog">
+                        <span class="mobile-effects-caption" data-i18n>상태</span>
+                        <span class="mobile-effects-value"><strong><span class="mobile-effects-first"></span><span data-i18n>효과 없음</span></strong><b></b></span>
+                    </button>
+                </div>
                 <section id="mobile-effects-sheet" popover="auto" role="dialog" aria-labelledby="mobile-effects-heading">
                     <header><strong id="mobile-effects-heading" data-i18n>활성 상태이상 및 효과</strong><button type="button" popovertarget="mobile-effects-sheet" popovertargetaction="hide" data-i18n>닫기</button></header>
                     <p class="mobile-effects-empty" data-i18n>효과 없음</p>
                 </section>
-                <div id="ui-player-ailments-under" class="combat-effect-strip player-combat-effect-strip" aria-label="활성 상태이상 및 효과" data-i18n-attr="aria-label"></div>
+                <div id="ui-player-ailments-under" class="combat-effect-strip player-combat-effect-strip" role="group" aria-label="활성 상태이상 및 효과" data-i18n-attr="aria-label"></div>
             </div>
             <div id="ui-ocean-oxygen-box" class="combat-hud-row combat-hud-row-oxygen player-hud-oxygen" style="display:none;">
                 <div class="combat-hud-label combat-hud-label-oxygen" data-i18n>산소</div>
@@ -462,12 +492,19 @@
 
             <div class="combat-feed" aria-label="전투 기록 도크" data-i18n-attr="aria-label">
                 <div class="combat-feed-title ui-context-dock-tabs" role="tablist" aria-label="전투 기록과 채팅" data-i18n-attr="aria-label">
-                    <button class="ui-context-dock-tab active" type="button" role="tab" aria-selected="true" onclick="closeCommunityDock()" data-i18n>전투 로그</button>
+                    <button id="btn-combat-feed-tab" class="ui-context-dock-tab active" type="button" role="tab" aria-selected="true" aria-controls="log" onclick="this.getAttribute('aria-pressed') === 'false' ? openCommunityDock() : closeCommunityDock()"><span class="combat-feed-log-caption" data-i18n>전투 로그</span><span class="combat-feed-chat-caption" hidden data-i18n>채팅</span></button>
                     <button id="btn-combat-chat-tab" class="ui-context-dock-tab" type="button" role="tab" aria-selected="false" onclick="openCommunityDock()" data-i18n>채팅<span id="noti-social-dock" class="noti-dot"></span></button>
                     <button id="btn-combat-chat-settings" type="button" onclick="openChatSettings()" aria-label="채팅 설정" data-tip="채팅 설정" data-i18n-attr="aria-label data-tip"></button>
                     <button id="btn-combat-log-toggle" class="combat-log-toggle" type="button" aria-controls="log" aria-expanded="true" aria-label="전투 기록 접기" onclick="toggleCombatLogCollapse()" data-i18n data-i18n-attr="aria-label">접기</button>
                 </div>
                 <div id="log" role="tabpanel" aria-label="전투 로그" data-i18n-attr="aria-label"></div>
+                <section id="mobile-combat-map-dock" aria-label="탐험 지도" hidden data-i18n-attr="aria-label">
+                    <header>
+                        <p data-i18n>갈 방을 누르세요.</p>
+                        <button type="button" aria-controls="act-exploration-dialog" aria-haspopup="dialog" onclick="actExplorationUi.expand()" data-i18n>탐험 방식</button>
+                    </header>
+                    <canvas id="act-exploration-map-dock" tabindex="0" aria-label="탐험 지도. 클릭, WASD 또는 방향키로 이동" onclick="actExplorationUi.choose(event)" data-i18n-attr="aria-label"></canvas>
+                </section>
             </div>
         </div>
     </div>
@@ -477,18 +514,31 @@
 
 <div id="right-pane">
     <dialog id="act-exploration-dialog" aria-label="확대 탐험 지도" data-i18n-attr="aria-label">
-        <div class="act-exploration-heading"><strong data-i18n>탐험 지도</strong></div>
+        <div class="act-exploration-heading">
+            <div class="exploration-cleric-guide">
+                <figure class="exploration-cleric-figure">
+                    <img class="exploration-cleric-portrait" src="assets/portraits/classes/cleric.webp" alt="" loading="lazy">
+                    <figcaption data-i18n>성직자</figcaption>
+                </figure>
+                <div class="exploration-cleric-copy">
+                    <strong data-i18n>탐험 지도</strong>
+                    <p data-i18n>갈 방을 누르세요.</p>
+                </div>
+            </div>
+        </div>
         <p id="act-exploration-elite-guide" hidden data-i18n>금빛 마름모가 있는 방에 정예가 남아 있습니다. 표식이 보이지 않으면 아직 가 보지 않은 방을 탐색하세요.</p>
         <canvas id="act-exploration-map-large" tabindex="0" aria-label="확대 탐험 지도. 클릭, WASD 또는 방향키로 이동" onclick="actExplorationUi.choose(event)" data-i18n-attr="aria-label"></canvas>
-        <div class="act-exploration-modes">
-            <button type="button" data-exploration-mode="direct" onclick="actExplorationUi.mode('direct')" data-i18n>보스 직행</button>
-            <button type="button" data-exploration-mode="full" onclick="actExplorationUi.mode('full')" data-i18n>전체 탐색</button>
-            <button type="button" data-exploration-mode="manual" onclick="actExplorationUi.mode('manual')" data-i18n>직접 이동</button>
-        </div>
-        <div class="act-exploration-dialog-actions">
-            <button id="act-exploration-seal" type="button" onpointerenter="actExplorationUi.hint(event)" onpointerleave="hideInfoTooltip()" onfocus="actExplorationUi.hint(event)" onblur="hideInfoTooltip()"></button>
-            <button type="button" onclick="this.closest('dialog').close()" data-i18n>닫기</button>
-        </div>
+        <footer class="act-exploration-footer">
+            <div class="act-exploration-modes" role="group" aria-label="탐험 방식" data-i18n-attr="aria-label">
+                <button type="button" data-exploration-mode="direct" onclick="actExplorationUi.mode('direct')" data-i18n>보스 직행</button>
+                <button type="button" data-exploration-mode="full" onclick="actExplorationUi.mode('full')" data-i18n>전체 탐색</button>
+                <button type="button" data-exploration-mode="manual" onclick="actExplorationUi.mode('manual')" data-i18n>직접 이동</button>
+            </div>
+            <div class="act-exploration-dialog-actions">
+                <button id="act-exploration-seal" type="button" onpointerenter="actExplorationUi.hint(event)" onpointerleave="hideInfoTooltip()" onfocus="actExplorationUi.hint(event)" onblur="hideInfoTooltip()"></button>
+                <button type="button" onclick="this.closest('dialog').close()" data-i18n>닫기</button>
+            </div>
+        </footer>
     </dialog>
     <button id="left-pane-expand-fab" onclick="toggleLeftPaneCollapse()" data-tip="전투 패널 펼치기" aria-label="전투 패널 펼치기" data-i18n-attr="data-tip aria-label">▶</button>
     <div class="tab-category-bar" id="tab-category-bar" style="display:none;"></div>
@@ -497,7 +547,8 @@
         <div class="tab-btn" id="btn-tab-character" data-button-art onclick="switchTab('tab-character')" style="display: flex;" data-i18n>캐릭터</div>
         <div class="tab-btn" id="btn-tab-char" data-button-art data-merged-tab-launcher="growth" onclick="openMergedTabPicker(event,'growth')" style="display:none;" data-i18n>스킬트리 <span id="noti-char" class="noti-dot"></span></div>
         <div class="tab-btn" id="btn-tab-unlocks" data-merged-tab-member="1" data-merged-tab-group="loop" onclick="switchTab('tab-unlocks')" data-i18n>해금</div>
-        <div class="tab-btn" id="btn-tab-season" data-button-art data-merged-tab-launcher="loop" onclick="openMergedTabPicker(event,'loop')" data-i18n>루프 패시브 <span id="noti-season" class="noti-dot"></span></div>
+        <div class="tab-btn" id="btn-tab-season" data-button-art data-merged-tab-launcher="loop" onclick="openMergedTabPicker(event,'loop')" data-i18n>루프 <span id="noti-season" class="noti-dot"></span></div>
+        <div class="tab-btn" id="btn-tab-codex" data-button-art data-merged-tab-member="1" data-merged-tab-group="loop" onclick="switchTab('tab-codex')" data-i18n>도감 <span id="noti-codex" class="noti-dot"></span></div>
         <div class="tab-btn" id="btn-tab-traits" data-button-art data-merged-tab-member="1" onclick="switchTab('tab-traits')" data-i18n>전직 <span id="noti-traits" class="noti-dot"></span></div>
         <div class="tab-btn" id="btn-tab-talent" data-button-art data-merged-tab-member="1" onclick="switchTab('tab-talent')" style="display:none;" data-i18n>재능 <span id="noti-talent" class="noti-dot"></span></div>
         <div class="tab-btn" id="btn-tab-stump" data-button-art onclick="switchTab('tab-stump')" style="display:none;" data-i18n>그루터기 함 <span id="noti-stump" class="noti-dot"></span></div>
@@ -508,7 +559,6 @@
         <div class="tab-btn" id="btn-tab-skills" data-merged-tab-member="1" data-merged-tab-group="gear" onclick="switchTab('tab-skills')" data-i18n>스킬룬 <span id="noti-skills" class="noti-dot"></span></div>
         <div class="tab-btn" id="btn-tab-journal" data-button-art data-merged-tab-launcher="records" onclick="openMergedTabPicker(event,'records')" style="display:none;" data-i18n>기록 <span id="noti-journal" class="noti-dot"></span></div>
         <div class="tab-btn" id="btn-tab-guide" data-merged-tab-member="1" onclick="switchTab('tab-guide')" data-i18n>가이드</div>
-        <div class="tab-btn" id="btn-tab-codex" data-button-art data-merged-tab-member="1" onclick="switchTab('tab-codex')" data-i18n>도감 <span id="noti-codex" class="noti-dot"></span></div>
         <div class="tab-btn" id="btn-tab-records" data-button-art data-merged-tab-member="1" onclick="switchTab('tab-records')" data-i18n>전적</div>
         <div class="tab-btn" id="btn-tab-settings" data-button-art onclick="switchTab('tab-settings')" style="display: flex;" data-i18n>설정</div>
         <div class="tab-btn" id="btn-map-complete-action-picker" onclick="openMapCompleteActionPicker(event)" style="display: flex;" role="button" aria-label="전투 완료 후 행동 선택" hidden>전투 완료: 다음 지역</div>
@@ -1277,6 +1327,16 @@
                 <section class="cfg-page" data-settings-group="display">
                     <div class="cfg-block">
                         <h3 class="cfg-block-title" data-i18n>화면과 글자</h3>
+                        <div class="cfg-row">
+                            <div class="cfg-row-text"><label for="sel-stage-art" data-i18n>그래픽 스타일</label><small data-i18n>적용하면 게임을 다시 엽니다.</small></div>
+                            <div class="cfg-row-actions">
+                                <select id="sel-stage-art" class="cfg-select">
+                                    <option value="original" data-i18n>클래식 (베타)</option>
+                                    <option value="16px" data-i18n>간소화</option>
+                                </select>
+                                <button type="button" class="cfg-btn" id="btn-apply-stage-art" disabled data-i18n>저장 후 적용</button>
+                            </div>
+                        </div>
                         <div class="cfg-row">
                             <div class="cfg-row-text"><label for="sel-ui-scale" data-i18n>화면 배율</label><small data-i18n>메뉴와 글자의 크기</small></div>
                             <select id="sel-ui-scale" class="cfg-select">

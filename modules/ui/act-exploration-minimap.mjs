@@ -1,9 +1,11 @@
 export function mapView(runtime, canvas, map) {
-    if(canvas.id!=='act-exploration-map')return {x0:0,y0:0,cols:map.columns,rows:map.rows,scale:10,markerScale:1};
-    const cols=Math.min(runtime.state.MINI_VIEW,map.columns),rows=Math.min(runtime.state.MINI_VIEW,map.rows);
+    const dock=canvas.id==='act-exploration-map-dock';
+    if(!dock&&canvas.id!=='act-exploration-map')return {x0:0,y0:0,cols:map.columns,rows:map.rows,scale:10,markerScale:1};
+    // 전투판에 붙인 지도는 화면 비율에 맞춰 좌우를 넓힌다. 지형 전체는 확대 창에서 본다.
+    const cols=Math.min(dock?27:runtime.state.MINI_VIEW,map.columns),rows=Math.min(dock?13:runtime.state.MINI_VIEW,map.rows);
     const x0=Math.max(0,Math.min(map.columns-cols,runtime.deps.game.gridPlayer.gx-Math.floor(cols/2)));
     const y0=Math.max(0,Math.min(map.rows-rows,runtime.deps.game.gridPlayer.gy-Math.floor(rows/2)));
-    return {x0,y0,cols,rows,scale:8,markerScale:Math.max(1,Math.max(cols,rows)/runtime.state.MINI_MARKER_BASE)};
+    return {x0,y0,cols,rows,scale:dock?10:8,markerScale:dock?1:Math.max(1,Math.max(cols,rows)/runtime.state.MINI_MARKER_BASE)};
 }
 
 /** 이어진 지도의 약도. 작은 약도는 주인공이 한 칸 걸을 때마다 보이는 창이 통째로 움직이므로 바탕을 따로 두지 않고 다시 그린다.

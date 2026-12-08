@@ -1,9 +1,13 @@
+import { isHeroSkinUnlocked } from '../data/hero-skin-unlocks.mjs';
+
 /** Saved class/appearance rules. The caller owns passive refunds, rendering and persistence. */
 export function createHeroSelectionRules(defs) {
     return Object.freeze({
         definition: id => defs.classes[id] || defs.talents[id] || defs.classes.archer,
         validClass: id => !!defs.classes[id],
         appearance: owner => heroSelectionAppearance(defs, owner),
+        skin: selectedHeroSkin,
+        selectSkin: heroSelectionSetSkin,
         normalize: (owner, options) => heroSelectionNormalize(defs, owner, options),
         select: (owner, id, options) => heroSelectionSetClass(defs, owner, id, options),
         cosmetic: (owner, id) => heroSelectionCosmetic(defs, owner, id),
@@ -14,6 +18,18 @@ export function createHeroSelectionRules(defs) {
             owner.playerEnergyShield = stats.energyShield;
         }
     });
+}
+
+export function selectedHeroSkin(owner) {
+    const id = owner?.heroSkinId;
+    return isHeroSkinUnlocked(owner, id) ? id : null;
+}
+
+function heroSelectionSetSkin(owner, value) {
+    if (value !== null && !isHeroSkinUnlocked(owner, value)) return false;
+    if (owner.heroSkinId === value) return false;
+    owner.heroSkinId = value;
+    return true;
 }
 
 function heroSelectionAppearance(defs, owner) {

@@ -12,16 +12,23 @@ export function summaryOf(runtime, run, map) {
     const hero=runtime.deps.game.gridPlayer,goal=runtime.deps.actExplorationState.markedDestination(run);
     return {run,map,packs:packDigest(runtime, run),visited:run.visitedRooms.length,discovered:run.discovered,status:run.status,sealed:!!run.sealed,
         mode:run.mode,hotkey:autoKey(runtime),locked:autoLocked(runtime),gx:hero.gx,gy:hero.gy,goalX:goal?goal.gx:-1,goalY:goal?goal.gy:-1,
-        mobile:runtime.deps.document.body.classList.contains('mobile-battle-tab'),large:runtime.deps.document.getElementById('act-exploration-dialog').open};
+        mobile:runtime.deps.document.body.classList.contains('mobile-battle-tab'),large:runtime.deps.document.getElementById('act-exploration-dialog').open,
+        mini:!runtime.deps.document.getElementById('act-exploration-panel').hidden,
+        dock:mapDockVisible(runtime),portrait:!!runtime.state.mapDock.portrait?.matches};
 }
 
 export function render(runtime) {
-    const panel=runtime.deps.document.getElementById('act-exploration-panel');if(!panel)return;
+    const { document } = runtime.deps;
+    const panel=document.getElementById('act-exploration-panel');if(!panel)return;
     // toggleAttribute leaves an unchanged flag alone, so per-frame calls do not restyle the page.
-    const run=runtime.deps.actExplorationState.current(runtime.deps.game);panel.toggleAttribute('hidden',!run);
-    runtime.deps.document.getElementById('btn-act-exploration-map').toggleAttribute('hidden',!run);
-    runtime.deps.document.getElementById('btn-act-exploration-auto').toggleAttribute('hidden',!run);
-    if(!run){runtime.state.shown={};if(runtime.state.gateHintRun)syncGateHint(runtime, null,0);return;}
+    const run=runtime.deps.actExplorationState.current(runtime.deps.game);
+    const portraitHud=runtime.state.mapDock.portrait?.matches && document.body.matches('[data-ui-skin="rift"].mobile-battle-split');
+    const hideMiniMap=!run || portraitHud;
+    if(hideMiniMap && !panel.hidden)releaseMapCanvas(runtime, document.getElementById('act-exploration-map'));
+    panel.toggleAttribute('hidden',hideMiniMap);
+    document.getElementById('btn-act-exploration-map').toggleAttribute('hidden',hideMiniMap);
+    document.getElementById('btn-act-exploration-auto').toggleAttribute('hidden',!run);
+    if(!run){syncMapDock(runtime, false);runtime.state.shown={};if(runtime.state.gateHintRun)syncGateHint(runtime, null,0);return;}
     refreshMaps(runtime, run,runtime.deps.actExplorationMap.forRun(run));
 }
 
@@ -29,13 +36,33 @@ export function render(runtime) {
 export function refreshMaps(runtime, run, map) {
     const now=summaryOf(runtime, run,map),base=summaryDiffers(runtime, runtime.state.BASE,now),modes=summaryDiffers(runtime, runtime.state.MODES,now);
     if(!base&&!modes&&!summaryDiffers(runtime, runtime.state.MARK,now))return;
-    const wasLarge=runtime.state.shown.large;
+    const previous=runtime.state.shown;
     runtime.state.shown=now;
     if(base){runtime.state.baseRev++;renderSeal(runtime, run);renderProgress(runtime, run);}
+    else if(now.mini!==previous.mini || now.dock!==previous.dock){
+        syncGateHint(runtime, run,runtime.deps.actExplorationState.remainingElites(run));
+    }
     if(modes)renderModes(runtime, run);
-    paintMiniMap(runtime, runtime.deps.document.getElementById('act-exploration-map'),run,map);
-    refreshLargeMap(runtime, run,map,wasLarge);
+    if(now.mini)paintMiniMap(runtime, runtime.deps.document.getElementById('act-exploration-map'),run,map);
+    refreshLargeMap(runtime, run,map,previous.large);
+    syncMapDock(runtime, now.dock);
+    if(now.dock)paintMiniMap(runtime, runtime.state.mapDock.canvas,run,map);
 }
+
+const mapDockVisible = runtime => {
+    const { panel, canvas, portrait, battle } = runtime.state.mapDock;
+    return !!(panel && canvas && portrait?.matches && battle?.classList.contains('active')
+        && runtime.deps.document.body.matches('[data-ui-skin="rift"].mobile-battle-split.combat-log-collapsed'));
+};
+
+/** 기록을 펼치거나 전투 탭을 나가면 약도 캔버스의 색 버퍼를 돌려준다. */
+export const syncMapDock = (runtime, visible) => {
+    const { panel, canvas } = runtime.state.mapDock;
+    const hidden = !visible;
+    if (!panel || panel.hidden === hidden) return;
+    panel.hidden = hidden;
+    if (hidden && canvas) releaseMapCanvas(runtime, canvas);
+};
 
 /** 닫혀 있는 큰 지도는 그리지 않는다. 여는 순간(요약의 large가 바뀐다) 그때의 상태로 그리고, 닫으면 캔버스를 놓는다. */
 export function refreshLargeMap(runtime, run, map, wasLarge) {
@@ -54,9 +81,17 @@ export function renderSeal(runtime, run) {
 
 export function syncGateHint(runtime, run, remaining) {
     if(runtime.state.gateHintRun!==run || !remaining)runtime.state.gateHintRun=null;
-    const pending=!!runtime.state.gateHintRun, dialog=runtime.deps.document.getElementById('act-exploration-dialog');
-    runtime.deps.document.getElementById('btn-act-exploration-map').classList.toggle('tutorial-callout',pending&&!dialog.open);
-    runtime.deps.document.getElementById('act-exploration-elite-guide').hidden=!pending;
+    const { document } = runtime.deps;
+    const pending=!!runtime.state.gateHintRun, dialog=document.getElementById('act-exploration-dialog');
+    const miniButton=document.getElementById('btn-act-exploration-map');
+    const dockButton=runtime.state.mapDock.panel?.querySelector('header > button');
+    const logButton=document.getElementById('btn-combat-log-toggle');
+    const highlight=pending && !dialog.open;
+    const visibleMapControl=!miniButton.hidden ? miniButton : mapDockVisible(runtime) ? dockButton : logButton;
+    for(const button of [miniButton,dockButton,logButton]){
+        button?.classList.toggle('tutorial-callout',highlight && button===visibleMapControl);
+    }
+    document.getElementById('act-exploration-elite-guide').hidden=!pending;
 }
 
 export function guideBlockedGate(runtime, run, cell) {
@@ -83,10 +118,13 @@ export function paintMiniMap(runtime, canvas, run, map) {
 
 /** 닫힌 큰 지도의 캔버스를 줄여 메모리를 돌려준다(1120×800이면 3.4MB, 바탕까지 두 장). 다시 열면 그때 제 크기로 그린다. */
 export function releaseLarge(runtime) {
-    const canvas=runtime.deps.document.getElementById('act-exploration-map-large');
+    releaseMapCanvas(runtime, runtime.deps.document.getElementById('act-exploration-map-large'));
+}
+
+const releaseMapCanvas = (runtime, canvas) => {
     canvas.width=canvas.height=1;
     runtime.deps.actExplorationRoomsUi.forgetMapBase(canvas);
-}
+};
 
 /** 크게 보기 창의 탐험 방식 단추와 미니맵의 자동 이동 단추(같은 상태: 직접 이동 = 자동 이동 꺼짐). */
 export function renderModes(runtime, run) {
@@ -182,7 +220,8 @@ export function hover(runtime, canvas, event) {
 export function hoverFrame(runtime) {
     runtime.hoverFrameId = null;
     const {canvas,event}=runtime.state.hovering;runtime.state.hovering=null;
-    const point=event?battlefieldClientPoint(canvas,event.clientX,event.clientY):null,npc=point?runtime.deps.actTitleCard.npcAt(point):null;
+    const point = event ? runtime.deps.stageDirector.unproject(battlefieldClientPoint(canvas, event.clientX, event.clientY)) : null;
+    const npc = point ? runtime.deps.actTitleCard.npcAt(point) : null;
     runtime.deps.actTitleCard.hover(npc);
     const run=runtime.deps.actExplorationState.current(runtime.deps.game),enemy=point&&run&&run.status==='active'?runtime.deps.battleDrawList.enemyAt(point):null;
     const cursor=npc||enemy||runtime.deps.stageDoorMarks.targetAt(point)?'pointer':'';

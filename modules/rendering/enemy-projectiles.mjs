@@ -12,8 +12,7 @@ const CHAOS_FALLBACK = { asset: 'skillFxSignatureVoidSlash', color: '#e2a7ff', h
 const CHORUS_FRONT = 0.18;
 // The aimed cell's warning runs through the caster's wind-up (first part) and the seed's flight (the rest).
 const CHORUS_WINDUP_SHARE = 0.35;
-const outlinedSeeds = new Map();
-const ARC = 5.4;
+const ARC = 2.35;
 /** One landing's particle seed: its start and aimed cell. */
 const chorusKey = fx => [Math.round(fx.start), fx.enemyFlight?.targetCell?.gx, fx.enemyFlight?.targetCell?.gy].join(':');
 const isChorusShot = attack => (attack.source?.spriteVariantId || attack.source?.monsterVisualId) === 'act9-chorus-bulbs';
@@ -47,20 +46,10 @@ function paintContactRim(ctx, footprint, look, progress, reduced) {
 }
 
 function paintContact(ctx, image, footprint, look, progress) {
-    const { x, y, width, height } = footprint;
-    const scale = 1.04 + Math.min(1, progress * 3.5) * 0.18;
-    const w = Math.round(width * scale), h = Math.round(height * look.height * scale * (1 - progress * 0.46));
-    const baseY = Math.round(y + height * 0.13 + h * (0.5 - look.ground));
-    ctx.globalAlpha = (1 - progress) ** 0.64;
-    ctx.imageSmoothingEnabled = false;
-    // Depth is visual only: air above the target can rise behind actors, with horizontal extent held to its single lane.
-    ctx.beginPath();
-    ctx.rect(x - width * 0.49, y - height * 2.3, width * 0.98, height * 2.8);
-    ctx.clip();
-    if (look.frames) {
+    const { x, y, width, height } = footprint, scale = 1.04 + Math.min(1, progress * 3.5) * 0.18, w = Math.round(width * scale * 0.85), h = Math.round(height * look.height * 0.68 * scale * (1 - progress * 0.46)), baseY = Math.round(y + height * 0.13 + h * (0.5 - look.ground));
+    if (ctx.globalAlpha = (1 - progress) ** 0.64, ctx.imageSmoothingEnabled = false, ctx.beginPath(), ctx.rect(x - width * 0.49, y - height * 2.3, width * 0.98, height * 2.8), ctx.clip(), look.frames) {
         const frame = look.frames[Math.floor(progress * look.frames.length)];
-        drawSkillSpriteFrame(ctx, image, frame, { x: Math.round(x), y: baseY, width: w, height: h,
-            angle: look.angle, columns: look.columns, rows: look.rows });
+        drawSkillSpriteFrame(ctx, image, frame, { x: Math.round(x), y: baseY, width: w, height: h, angle: look.angle, columns: look.columns, rows: look.rows });
     } else ctx.drawImage(image, Math.round(x - w / 2), baseY - Math.round(h / 2), w, h);
 }
 
@@ -123,10 +112,7 @@ function paintChorusHusk(ctx) {
  * prepareBossShot in js/canvas-battlefield.js) is drawn larger with two fading copies behind it, one shot at a time. */
 class EnemyProjectiles {
     constructor(deps) {
-        this.deps = deps;
-        this.sizes = [48,42,48,44,36,34,48,36];
-        this.chorusMuzzles = new WeakMap();
-        this.isGround = fx => fx.enemyFlight?.groundCell === true;
+        this.deps = deps, this.sizes = [48, 42, 48, 44, 36, 34, 48, 36], this.chorusMuzzles = /* @__PURE__ */ new WeakMap(), this.isGround = (fx) => fx.enemyFlight?.groundCell === true;
     }
 
     variant(fx) {
@@ -284,19 +270,10 @@ class EnemyProjectiles {
     warningComet(ctx, attack, projection) {
         const { sourceCell, targetCell } = attack;
         if (!sourceCell) return;
-        const chorus = isChorusShot(attack);
-        const source = projection.cellToScreen(sourceCell.gx, sourceCell.gy);
-        const from = chorus ? this.chorusSource(attack, source, projection) : source;
-        const to = projection.cellToScreen(targetCell.gx, targetCell.gy);
-        const t = this.warningShare({ enemyFlight: attack });
-        const liquid = realmLiquid(attack), imageForLiquid = liquid && this.deps.getSkillGemVfxImage(REALM_LIQUID_ASSET);
-        if (imageForLiquid) return paintRealmFlight(ctx, imageForLiquid, liquid, {from, to, tileW:projection.tileW, progress:t});
-        const look = CONTACT[vfxElement(attack.groundElement)] || CONTACT.phys;
-        const pixel = Math.max(2.5, Math.round(projection.tileW / 15));
-        const arc = { from,to,t,tileW:projection.tileW, tileH:projection.tileH,chorus };
-        const point = queuedArc(ctx, arc);
-        if (chorus) this.paintChorusTrail(ctx, arc, { start: Math.max(0.02, t - 0.2), end: t - 0.05 });
-        return this.paintQueuedComet(ctx, point, { look,pixel,t,chorus });
+        const chorus = isChorusShot(attack), source = projection.cellToScreen(sourceCell.gx, sourceCell.gy), from = chorus ? this.chorusSource(attack, source, projection) : source, to = projection.cellToScreen(targetCell.gx, targetCell.gy), t = this.warningShare({ enemyFlight: attack }), liquid = realmLiquid(attack), imageForLiquid = liquid && this.deps.getSkillGemVfxImage(REALM_LIQUID_ASSET);
+        if (imageForLiquid) return paintRealmFlight(ctx, imageForLiquid, liquid, { from, to, tileW: projection.tileW, progress: t });
+        const look = CONTACT[vfxElement(attack.groundElement)] || CONTACT.phys, pixel = Math.max(1.5, projection.tileW / 24), arc = { from, to, t, tileW: projection.tileW, tileH: projection.tileH, chorus }, point = queuedArc(ctx, arc);
+        return chorus && this.paintChorusTrail(ctx, arc, { start: Math.max(0.02, t - 0.2), end: t - 0.05 }), this.paintQueuedComet(ctx, point, { look, pixel, t, chorus });
     }
 
     /** A short run of dots along the seed's own arc right behind it; it ends with the flight. */
@@ -330,28 +307,15 @@ class EnemyProjectiles {
         if (t >= 0.75 || (chorus && t >= 0.25)) return flightBox(Math.round(x), Math.round(y), angle, local);
     }
 
-    paintCometArt(ctx, {image,pixel,phase,chorus,color}) {
-        if (chorus) pixel *= 1.52;
-        if (image) return this.paintAuthoredComet(ctx,image,pixel,phase,chorus);
-        if (chorus) return paintChorusFallbackSeed(ctx,pixel,color);
-        return this.paintComet(ctx,{pixel,color,phase});
+    paintCometArt(ctx, { image, pixel, phase, chorus, color }) {
+        return chorus && (pixel *= 0.95), image ? this.paintAuthoredComet(ctx, image, pixel, phase, chorus) : chorus ? paintChorusFallbackSeed(ctx, pixel, color) : this.paintComet(ctx, { pixel, color, phase });
     }
 
     paintAuthoredComet(ctx, image, pixel, phase, chorus) {
-        const width = Math.round(pixel * ((chorus ? 19.2 : 15) + phase * 0.65));
-        const height = Math.round(width * image.naturalHeight / image.naturalWidth);
-        ctx.save();
-        ctx.scale(-1, 1);
-        ctx.globalAlpha = 0.98;
-        ctx.imageSmoothingEnabled = false;
-        const tip = Math.round(width * (chorus ? 0.06 : 0.34));
-        if (chorus) {
-            const art = outlinedSeed(ctx, image, width, height);
-            ctx.drawImage(art.canvas, -tip - art.pad, -Math.round(height * 0.52) - art.pad);
-        } else ctx.drawImage(image, -tip, -Math.round(height * 0.52), width, height);
-        ctx.restore();
-        if (chorus) paintChorusSeedTip(ctx, pixel);
-        return { width, height, offset: tip - width / 2 };
+        const width = Math.round(pixel * ((chorus ? 13.5 : 11.5) + phase * 0.35)), height = Math.round(width * image.naturalHeight / image.naturalWidth);
+        ctx.save(), ctx.scale(-1, 1), ctx.globalAlpha = 0.96, ctx.imageSmoothingEnabled = true, ctx.imageSmoothingQuality = "high";
+        const tip = Math.round(width * (chorus ? 0.22 : 0.34));
+        return ctx.drawImage(image, -tip, -Math.round(height * 0.52), width, height), ctx.restore(), { width, height, offset: tip - width / 2 };
     }
 
     paintComet(ctx, {pixel, color, phase}) {
@@ -382,18 +346,9 @@ class EnemyProjectiles {
     }
 }
 
-function queuedArc(ctx, { from,to,t,tileW,tileH,chorus }) {
-    const dx = to.x - from.x, dy = to.y - from.y + (chorus ? tileH * CHORUS_FRONT : 0);
-    const start = chorus ? from.y : from.y - 0.62*tileW;
-    // The chorus lob peaks about a tile above its bud, so the seed never climbs out of the scene away from its aimed cell.
-    const curve = chorus ? Math.min(tileW * 5, 260) : tileW * ARC;
-    const trend = dy + from.y - start - curve;
-    const lift = chorus ? chorusArcLimit(ctx, {from:{x:from.x,y:start},dx,trend,curve,tileW}) : 0;
-    const arch = 4 * t * (1 - t);
-    const height = arch * lift;
-    const velocity = trend + 2 * curve * t + 4 * (2 * t - 1) * lift;
-    const y = start + trend*t + curve*t*t;
-    return {x:from.x+dx*t,y:y-height,angle:Math.atan2(velocity,dx)};
+function queuedArc(ctx, { from, to, t, tileW, tileH, chorus }) {
+    const dx = to.x - from.x, dy = to.y - from.y + (chorus ? tileH * CHORUS_FRONT : 0), start = chorus ? from.y : from.y - 0.62 * tileW, curve = chorus ? Math.min(tileW * 2.2, 115) : tileW * ARC, trend = dy + from.y - start - curve, lift = chorus ? chorusArcLimit(ctx, { from: { x: from.x, y: start }, dx, trend, curve, tileW }) : 0, height = 4 * t * (1 - t) * lift, velocity = trend + 2 * curve * t + 4 * (2 * t - 1) * lift, y = start + trend * t + curve * t * t;
+    return { x: from.x + dx * t, y: y - height, angle: Math.atan2(velocity, dx) };
 }
 
 /** Fits the taller lob to the canvas in its existing camera transform without reading layout. */
@@ -411,37 +366,16 @@ function chorusArcLimit(ctx, {from,dx,trend,curve,tileW}) {
 }
 
 /** The seed art at its drawn size with a one-dot lilac rim, made once per size. */
-function outlinedSeed(ctx, image, width, height) {
-    const key = width + 'x' + height;
-    if (outlinedSeeds.has(key)) return outlinedSeeds.get(key);
-    const pad = Math.max(1, Math.round(width / Math.max(1, image.naturalWidth)));
-    const canvas = ctx.canvas.ownerDocument.createElement('canvas');
-    canvas.width = width + 2 * pad; canvas.height = height + 2 * pad;
-    const paint = canvas.getContext('2d');
-    paint.imageSmoothingEnabled = false;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) paint.drawImage(image, pad + dx * pad, pad + dy * pad, width, height);
-    paint.globalCompositeOperation = 'source-in';
-    paint.fillStyle = '#f3d6ff';
-    paint.fillRect(0, 0, canvas.width, canvas.height);
-    paint.globalCompositeOperation = 'source-over';
-    paint.drawImage(image, pad, pad, width, height);
-    const art = { canvas, pad };
-    outlinedSeeds.set(key, art);
-    return art;
-}
+
 
 function paintChorusHusks(ctx, p, t) {
     if (t < 0.06 || t > 0.96) return;
-    const fade = Math.min(1, (1 - t) * 3.5), drift = 1 + (t * 17) % 1;
+    const fade = Math.min(1, (1 - t) * 3.5), drift = 1 + t * 17 % 1;
     ctx.save();
-    for (let i = 0; i < 3; i++) {
-        ctx.globalAlpha = (0.85 - i * 0.25) * fade;
-        const x = Math.round(-p * (11 + i * 2.8 + drift));
-        const y = Math.round(p * ((i % 2 ? 1 : -1) * (1.8 + i * 0.6) + drift * 0.5));
-        ctx.fillStyle = '#3b2838';
-        ctx.fillRect(x,y,Math.round(p * (2.8 - i * 0.5)),Math.round(p * 1.55));
-        ctx.fillStyle = i === 0 ? '#ecc78b' : '#c4a1ca';
-        ctx.fillRect(x + 1,y + 1,Math.round(p * (1.7 - i * 0.3)),Math.max(1,Math.round(p * 0.57)));
+    for (let i = 0; i < 2; i++) {
+        ctx.globalAlpha = (0.55 - i * 0.2) * fade;
+        const x = Math.round(-p * (6 + i * 2.4 + drift)), y = Math.round(p * ((i % 2 ? 1 : -1) * (1.1 + i * 0.4) + drift * 0.3));
+        ctx.fillStyle = "#3b2838", ctx.fillRect(x, y, Math.max(2, Math.round(p * (1.6 - i * 0.3))), Math.max(1, Math.round(p * 1))), ctx.fillStyle = i === 0 ? "#d9ba93" : "#b496bd", ctx.fillRect(x + 1, y, Math.max(1, Math.round(p * 0.9)), Math.max(1, Math.round(p * 0.5)));
     }
     ctx.restore();
 }
@@ -460,22 +394,6 @@ function paintChorusFallbackSeed(ctx, p, color) {
     ctx.fillStyle = '#ffebd3';
     ctx.fillRect(-2*p,-p,2*p,2*p);
     return {width:17*p,height:6*p,offset:-6.5*p};
-}
-
-// The seed pod at the head of the chorus seed, in dots ending at its tip (x = 0): # ink, D deep, V violet, L lilac, W white.
-const SEED_POD = Object.freeze(['   ####   ', ' ##DVVL## ', '#DDVLLWWL#', '#DVLWWWWW#', '#DDVLLWWL#', ' ##DVVL## ', '   ####   ']);
-const SEED_TONES = Object.freeze({ '#': '#1c1225', D: '#5a2479', V: '#9a4ad6', L: '#e2b3ff', W: '#fff4ff' });
-
-function paintChorusSeedTip(ctx, dot) {
-    const q = Math.max(2, Math.round(dot * 0.55)), right = SEED_POD[0].length - 1;
-    for (const [symbol, colour] of Object.entries(SEED_TONES)) {
-        ctx.fillStyle = colour;
-        ctx.beginPath();
-        SEED_POD.forEach((row, y) => {
-            for (let x = 0; x < row.length; x++) if (row[x] === symbol) ctx.rect((x - right) * q + q, (y - 3) * q - q / 2, q, q);
-        });
-        ctx.fill();
-    }
 }
 
 export function createEnemyProjectiles(deps) {

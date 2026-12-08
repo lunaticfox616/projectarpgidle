@@ -94,9 +94,11 @@ class StageNpcs {
     drawNpc(ctx, actor, state, marked) {
         const art = this.deps.STAGE_NPC_ART, sheet = this.npcSheet(actor.npc.id);
         if (!sheet.ready) return;
-        const dot = this.deps.stageActors.scaleFor(state.gridProj.tileW) * art.scale, cell = art.cell, top = Math.round(actor.y - (art.feet[1] - art.head) * dot);
+        const base = this.deps.stageActors.scaleFor(state.gridProj.tileW);
+        const dot = base * art.scale, interactionDot = base * (art.interactionScale ?? art.scale);
+        const cell = art.cell, top = Math.round(actor.y - (art.feet[1] - art.head) * dot);
         const frame = this.npcFrame(state.now), struck = this.npcStruck(state.now);
-        this.deps.stageRings.shadow(ctx, { x: actor.x, y: actor.y, dot }, 18, 0.34);
+        this.deps.stageRings.shadow(ctx, { x: actor.x, y: actor.y, dot: interactionDot }, 18, 0.34);
         ctx.save();
         // 거울 축도 정수 px에 둔다: 축이 화소 사이에 있으면 뒤집은 그림 전체가 화소 사이에 찍혀 번진다.
         const axis = Math.round(actor.x);
@@ -109,13 +111,13 @@ class StageNpcs {
             this.deps.stageDots.blit(ctx, this.npcFlashFrame(actor.npc.id, sheet.source, frame), { x: 0, y: 0, w: cell, h: cell }, at);
         }
         ctx.restore();
-        if (struck > 0) this.npcSparks(ctx, actor.x, Math.round((top + actor.y) / 2), dot, struck);
+        if (struck > 0) this.npcSparks(ctx, actor.x, Math.round((top + actor.y) / 2), interactionDot, struck);
         ctx.save();
         this.npcLabel(ctx, actor.npc, actor.x, top);
         if (marked) this.npcOfferMark(ctx, actor.x, top - 20, marked);
         ctx.restore();
         const head = { x: actor.x, y: top - (marked ? 32 : 12) };
-        this.npcHit = actor.talkable ? { npc: actor.npc, at: this.deps.Date.now(), x0: actor.x - 30 * dot, x1: actor.x + 30 * dot, y0: top - 30, y1: actor.y } : null;
+        this.npcHit = actor.talkable ? { npc: actor.npc, at: this.deps.Date.now(), x0: actor.x - 30 * interactionDot, x1: actor.x + 30 * interactionDot, y0: top - 30, y1: actor.y } : null;
         return head;
     }
 

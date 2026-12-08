@@ -73,8 +73,7 @@ class Display {
         const { window, document } = this.env;
         this.captureRoot();
         const dpr = Math.max(1, window.devicePixelRatio || 1);
-        const normalized = this.inputs.normalizeScale(value);
-        this.percent = this.cadence.mobile ? normalized : nearestPcScaleStep(normalized, dpr);
+        this.percent = this.scalePercent(value, dpr);
         const deviceScale = this.cadence.mobile ? 1 : dpr / Math.floor(dpr + 1e-6);
         const next = this.percent / 100 / deviceScale;
         const changed = Math.abs(next - this.factor) > 0.00001;
@@ -94,7 +93,13 @@ class Display {
         this.watchResolution();
         if (changed) window.dispatchEvent(new window.Event('resize'));
     }
+    scalePercent(value, dpr) {
+        if (this.env.pcPreview) return 100;
+        const normalized = this.inputs.normalizeScale(value);
+        return this.cadence.mobile ? normalized : nearestPcScaleStep(normalized, dpr);
+    }
     select(value) {
+        if (this.env.pcPreview) return;
         const settings = this.inputs.getState().settings;
         settings.uiScale = this.inputs.normalizeScale(value);
         settings.uiScaleChosen = true;
@@ -119,6 +124,8 @@ class Display {
     applySaved(settings) {
         if (this.disposed) return;
         this.syncEffects();
+        // PC 세로 보기는 바깥 시뮬레이터에서 확대하고, 게임에 저장된 배율은 보존한다.
+        if (this.env.pcPreview) return this.apply(100);
         const { window } = this.env;
         const dpr = Math.max(1, window.devicePixelRatio || 1);
         const chosen = settings.uiScaleChosen === true || this.inputs.normalizeScale(settings.uiScale) !== 100;
@@ -133,6 +140,10 @@ class Display {
         this.syncEffects();
         const { window, document } = this.env;
         this.selectElement = document.getElementById('sel-ui-scale');
+        if (this.env.pcPreview && !this.selectElement.disabled) {
+            this.selectElement.disabled = true;
+            this.disabledPreviewScale = true;
+        }
         this.selectElement.addEventListener('change', this.selectionChange);
         window.addEventListener('game:languagechange', this.languageChange);
         document.querySelectorAll('[style]').forEach(el => this.styles.adaptStyle(el.style));
@@ -171,6 +182,7 @@ class Display {
         this.resolutionQuery?.removeEventListener('change', this.refresh);
         this.env.window.removeEventListener('game:languagechange', this.languageChange);
         this.selectElement?.removeEventListener('change', this.selectionChange);
+        if (this.disabledPreviewScale) this.selectElement.disabled = false;
         this.observer?.disconnect();
         this.cadence.dispose();
         this.styles.dispose();
@@ -200,6 +212,8 @@ export function createDisplay(environment, inputs) {
         /** True only while the test panel forces every boss entrance and boss kill to play its full camera shot (never in releases). */
         fullCutscenes: () => service.cutscenesFull,
         get factor() { return service.factor; },
+        mobileSplitBattle: !!inputs.mobileSplitBattle,
+        compactWorldMap: !!inputs.compactWorldMap,
         get battleHudAtSide() { return !!service.sideBattleHudQuery && service.sideBattleHudQuery.matches; },
         get inputIdleMs() { return service.cadence.inputIdleMs; },
         get battleFrameMs() { return service.cadence.battleFrameMs; },

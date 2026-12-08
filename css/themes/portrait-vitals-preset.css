@@ -1,0 +1,6 @@
+/* 세로 시뮬레이터의 배치 편집기가 저장하는 출시용 플레이어 정보 배치. */
+@layer overrides {
+  #battle-column {
+    --portrait-vitals-mode: standard;
+  }
+}

@@ -1,3 +1,5 @@
+import { drawGothicPosition, drawGothicRoomMap, gothicMinimapArt, usesGothicMinimap, usesBarkRoutes } from './exploration-room-gothic.mjs';
+
 /** The rooms the map shows: visited ones, and the ones a door of a visited room leads to. */
 export function knowledge(runtime, run, map) {
     const visited = new Set(map.rooms.filter(room => run.visitedRooms.includes(room.id)).map(room => room.index)), known = new Set(visited);
@@ -30,6 +32,7 @@ export function fit(runtime, canvas, map, seen) {
 }
 
 function mapSize(runtime, canvas) {
+    if (canvas.id === 'act-exploration-map-dock') return runtime.state.SIZE.dock;
     if (canvas.id !== 'act-exploration-map') return runtime.state.SIZE.large;
     return runtime.deps.document.body.classList.contains('mobile-battle-tab') ? runtime.state.SIZE.mobile : runtime.state.SIZE.mini;
 }
@@ -128,12 +131,74 @@ export function drawHero(runtime, ctx, map, view) {
 }
 
 /** A move command is ringed on the room it leads to. */
-export function drawCommand(runtime, ctx, run, map, view) {
+function routeNeighbors(lines, known) {
+    const neighbors = new Map();
+    const connect = (from, to) => {
+        if (!neighbors.has(from)) neighbors.set(from, []);
+        neighbors.get(from).push(to);
+    };
+    for (const { from, to } of lines) {
+        if (known && (!known.has(from) || !known.has(to))) continue;
+        connect(from, to);
+        connect(to, from);
+    }
+    return neighbors;
+}
+
+function shortestRoute(neighbors, start, end) {
+    const previous = new Map([[start, -1]]);
+    const queue = [start];
+    for (let index = 0; index < queue.length; index++) {
+        const current = queue[index];
+        if (current === end) {
+            const route = [];
+            for (let room = end; room !== -1; room = previous.get(room)) route.push(room);
+            return route.reverse();
+        }
+        for (const next of neighbors.get(current) || []) {
+            if (previous.has(next)) continue;
+            previous.set(next, current);
+            queue.push(next);
+        }
+    }
+    return null;
+}
+
+function findMapRoute(map, from, to, known) {
+    const search = rooms => shortestRoute(routeNeighbors(map.plan.lines, rooms), from, to);
+    return search(known) || search(null) || [from, to];
+}
+
+function drawRoutePath(ctx, map, view, { fromRoom, toRoom, seen, color }) {
+    if (!fromRoom || !toRoom || fromRoom.index === toRoom.index) return;
+    const ids = findMapRoute(map, fromRoom.index, toRoom.index, seen && seen.known);
+    if (ids.length < 2) return;
+    const pts = ids.map((idx) => {
+        const box = map.plan.boxes[idx];
+        return { x: view.x(box.x), y: view.y(box.y) };
+    }), dashOff = -((globalThis.performance?.now() || 0) / 70) % 9.5, dstRole = ["elite", "boss"].includes(toRoom.role), dstRad = Math.max(4.5, view.scale * (dstRole ? 0.46 : 0.24)) + 3.5;
+    ctx.save(), ctx.lineCap = "round", ctx.lineJoin = "round", ctx.setLineDash([5, 4.5]), ctx.lineDashOffset = dashOff, ctx.beginPath(), ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = "rgba(8,6,5,0.88)", ctx.lineWidth = 4, ctx.stroke(), ctx.strokeStyle = color, ctx.lineWidth = 1.9, ctx.stroke(), ctx.setLineDash([]);
+    drawRouteArrow(ctx, pts, dstRad, color);
+    ctx.restore();
+}
+
+function drawRouteArrow(ctx, pts, dstRad, color) {
+    const a = pts[pts.length - 2], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+    if (dist > 6) {
+        const ux = dx / dist, uy = dy / dist, back = Math.min(dist * 0.42, dstRad), tipX = b.x - ux * back, tipY = b.y - uy * back, len = 6.5, wing = 4.2, px = -uy, py = ux;
+        ctx.beginPath(), ctx.moveTo(tipX, tipY), ctx.lineTo(tipX - ux * len + px * wing, tipY - uy * len + py * wing), ctx.lineTo(tipX - ux * len - px * wing, tipY - uy * len - py * wing), ctx.closePath(), ctx.fillStyle = color, ctx.strokeStyle = "rgba(8,6,5,0.92)", ctx.lineWidth = 1.4, ctx.stroke(), ctx.fill();
+    }
+}
+
+export function drawCommand(runtime, ctx, run, map, { view, seen }) {
     const command = runtime.deps.actExplorationState.markedDestination(run), room = command ? runtime.deps.actExplorationRooms.roomAt(map, command) : null;
     if (!room) return;
-    const door = runtime.deps.actExplorationRooms.doorAt(map, command), rect = rectOf(runtime, map.plan.boxes[door ? door.to : room.index], view);
-    ctx.setLineDash([2, 2]); ctx.lineWidth = 1; ctx.strokeStyle = runtime.state.INK.here;
-    ctx.strokeRect(rect.x - 3.5, rect.y - 3.5, rect.w + 7, rect.h + 7); ctx.setLineDash([]);
+    const door = runtime.deps.actExplorationRooms.doorAt(map, command), dst = door ? map.rooms[door.to] : room, cur = runtime.deps.actExplorationRooms.roomAt(map, runtime.deps.game.gridPlayer);
+    drawRoutePath(ctx, map, view, { fromRoom: cur, toRoom: dst, seen, color: runtime.state.INK.here });
+    const rect = rectOf(runtime, map.plan.boxes[dst.index], view);
+    ctx.setLineDash([3, 2.5]), ctx.lineWidth = 1.4, ctx.strokeStyle = runtime.state.INK.here, ctx.strokeRect(rect.x - 3.5, rect.y - 3.5, rect.w + 7, rect.h + 7), ctx.setLineDash([]);
 }
 
 /** A single large arena shows its actual footprint and landmarks, rather than a tiny boss-room symbol. */
@@ -168,19 +233,11 @@ export function drawArenaLandmarks(runtime, ctx, map, view) {
 
 export function drawArena(runtime, canvas, run, map) {
     const view = arenaView(runtime, canvas, map), width = view.size.w * runtime.state.SS, height = view.size.h * runtime.state.SS;
-    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-    canvas.dataset.view = 'rooms';
-    const ctx = canvas.getContext('2d'); ctx.setTransform(runtime.state.SS, 0, 0, runtime.state.SS, 0, 0);
-    ctx.fillStyle = runtime.state.INK.back; ctx.fillRect(0, 0, view.size.w, view.size.h);
-    ctx.fillStyle = runtime.state.INK.doneShade; ctx.fillRect(view.left, view.top, view.width, view.height);
-    ctx.strokeStyle = runtime.state.INK.roomLight; ctx.lineWidth = 1; ctx.strokeRect(view.left, view.top, view.width, view.height);
-    drawArenaLandmarks(runtime, ctx, map, view);
+    (canvas.width !== width || canvas.height !== height) && (canvas.width = width, canvas.height = height), canvas.dataset.view = "rooms";
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(runtime.state.SS, 0, 0, runtime.state.SS, 0, 0), ctx.fillStyle = runtime.state.INK.back, ctx.fillRect(0, 0, view.size.w, view.size.h), ctx.fillStyle = runtime.state.INK.doneShade, ctx.fillRect(view.left, view.top, view.width, view.height), ctx.strokeStyle = runtime.state.INK.roomLight, ctx.lineWidth = 1, ctx.strokeRect(view.left, view.top, view.width, view.height), drawArenaLandmarks(runtime, ctx, map, view);
     const command = runtime.deps.actExplorationState.markedDestination(run);
-    if (command) {
-        ctx.beginPath(); ctx.arc(view.x(command.gx), view.y(command.gy), 5, 0, Math.PI * 2);
-        ctx.strokeStyle = runtime.state.INK.here; ctx.stroke();
-    }
-    runtime.handlers.arenaDot(ctx, view, runtime.deps.game.gridPlayer, runtime.state.INK.hero, 3);
+    command && (ctx.beginPath(), ctx.arc(view.x(command.gx), view.y(command.gy), 5, 0, Math.PI * 2), ctx.strokeStyle = runtime.state.INK.here, ctx.stroke()), runtime.handlers.arenaDot(ctx, view, runtime.deps.game.gridPlayer, runtime.state.INK.hero, 3);
 }
 
 export function pickArena(runtime, event, map) {
@@ -196,37 +253,72 @@ export function pickArena(runtime, event, map) {
 
 /** 지도 바탕: 바닥, 문, 방, 정예 표식. rev(지도 상태)나 약도의 자리와 크기가 바뀌었을 때만 다시 그린다. */
 export function mapBaseOf(runtime, canvas, run, map, at) {
-    const view = at.view, key = [at.rev, view.scale, view.x(0), view.y(0), canvas.width, canvas.height].join('|');
+    const { view, art, detail } = at, key = [at.rev, view.scale, view.x(0), view.y(0), canvas.width, canvas.height, art?.version ?? 'original', detail].join('|');
     let memo = runtime.state.bases.get(canvas);
     if (!memo) runtime.state.bases.set(canvas, memo = { canvas: runtime.deps.document.createElement('canvas'), key: '', map: null });
     if (memo.key === key && memo.map === map) return memo.canvas;
     if (memo.canvas.width !== canvas.width || memo.canvas.height !== canvas.height) { memo.canvas.width = canvas.width; memo.canvas.height = canvas.height; }
-    const ctx = memo.canvas.getContext('2d'), seen = at.seen;
+    const ctx = memo.canvas.getContext('2d');
     ctx.setTransform(runtime.state.SS, 0, 0, runtime.state.SS, 0, 0);
-    ctx.fillStyle = runtime.state.INK.back; ctx.fillRect(0, 0, view.size.w, view.size.h);
-    drawLinks(runtime, ctx, map, view, seen);
-    runtime.handlers.drawRooms(ctx, run, map, view, seen);
-    runtime.handlers.drawEliteMarks(ctx, run, map, view, seen);
+    paintRoomMapBase(runtime, ctx, run, map, { ...at, expanded: canvas.id === 'act-exploration-map-large' });
     memo.key = key; memo.map = map;
     return memo.canvas;
 }
 
+const paintRoomMapBase = (runtime, ctx, run, map, { view, seen, art, detail, expanded }) => {
+    if (art) {
+        drawGothicRoomMap(ctx, map, view, seen, detail ? art : { ...art, bark: null });
+        if (expanded) runtime.handlers.drawEliteMarks(ctx, run, map, view, seen);
+    } else {
+        ctx.fillStyle = runtime.state.INK.back; ctx.fillRect(0, 0, view.size.w, view.size.h);
+        drawLinks(runtime, ctx, map, view, seen);
+        runtime.handlers.drawRooms(ctx, run, map, view, seen);
+        runtime.handlers.drawEliteMarks(ctx, run, map, view, seen);
+    }
+};
+
+function mapArt(runtime, canvas, run, map, { rev, detail }) {
+    if (usesGothicMinimap(runtime, canvas, map, detail)) {
+        if (canvas.dataset.mapArt !== 'gothic') canvas.dataset.mapArt = 'gothic';
+        runtime.state.gothicViews.set(canvas, { run, map, rev });
+        return gothicMinimapArt(runtime, detail);
+    }
+    if (canvas.dataset.mapArt) delete canvas.dataset.mapArt;
+    runtime.state.gothicViews.delete(canvas);
+    return null;
+}
+
+function drawGothicMarks(runtime, ctx, run, map, { view, art, seen: sn }) {
+    const { actExplorationRooms: actExplorationRooms2, actExplorationState: actExplorationState2, game } = runtime.deps, cur = actExplorationRooms2.roomAt(map, game.gridPlayer), command = actExplorationState2.markedDestination(run);
+    if (command) {
+        const door = actExplorationRooms2.doorAt(map, command), dst = door ? map.rooms[door.to] : actExplorationRooms2.roomAt(map, command);
+        drawRoutePath(ctx, map, view, { fromRoom: cur, toRoom: dst, seen: sn, color: "#84ebd8" }), drawGothicPosition(ctx, map, view, dst, { art, command: true });
+    }
+    drawGothicPosition(ctx, map, view, cur, { art });
+}
+
 /** @param {number} rev 지도 상태의 판 번호(바뀌면 바탕을 다시 그린다). 캔버스 크기는 달라질 때만 넣는다. */
 export function draw(runtime, canvas, run, map, rev) {
+    const detail = !!usesBarkRoutes(runtime, canvas);
+    const art = mapArt(runtime, canvas, run, map, { rev, detail });
     if (map.colonyDefense || map.grandBreach) return drawArena(runtime, canvas, run, map);
     const seen = knowledge(runtime, run, map), view = fit(runtime, canvas, map, seen), width = view.size.w * runtime.state.SS, height = view.size.h * runtime.state.SS;
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     if (canvas.dataset.view !== 'rooms') canvas.dataset.view = 'rooms';
     const ctx = canvas.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(mapBaseOf(runtime, canvas, run, map, { view, rev, seen }), 0, 0);
+    ctx.drawImage(mapBaseOf(runtime, canvas, run, map, { view, rev, seen, art, detail }), 0, 0);
     ctx.setTransform(runtime.state.SS, 0, 0, runtime.state.SS, 0, 0);
-    drawCommand(runtime, ctx, run, map, view);
-    drawHero(runtime, ctx, map, view);
+    if (art) drawGothicMarks(runtime, ctx, run, map, { view, art, seen });
+    else {
+        drawCommand(runtime, ctx, run, map, { view, seen });
+        drawHero(runtime, ctx, map, view);
+    }
 }
 
 /** 그 캔버스의 바탕을 놓는다(큰 지도를 닫았을 때). */
 export function forgetMapBase(runtime, canvas) {
+    runtime.state.gothicViews.delete(canvas);
     const memo = runtime.state.bases.get(canvas);
     if (memo) { memo.canvas.width = memo.canvas.height = 1; runtime.state.bases.delete(canvas); }
 }

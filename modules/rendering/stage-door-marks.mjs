@@ -1,34 +1,49 @@
-/** 방 입구의 뿌리 봉인과 열린 문의 방향 표시. 봉인은 앞뒤 문에 정면, 좌우 문에 옆에서 본 9프레임 시트를 쓰며(data/stage-view.js
- * STAGE_ROOMS.rootSeal), 잠금 해제 때 한 번 풀린다. 뒤쪽과 앞쪽 표시는 문 칸의 바닥, 좌우 표시는 뿌리가 누운 자리에 선다. 좌우는 화면
+import { stageFloorBounds } from './stage-floor-bounds.mjs';
+
+const PASSAGE_FADE_MS = 400;
+// 원화 아래쪽 발의 안쪽 끝 좌표. 두 절단면은 이 사이에 들어간다.
+const ARCH_FEET = Object.freeze({
+    'act-01': [14, 46],
+    'act-02': [14, 50],
+    'act-03': [15, 50],
+    'act-04': [12, 46],
+    'act-05': [17, 47],
+    'act-06': [13, 50],
+    'act-07': [14, 44],
+    'act-08': [18, 46],
+    'act-09': [14, 46],
+    'act-10': [17, 47],
+});
+const passageOpenness = (entry, now) => Math.max(0, Math.min(1, entry.from + (now - entry.at) / PASSAGE_FADE_MS * (entry.locked ? -1 : 1)));
+const PASSAGE_GUIDE_ARROWS = { west: '←', east: '→', north: '↑', south: '↓' };
+
+/** 방 입구의 봉인과 열린 문의 방향 표시. 모바일 액트는 북쪽 문턱의 두 절단면만 켈트 반원으로 잇는다. 원본 화면은 앞뒤 문에 정면,
+ * 좌우 문에 옆에서 본 9프레임 시트(STAGE_ROOMS.rootSeal)를 쓴다. 뒤쪽과 앞쪽 표시는 문 칸의 바닥에 선다. 좌우는 화면
  * 가장자리 조명에 묻히지 않게 조명 뒤에 그린다. 저장·잠금·통행 규칙은 바꾸지 않고 그림과 연출 시각만 관리한다.
  */
 class StageDoorMarks {
     constructor(deps) {
-        this.deps = deps;
-        this.ARROW = Object.freeze({ east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1] });
-        this.INK = Object.freeze({ open: '#f3e5b4', gate: '#ff7a66', shade: '#1b171c' });
-        this.seals = new WeakMap();
-        this.opened = new WeakMap();
-        this.sheets = new Map();
-        this.sheetRegion = '';
-        this.fades = new WeakMap();
-        this.FADE = Object.freeze({ alpha: .3, ms: 120, enter: .2, leave: .12 });
-        this.marks = [];
-        this.bodies = [];
-        this.begin = () => { this.marks = []; this.bodies = []; };
-        this.noteBody = body => { if (body.h > 0 && body.halfW > 0) this.bodies.push(body); };
-        this.sheetOf = side => (side === 'west' || side === 'east' ? 'side' : 'front');
-        this.shadedSeals = new Map();
-        this.LABEL_FONT = `12px ${this.deps.i18n.fontFamily("'Galmuri11'")}`;
-        this.shownUntil = (y, width) => (typeof this.deps.messageFrames === 'object' ? this.deps.messageFrames.coveredFrom(y, width) : width);
-        this.beyond = (x, limit, p) => x < Math.round(p.tileW * 0.5) || x > limit - Math.round(p.tileW * 0.5);
+        this.deps = deps, this.ARROW = Object.freeze({ east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1] }), this.INK = Object.freeze({ open: "#f3e5b4", gate: "#ff7a66", shade: "#1b171c" }), this.seals = /* @__PURE__ */ new WeakMap(), this.opened = /* @__PURE__ */ new WeakMap(), this.sheets = /* @__PURE__ */ new Map(), this.passageTrees = /* @__PURE__ */ new Map(), this.runestones = /* @__PURE__ */ new Map(), this.passageGuides = /* @__PURE__ */ new Map(), this.openLabels = [], this._guideSig = "", this.sheetRegion = "", this.fades = /* @__PURE__ */ new WeakMap(), this.FADE = Object.freeze({ alpha: 0.3, ms: 120, enter: 0.2, leave: 0.12 }), this.marks = [], this.bodies = [], this.begin = () => {
+            this.marks = [], this.bodies = [], this.passageGuides.clear(), this.openLabels = [];
+        }, this.noteBody = (x) => {
+            x.h > 0 && x.halfW > 0 && this.bodies.push(x);
+        }, this.sheetOf = (x) => x === "west" || x === "east" ? "side" : "front", this.shadedSeals = /* @__PURE__ */ new Map(), this.LABEL_FONT = `12px ${this.deps.i18n.fontFamily("'Galmuri11'")}`, this.shownUntil = (x, limit) => typeof this.deps.messageFrames == "object" ? this.deps.messageFrames.coveredFrom(x, limit) : limit, this.beyond = (x, limit, p) => x < Math.round(p.tileW * 0.5) || x > limit - Math.round(p.tileW * 0.5);
     }
 
-    targetAt(owner, point) {
+    markedPassage(owner, point) {
         if (!point) return null;
         const run = this.deps.actExplorationState.current(owner), doors = run ? this.deps.actExplorationDoors.doorsHere(run) : [];
         const hit = this.marks.findLast(({ box }) => point.x >= box.x && point.x <= box.x + box.w && point.y >= box.y && point.y <= box.y + box.h);
-        return hit && doors.some(row => row.door === hit.door && !row.locked) ? hit.door.cell : null;
+        return hit ? doors.find(row => row.door === hit.door && (!row.locked || hit.blocksWhenLocked)) : null;
+    }
+
+    targetAt(owner, point) {
+        const row = this.markedPassage(owner, point);
+        return row && !row.locked ? row.door.cell : null;
+    }
+
+    blockedPassageAt(owner, point) {
+        return this.markedPassage(owner, point)?.locked === true;
     }
 
     /** Match the actual room backdrop (atlas and content maps also carry region). */
@@ -37,25 +52,56 @@ class StageDoorMarks {
         return map && this.deps.STAGE_REGIONS.regions[map.region] ? map.region : 'root';
     }
 
-    /** 그 시트의 그림: 다 불러왔으면 그림, 아니면 null(처음 부를 때 불러오기 시작한다). */
-    sheetImage(owner, kind) {
+    syncSealRegion(owner) {
         const region = this.sealRegion(owner);
-        if (region !== this.sheetRegion) { this.sheets.clear(); this.shadedSeals.clear(); this.sheetRegion = region; }
+        if (region !== this.sheetRegion) {
+            this.sheets.clear(); this.shadedSeals.clear(); this.sheetRegion = region;
+        }
+    }
+
+    /** 원본 봉인 시트의 그림. */
+    sheetImage(kind) {
         if (!this.sheets.has(kind)) {
-            this.sheets.set(kind, this.deps.stageAssetRetry.image(`${this.deps.STAGE_ROOMS.rootSeal.regionPath}${region}-${kind}.png?v=${this.deps.STAGE_ROOMS.rootSeal.version}`));
+            const { regionPath, version } = this.deps.STAGE_ROOMS.rootSeal;
+            this.sheets.set(kind, this.deps.stageAssetRetry.image(`${regionPath}${this.sheetRegion}-${kind}.png?v=${version}`));
         }
         const image = this.sheets.get(kind);
         return this.deps.stageAssetRetry.loaded(image) ? image : null;
     }
 
-    /** 두 시트를 불러 두고, 둘 다 왔는가. */
+    passageImage(state) {
+        if (!this.passageTrees.has(state)) {
+            const { regionPath, version } = this.deps.STAGE_ROOMS.rootSeal;
+            this.passageTrees.set(state, this.deps.stageAssetRetry.image(`${regionPath}pro/passage-tree-${state}.png?v=${version}-passage-tree-pro1`));
+        }
+        const image = this.passageTrees.get(state);
+        return this.deps.stageAssetRetry.loaded(image) ? image : null;
+    }
+
+    runestoneImage(region) {
+        if (!Object.hasOwn(ARCH_FEET, region)) return null;
+        if (!this.runestones.has(region)) {
+            const { regionPath, version } = this.deps.STAGE_ROOMS.rootSeal;
+            this.runestones.set(region, this.deps.stageAssetRetry.image(`${regionPath}pro/${region}-runestone.png?v=${version}-arch-pro1`));
+        }
+        const image = this.runestones.get(region);
+        return this.deps.stageAssetRetry.loaded(image) ? image : null;
+    }
+
     sealReady(owner) {
-        const front = this.sheetImage(owner, 'front'), side = this.sheetImage(owner, 'side');
+        if (this.deps.mobileActArt) {
+            const region = this.sealRegion(owner);
+            if (Object.hasOwn(ARCH_FEET, region)) return !!this.runestoneImage(region);
+            const locked = this.passageImage('locked'), open = this.passageImage('open');
+            return !!locked && !!open;
+        }
+        this.syncSealRegion(owner);
+        const front = this.sheetImage('front'), side = this.sheetImage('side');
         return !!front && !!side;
     }
 
     // Current region only; at most six shaded sheets, cleared on region changes.
-    shadedSeal(kind, image, shade) {
+    shadedSeal(kind, image, shade, frameWidth) {
         const key = kind + '|' + shade;
         if (!this.shadedSeals.has(key)) {
             const canvas = this.deps.document.createElement('canvas'), c = canvas.getContext('2d');
@@ -69,7 +115,7 @@ class StageDoorMarks {
             }
             // Only the closed first frame recedes. Opening/open pixels retain their existing ocean treatment.
             c.fillStyle = 'rgba(24,17,12,0.30)';
-            c.fillRect(0, 0, this.deps.STAGE_ROOMS.rootSeal[kind].width, canvas.height);
+            c.fillRect(0, 0, frameWidth, canvas.height);
             this.shadedSeals.set(key, canvas);
         }
         return this.shadedSeals.get(key);
@@ -93,22 +139,32 @@ class StageDoorMarks {
         return row.locked && !(row.arrival && seen.has(row.door.id));
     }
 
-    /** 모든 문을 화면 밖에서도 관찰한다. 처음 보는 열린 문·재진입은 마지막 모습, 잠금 해제만 1회 재생한다. */
-    noteSeal(run, row, now = this.deps.performance.now()) {
-        const last = this.deps.STAGE_ROOMS.rootSeal.ends.length;
-        if (!run) return row.locked ? 0 : last;
+    /** 화면 밖의 문도 관찰하고, 처음 보이는 문은 현재 잠금 상태에서 시작한다. */
+    sealEntry(run, row, now) {
+        if (!run) return null;
         const shut = this.sealShut(run, row), room = this.sealRoom(run, row.door.room);
         let entry = room.doors.get(row.door.id);
         if (!entry) {
-            entry = { locked: shut, at: -Infinity };
+            entry = { locked: shut, at: -Infinity, from: shut ? 0 : 1 };
             room.doors.set(row.door.id, entry);
         } else if (entry.locked !== shut) {
-            entry.at = shut ? -Infinity : now;
+            entry.from = passageOpenness(entry, now);
+            entry.at = now;
             entry.locked = shut;
         }
-        if (shut) return 0;
+        return entry;
+    }
+
+    sealFrame(row, entry, now) {
+        const last = this.deps.STAGE_ROOMS.rootSeal.ends.length;
+        if (!entry) return row.locked ? 0 : last;
+        if (entry.locked) return 0;
         const frame = this.deps.STAGE_ROOMS.rootSeal.ends.findIndex(end => now - entry.at < end);
         return frame < 0 ? last : frame;
+    }
+
+    noteSeal(run, row, now = this.deps.performance.now()) {
+        return this.sealFrame(row, this.sealEntry(run, row, now), now);
     }
 
     /** Share of an already drawn body covered by this seal's occupied rectangle, in battlefield CSS pixels. */
@@ -131,18 +187,169 @@ class StageDoorMarks {
         return state.alpha;
     }
 
-    /** at는 발 자리와 도트 배율. 앞뒤 문은 정면 시트, 좌우 문은 옆 시트를 쓰고, 옆 그림은 앞이 화면 왼쪽을 보므로 서쪽 문에서는
-     * 발 자리를 축으로 좌우를 뒤집는다(뿌리 끝이 방 안을 본다). 회전하거나 눌러 그리지 않는다. */
-    drawSeal(owner, ctx, run, row, at) {
-        const frame = this.noteSeal(run, row), kind = this.sheetOf(row.door.side), spec = this.deps.STAGE_ROOMS.rootSeal[kind], image = this.sheetImage(owner, kind);
-        if (!image) return false;
-        const w = spec.width * at.dot, h = spec.height * at.dot, shade = typeof this.deps.stageOcean === 'object' ? this.deps.stageOcean.shade() : null;
+    /** 실제 화면 좌표에서 상자의 각 변이 얼마나 잘리는지 잰다. */
+    passageCuts(ctx, { x, y, w, h }) {
+        const { a, b, c, d, e, f } = ctx.getTransform(), { width, height } = ctx.canvas;
+        const cx = a * x + c * y + e, cy = b * x + d * y + f;
+        const rx = (Math.abs(a) * w + Math.abs(c) * h) / 2, ry = (Math.abs(b) * w + Math.abs(d) * h) / 2;
+        return [(rx - cx) / (rx * 2), (cx + rx - width) / (rx * 2), (ry - cy) / (ry * 2), (cy + ry - height) / (ry * 2)];
+    }
+
+    passageVisibility(ctx, box, locked, gate = false) {
+        const cuts = this.passageCuts(ctx, box), cut = Math.max(...cuts), guided = cut >= 0.16;
+        return guided && !locked && this.notePassageGuide(["west", "east", "north", "south"][cuts.indexOf(cut)], { cut, locked: false, gate: !!gate }), { visible: cut < 1, clipped: cut > 0, guided };
+    }
+
+    notePassageGuide(direction, guide) {
+        const current = this.passageGuides.get(direction);
+        if (!current || guide.cut < current.cut) this.passageGuides.set(direction, guide);
+    }
+
+    drawPassage(owner, ctx, run, row, { p, region }) {
+        if (Object.hasOwn(ARCH_FEET, region)) return this.drawActPassage(owner, ctx, { run, row, p, region });
+        const { door } = row, at = p.cellToScreen(door.cell.gx, door.cell.gy), size = p.tileW * 0.8, box = { x: at.x, y: at.y - p.tileW * 0.62, w: size, h: size }, now = this.deps.performance.now(), entry = this.sealEntry(run, row, now), locked = entry?.locked ?? row.locked, { visible, clipped } = this.passageVisibility(ctx, box, locked, !!door.gate);
+        if (!row.locked) {
+            const threshold = { ...at, w: p.tileW * 0.9, h: p.tileH * 0.96 };
+            Math.max(...this.passageCuts(ctx, threshold)) < 1 && this.registerPassageTarget(door, threshold);
+        }
+        if (!visible) return;
+        const progress = entry ? passageOpenness(entry, now) : +!locked;
+        this.drawPassageTree(ctx, box, progress * progress * (3 - 2 * progress)), row.locked || this.markOpenPassage(owner, ctx, door, box, clipped);
+    }
+
+    drawActPassage(owner, ctx, { run, row, p, region }) {
+        const stone = row.door.side === 'north' ? this.runestoneImage(region) : null;
+        if (stone) return this.drawRunestone(owner, ctx, { run, row, p, stone, feet: ARCH_FEET[region] });
+        this.drawGroundPassage(owner, ctx, row, p);
+    }
+
+    /** 앞쪽과 옆쪽에서는 문턱 자체가 터치 대상이다. 상태는 바닥 가까이에 한 줄로 보인다. */
+    drawGroundPassage(owner, ctx, row, p) {
+        const pad = stageFloorBounds.passageThreshold(p, row.door), { visible, guided } = this.passageVisibility(ctx, pad, row.locked, !!row.door?.gate);
+        visible && (this.registerPassageTarget(row.door, pad, true), guided || this.markActPassageLabel(owner, ctx, row, pad, true));
+    }
+
+    drawRunestone(owner, ctx, { run, row, p, stone, feet }) {
+        const { door } = row, arch = stageFloorBounds.passageArch(p, door, stone, feet), { box, threshold } = arch, { visible, guided } = this.passageVisibility(ctx, box, row.locked, !!door.gate);
+        if (!row.locked && Math.max(...this.passageCuts(ctx, threshold)) < 1 && this.registerPassageTarget(door, threshold), !visible) return;
+        const now = this.deps.performance.now(), entry = this.sealEntry(run, row, now), open = entry ? passageOpenness(entry, now) : +!row.locked;
+        this.registerPassageTarget(door, box, true), this.paintRunestone(ctx, arch, stone, open), guided || this.markActPassageLabel(owner, ctx, row, box);
+    }
+
+    paintRunestone(ctx, { box: { x, y, w, h } }, stone, open) {
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.globalAlpha *= this.sealAlpha(row.door, at, spec, frame, this.deps.performance.now());
+        ctx.globalAlpha *= .84 + open * .16;
+        ctx.drawImage(stone, x - w / 2, y - h / 2, w, h);
+        ctx.restore();
+    }
+
+    markActPassageLabel(owner, ctx, { door, locked }, { x, y, h }, ground = false) {
+        if (locked) return;
+        const label = this.doorLabel(owner, door) || "열림", text = this.deps.i18n.t(label);
+        ctx.save(), ctx.font = this.LABEL_FONT;
+        const at = { x, y: ground ? y : y - h / 2 - 8, w: ctx.measureText(text).width + 4, h: 14 };
+        Math.max(...this.passageCuts(ctx, at)) > 0 && (at.y = ground ? y - h / 2 + 8 : y + h / 2 + 8), Math.max(...this.passageCuts(ctx, at)) <= 0 && this.pushOpenLabel(ctx, text, at.x, at.y, !!door.gate), ctx.restore();
+    }
+
+    drawPassageTree(ctx, { x, y, w, h }, open) {
+        const alpha = ctx.globalAlpha, left = x - w / 2, top = y - h / 2;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (open < 1) {
+            const locked = this.passageImage('locked');
+            ctx.globalAlpha = alpha * (1 - open);
+            if (locked) ctx.drawImage(locked, left, top, w, h);
+        }
+        if (open > 0) {
+            const ready = this.passageImage('open');
+            ctx.globalAlpha = alpha * open;
+            if (ready) ctx.drawImage(ready, left, top, w, h);
+        }
+        ctx.restore();
+    }
+
+    registerPassageTarget(door, { x, y, w, h }, blocksWhenLocked = false) {
+        const minHalf = blocksWhenLocked ? 0 : 22;
+        const halfW = Math.max(minHalf, w / 2), halfH = Math.max(minHalf, h / 2);
+        this.marks.push({ door, blocksWhenLocked, box: { x: x - halfW, y: y - halfH, w: halfW * 2, h: halfH * 2 } });
+    }
+
+    markOpenPassage(owner, ctx, door, box, clipped) {
+        if (this.registerPassageTarget(door, box), clipped) return;
+        const label = this.doorLabel(owner, door) || this.deps.i18n.t("열림");
+        if (!label) return;
+        const { x, y, h } = box;
+        this.pushOpenLabel(ctx, label, x, y - h / 2 - 10, !!door.gate);
+    }
+
+    /** 가장자리가 숨어 있을 때만 화면에 고정된 방향과 잠금 안내를 표시한다. */
+    hasGuideRect(rect) { return rect && rect.width > 0 && rect.height > 0; }
+
+    collectGuideLabels(items, vp) {
+        for (const [dir, inf] of this.passageGuides) {
+            if (!inf || inf.locked) continue;
+            const st = this.deps.i18n.t("열림"), ar = PASSAGE_GUIDE_ARROWS[dir];
+            items.push({ kind: "edge", direction: dir, caption: dir === "east" ? `${st} ${ar}` : `${ar} ${st}`, gate: !!inf.gate });
+        }
+        if (vp?.width && vp.height) for (const lb of this.openLabels) {
+            const x = Math.round(Math.max(30, Math.min(vp.width - 30, lb.x)) / 2) * 2, y = Math.round(Math.max(14, Math.min(vp.height - 14, lb.y)) / 2) * 2;
+            items.push({ kind: "door", x, y, caption: lb.text, gate: !!lb.gate });
+        }
+    }
+
+    drawPassageGuides(ctx) {
+        const h = this.ensureGuideHost();
+        if (!h) return;
+        const cv = ctx?.canvas, rc = cv && typeof cv.getBoundingClientRect == "function" ? cv.getBoundingClientRect() : null, vp = this.deps.viewportSize(), items = [];
+        this.collectGuideLabels(items, vp);
+        if (!items.length || !this.hasGuideRect(rc)) {
+            this._guideSig !== "" && (this._guideSig = "", h.innerHTML = "", h.hidden = true);
+            return;
+        }
+        const bSig = `${Math.round(rc.left)},${Math.round(rc.top)},${Math.round(rc.width)},${Math.round(rc.height)}`, sig = bSig + "#" + items.map((it) => it.kind === "edge" ? `e:${it.direction}:${it.gate ? 1 : 0}:${it.caption}` : `d:${it.x}:${it.y}:${it.gate ? 1 : 0}:${it.caption}`).join("|");
+        if (sig === this._guideSig) return;
+        this._guideSig = sig, h.hidden = false, h.style.left = `${Math.round(rc.left)}px`, h.style.top = `${Math.round(rc.top)}px`, h.style.width = `${Math.round(rc.width)}px`, h.style.height = `${Math.round(rc.height)}px`;
+        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        h.innerHTML = items.map((it) => `<span class="stage-passage-pill is-${it.kind}${it.direction ? " is-dir-" + it.direction : ""}${it.gate ? " is-gate" : ""}"${it.kind === "door" ? ` style="left:${it.x}px;top:${it.y}px"` : ""}>${esc(it.caption)}</span>`).join("");
+    }
+
+    drawPassageGuide(ctx, direction, locked, viewport) {
+        const state = this.deps.i18n.t(locked ? '잠김' : '열림'), arrow = PASSAGE_GUIDE_ARROWS[direction];
+        const caption = direction === 'east' ? `${state} ${arrow}` : `${arrow} ${state}`;
+        const width = Math.ceil(ctx.measureText(caption).width) + 14, height = 22;
+        const left = { west: 6, east: viewport.width - width - 6 }[direction] ?? (viewport.width - width) / 2;
+        const top = direction === 'south' ? viewport.height - height - 6 : 6;
+        const colour = locked ? '#fac394' : '#c9f2cc';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#242026ed';
+        ctx.fillRect(left, top, width, height);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = colour;
+        ctx.strokeRect(left + .5, top + .5, width - 1, height - 1);
+        this.markLabel(ctx, caption, { x: left + width / 2, y: top + height / 2 }, colour);
+    }
+
+    drawSheetSeal(ctx, { kind, image, spec, frame }, at) {
+        const shade = typeof this.deps.stageOcean === 'object' ? this.deps.stageOcean.shade() : null;
+        const gate = shade || frame === 0 ? this.shadedSeal(kind, image, shade, spec.width) : image;
+        ctx.drawImage(gate, frame * spec.width, 0, spec.width, spec.height, at.x, at.y, spec.width * at.dot, spec.height * at.dot);
+    }
+
+    /** 발 자리를 기준으로 그린다. 서쪽 문은 문틀과 봉인을 함께 뒤집는다. */
+    drawSeal(owner, ctx, run, row, at) {
+        if (this.deps.mobileActArt) return false;
+        const now = this.deps.performance.now(), entry = this.sealEntry(run, row, now);
+        this.syncSealRegion(owner);
+        const kind = this.sheetOf(row.door.side), image = this.sheetImage(kind);
+        if (!image) return false;
+        const spec = this.deps.STAGE_ROOMS.rootSeal[kind], frame = this.sealFrame(row, entry, now);
+        const origin = { x: Math.round(at.x - spec.width / 2 * at.dot), y: Math.round(at.y - spec.anchorY * at.dot), dot: at.dot };
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha *= this.sealAlpha(row.door, at, spec, frame, now);
         if (row.door.side === 'west') { ctx.translate(Math.round(at.x) * 2, 0); ctx.scale(-1, 1); }
-        ctx.drawImage(shade || frame === 0 ? this.shadedSeal(kind, image, shade) : image, frame * spec.width, 0, spec.width, spec.height,
-            Math.round(at.x - w / 2), Math.round(at.y - spec.anchorY * at.dot), w, h);
+        this.drawSheetSeal(ctx, { kind, image, spec, frame }, origin);
         ctx.restore();
         return true;
     }
@@ -246,9 +453,28 @@ class StageDoorMarks {
         const at = width > 0 && !row.locked ? p.cellToScreen(row.door.cell.gx, row.door.cell.gy) : null;
         return !!at && this.beyond(at.x, this.shownUntil(at.y, width), p);
     }
+
+    ensureGuideHost() {
+        const doc = this.deps.document;
+        if (!doc || !doc.body) return null;
+        let h = doc.getElementById("stage-passage-guides");
+        return h ? h.parentElement !== doc.body && doc.body.appendChild(h) : (h = doc.createElement("div"), h.id = "stage-passage-guides", h.className = "stage-passage-guides", h.setAttribute("aria-hidden", "true"), doc.body.appendChild(h)), h;
+    }
+
+    pushOpenLabel(ctx, text, x, y, gate = false) {
+        const vp = this.deps.viewportSize();
+        if (!vp?.width || !vp.height || !ctx.canvas?.width || !ctx.canvas.height) return;
+        const { a, b, c, d, e, f } = ctx.getTransform(), sx = (a * x + c * y + e) / (ctx.canvas.width / vp.width), sy = (b * x + d * y + f) / (ctx.canvas.height / vp.height);
+        Number.isFinite(sx) && Number.isFinite(sy) && this.openLabels.push({ text, x: sx, y: sy, gate: !!gate });
+    }
 }
 
 export function createStageDoorMarks(deps) {
     const instance = new StageDoorMarks(deps);
-    return Object.freeze({ begin: instance.begin, targetAt: instance.targetAt.bind(instance), arrows: instance.arrows.bind(instance), edges: instance.edgeMarks.bind(instance), underFrame: instance.underFrame.bind(instance), seal: Object.freeze({ ready: instance.sealReady.bind(instance), note: instance.noteSeal.bind(instance), body: instance.noteBody, draw: instance.drawSeal.bind(instance) }) });
+    return Object.freeze({
+        floorPassages: !!deps.mobileActArt, drawPassage: instance.drawPassage.bind(instance), drawPassageGuides: instance.drawPassageGuides.bind(instance),
+        begin: instance.begin, targetAt: instance.targetAt.bind(instance), blockedPassageAt: instance.blockedPassageAt.bind(instance), arrows: instance.arrows.bind(instance),
+        edges: instance.edgeMarks.bind(instance), underFrame: instance.underFrame.bind(instance),
+        seal: Object.freeze({ ready: instance.sealReady.bind(instance), note: instance.noteSeal.bind(instance), body: instance.noteBody, draw: instance.drawSeal.bind(instance) })
+    });
 }

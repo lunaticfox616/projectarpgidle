@@ -98,7 +98,8 @@ export function chaos(runtime) {
     if (current) rows.push(row(runtime, `${(0, runtime.deps._t)('혼돈')} ${(0, runtime.deps.getAbyssDepthFromZoneId)(current.id)}`, (0, runtime.deps._t)('현재'), battle(runtime)));
     if (next) rows.push(row(runtime, `${(0, runtime.deps._t)('혼돈')} ${(0, runtime.deps.getAbyssDepthFromZoneId)(next.id)}`, (0, runtime.deps._t)('다음'), go(runtime, (0, runtime.deps._t)('이동'), `changeZone(${Number(next.id)})`)));
     const deep = (0, runtime.deps.getDeepChaosEntryState)();
-    if (deep.open) rows.push(row(runtime, (0, runtime.deps._t)('혼돈 심화층'), (0, runtime.deps._t)('입장 가능: 21 ~ {highestDepth}', { highestDepth: deep.highestDepth }), go(runtime, (0, runtime.deps._t)('층 골라 입장'), 'enterDeepChaosPrompt()')));
+    if (deep.open) rows.push(row(runtime, (0, runtime.deps._t)('혼돈 심화층'), (0, runtime.deps._t)('입장 가능: 21 ~ {highestDepth}', { highestDepth: deep.highestDepth }),
+        { ...go(runtime, (0, runtime.deps._t)('층 골라 입장'), 'enterDeepChaosPrompt()'), deepChaos: true }));
     return rows;
 }
 
@@ -124,7 +125,8 @@ export function cosmos(runtime) {
 
 export function rowHtml(runtime, { name, meta, button }) {
     const press = button && !button.off ? ` onclick="${esc(runtime, button.action)}"${button.departure ? ' data-exploration-departure' : ''}` : ' disabled';
-    return `<div class="wm-brief-row"><span><b>${esc(runtime, name)}</b>${meta ? `<small>${esc(runtime, meta)}</small>` : ''}</span>${button ? `<button type="button"${press}>${esc(runtime, button.label)}</button>` : ''}</div>`;
+    const style = button?.deepChaos ? ' class="abyss-entry-button"' : '';
+    return `<div class="wm-brief-row"><span><b>${esc(runtime, name)}</b>${meta ? `<small>${esc(runtime, meta)}</small>` : ''}</span>${button ? `<button type="button"${style}${press}>${esc(runtime, button.label)}</button>` : ''}</div>`;
 }
 
 /** 한 자리의 바로 가기 묶음(머리글 없이 줄만, 사용자 11-09). 줄이 없으면 빈 글, 넘치면 끝에 +N. */

@@ -70,7 +70,7 @@ function initialize(runtime) {
 function initializeWindowDefinitions(runtime) {
     runtime.state.WINDOW_DEFS = {
         'tab-character': { title: '캐릭터 능력치', x: 90, y: 40, width: 900, height: 940, minWidth: 520, minHeight: 480 },
-        // 2026-10-13: 스킬룬은 장비 창 안의 화면, 해금은 루프 창 안의 화면이 됐다(js/ui.js MERGED_TAB_GROUPS: 창 머리의 탭으로 오간다).
+        // 스킬룬은 장비 창에, 해금과 도감은 루프 창에 있다(창 머리의 탭으로 오간다).
         // 제 창이 없으므로 여기에 줄이 없다(저장된 옛 창 자리는 쓰이지 않는다).
         'tab-items': { title: '장비 및 인벤토리', defaultMaximized: true, dock: true, x: 150, y: 54, width: 1060, height: 780, minWidth: 720, minHeight: 520 },
         'tab-char': { title: '스킬트리', x: 210, y: 70, width: 920, height: 740, minWidth: 620, minHeight: 460, defaultMaximized: true },
@@ -78,7 +78,7 @@ function initializeWindowDefinitions(runtime) {
         'tab-settings': { title: '설정', x: 230, y: 40, width: 1000, height: 800, minWidth: 460, minHeight: 420 },
         // 2026-10-11: 아래 창들은 기본 높이가 낮아 1080p 화면에서 원환 아래 절반, 조합창 끝 줄, 연대기가 잘렸다(재능은 2026-10-16부터 스킬트리 창 안).
         // 높이는 작업 영역(HUD 위)까지만 쓰이므로 작은 화면에서는 전처럼 줄어든다. 사용자가 옮기거나 키운 창은 저장된 크기를 따른다.
-        'tab-season': { title: '루프 패시브', x: 210, y: 20, width: 980, height: 920, minWidth: 500, minHeight: 380 },
+        'tab-season': { title: '루프', x: 210, y: 20, width: 980, height: 920, minWidth: 500, minHeight: 380 },
         'tab-journal': { title: '기록', x: 300, y: 30, width: 820, height: 900, minWidth: 500, minHeight: 380 },
         'tab-stump': { title: '그루터기 함', x: 240, y: 30, width: 940, height: 880, minWidth: 560, minHeight: 440 },
         // 2026-11-06: 거래(NPC, 가판대, 장비 전당)는 장비 창의 칸에서 제 창이 됐다(js/market-ui.js).

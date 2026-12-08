@@ -54,6 +54,7 @@ const actExplorationProgress={
     runMode(run,state=game) {return rules.progressRunMode({owner:game,deps,memo}, run,state);},
     startMode(settings) {return rules.progressStartMode(settings);},
     waiting(state) {return lifecycle.progressWaiting({owner:game,deps,memo}, state);},
+    canUseActOnePassage(state) {return lifecycle.progressCanUseActOnePassage({owner:game,deps,memo}, state);},
     deferDeparture(state) {return lifecycle.progressDeferDeparture({owner:game,deps,memo}, state);},
     stopAfterCompletion(state) {return lifecycle.progressStopAfterCompletion({owner:game,deps,memo}, state);},
     depart(state) {return present(lifecycle.progressDepart({owner:game,deps,memo}, state));},

@@ -139,10 +139,10 @@ export class BattlefieldRenderer {
         view.airWarnings = this.parts.ground.drawGroundWarningAir(ctx, view);
         this.deps.woodsman.foreground(ctx, gridProj);
         if (typeof this.deps.drawAttacks === 'function') this.deps.drawAttacks(ctx);
-        const health = this.parts.player.health(player.stats, view);
+        const hpPct = this.parts.player.healthRatio(player.stats);
         const targets = player.targets.map(hit => hit.enemy && hit.enemy.id).filter(Boolean);
         this.parts.frameEffects.draw(ctx, view);
-        return { width: view.width, height: view.height, light: view.playerPos, ...health, now,
+        return { width: view.width, height: view.height, light: view.playerPos, hpPct, now,
             layout: view.layout, targets, tileW: gridProj.tileW, projection: gridProj,
             enemyOverlays: view.box.enemyOverlays, renderScale: view.renderScale,
             pending: this.deps.pending(), observerScene: view.observerScene };

@@ -1,6 +1,6 @@
 import { MERGED_TAB_GROUPS } from './tab-definitions.mjs';
-import { isTabSurfaceAvailable, getSelectedMergedTabId, isNotiEnabled, isMergedTabAvailable, resolveRenderedTabId, getMergedTabGroup } from './tab-navigation-queries.mjs';
-import { syncMobilePrimaryNavigationState } from './tab-mobile-menu.mjs';
+import { isTabSurfaceAvailable, getSelectedMergedTabId, isNotiEnabled, isMergedTabAvailable, resolveRenderedTabId, getMergedTabGroup, isMobileStoryNavigation } from './tab-navigation-queries.mjs';
+import { MOBILE_STORY_NAV_IDS, syncMobilePrimaryNavigationState, syncNavButtonVisibility } from './tab-mobile-menu.mjs';
 import { listenView, releaseViewTarget } from './view-events.mjs';
 import { scheduleViewFrame } from './view-frames.mjs';
 
@@ -249,9 +249,12 @@ function rememberMergedTabSelection(runtime, groupKey, tabId) {
 
 export function syncMergedTabLauncherVisibility(runtime) {
     runtime.deps.contentUnlockUi.sync();
+    const story = isMobileStoryNavigation(runtime);
     Object.values(MERGED_TAB_GROUPS).forEach(group => {
         let launcher = runtime.deps.document.getElementById('btn-' + group.launcher);
-        if (launcher) launcher.style.display = group.tabs.some(runtime.handlers.isMergedTabAvailable) ? 'flex' : 'none';
+        if (!launcher) return;
+        const unlocked = group.tabs.some(runtime.handlers.isMergedTabAvailable);
+        syncNavButtonVisibility(launcher, unlocked, story && MOBILE_STORY_NAV_IDS.includes(launcher.id) && !unlocked);
     });
 }
 
@@ -261,9 +264,11 @@ export function syncMergedTabLauncherState(runtime) {
         if (!launcher) return;
         let root = runtime.deps.document.getElementById(group.launcher);
         launcher.classList.toggle('active', !!(root && root.classList.contains('active')));
-        let sourceKeys = group.tabs.map(mergedTabNotiKey);
         let dot = launcher.querySelector('.noti-dot');
-        if (dot) dot.style.display = sourceKeys.some(key => runtime.deps.game.noti[key] && isNotiEnabled(runtime, key)) ? 'block' : 'none';
+        if (dot) dot.style.display = group.tabs.some(tab => {
+            const key = mergedTabNotiKey(tab);
+            return runtime.deps.game.noti[key] && isNotiEnabled(runtime, key) && isMergedTabAvailable(runtime, tab);
+        }) ? 'block' : 'none';
         // 열려 있는 묶음 창의 탭 줄(쓸 포인트의 수, 새 소식의 점)도 함께 맞춘다
         if (root && (root.classList.contains('active') || root.classList.contains('ui-window-open'))) renderMergedTabStrip(runtime, getMergedTabGroup(runtime, group.launcher)[0]);
     });
@@ -275,11 +280,19 @@ export function openMergedTabPicker(runtime, event, groupKey) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
     let group = MERGED_TAB_GROUPS[groupKey];
     if (!group) return;
+    if (openStoryDockTab(runtime, event?.currentTarget, group.launcher)) return;
     const firstGear = groupKey === 'gear' && runtime.deps.contentProgression.opening.applies(runtime.deps.game)
         && runtime.deps.game.tutorialHistory.some(row => row.key === 'tutorial_first_gear' && row.status === 'unread');
     let selectedTabId = firstGear ? 'tab-items' : getSelectedMergedTabId(runtime, groupKey);
     if (!selectedTabId) return;
     switchMergedTabSubtab(runtime, groupKey, selectedTabId, { keepWindowOpen: false });
+}
+
+function openStoryDockTab(runtime, button, tabId) {
+    if (tabId === 'tab-trade' || !button?.matches('#tab-header-bottom > .tab-btn') || !runtime.deps.document.body.classList.contains('mobile-story-navigation')) return false;
+    if (button.classList.contains('nav-locked')) runtime.handlers.notifyLockedTab(tabId);
+    else (0, runtime.deps.switchTab)(tabId);
+    return true;
 }
 
 export function openTabPane(runtime, tabId) {

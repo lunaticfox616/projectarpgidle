@@ -246,6 +246,7 @@ const spellSources = {
 const cellEffects = new CombatCellEffect(spellSources, images,
     new AreaSpellPainter(spellSources), new MeteorSpellPainter(spellSources));
 const travelEffects = new CombatTravelEffect({
+    get actors() { return typeof stageActors === 'undefined' ? null : stageActors; },
     profile: name => getSkillGemVfxProfile(name),
     get image() { return getSkillGemVfxImage; },
     get color() { return getElementColor; },

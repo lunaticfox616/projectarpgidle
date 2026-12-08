@@ -754,7 +754,7 @@ body .subtab-btn[aria-selected="true"] {
     border-right: 0;
   }
 
-  body.mobile-primary-navigation #tab-header-bottom > :where(.tab-btn, .mobile-nav-more)::before {/* Overrides inline presentation from the runtime; keep state visibility and window geometry authoritative. */
+  body.mobile-primary-navigation #tab-header-bottom > :where(.tab-btn, .mobile-nav-more):not(.mobile-story-navigation .nav-locked)::before {/* Keep the caption hidden without suppressing the portrait lock decoration. */
     display: none !important;
     content: none;
   }

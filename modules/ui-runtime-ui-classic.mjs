@@ -389,6 +389,11 @@ const battlePresentation = createBattlePresentation({
     get i18n() { return i18n; },
     get _t() { return _t; },
     get background() { return backgroundCombatRuntime; },
+    get foregroundPaused() { return !!window.GameModules.awaySettlement?.pause?.paused(); },
+    get foregroundCombatActive() {
+        const { application, awaySettlement, state } = window.GameModules;
+        return application?.timers?.combat != null && !state.game.isGuideReplay && !!awaySettlement?.pause?.eligible(state.game);
+    },
     get startupOpen() { return isStartupOverlayOpen; },
     get loadingOpen() { return isLoadingOverlayOpen; },
     get tutorialOpen() { return isTutorialOpen; },

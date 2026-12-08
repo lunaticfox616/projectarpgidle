@@ -1,3 +1,5 @@
+import { battlePresentationSuspended } from './battle-presentation-gates.mjs';
+
 const MAP_CONTEXTS = [
     ['atlas', 'map-explore-worldtree'], ['labyrinth', 'map-explore-labyrinth'], ['chaosRealm', 'map-tab-chaos-realm'],
     ['sky', 'map-tab-sky'], ['colony', 'map-explore-colony'], ['beehive', 'map-explore-beehive'],
@@ -31,14 +33,43 @@ function syncContext(deps, host, context) {
     }
 }
 
-function itemTarget(document) {
+const equipmentBattleReadAt = new WeakMap();
+
+/** 장비 화면을 보고 있을 때만 실제 전투와 최신 기록 한 줄을 확인한다. 별도의 타이머는 두지 않는다. */
+function syncEquipmentBattleLine(deps, line) {
+    if (!line) return;
+    const now = deps.now(), before = equipmentBattleReadAt.get(line) ?? -Infinity;
+    if (now - before < 200) return;
+    equipmentBattleReadAt.set(line, now);
+    const view = equipmentBattleState(deps), status = line.firstElementChild;
+    if (line.dataset.state !== view.state) line.dataset.state = view.state;
+    if (status.textContent !== view.label) status.textContent = view.label;
+    const message = line.children[1];
+    const latest = deps.document.getElementById('log')?.lastElementChild?.textContent.trim() || '';
+    if (message.textContent !== latest) message.textContent = latest;
+}
+
+function equipmentBattleState(deps) {
+    if (battlePresentationSuspended(deps) || deps.background.failed || deps.foregroundPaused) {
+        return { state: 'paused', label: deps._t('전투 일시 정지') };
+    }
+    return deps.foregroundCombatActive
+        ? { state: 'active', label: deps._t('전투 진행 중') }
+        : { state: 'waiting', label: deps._t('전투 대기 중') };
+}
+
+function itemTarget(deps) {
+    const { document } = deps;
     if (!document.querySelector('#tab-items.active')) return { context: '', anchor: null };
     const runes = document.querySelector('#tab-items.active #tab-skills.active');
     if (runes) return { context: 'runes', anchor: runes };
     const craft = document.querySelector('#tab-items.active .merged-subtab-pane.active #item-tab-craft.active');
     if (craft) return { context: 'craft', anchor: craft };
-    const toggle = document.querySelector('#tab-items.active #item-tab-equip.active .eqw-pane-switch');
-    return { context: 'items', anchor: toggle && toggle.offsetParent ? toggle.closest('.eqw-summary-card') : null };
+    const pane = document.querySelector('#tab-items.active #item-tab-equip.active');
+    if (pane && deps.display.matches('(orientation: portrait)')) {
+        syncEquipmentBattleLine(deps, pane.querySelector('#equipment-live-battle'));
+    }
+    return { context: pane ? 'equipment' : 'items', anchor: null };
 }
 
 function dockTarget(deps) {
@@ -53,7 +84,7 @@ function dockTarget(deps) {
     const world = document.querySelector('#tab-map.active #map-tab-zones.active #map-explore-atlas.active');
     if (world) return { context: 'world', anchor: world };
     const map = MAP_CONTEXTS.find(([, id]) => document.querySelector(`#tab-map.active #${id}.active`));
-    return map ? { context: map[0], anchor: null } : itemTarget(document);
+    return map ? { context: map[0], anchor: null } : itemTarget(deps);
 }
 
 /** Dense views borrow the folded state; leaving restores the player's previous choice. */
@@ -62,7 +93,6 @@ export function dockBattlePreview(deps, host) {
     syncContext(deps, host, dock.context);
     const docked = !!dock.anchor && (dock.context === 'fishing' || host.classList.contains('is-collapsed'));
     host.classList.toggle('is-tree-docked', docked && dock.context === 'tree');
-    host.classList.toggle('is-summary-docked', docked && dock.context === 'items');
     host.classList.toggle('is-panel-docked', docked && ['craft','runes'].includes(dock.context));
     host.classList.toggle('is-map-docked', docked && dock.context === 'world');
     host.classList.toggle('is-workshop-docked', docked && dock.context === 'fishing');

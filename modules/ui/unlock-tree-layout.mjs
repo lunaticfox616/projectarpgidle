@@ -197,7 +197,8 @@ export function boardBuildBase(runtime) {
 }
 
 /** Even pitch, so lane centres and gutters fall on whole pixels; cards leave laneClear above and below for the gutter lines. */
-export function boardLayout(runtime, height) {
+export function boardLayout(runtime, height, verticalWidth = 0) {
+    if (verticalWidth > 0) return boardLayoutVertical(runtime, height, verticalWidth);
     const board = boardBuilt(runtime), size = runtime.state.boardSIZE;
     let pitch = Math.max(size.minPitch, Math.min(size.maxPitch, Math.floor((height - size.ruler - size.boardPad) / board.count)));
     pitch -= pitch % 2;
@@ -211,9 +212,43 @@ export function boardLayout(runtime, height) {
     return { board, pos, pitch, cardH, height, fullHeight: Math.max(height, size.ruler + board.count * pitch + size.boardPad) };
 }
 
+/** Each occupied depth has its own bus gutter. Empty loops need only a ruler tick. */
+function boardVerticalTiers(base, height) {
+    const depths = new Map();
+    for (const spot of base.spots.values()) depths.set(spot.loop, Math.max(depths.get(spot.loop) || 0, spot.sub + 1));
+    const loops = [], tier = 102, pad = Math.ceil(height / 4);
+    let bottom = pad;
+    for (let loop = 1; loop <= base.loops.at(-1).loop; loop++) {
+        const h = depths.has(loop) ? depths.get(loop) * tier : 32;
+        bottom += h;
+        loops.push({ loop, top: bottom, h });
+    }
+    const fullHeight = bottom + pad;
+    loops.forEach(row => { row.top = fullHeight - row.top; });
+    return { loops, fullHeight, tier };
+}
+
+function boardLayoutVertical(runtime, height, width) {
+    const base = boardBuilt(runtime), { loops, fullHeight, tier } = boardVerticalTiers(base, height);
+    const ruler = 38, lanes = Math.max(2, Math.min(4, Math.floor((width - ruler) / 90)));
+    const pitch = 2 * Math.max(44, Math.floor((width - ruler) / lanes / 2));
+    const board = { ...base, loops, width: Math.max(width, ruler + pitch * base.count) };
+    const pos = new Map(), cardH = 78;
+    for (const [id, spot] of base.spots) {
+        const band = loops[spot.loop - 1], step = boardIsStep(runtime, spot.def);
+        const tierBottom = band.top + band.h - tier * spot.sub;
+        const cx = ruler + (spot.row + 0.5) * pitch, y = tierBottom - tier / 2;
+        const w = Math.min(pitch - 12, step ? 100 : 144), h = step ? 48 : cardH;
+        pos.set(id, { ...spot, cx, y, w, h, left: cx - w / 2, right: cx + w / 2,
+            top: y - h / 2, bottom: y + h / 2, tierTop: tierBottom - tier, tierBottom, step });
+    }
+    return { board, pos, pitch, cardH, height, fullHeight, isVertical: true, ruler };
+}
+
 /** The polyline of a prerequisite edge: straight along a stem, otherwise out to the bus, along it and down into the card. */
 export function boardEdgePoints(runtime, L, from, to) {
     const p = L.pos.get(from), c = L.pos.get(to), route = L.board.routes.get(`${from}>${to}`);
+    if (L.isVertical) return boardEdgePointsVertical(runtime, L, p, c, route);
     if (!route || route.kind === 'stem') return [[p.right, p.y], [c.left, c.y]];
     const slotPx = runtime.state.boardSIZE.slot, busY = runtime.state.boardSIZE.ruler + route.track * L.pitch / 2;
     const out = p.col.x + p.col.w + route.start * slotPx, drop = c.col.x + route.drop * slotPx, points = [[p.right, p.y]];
@@ -222,6 +257,18 @@ export function boardEdgePoints(runtime, L, from, to) {
     if (busY !== c.y) points.push([drop, c.y]);
     points.push([c.left, c.y]);
     return points;
+}
+
+function boardEdgePointsVertical(runtime, L, p, c, route) {
+    const start = [p.cx, p.top], end = [c.cx, c.bottom];
+    if (!route || route.kind === 'stem') return [start, end];
+    const bus = L.ruler + route.track * L.pitch / 2, slot = runtime.state.boardSIZE.slot;
+    const out = p.tierTop - route.start * slot, drop = c.tierBottom - route.drop * slot;
+    const points = [start];
+    if (bus !== p.cx) points.push([p.cx, out], [bus, out]);
+    points.push([bus, drop]);
+    if (bus !== c.cx) points.push([c.cx, drop]);
+    return [...points, end];
 }
 
 export function boardBuilt(runtime) {

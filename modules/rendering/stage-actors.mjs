@@ -4,7 +4,37 @@
  * (attackPose). 피격은 그림 없이 붉은 외곽선과 밀림이다(규격의 hit).
  * 그림은 지금 쓰는 직업 × 무기 묶음만 들고 있는다. 그리기만 하고 전투 상태는 바꾸지 않는다.
  */
-import { scaleForStageArt } from '../common/stage-art-scale.mjs';
+import { MOBILE_HERO_ART_DOT, scaleForStageArt } from '../common/stage-art-scale.mjs';
+import { drawStageWeapon, drawStageWeaponGlow, stageWeaponHead, stageWeaponShape, stageWeaponSprite, stageWeaponSpriteFiles, stageWeaponSpriteSpec, STAGE_WEAPON_SPRITE_DIR } from './stage-weapon-art.mjs';
+import { stageWeaponAppearance } from './stage-weapon-appearance.mjs';
+import { stageBowStringPull, stageOrbGlow, stageWeaponAlternates, stageWeaponPose, stageWeaponTrail } from './stage-weapon-motion.mjs';
+import { drawStageWeaponTrail, STAGE_SWEEP_SPRITE_FILE } from './stage-weapon-trail.mjs';
+import { HERO_SKIN_ART } from '../data/stage-hero-skins.mjs';
+
+const MOBILE_WEAPON_DOT = 4;
+const DEFAULT_MOBILE_GRIP = [3.5, -3.5];
+const MOBILE_CLIP_MS = { idle: 1000 / 7.5, walk: 100, run: 1000 / 14 };
+// 여섯 직업의 몸체가 프레임마다 들리는 위치를 따라 쥔 무기도 최대 한 도트 올린다.
+const MOBILE_WEAPON_BOB = { idle: [0, 0, -1, -1, -1, 0, 0, 0], walk: [0, 0, -1, -1, 0, 0, -1, -1] };
+const mobileClip = (classId, motion) => ({
+    file: `${classId}/16px/${motion}.png`, frames: 8, w: 16, h: 16,
+    ax: 7.5, ay: 15, ms: MOBILE_CLIP_MS[motion], dot: MOBILE_HERO_ART_DOT,
+    weaponBob: motion === 'idle' ? MOBILE_WEAPON_BOB.idle : MOBILE_WEAPON_BOB.walk
+});
+
+/** 외치기 직전 한 도트 물러섰다가 발동 순간 앞으로 힘을 준다. */
+const shoutBodyShift = (attack, now) => {
+    if (now < attack.start) return 0;
+    const age = now - Math.max(attack.start + 1, attack.impactAt);
+    if (age < 0) return age >= -150 ? -1 : 0;
+    return age < 110 ? 1 : 0;
+};
+
+const mobileWeaponGrip = (figure, y, clip) => {
+    const dot = figure.scale * clip.dot;
+    const [x, offsetY] = clip.grip ?? DEFAULT_MOBILE_GRIP;
+    return { x: figure.axis + x * dot, y: y + offsetY * dot, dot };
+};
 
 class StageActors {
     constructor(deps) {
@@ -16,12 +46,14 @@ class StageActors {
         this.lists = new WeakMap();
         this.silhouettes = new Map();
         this.headrooms = new Map();
+        this.mobileSets = new WeakMap();
         this.kept = '';
         this.body = null;
         this.facingLeft = false;
         this.POSE_TRAIL_MS = 600;
         this.poseTrail = [];
         this.chain = { start: -1, index: -1 };
+        this.weaponChain = null;
         this.hits = { at: -Infinity, chained: false };
         this.table = () => (typeof this.deps.STAGE_CHARACTERS === 'object' ? this.deps.STAGE_CHARACTERS : null);
         this.sheetUrl = file => this.table().path + file + (this.table().version ? `?v=${this.table().version}` : '');
@@ -33,7 +65,9 @@ class StageActors {
         this.lastPose = () => this.body;
         this.facing = () => (this.facingLeft ? -1 : 1);
         this.setRise = value => { this.rise = value; };
-        this.preloadRise = classId => { if (this.table() && classId) this.image(this.riseClip(classId).file); };
+        this.preloadRise = classId => {
+            if (this.table() && classId) this.image(this.deps.mobileArt ? mobileClip(classId, 'idle').file : this.riseClip(classId).file);
+        };
         this.down = () => !!this.rise;
     }
 
@@ -74,7 +108,12 @@ class StageActors {
 
     setOf(classId, stance) {
         const data = this.table(), entry = data && data.classes[classId];
-        return entry ? entry.weapons[stance] || null : null;
+        const set = entry?.weapons[stance] || null;
+        if (!set || !this.deps.mobileArt) return set;
+        if (!this.mobileSets.has(set)) this.mobileSets.set(set, {
+            ...set, idle: mobileClip(classId, 'idle'), walk: mobileClip(classId, 'walk'), run: mobileClip(classId, 'run')
+        });
+        return this.mobileSets.get(set);
     }
 
     /** 그 룬을 그 직업이 그 자세로 쓸 때의 동작(스킬룬 전달본의 동작 표, data/stage-skill-vfx.js motions): 'slam', 'flurry', 'cast2',
@@ -109,20 +148,26 @@ class StageActors {
         const prefix = `${classId}/${stance}/`, death = `${classId}/${this.DEATH}`;
         if (this.kept === prefix) return;
         this.kept = prefix;
+        this.weaponChain = null;
         for (const [file, img] of this.images) {
-            if (file.startsWith(prefix) || file === death) continue;
+            if (file.startsWith(prefix) || file.startsWith(`${classId}/16px/`) || file.startsWith(STAGE_WEAPON_SPRITE_DIR) || file === death) continue;
             this.deps.stagePictures.closePicture(img);
             this.images.delete(file);
         }
         this.silhouettes.clear();
     }
 
-    /** The set's sheets start loading on first use; standing, walking and the plain swing (a flask has no attack: its throw) are
-     * enough to draw. */
+    /** 16px판은 대기 그림이 먼저 오면 그릴 수 있다. 전투 시트는 타이밍과 이펙트 좌표만 읽는다. */
     isReady(classId, stance) {
         const set = this.setOf(classId, stance);
         if (!set) return false;
         this.retain(classId, stance);
+        if (this.deps.mobileArt) {
+            this.image(set.walk.file);
+            this.image(set.run.file);
+            if (stageWeaponAlternates(stance)) this.image(STAGE_SWEEP_SPRITE_FILE);
+            return this.image(set.idle.file).ready;
+        }
         Object.values(set).forEach(clip => this.image(clip.file));
         return [set.idle, set.walk, set.attack || set.throw].every(clip => clip && this.image(clip.file).ready);
     }
@@ -144,9 +189,13 @@ class StageActors {
         return list;
     }
 
-    /** Clip ids of one kind in order: 'attack' → attack, attack2, attack3 … (only those whose sheet has loaded). */
+    hasMotion(clip) {
+        return !!clip && (this.deps.mobileArt || this.image(clip.file).ready);
+    }
+
+    /** Clip ids of one kind in order: 'attack' → attack, attack2, attack3 … */
     variants(set, base) {
-        return Object.keys(set).filter(id => id.replace(/\d+$/, '') === base && this.image(set[id].file).ready)
+        return Object.keys(set).filter(id => id.replace(/\d+$/, '') === base && this.hasMotion(set[id]))
             .sort((a, b) => (Number(a.slice(base.length)) || 1) - (Number(b.slice(base.length)) || 1));
     }
 
@@ -175,7 +224,7 @@ class StageActors {
 
     /** 그 룬에 정해진 동작(state.motion, motionFor): 그 시트가 와 있을 때. */
     ownMotion(set, state) {
-        return state.motion && set[state.motion] && this.image(set[state.motion].file).ready ? state.motion : null;
+        return state.motion && this.hasMotion(set[state.motion]) ? state.motion : null;
     }
 
     riseClip(classId) {
@@ -189,14 +238,14 @@ class StageActors {
     risePose(classId, now) {
         if (!this.rise) return null;
         const clip = this.riseClip(classId);
-        if (!this.image(clip.file).ready) return null;
+        if (!this.hasMotion(clip)) return null;
         return { clip, frame: this.rise.start === null ? 0 : this.frameAt(clip.ms, Math.max(0, now - this.rise.start), false) };
     }
 
     downPose(classId, state) {
         if (!Number.isFinite(state.downProgress)) return null;
         const clip = this.setOf(classId, 'unarmed').death;
-        if (!this.image(clip.file).ready) return null;
+        if (!this.hasMotion(clip)) return null;
         return { clip, frame: Math.min(clip.frames - 1, Math.floor(state.downProgress * clip.frames)) };
     }
 
@@ -223,7 +272,7 @@ class StageActors {
 
     kickoffPose(set, state, now) {
         const clip = state.attack.kickoff ? set.move : null;
-        if (!clip || !this.image(clip.file).ready || now - state.attack.start >= this.kickoffMs(state.attack)) return null;
+        if (!this.hasMotion(clip) || now - state.attack.start >= this.kickoffMs(state.attack)) return null;
         const lead = this.kickoffMs(state.attack), push = clip.hit ? clip.hit[0] : clip.frames - 1;
         const pose = this.attackPose({ frames: clip.frames, ms: this.msOf(clip), hitFrame: push }, { start: state.attack.start, impactAt: state.attack.start + lead * 0.8 }, now);
         return pose ? { clip, frame: pose.frame } : null;
@@ -232,7 +281,14 @@ class StageActors {
     movePose(set, state, now) {
         if (!state.moving) return null;
         const rules = this.table().move, rate = Math.max(rules.rateMin, Math.min(rules.rateMax, Number(state.moveRate) || 1));
-        return { clip: set.walk, frame: this.frameAt(this.msOf(set.walk), now * rate, true) };
+        const clip = this.walkClip(set, state.running);
+        return { clip, frame: this.frameAt(this.msOf(clip), now * rate, true) };
+    }
+
+    walkClip(set, running) {
+        if (!this.deps.mobileArt) return set.walk;
+        if (running && this.image(set.run.file).ready) return set.run;
+        return this.image(set.walk.file).ready ? set.walk : set.idle;
     }
 
     pickPose(set, state, now) {
@@ -275,8 +331,8 @@ class StageActors {
     }
 
     /** Dots from the feet line to the top of the head in the standing frame, measured once per set. */
-    headroom(set) {
-        const clip = set.idle, img = this.image(clip.file);
+    headroom(clip) {
+        const img = this.image(clip.file);
         if (this.headrooms.has(img.url)) return this.headrooms.get(img.url);
         if (!img.ready) return this.FALLBACK_HEADROOM;
         const canvas = this.deps.document.createElement('canvas');
@@ -290,6 +346,10 @@ class StageActors {
         const top = first < alpha.length ? Math.floor((first - 3) / 4 / clip.w) : clip.ay - this.FALLBACK_HEADROOM;
         this.headrooms.set(img.url, clip.ay - top);
         return this.headrooms.get(img.url);
+    }
+
+    heightOfStanding(clip, scale) {
+        return this.headroom(clip) * scale * (clip.dot || 1);
     }
 
     /** Screen px per art px for a cell width. Any scale: js/canvas-stage-dots.js keeps the dots even where a dot is not a whole
@@ -334,8 +394,10 @@ class StageActors {
     }
 
     /** The frame a hit holds for its first moment: the pose drawn last frame. */
-    heldPose(look) {
-        return look && look.hold && this.body ? this.body.pose : null;
+    heldPose(look, state) {
+        if (!look?.hold || !this.body) return null;
+        if (this.deps.mobileArt && (this.body.classId !== state.classId || this.body.stance !== state.stance)) return null;
+        return this.body.pose;
     }
 
     /** Which way the figure looks this frame: where it walks, else where it swings, else where it faced. */
@@ -353,7 +415,164 @@ class StageActors {
 
     /** The top-left corner of a clip's cell on screen: its feet anchor (ax, ay) on the figure's axis and feet line. */
     cellCorner(clip, axis, y, scale) {
+        scale *= clip.dot || 1;
         return { x: axis - (clip.ax + 0.5) * scale, y: y - clip.ay * scale, scale };
+    }
+
+    /** 속성 오브의 타격 프레임은 미리 연다. 파일을 기다리는 동안은 대기 그림과 발광을 사용한다. */
+    mobileWeaponSprite(appearance, shape, attack, now) {
+        const spec = stageWeaponSpriteSpec(appearance);
+        if (!spec) return null;
+        const stillFile = STAGE_WEAPON_SPRITE_DIR + spec.file;
+        if (shape === 'orb' && !this.images.has(stillFile)) {
+            for (const file of stageWeaponSpriteFiles(appearance)) this.image(STAGE_WEAPON_SPRITE_DIR + file);
+        }
+        const still = stageWeaponSprite(this.deps.document, this.image(stillFile), spec);
+        if (shape !== 'orb' || !attack) return still;
+        const elapsed = now - Math.max(attack.start + 1, attack.impactAt);
+        const frame = stageWeaponSpriteSpec(appearance, elapsed);
+        if (frame === spec) return still;
+        return stageWeaponSprite(this.deps.document, this.image(STAGE_WEAPON_SPRITE_DIR + frame.file), frame) || still;
+    }
+
+    /** 함성의 타이밍은 몸과 룬에만 전달한다. 무기는 대기 자세로 돌아온다. */
+    mobileWeaponAction(state, now, shape, baseKey) {
+        if (state.motion === 'shout') {
+            this.weaponChain = null;
+            return { attack: null, view: {} };
+        }
+        return { attack: state.attack, view: this.mobileWeaponView(state, now, shape, baseKey) };
+    }
+
+    /** 이어지는 휘두름만 직전 타격 자세를 준비 자세로 쓴다. 시뮬레이터는 탐색 가능한 타임라인을 넘긴다. */
+    mobileWeaponView(state, now, shape, baseKey) {
+        if (!stageWeaponAlternates(state.stance, shape)) return {};
+        const fixedSlam = state.motion === 'slam' && !state.basicSkill;
+        if (state.spell || fixedSlam) {
+            this.weaponChain = null;
+            return { fixedSlam };
+        }
+        if (Number.isInteger(state.weaponStrikeIndex)) return {
+            strikeIndex: state.weaponStrikeIndex, followThrough: state.weaponFollowThrough, holdFinish: state.weaponHoldFinish
+        };
+        const key = `${state.stance}/${baseKey ?? ''}`;
+        const hold = state.weaponCombat && !state.moving;
+        return this.nextWeaponView(key, state.attack, now, hold);
+    }
+
+    nextWeaponView(key, attack, now, hold) {
+        const previous = this.weaponChain?.key === key ? this.weaponChain : null;
+        if (previous && !hold) previous.linked = false;
+        if (!attack || now < attack.start) return this.weaponGapView(previous, now, hold);
+        const current = previous?.start === attack.start ? previous : this.beginWeaponStrike(key, attack, hold, previous);
+        return { strikeIndex: current.index, followThrough: current.linked && current.followThrough, holdFinish: current.linked };
+    }
+
+    weaponGapView(previous, now, hold) {
+        if (hold && previous?.linked && now >= previous.impactAt) return { strikeIndex: previous.index, holdFinish: true };
+        return {};
+    }
+
+    beginWeaponStrike(key, attack, hold, previous) {
+        const followThrough = !!(hold && previous?.linked && attack.start >= previous.impactAt);
+        this.weaponChain = {
+            key, index: followThrough ? 1 - previous.index : 0, start: attack.start,
+            impactAt: Math.max(attack.start + 1, attack.impactAt), linked: hold, followThrough
+        };
+        return this.weaponChain;
+    }
+
+    /** 손은 발 기준 16px 좌표에 둔다. 무기 앞뒤 순서는 몸의 좌우 반전과 함께 적용된다. */
+    mobileWeapon(figure, y, state, now, bodyPose) {
+        if (!this.deps.mobileArt || state.stance === 'unarmed' || this.rise || Number.isFinite(state.downProgress)) {
+            this.weaponChain = null;
+            return null;
+        }
+        const item = this.deps.equippedWeapon;
+        const appearance = stageWeaponAppearance(item, state.stance, this.deps.getWeaponBaseId(item));
+        const shape = stageWeaponShape(appearance);
+        const { attack, view } = this.mobileWeaponAction(state, now, shape, appearance.baseKey);
+        const motion = stageWeaponPose(state.stance, attack, now, shape, { ...view, facingLeft: figure.left });
+        if (!motion) return null;
+        const sprite = this.mobileWeaponSprite(appearance, shape, attack, now);
+        const dot = figure.scale * MOBILE_WEAPON_DOT;
+        const { x: gripX, y: gripY, dot: bodyDot } = mobileWeaponGrip(figure, y, bodyPose.clip);
+        const bob = motion.carried ? bodyPose.clip.weaponBob[bodyPose.frame] : 0;
+        const glow = shape === 'orb' ? stageOrbGlow(attack, now) : 0;
+        const stringPull = shape === 'bow' ? stageBowStringPull(attack, now) : 0;
+        const pose = { ...motion, x: gripX + motion.x * dot, y: gripY + bob * bodyDot + motion.y * dot, glow, stringPull };
+        const trail = stageWeaponTrail(state.stance, attack, now, shape, view);
+        if (trail) {
+            trail.x = gripX + trail.x * dot;
+            trail.y = gripY + trail.y * dot;
+        }
+        return { appearance, pose, dot, sprite, trail };
+    }
+
+    mobileBodyPose(set, pose, state, now) {
+        if (!this.deps.mobileArt) return pose;
+        if (state.motion === 'shout' && state.attack && !state.moving && !this.rise && !Number.isFinite(state.downProgress)) {
+            return { clip: set.idle, frame: 0, shift: shoutBodyShift(state.attack, now) };
+        }
+        return pose.clip.dot ? pose : { clip: set.idle, frame: 0 };
+    }
+
+    skinBodyPose(pose, state, now) {
+        if (!this.deps.mobileArt || !Object.hasOwn(HERO_SKIN_ART, state.skinId)) return pose;
+        const { clips } = HERO_SKIN_ART[state.skinId];
+        const { idle } = clips;
+        if (!this.image(idle.file).ready) return pose;
+        const next = this.skinFrame(clips, state, now);
+        const body = this.image(next.clip.file).ready ? next : { clip: idle, frame: 0 };
+        return { ...pose, ...body, standingClip: idle, skinId: state.skinId };
+    }
+
+    skinFrame(clips, state, now) {
+        const { idle, walk, run, attack } = clips;
+        if (this.rise || Number.isFinite(state.downProgress)) return { clip: idle, frame: 0 };
+        if (state.moving) {
+            const clip = state.running ? run : walk;
+            return { clip, frame: this.frameAt(this.msOf(clip), now * (state.moveRate || 1), true) };
+        }
+        const strike = attack && state.attack && state.motion !== 'shout'
+            ? this.attackPose({ ...attack, ms: this.msOf(attack) }, state.attack, now) : null;
+        return strike ? { clip: attack, frame: strike.frame } : { clip: idle, frame: this.frameAt(this.msOf(idle), now, true) };
+    }
+
+    /** 16px 쓰러짐과 기상은 대기 몸체를 발 기준으로 눕히고 일으킨다. */
+    mobileBodyTilt(pose, state) {
+        if (!this.deps.mobileArt) return 0;
+        if (Number.isFinite(state.downProgress)) return Math.min(1, state.downProgress * 4) * Math.PI / 2;
+        if (this.rise && !pose.clip.dot) return (1 - pose.frame / Math.max(1, pose.clip.frames - 1)) * Math.PI / 2;
+        return 0;
+    }
+
+    drawWeaponTrail(ctx, { trail, dot }) {
+        const sheet = trail.shape === 'sweep' ? this.image(STAGE_SWEEP_SPRITE_FILE) : null;
+        drawStageWeaponTrail(ctx, trail, dot, sheet);
+    }
+
+    drawFigureLayers(ctx, view) {
+        const { bodyPose, sheet, tilt, figure, y, look, weapon } = view;
+        ctx.save();
+        if (figure.left) { ctx.translate(figure.axis * 2, 0); ctx.scale(-1, 1); }
+        ctx.globalAlpha = figure.alpha;
+        if (weapon?.trail) this.drawWeaponTrail(ctx, weapon);
+        if (weapon?.pose.glow) drawStageWeaponGlow(ctx, weapon.pose, weapon.dot, weapon.sprite);
+        if (tilt) { ctx.translate(figure.axis, y); ctx.rotate(-tilt); ctx.translate(-figure.axis, -y); }
+        const bodyX = figure.axis + (bodyPose.shift || 0) * (bodyPose.clip.dot || MOBILE_HERO_ART_DOT) * figure.scale;
+        this.drawBody(ctx, sheet, { pose: bodyPose, look, dest: this.cellCorner(bodyPose.clip, bodyX, y, figure.scale) });
+        if (weapon) drawStageWeapon(ctx, weapon.appearance, weapon.pose, weapon.dot, weapon.sprite);
+        ctx.restore();
+    }
+
+    weaponHead(weapon, figure, y) {
+        if (!weapon) return null;
+        const head = stageWeaponHead(weapon.appearance, weapon.pose, weapon.dot, weapon.sprite);
+        return head && {
+            x: (head.x - figure.axis) * (figure.left ? -1 : 1) / figure.scale,
+            y: (head.y - y) / figure.scale, rear: weapon.pose.behind
+        };
     }
 
     /** 몸: 시전 오라나 맞았을 때의 테, 그 위에 그 동작의 칸. 시트가 아직 오지 않은 동작은 그 프레임을 건너뛴다. */
@@ -368,31 +587,36 @@ class StageActors {
      * @param {CanvasRenderingContext2D} ctx
      * @param {number} x feet x (CSS px)
      * @param {number} y feet y (CSS px)
-     * @param {{classId:string, stance:string, tile:number, facing:string, moving?:boolean, moveRate?:number, moveDirection?:string,
+     * @param {{classId:string, skinId?:string, stance:string, tile:number, facing:string, moving?:boolean, moveRate?:number, moveDirection?:string,
      *   attack?:?object, spell?:boolean, throwsWeapon?:boolean, motion?:?string, hurtAt?:?number, downProgress?:?number,
-     *   alpha?:number}} state (motion: 그 룬의 동작 이름, motionFor)
+     *   alpha?:number, running?:boolean, basicSkill?:boolean, weaponCombat?:boolean, weaponStrikeIndex?:number,
+     *   weaponFollowThrough?:boolean, weaponHoldFinish?:boolean}} state (motion: 그 룬의 동작 이름, motionFor)
      * @param {number} now visual clock
      * @returns {boolean} false when the set is not ready (the caller falls back to the other sprite sets)
      */
     drawStageHero(ctx, x, y, state, now) {
         const set = this.setOf(state.classId, state.stance);
         if (!set || !this.isReady(state.classId, state.stance)) return false;
-        const look = this.hitLook(state, now), pose = this.risePose(state.classId, now) || this.heldPose(look) || this.pickPose(set, state, now);
+        const look = this.hitLook(state, now), pose = this.risePose(state.classId, now) || this.heldPose(look, state) || this.pickPose(set, state, now);
         const figure = this.placeFigure(x, y, state, look);
+        const bodyPose = this.skinBodyPose(this.mobileBodyPose(set, pose, state, now), state, now);
+        const weapon = this.mobileWeapon(figure, y, state, now, bodyPose);
+        const sheet = this.image(bodyPose.clip.file), tilt = this.mobileBodyTilt(pose, state);
         ctx.save();
         this.drawShadow(ctx, x, y, figure.scale, 0.28 * figure.alpha);
-        if (figure.left) { ctx.translate(figure.axis * 2, 0); ctx.scale(-1, 1); }
-        ctx.globalAlpha = figure.alpha;
-        this.drawBody(ctx, this.image(pose.clip.file), { pose, look, dest: this.cellCorner(pose.clip, figure.axis, y, figure.scale) });
+        this.drawFigureLayers(ctx, { bodyPose, sheet, tilt, figure, y, look, weapon });
         ctx.restore();
-        this.body = { now, pose, sheet: this.image(pose.clip.file), left: figure.left, headY: y - this.headroom(set) * figure.scale };
+        this.body = { now, pose, bodyPose, sheet, left: figure.left, classId: state.classId, stance: state.stance, skinId: bodyPose.skinId,
+            headY: y - this.heightOfStanding(bodyPose.standingClip ?? set.idle, figure.scale) * Math.cos(tilt),
+            weaponHead: this.weaponHead(weapon, figure, y), weaponFile: weapon?.sprite?.file || null };
         this.keepPose(this.body);
         return true;
     }
 
     /** 그린 자세를 자취에 남기고 오래된 것을 걷는다. 시계가 되돌아가면(다른 판) 자취를 비운다. */
     keepPose(drawn) {
-        if (this.poseTrail.length && drawn.now < this.poseTrail[this.poseTrail.length - 1].now) this.poseTrail.length = 0;
+        const last = this.poseTrail[this.poseTrail.length - 1];
+        if (last && (drawn.now < last.now || (this.deps.mobileArt && (drawn.classId !== last.classId || drawn.skinId !== last.skinId)))) this.poseTrail.length = 0;
         this.poseTrail.push(drawn);
         while (drawn.now - this.poseTrail[0].now > this.POSE_TRAIL_MS) this.poseTrail.shift();
     }
@@ -417,7 +641,7 @@ class StageActors {
     afterimage(colour, agoMs = 0) {
         const drawn = this.body && this.poseAgo(agoMs);
         if (!drawn || !drawn.sheet || !drawn.sheet.ready) return null;
-        const clip = drawn.pose.clip, rim = this.silhouette(drawn.sheet, clip, drawn.pose.frame, colour), left = drawn.left;
+        const { clip, frame } = drawn.bodyPose, rim = this.silhouette(drawn.sheet, clip, frame, colour), left = drawn.left;
         return (ctx, dot, alpha) => {
             ctx.save();
             if (left) ctx.scale(-1, 1);
@@ -431,5 +655,5 @@ class StageActors {
 
 export function createStageActors(deps) {
     const instance = new StageActors(deps);
-    return { drawPlayer: instance.drawStageHero.bind(instance), headY: instance.headY.bind(instance), afterimage: instance.afterimage.bind(instance), pose: instance.lastPose, isReady: instance.isReady.bind(instance), stanceFor: instance.stanceFor.bind(instance), motionFor: instance.motionFor.bind(instance), clipOf: instance.clipOf.bind(instance), scaleFor: instance.scaleFor.bind(instance), facing: instance.facing, setRise: instance.setRise, preloadRise: instance.preloadRise, down: instance.down };
+    return { mobileArt: !!deps.mobileArt, drawPlayer: instance.drawStageHero.bind(instance), headY: instance.headY.bind(instance), afterimage: instance.afterimage.bind(instance), pose: instance.lastPose, isReady: instance.isReady.bind(instance), stanceFor: instance.stanceFor.bind(instance), motionFor: instance.motionFor.bind(instance), clipOf: instance.clipOf.bind(instance), scaleFor: instance.scaleFor.bind(instance), facing: instance.facing, setRise: instance.setRise, preloadRise: instance.preloadRise, down: instance.down };
 }

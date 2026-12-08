@@ -58,6 +58,22 @@ export function progressWaiting(env, state) {
     return !!(run && (run.status==='failed' || (run.completionApplied && !run.departure)));
 }
 
+/** The foreground Act 1 exit uses regular unlock state and a completed boss room, including after a save is restored. */
+export function progressCanUseActOnePassage(env, state) {
+    if (!(state.maxZoneId >= 1 && state.playerHp > 0) || state.moveTimer > 0) return false;
+    const run = progressClearedActOne(env, state);
+    if (run?.status !== 'cleared') return false;
+    const map = env.deps.actExplorationDoors.stageMap(run);
+    return Number(map?.act) === 1 && map.biome === 'root' && env.deps.actExplorationDoors.room(run)?.role === 'boss';
+}
+
+function progressClearedActOne(env, state) {
+    if (state.isBackgroundCalculation || state.currentZoneId !== 0) return null;
+    const run = progressLive(env, state);
+    if (run?.zoneId !== 0 || run.source) return null;
+    return run.completionApplied && !run.departure ? run : null;
+}
+
 /** Rewards/story have committed. Keep the old map visible before the already-selected exit. */
 export function progressDeferDeparture(env, state) {
     const run=state.actExploration;

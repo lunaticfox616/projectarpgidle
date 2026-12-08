@@ -15,7 +15,7 @@ export function available(runtime, route) {
     return runtime.deps.contentProgression.canOpen(route) && discovered(runtime, route);
 }
 
-/** 전체 탐험은 세계 지도(js/world-map-ui.js)다. 권역을 고르는 중간 화면은 없다(2026-11-08: 지도의 자리가 그 몫이다). */
+/** 기본 탐험 화면을 열고, 현재 표시 방식에 맞는 목적지와 이동 동작을 그린다. */
 export function open(runtime) {
     (0, runtime.deps.switchTab)('tab-map', { keepWindowOpen: true });
     (0, runtime.deps.switchMapSubtab)('map-tab-zones');
@@ -169,7 +169,7 @@ export function bossRewardLabel(runtime, zone) {
     return equipment ? `${(0, runtime.deps._t)('고유 장비')}, ${name}, ${(0, runtime.deps._t)('확률 획득')}` : name;
 }
 
-/** 전체 탐험 화면은 세계 지도다(2026-11-08). */
+/** 전체 탐험의 지도 또는 간소화 목적지 선택을 그린다. */
 export function render(runtime) {
     const host = runtime.deps.document.getElementById('ui-exploration-atlas');
     syncLocation(runtime);
@@ -184,9 +184,18 @@ export function render(runtime) {
 
 export function updateOverview(runtime, host, body, arena) {
     const left = host.querySelector('.wm-view')?.scrollLeft || 0;
-    const focus = host.contains(runtime.deps.document.activeElement) ? runtime.deps.document.activeElement.getAttribute('onclick') : null;
+    const active = runtime.deps.document.activeElement;
+    const focused = host.contains(active) ? active : null;
     host.innerHTML = `<header class="atlas-heading"><h2>${(0, runtime.deps._t)('탐험')}</h2>${arena}</header>` + body;
-    host.querySelector('.wm-view').scrollLeft = left;
+    const mapView = host.querySelector('.wm-view');
+    if (mapView) mapView.scrollLeft = left;
+    restoreOverviewFocus(host, focused);
+}
+
+function restoreOverviewFocus(host, focused) {
+    if (!focused) return;
+    if (focused.matches('.wm-place-select')) return host.querySelector('.wm-place-select')?.focus({ preventScroll: true });
+    const focus = focused.getAttribute('onclick');
     if (focus) [...host.querySelectorAll('button')].find(button => button.getAttribute('onclick') === focus)?.focus({preventScroll:true});
 }
 
@@ -240,7 +249,8 @@ export function locationHtml(runtime, route) {
     const others = runtime.deps.worldMapUi.offMapRoutes().map(entry => `<button class="exploration-place-tab is-plain" aria-pressed="${entry === route}" onclick="explorationAtlasUi.enter('${entry}')"><span>${(0, runtime.deps.escapeHTML)(routeLabel(runtime, entry))}</span></button>`).join('');
     const chips = pageChips(runtime, route).map(chip => `<button aria-pressed="${!!chip.on}" onclick="${chip.action}">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(chip.label))}`
             + `${chip.badge ? `<i>${(0, runtime.deps.escapeHTML)(chip.badge)}</i>` : ''}</button>`).join('');
-    return `<div class="exploration-regions"><button class="exploration-home" onclick="explorationAtlasUi.open()">${(0, runtime.deps._t)('세계 지도')}</button>${places}${others}</div>`
+    const home = runtime.deps.worldMapUi.compactWorldMap ? '탐험' : '세계 지도';
+    return `<div class="exploration-regions"><button class="exploration-home" onclick="explorationAtlasUi.open()">${(0, runtime.deps._t)(home)}</button>${places}${others}</div>`
         + `<div class="exploration-routes" role="group" aria-label="${(0, runtime.deps.escapeHTML)(routeLabel(runtime, route))}">${chips}</div>`;
 }
 

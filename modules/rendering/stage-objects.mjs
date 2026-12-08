@@ -1,31 +1,55 @@
+import { suppliedStagePropCell } from './stage-prop-materials.mjs';
+
 /** 옆에서 보는 무대의 탐험 물체 그림 (2026-10-11 사용자: "몬스터, 상자, 항아리 등등 새로운 캐릭터에 맞게"). 나무 상자, 항아리,
  * 보급 상자 세 등급, 봉인된 보물함, 알집과 그 부서지거나 열린 모습을 캐릭터와 같은 도트 크기로 그린다. 그림 한 장
  * (data/stage-view.js STAGE_OBJECTS, scripts/build-stage-objects.cjs가 그린다)에 물체마다 한 칸씩 들어 있다.
  * 무엇을 언제 그리는지는 js/canvas-exploration-objects.js가 정하고 여기는 그 그림을 찍기만 한다.
  */
+const MOBILE_LAYOUT = { cell: 24, feet: [12, 21], scale: 2, mobile: true };
+const SUPPLIED_PROPS = Object.freeze({ ...MOBILE_LAYOUT, cols: 8, file: 'assets/objects/stage/pixellab-breakables-16.png' });
+const MOBILE_KITS = Array.from({ length: 10 }, (_, index) => {
+    const material = index === 0 ? 'root' : `act-${String(index + 1).padStart(2, '0')}`;
+    return Object.freeze({ ...MOBILE_LAYOUT, file: `assets/objects/stage/objects-${material}-16.png` });
+});
+
 class StageObjects {
     constructor(deps) {
-        this.deps = deps;
-        this.sheets = new Map();
-        this.rims = new Map();
+        this.deps = deps, this.sheets = /* @__PURE__ */ new Map(), this.rims = /* @__PURE__ */ new Map();
     }
 
-    /** 지금 걷는 지도의 지형에 맞춘 그림 묶음이 있으면 그 파일, 없으면 공용 그림. */
-    sheetFile(owner) {
+    /** 모바일판의 액트별 전용 시트, 아니면 지형 시트나 공용 시트. */
+    kit(map) {
+        const act = Number(map?.act), mobile = this.deps.mobileArt && MOBILE_KITS[act - 1];
+        if (mobile && (act !== 1 || map.biome === "root")) return mobile;
+        const { biomes, themes, sheet, cell, feet } = this.deps.STAGE_OBJECTS, theme = map && biomes[map.biome];
+        return { file: theme && themes[theme] || sheet, cell, feet, scale: this.deps.mobileArt ? 0.5 : 1, mobile: false };
+    }
+
+    paintLayout(owner, look) {
         const run = this.deps.actExplorationState.current(owner), map = run ? this.deps.actExplorationMap.forRun(run) : null;
-        const theme = map ? this.deps.STAGE_OBJECTS.biomes[map.biome] : null;
-        return (theme && this.deps.STAGE_OBJECTS.themes[theme]) || this.deps.STAGE_OBJECTS.sheet;
+        if (this.deps.mobileArt && look) {
+            const index = suppliedStagePropCell(map, run, look);
+            if (index !== null) return { kit: SUPPLIED_PROPS, index };
+        }
+        return { kit: this.kit(map), index: look ? this.cellOf(look) : -1 };
     }
 
-    image(owner) {
-        const file = this.sheetFile(owner);
-        if (!this.sheets.has(file)) this.sheets.set(file, this.deps.stageAssetRetry.image(file + '?v=' + this.deps.STAGE_OBJECTS.version));
+    image(file) {
+        if (!this.sheets.has(file)) {
+            const version = file === SUPPLIED_PROPS.file ? 'pixellab-props-20261206' :
+                this.deps.STAGE_OBJECTS.version + (file.endsWith('-16.png') ? '-pro6' : '');
+            this.sheets.set(file, this.deps.stageAssetRetry.image(`${file}?v=${version}`));
+        }
         const sheet = this.sheets.get(file);
         return this.deps.stageAssetRetry.loaded(sheet) ? sheet : null;
     }
 
     /** 그림이 왔는가. 오기 전에는 탐험 물체를 그리지 않는다(못 받으면 다시 받는다. 예전 16도트 그림으로 대신 그리던 길은 2026-11-11에 지웠다). */
-    ready(owner) { return !!this.image(owner); }
+    ready(owner) {
+        const legacy = this.image(this.paintLayout(owner).kit.file);
+        const supplied = this.deps.mobileArt && this.image(SUPPLIED_PROPS.file);
+        return !!(legacy || supplied);
+    }
 
     /** 그림 이름(js/canvas-exploration-objects.js look)과 보급 상자 등급 → 칸 번호. 등급 그림은 chestSilver, chestGoldOpen처럼 이름에 끼워 넣는다. */
     cellOf(look) {
@@ -35,32 +59,33 @@ class StageObjects {
     }
 
     /** 발 자리(at.x, at.y)에 한 칸을 찍을 자리. */
-    boxOf(index, at) {
-        const { cell, feet } = this.deps.STAGE_OBJECTS;
-        return { sx: index * cell, x: Math.round(at.x - feet[0] * at.dot), y: Math.round(at.y - feet[1] * at.dot), size: cell * at.dot };
+    boxOf(index, at, kit) {
+        const dot = at.dot * kit.scale, col = kit.cols ? index % kit.cols : index, row = kit.cols ? Math.floor(index / kit.cols) : 0;
+        return { sx: col * kit.cell, sy: row * kit.cell, x: Math.round(at.x - kit.feet[0] * dot), y: Math.round(at.y - kit.feet[1] * dot), dot };
     }
 
     /** @param {{name:string,tint?:string}} look @param {{x:number,y:number,dot:number}} at 발 자리와 도트 하나의 크기 @returns {boolean} 그렸는지 */
     draw(owner, ctx, look, at) {
-        // 목재 상자, 봉인된 보물함, 알집은 액트 재질의 장면 상태 그림으로(js/canvas-stage-story.js, 2026-10-18).
-        if (this.deps.stageStory.drawObject(owner, ctx, look, at)) return true;
-        // 지역 무대 그림이 있는 방에서는 보급 상자, 항아리, 목재 상자를 그 재질의 그림으로 그린다(js/canvas-stage-region.js).
-        if (typeof this.deps.stageRegion === 'object' && this.deps.stageRegion.drawObject(owner, ctx, look, at)) return true;
-        const index = this.cellOf(look), source = this.image(owner);
+        const { kit, index } = this.paintLayout(owner, look);
+        if (!kit.mobile) {
+            if (this.deps.stageStory.drawObject(owner, ctx, look, at)) return true;
+            if (this.deps.stageRegion?.drawObject(owner, ctx, look, at)) return true;
+        }
+        const source = this.image(kit.file);
         if (index < 0 || !source) return false;
-        const box = this.boxOf(index, at), cell = this.deps.STAGE_OBJECTS.cell;
-        this.deps.stageDots.blit(ctx, source, { x: box.sx, y: 0, w: cell, h: cell }, { x: box.x, y: box.y, scale: at.dot }, true);
+        const box = this.boxOf(index, at, kit), { cell } = kit;
+        this.deps.stageDots.blit(ctx, source, { x: box.sx, y: box.sy, w: cell, h: cell }, { x: box.x, y: box.y, scale: box.dot }, true);
         return true;
     }
 
-    silhouette(owner, index, colour) {
-        const key = this.sheetFile(owner) + '|' + index + '|' + colour, cell = this.deps.STAGE_OBJECTS.cell;
+    silhouette(kit, index, box, colour) {
+        const { file, cell } = kit, key = file + '|' + index + '|' + colour;
         if (this.rims.has(key)) return this.rims.get(key);
         const canvas = this.deps.document.createElement('canvas');
         canvas.width = cell;
         canvas.height = cell;
         const c = canvas.getContext('2d');
-        c.drawImage(this.image(owner), index * cell, 0, cell, cell, 0, 0, cell, cell);
+        c.drawImage(this.image(file), box.sx, box.sy, cell, cell, 0, 0, cell, cell);
         c.globalCompositeOperation = 'source-in';
         c.fillStyle = colour;
         c.fillRect(0, 0, cell, cell);
@@ -70,22 +95,28 @@ class StageObjects {
 
     /** 누를 수 있는 물체의 밝은 테: 그림 둘레에 한 도트 두께로 두른다(그림을 찍기 전에 부른다). */
     outline(owner, ctx, look, at, colour) {
-        if (this.deps.stageStory.outlineObject(owner, ctx, look, at, colour)) return;
-        if (typeof this.deps.stageRegion === 'object' && this.deps.stageRegion.outlineObject(owner, ctx, look, at, colour)) return;
-        const index = this.cellOf(look);
-        if (index < 0 || !this.image(owner)) return;
-        const box = this.boxOf(index, at), rim = this.silhouette(owner, index, colour), cell = this.deps.STAGE_OBJECTS.cell;
+        const { kit, index } = this.paintLayout(owner, look);
+        if (!kit.mobile) {
+            if (this.deps.stageStory.outlineObject(owner, ctx, look, at, colour)) return;
+            if (this.deps.stageRegion?.outlineObject(owner, ctx, look, at, colour)) return;
+        }
+        if (index < 0 || !this.image(kit.file)) return;
+        const box = this.boxOf(index, at, kit), rim = this.silhouette(kit, index, box, colour), { cell } = kit;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            this.deps.stageDots.blit(ctx, rim, { x: 0, y: 0, w: cell, h: cell }, { x: box.x + dx * at.dot, y: box.y + dy * at.dot, scale: at.dot }, true);
+            this.deps.stageDots.blit(ctx, rim, { x: 0, y: 0, w: cell, h: cell }, { x: box.x + dx * box.dot, y: box.y + dy * box.dot, scale: box.dot }, true);
         }
     }
 
     /** 그 물체 그림의 맨 위(화면 px): 고른 물건의 화살표가 그 위에 선다(js/canvas-target-marks.js). 공용 그림은 칸의 맨 위다. */
     top(owner, look, at) {
-        const story = this.deps.stageStory.objectTop(owner, look, at);
-        if (story !== null) return story;
-        const region = typeof this.deps.stageRegion === 'object' ? this.deps.stageRegion.objectTop(owner, look, at) : null;
-        return region !== null ? region : at.y - this.deps.STAGE_OBJECTS.feet[1] * at.dot;
+        const { kit } = this.paintLayout(owner, look);
+        if (!kit.mobile) {
+            const story = this.deps.stageStory.objectTop(owner, look, at);
+            if (story !== null) return story;
+            const region = this.deps.stageRegion?.objectTop(owner, look, at);
+            if (region != null) return region;
+        }
+        return at.y - kit.feet[1] * at.dot * kit.scale;
     }
 }
 
