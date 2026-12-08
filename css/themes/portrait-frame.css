@@ -1,0 +1,99 @@
+@layer overrides {
+@media (orientation: portrait) {
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) {
+    --px-celtic-frame: url('../../assets/ui/pixel/hud-window-celtic-pro.png') 24 / 22px / 0 stretch;
+    --px-celtic-edge: url('../../assets/ui/pixel/hud-edge-celtic-pro.png');
+    --px-quatrefoil: url('../../assets/ui/pixel/hud-quatrefoil-pro.png');
+    --px-quatrefoil-mini: url('../../assets/ui/pixel/hud-quatrefoil-mini-pro.png');
+    --px-window-frame: var(--px-celtic-frame);
+    --px-plate-frame: var(--px-celtic-frame);
+    --px-light-frame: var(--px-celtic-edge) 4 / var(--px-light-border) / 0 stretch;
+  }
+
+  /* The rails extend into the panel's existing padding without moving its content. */
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) :is(
+    #tab-battle .combat-feed, #tab-header-main, .ui-goal-panel, #act-exploration-dialog, .game-dialog-card,
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card, .eqw-mobile-loadouts),
+    #tab-skills #skill-tab-equip :is(.skill-board, .support-slots, .skill-picker),
+    #ui-exploration-atlas, #ui-atlas .atlas-shell, #tab-map .map-overview-card
+  ) {
+    border-image: var(--px-celtic-frame);
+    background-clip: border-box;
+    image-rendering: pixelated;
+  }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) :is(
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card, .eqw-mobile-loadouts),
+    #tab-skills #skill-tab-equip :is(.skill-board, .support-slots, .skill-picker)
+  ) { border-image-width: 16px; }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-mobile-loadouts) {
+    box-shadow: 0 0 0 1px #000, 0 10px 24px #0008;
+  }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) #ui-exploration-atlas .atlas-heading { background: transparent; }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) #tab-battle .combat-stage::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border: 1px solid transparent;
+    border-image: var(--px-celtic-frame);
+    background:
+      var(--px-quatrefoil) center top 1px / 13px no-repeat,
+      var(--px-quatrefoil) center bottom 1px / 13px no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  /* Window marks are painted at fixed sizes so the border image can stretch between them. */
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) :is(
+    #act-exploration-dialog, .game-dialog-card,
+    #tab-header-main, .ui-goal-drawer.expanded .ui-goal-panel
+  ) {
+    background:
+      var(--px-quatrefoil) center top 3px / 13px no-repeat border-box,
+      var(--px-wood), var(--px-stone);
+  }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) :is(
+    #ui-exploration-atlas, #tab-skills #skill-tab-equip :is(.skill-board, .support-slots, .skill-picker)
+  ) { position: relative; }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) :where(
+    #tab-battle .combat-feed, #ui-exploration-atlas,
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card),
+    #tab-skills #skill-tab-equip :is(.skill-board, .support-slots, .skill-picker)
+  )::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      var(--px-quatrefoil-mini) left center / 9px no-repeat,
+      var(--px-quatrefoil-mini) right center / 9px no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) #ui-exploration-atlas::after {
+    background: var(--px-quatrefoil) center top 1px / 13px no-repeat;
+  }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast).mobile-primary-navigation #tab-header-bottom {
+    border-image-width: 10px;
+    background-clip: border-box;
+  }
+
+  :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) :is(
+    #tab-battle #battle-column .player-hud-shell #act-exploration-panel:not(:has(> canvas[data-map-art="gothic"])),
+    #tab-battle #battle-column .player-hud-shell .player-hud-skill-slot,
+    #item-tab-equip > #equipment-live-battle, #tab-items .gear-route-bar,
+    #ui-exploration-atlas .wm-side, #tab-map .exploration-toolbar
+  ) {
+    border-image: var(--px-celtic-edge) 4 / 3px / 0 stretch;
+    image-rendering: pixelated;
+  }
+}
+}

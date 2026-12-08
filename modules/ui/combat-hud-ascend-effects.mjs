@@ -26,14 +26,13 @@ export function buildPlayerAscendReadyEffectIcons(runtime, now) {
 }
 
 export function buildPlayerTalentAndSummonEffectIcons(runtime, now) {
-    let icons = [];
-    appendTalentChargeIcons(runtime, now, icons);
-    if (Number(runtime.deps.game.bloomTrialRegenSuppress) > 0) {
-        icons.push(renderUiRuntimeEffectIcon(runtime, { key: 'bloomRegenSuppress', value: runtime.deps.game.bloomTrialRegenSuppress * 100 }, now));
-    }
-    appendBeeSwarmIcon(runtime, now, icons);
-    appendSummonBuffIcons(runtime, now, icons);
-    return icons.join('');
+    const charges = [], summons = [];
+    appendTalentChargeIcons(runtime, now, charges);
+    const suppression = Number(runtime.deps.game.bloomTrialRegenSuppress) > 0
+        ? renderUiRuntimeEffectIcon(runtime, { key: 'bloomRegenSuppress', value: runtime.deps.game.bloomTrialRegenSuppress * 100 }, now) : '';
+    appendBeeSwarmIcon(runtime, now, summons);
+    appendSummonBuffIcons(runtime, now, summons);
+    return { charges: charges.join(''), suppression, summons: summons.join('') };
 }
 
 

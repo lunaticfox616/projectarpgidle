@@ -28,7 +28,8 @@ const BASIC_STAGE_HITS = Object.freeze({ phys: 'q_cut@phys', fire: 'q_firehit@fi
 const BASIC_STAGE_ARROWS = Object.freeze({ phys: ['q_arrowphys@phys', 'q_hit@phys'], fire: ['ma_fire@=', 'ma_firex@='], cold: ['ma_cold@=', 'ma_coldx@='],
     light: ['ma_light@=', 'ma_lightx@='], chaos: ['ma_chaos@=', 'ma_chaosx@='] });
 const BASIC_STAGE_LOOKS = Object.freeze({
-    greatsword: ele => ({ gem: { swing: `sl_white2@${ele}`, chop: { rot: 62, from: -120, to: -34 }, hit: BASIC_STAGE_HITS[ele] }, motion: 'slam', melee: true, kind: 'strike', polish: 'melee' }),
+    // The source crescent rises. Mirror its frames so the bright edge finishes beside the lowered blade.
+    greatsword: ele => ({ gem: { swing: `sl_white2@${ele}`, chop: { rot: -62, flat: -1, from: -106, to: -88 }, hit: BASIC_STAGE_HITS[ele] }, motion: 'slam', melee: true, kind: 'strike', polish: 'melee' }),
     sword: ele => ({ gem: { ramp: ele, swing: 'pierce', hit: BASIC_STAGE_HITS[ele] }, motion: 'thrust', melee: true, kind: 'strike', polish: 'melee' }),
     censer: ele => ({ gem: { hit: BASIC_STAGE_HITS[ele] }, motion: 'attack', melee: true, kind: 'strike', polish: 'censer' }),
     bow: ele => ({ gem: { muzzle: `shot@${ele}`, bow: { arrow: BASIC_STAGE_ARROWS[ele][0], exp: BASIC_STAGE_ARROWS[ele][1] }, hit: BASIC_STAGE_HITS[ele] },

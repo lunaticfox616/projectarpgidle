@@ -1,6 +1,6 @@
 /** 장면 상태 그림(GPT가 만든 묶음, data/stage-story-art.js)을 옆에서 보는 무대에 그린다. 어디에 언제는 data/stage-view.js STAGE_STORY
  * (2026-10-18 사용자: GPT가 새로 뽑은 그림을 "일단 넣고 어느 장면에 넣었는지 보여줘").
- * - 구조물: 이야기 액트 보스 방의 바닥 뒤쪽 끝 가운데에 하나(액트 2, 4 황금 수액관, 5 하켄의 뿌리 다리, 9 어머니의 고치). 정한 보스가
+ * - 구조물: 이야기 액트 보스 방의 바닥 뒤쪽 끝 가운데에 하나(액트 5 하켄의 뿌리 다리). 정한 보스가
  *   쓰러지면 다음 상태들을 그 프레임 시간대로 보여 주고 마지막 장에 멈춘다. 쓰러짐을 이 화면에서 처음 본 때부터 센다(불러온 판에서
  *   이미 쓰러져 있었으면 바로 마지막 장).
  * - 다시 일어나는 보스(STAGE_STORY_ART.revives, 액트 2 부제녀): 쓰러짐 그림이 끝나면 그 자리에서 일어나는 그림을 잇는다
@@ -24,8 +24,12 @@ class StageStory {
 
     /** 그 묶음의 시트가 풀렸으면 Image, 아니면 null(처음 부를 때 불러 둔다). */
     sheet(id) {
-        if (!this.sheets.has(id)) this.sheets.set(id, this.deps.stageAssetRetry.image(`${this.deps.STAGE_STORY_ART.path}${id}.png?v=${this.deps.STAGE_STORY_ART.version}`));
-        const image = this.sheets.get(id);
+        const file = this.deps.mobileActArt && id === 'haken-bridge' ? `${id}-16` : id;
+        if (!this.sheets.has(file)) {
+            const version = this.deps.STAGE_STORY_ART.version + (file.endsWith('-16') ? '-pro4' : '');
+            this.sheets.set(file, this.deps.stageAssetRetry.image(`${this.deps.STAGE_STORY_ART.path}${file}.png?v=${version}`));
+        }
+        const image = this.sheets.get(file);
         return this.deps.stageAssetRetry.loaded(image) ? image : null;
     }
 
@@ -78,8 +82,10 @@ class StageStory {
     }
 
     draw(ctx, actor, state) {
-        const piece = actor.storyPiece, clip = this.clipOf(piece.clip), image = this.sheet(piece.clip);
-        if (!clip || !image) return;
+        const piece = actor.storyPiece, sourceClip = this.clipOf(piece.clip), image = this.sheet(piece.clip);
+        if (!sourceClip || !image) return;
+        // 하켄 다리 새 시트의 끝 줄은 4도트 배율에 맞춰 136px까지 둔다. 기존 발 자리에서 찍는다.
+        const clip = image.naturalHeight === sourceClip.h ? sourceClip : { ...sourceClip, h: image.naturalHeight };
         ctx.save();
         ctx.globalAlpha *= piece.alpha;
         this.blit(ctx, { image, clip, index: piece.index }, { x: actor.point.x, y: actor.y, dot: this.deps.stageActors.scaleFor(state.gridProj.tileW) * piece.scale });
@@ -88,6 +94,7 @@ class StageStory {
 
     /** 그 보스의 일어남 { clip, start, fadeFrom, total }(ms, 쓰러짐 효과 기준), 없으면 null. */
     revive(enemy) {
+        if (enemy?.chaosActRuler) return null;
         const key = enemy && enemy.bossAssetKey;
         return key && Object.hasOwn(this.deps.STAGE_STORY_ART.revives, key) ? this.deps.STAGE_STORY_ART.revives[key] : null;
     }

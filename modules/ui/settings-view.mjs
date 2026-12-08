@@ -257,8 +257,7 @@ class SettingsView {
         if (!this.active) return;
         const button = this.deps.document.getElementById('btn-map-complete-action-picker');
         if (!button) return;
-        const settingsButton = this.deps.document.getElementById('btn-tab-settings');
-        if (settingsButton?.parentElement && settingsButton.nextElementSibling !== button) settingsButton.parentElement.insertBefore(button, settingsButton.nextElementSibling);
+        this.placeMapCompleteActionQuickControl(button);
         const show = !this.deps.isTabGroupingActive() || this.deps.getActiveTabGroup() === 'etc';
         button.hidden = !show;
         if (!show) return;
@@ -267,6 +266,17 @@ class SettingsView {
         button.dataset.mobileLabel = this.deps._t('완료 후 행동: {action}', { action: this.deps._t(option.label) });
         button.setAttribute('aria-label', this.deps._t('전투 완료 후 행동: {action}', { action: this.deps._t(option.label) }));
         button.dataset.tip = `${this.deps._t('현재')}: ${this.deps._t(option.label)}, ${this.deps._t(option.detail)}`;
+    }
+
+    placeMapCompleteActionQuickControl(button) {
+        const document = this.deps.document;
+        if (document.body.classList.contains('mobile-story-navigation')) {
+            const drawer = document.getElementById('tab-header-main');
+            if (drawer && button.parentElement !== drawer) drawer.appendChild(button);
+            return;
+        }
+        const settingsButton = document.getElementById('btn-tab-settings');
+        if (settingsButton?.parentElement && settingsButton.nextElementSibling !== button) settingsButton.parentElement.insertBefore(button, settingsButton.nextElementSibling);
     }
 
     applyMapCompleteAction(action) {
@@ -320,6 +330,10 @@ class SettingsView {
 
     onChange(event) {
         if (!this.currentControls()) return;
+        if (event.target.id === 'sel-stage-art') {
+            this.root.querySelector('#btn-apply-stage-art').disabled = event.target.value === this.deps.document.documentElement.dataset.stageArt;
+            return;
+        }
         if (event.target.id === 'sel-language') { void this.changeLanguage(event.target); return; }
         const key = this.writeControl(event.target);
         if (!key) return;
@@ -342,12 +356,35 @@ class SettingsView {
     }
 
     bindRoot(root) {
+        const art = root.querySelector('#sel-stage-art');
+        if (art) art.value = this.deps.document.documentElement.dataset.stageArt;
         listenView(this, root, 'change', event => this.onChange(event));
         listenView(this, root, 'click', event => {
             const category = event.target.closest('[data-settings-section]');
             if (category && root.contains(category)) this.select(category.dataset.settingsSection);
             else if (event.target.closest('[data-settings-startup-close]')) this.closeStartupSettings();
+            else if (event.target.closest('#btn-apply-stage-art')) this.applyStageArt();
         });
+    }
+
+    applyStageArt() {
+        const { document, window } = this.deps;
+        const next = this.root.querySelector('#sel-stage-art').value;
+        if (!['16px', 'original'].includes(next) || next === document.documentElement.dataset.stageArt) return;
+        try {
+            if (this.deps.gameplayStarted || !document.body.classList.contains('startup-settings-open')) {
+                if (this.deps.getLocalSaveStatus().status === 'uninitialized' || !this.deps.saveGame({ skipCloudSync: true })) {
+                    this.deps.showGameToast(this.deps._t('지금은 진행 내용을 저장할 수 없습니다. 진행 정산 또는 저장 복구를 마친 뒤 다시 눌러 주세요.'));
+                    return;
+                }
+            }
+            window.localStorage.setItem('rignin-stage-art', next);
+        } catch (error) {
+            this.deps.console.warn('[stage-art] 설정을 저장하지 못했습니다.', error);
+            this.deps.showGameToast(this.deps._t('저장하지 못해 그래픽 스타일을 변경하지 않았습니다.'));
+            return;
+        }
+        window.location.reload();
     }
 
     bindStartupButtons() {

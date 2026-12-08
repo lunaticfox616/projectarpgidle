@@ -1,4 +1,5 @@
 import { clampNumber } from '../common/numbers.mjs';
+import { HERO_RUN_SPEED_PERCENT } from './player-figure-timing.mjs';
 
 const FRAME_MS = { walk: 285, run: 190, slash: 160, throw: 170, cast: 180, bow: 175, hit: 200, idle: 320 };
 
@@ -11,12 +12,12 @@ function attackMotionName(visual) {
 }
 
 function sheetMotion(input, advance) {
-    const { motion, flash, swingPower, skillVisual } = input;
+    const { motion, stats, flash, swingPower, skillVisual } = input;
     const attack = clampNumber(Number.isFinite(motion.attackBlend) ? motion.attackBlend : 0, 0, 1);
     const hurt = clampNumber(Number.isFinite(motion.hurtBlend) ? motion.hurtBlend : (flash ? 1 : 0), 0, 1);
     if (hurt > 0.55) return 'idle';
     if (attack > 0.2 || Math.abs(swingPower) > 0.16) return attackMotionName(skillVisual);
-    if (advance > 0.08) return advance > 0.6 ? 'run' : 'walk';
+    if (advance > 0.08) return Number(stats.moveSpeed) >= HERO_RUN_SPEED_PERCENT ? 'run' : 'walk';
     return 'idle';
 }
 

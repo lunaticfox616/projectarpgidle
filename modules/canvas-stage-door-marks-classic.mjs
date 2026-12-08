@@ -1,6 +1,8 @@
 import { createStageDoorMarks } from './rendering/stage-door-marks.mjs';
+import { stageArtMode } from './common/stage-art-scale.mjs';
 
 const native = createStageDoorMarks({
+    mobileActArt: stageArtMode(window.location, window.URLSearchParams, window.document?.documentElement?.dataset?.stageArt) === 'mobile-pixellab',
     get actExplorationState() { return actExplorationState; },
     get actExplorationDoors() { return actExplorationDoors; },
     get actExplorationMap() { return actExplorationMap; },
@@ -17,8 +19,12 @@ const native = createStageDoorMarks({
     viewportSize: () => window.GameModules.battlefieldPresentation?.viewport.size()
 });
 const stageDoorMarks = Object.freeze({
+    floorPassages: native.floorPassages,
+    drawPassage: (ctx, run, row, p, region) => native.drawPassage(game, ctx, run, row, { p, region }),
+    drawPassageGuides: native.drawPassageGuides,
     begin: native.begin,
     targetAt: (point) => native.targetAt(game, point),
+    blockedPassageAt: (point) => native.blockedPassageAt(game, point),
     arrows: (ctx, box, door, look) => native.arrows(game, ctx, box, door, look),
     edges: (ctx, p, rows, width) => native.edges(game, ctx, p, rows, width),
     underFrame: native.underFrame,

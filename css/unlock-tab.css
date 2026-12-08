@@ -212,3 +212,103 @@ body.desktop-windowed-ui #tab-unlocks>.ui-window-body,body.desktop-windowed-ui .
 body.desktop-windowed-ui #content-unlock-panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
 body.desktop-windowed-ui #content-unlock-panel>.unlocks-view{flex:1 1 0;height:auto}
 }
+
+@layer overrides {
+/* Celtic button master: 98 × 39, carved corners end at the 25 × 18 cuts. */
+#content-unlock-panel {
+    --ash-normal: url("../assets/ui/pixel/unlock-wood-ash-normal.png");
+    --ash-ready: url("../assets/ui/pixel/unlock-wood-ash-ready.png");
+    --ash-owned: url("../assets/ui/pixel/unlock-wood-ash-owned.png");
+    --ash-locked: url("../assets/ui/pixel/unlock-wood-ash-locked.png");
+    --skin-accent: #c3d4e8;
+    --skin-line: #38414e;
+    --skin-line-strong: #556271;
+    --skin-panel: #181d25;
+}
+#content-unlock-panel .unlocks-view { background: linear-gradient(155deg, #1b2029, #10141b 65%, #161b22); }
+#content-unlock-panel .fam-gear { --fam: #bac6d5; }
+#content-unlock-panel .unlock-ruler, #content-unlock-panel .unlock-corner { background: #171d26; color: #c2ccdb; }
+#content-unlock-panel .unlock-tick.is-now { background: #cad8e8; color: #171b22; }
+#content-unlock-panel .unlock-now { background: #b4c9e30a; box-shadow: inset 1px 0 #bbcee54d, inset -1px 0 #bbcee54d; }
+#content-unlock-panel .unlock-over-win { background: #d6e7fc19; box-shadow: inset 0 0 0 1px #c5d9edc9; }
+#content-unlock-panel .unlock-over-now { background: #b7cee8a8; }
+#content-unlock-panel .unlock-over .is-ready { background: #eaf3ff; box-shadow: 0 0 2px #bed6f7; }
+#content-unlock-panel .unlock-edge { background: #d9e5f4; color: #18202b; }
+#content-unlock-panel .unlock-to-now { background: #202832; color: #ecf2fa; box-shadow: inset 0 0 0 1px #617388; }
+
+#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act, .unlock-unknown:disabled) {
+    --wood: var(--ash-normal);
+    --wood-width: 6px 8px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    border-image: var(--wood) 18 25 fill / var(--wood-width) / 0 round;
+    image-rendering: pixelated;
+    background: transparent;
+    color: #171b22;
+    text-shadow: none;
+    box-shadow: 0 2px 4px #080b1080;
+    opacity: 1;
+}
+#content-unlock-panel .unlock-card { padding: 2px 7px 2px 4px; gap: 3px; }
+#content-unlock-panel .unlock-card .unlock-ic { height: min(var(--icon), 100%); width: auto; aspect-ratio: 1; background: #647080; }
+#content-unlock-panel .unlock-card .unlock-ic img { background: #232a34; }
+#content-unlock-panel .unlock-card .unlock-card-text b { color: #171b22; }
+#content-unlock-panel .unlock-card .unlock-card-gain { color: #39414f; }
+#content-unlock-panel .unlock-card .unlock-chip { background: #e4eaf2; color: #252d39; }
+#content-unlock-panel .unlock-pip { --wood-width: 4px 6px; padding-inline: 4px; line-height: 1.1; }
+#content-unlock-panel :is(.is-far, .is-soon, .unlock-unknown:disabled, .unlock-act:disabled) { --wood: var(--ash-locked); color: #12161e; }
+#content-unlock-panel :is(.is-far, .is-soon) .unlock-card-gain { color: #151923; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-owned,
+#content-unlock-panel .unlock-act[data-open-content] { --wood: var(--ash-owned); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready,
+#content-unlock-panel .unlock-act.is-go { --wood: var(--ash-ready); box-shadow: 0 0 0 1px rgba(210, 228, 250, .65), 0 4px 14px rgba(130, 175, 225, .28); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-planned { outline: 1px dashed #b9ccdf; outline-offset: 2px; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-goal { outline: 2px solid #a5c8d1; outline-offset: 2px; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-chosen { outline: 1px solid #46596e; outline-offset: 0; box-shadow: 0 0 0 2px #f4f7fb, 0 0 12px rgba(215, 228, 245, .45); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act):focus-visible { outline: 2px solid #c5e3ff; outline-offset: 3px; }
+#content-unlock-panel .unlock-act { padding: 6px 10px; min-height: 36px; }
+#content-unlock-panel .is-owned .unlock-ic::after, #content-unlock-panel .unlock-pip.is-owned::after {
+    content: "✓"; position: absolute; right: 0; bottom: 0; padding: 0 2px;
+    color: #dceee9; background: #2a5c55; font: bold 9px/11px sans-serif;
+}
+#content-unlock-panel :is(.is-far, .is-soon) .unlock-ic::after {
+    content: ""; position: absolute; top: 4px; left: 2px; width: 5px; height: 4px;
+    border-radius: 1px; background: #d8dee7; box-shadow: 0 -2px 0 -1px #28313e, 0 -3px 0 -1px #d8dee7;
+}
+#content-unlock-panel .unlock-unseen { background: #425974; color: #f1f6fc; }
+@media (prefers-reduced-motion: no-preference) {
+    #content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready:not(.is-chosen) { animation: unlock-ice 2.4s ease-in-out infinite alternate; }
+}
+@keyframes unlock-ice { to { box-shadow: 0 0 0 1px #d7e8fcdd, 0 3px 10px #aac8f066; } }
+
+/* Portrait keeps the full routed tree pannable beside a fixed minimap. */
+#content-unlock-panel.is-vertical .unlocks-scroll { right: 30px; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+#content-unlock-panel.is-vertical .unlock-ruler { position: sticky; left: 0; top: auto; height: 100%; z-index: 3; border: 0; box-shadow: 1px 0 #475263; pointer-events: none; }
+#content-unlock-panel.is-vertical .unlock-tick { left: 0; width: 100%; display: grid; place-items: center; box-shadow: inset 0 1px #b8cbe223; }
+#content-unlock-panel.is-vertical .unlock-col, #content-unlock-panel.is-vertical .unlock-now { left: 0; right: 0; bottom: auto; box-shadow: inset 0 1px #cad9ef18; }
+#content-unlock-panel.is-vertical .unlock-now { box-shadow: inset 0 1px #bbcee586; background: #b8cde710; }
+#content-unlock-panel.is-vertical .unlock-lane { inset-block: 0; right: auto; box-shadow: inset 1px 0 #abbfd617; background: transparent; }
+#content-unlock-panel.is-vertical .unlock-over-slot { position: absolute; right: 0; inset-block: 0; width: 30px; height: auto; background: #161c25; }
+#content-unlock-panel.is-vertical .unlock-over { overflow: hidden; }
+#content-unlock-panel.is-vertical .unlock-over i { width: 2px; height: 2px; }
+#content-unlock-panel.is-vertical .unlock-over-now { left: 0; width: 100%; height: 1px; bottom: auto; }
+#content-unlock-panel.is-vertical .unlock-over-win { bottom: auto; }
+#content-unlock-panel.is-vertical .unlock-fade { left: 38px; right: 30px; width: auto; height: 16px; }
+#content-unlock-panel.is-vertical .unlock-fade.is-top { top: 0; bottom: auto; background: linear-gradient(#10141bd9, transparent); }
+#content-unlock-panel.is-vertical .unlock-fade.is-bottom { top: auto; bottom: 0; background: linear-gradient(transparent, #10141bd9); }
+#content-unlock-panel.is-vertical .unlock-edge { left: 44px; min-height: 30px; padding: 2px 8px; border-radius: 3px; }
+#content-unlock-panel.is-vertical .unlock-edge.is-bottom { top: auto; bottom: 4px; }
+#content-unlock-panel.is-vertical .unlock-to-now { top: 3px; right: 34px; min-height: 30px; border-radius: 3px; }
+#content-unlock-panel.is-vertical .unlock-corner { height: 18px; line-height: 18px; }
+#content-unlock-panel.is-vertical .unlock-card { --wood-width: 9px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 5px 6px; }
+#content-unlock-panel.is-vertical .unlock-card .unlock-ic { width: 24px; height: 24px; overflow: visible; }
+#content-unlock-panel.is-vertical .unlock-card .unlock-chip { left: 100%; right: auto; width: max-content; white-space: nowrap; font-size: 10px; }
+#content-unlock-panel.is-vertical .unlock-card-text { flex: none; max-width: 100%; gap: 1px; }
+#content-unlock-panel.is-vertical .unlock-card-text b, #content-unlock-panel.is-vertical .unlock-card-gain,
+#content-unlock-panel.is-vertical .unlock-pip-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; font-size: 12px; line-height: 14px; }
+#content-unlock-panel.is-vertical .unlock-card-gain { -webkit-line-clamp: 1; }
+#content-unlock-panel.is-vertical .unlock-pip-name { margin-bottom: 2px; font-weight: bold; }
+#content-unlock-panel.is-vertical .unlock-unknown { padding-inline: 6px; white-space: normal; }
+#content-unlock-panel.is-vertical .unlock-act { min-height: 44px; }
+}

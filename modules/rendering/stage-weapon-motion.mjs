@@ -1,0 +1,146 @@
+import { clampNumber, lerpNumber } from '../common/numbers.mjs';
+
+const DEGREE = Math.PI / 180;
+const greatswordSwing = { ready: [0.5, -0.5, -69], contact: [4.5, 2.75, 0], raisedContact: [5.5, -4, -90], slamContact: [4.5, 2.75, 18], recoverMs: 190, trail: 'sweep' };
+const uprightGreatsword = { ...greatswordSwing, ready: [4.5, -6, -90] };
+const bowShot = { ready: [2.5, -0.5, 0], wind: [2, 0, -7], contact: [2.5, 0, 0], recoverMs: 150 };
+const bottleThrow = { ready: [-14.5, -12.5, 0], wind: [-13.5, -13, -58], contact: [0, 0, 67], recoverMs: 170 };
+
+// 오른쪽을 보는 캐릭터의 손 기준. x, y는 16px 원화의 도트 수다.
+const profiles = {
+    greatsword: greatswordSwing,
+    sword: { ready: [3, 2, -42], contact: [6, 2, 0], recoverMs: 140, trail: 'thrust', reach: 0.78 },
+    spear: { ...greatswordSwing, contact: [6, 1.5, 0], trail: 'thrust', reach: 1.18 },
+    kris: { ready: [0.5, -0.5, -42], contact: [4, 2, 0], recoverMs: 140, trail: 'thrust', reach: 0.6 },
+    bow: { ...bowShot, ready: [9, -7, 0], wind: [9, -6, -7], contact: [8, -2, 0] },
+    longbow: bowShot,
+    launcher: bowShot,
+    orb: { ready: [3.5, -4, 0], wind: [4, -5, -20], contact: [3.5, -3, 16], recoverMs: 180 },
+    staff: { ready: [0.5, -0.5, -72], wind: [0, 0, -104], contact: [0, 0, -12], recoverMs: 180 },
+    flask: { ...bottleThrow, ready: [-16, -12.5, 0], wind: [-18.5, -13.5, -58], contact: [-10.5, 0, 67] },
+    retort: bottleThrow,
+    censer: { ready: [4, -2.75, -90], contact: [3.5, 3.75, 0], raisedContact: [4, -2.75, -90], slamContact: [3.5, 3.75, 10], recoverMs: 220, trail: 'sweep', reach: 0.92, slamReach: 0.84 }
+};
+
+// 좌우 반전 뒤에도 병이 화면 왼쪽에 오도록 보정한다. 플라스크는 투척할 때도 얼굴 바깥에 둔다.
+const leftFacingBottles = {
+    flask: { ...profiles.flask, ready: [9, -12.5, 0], wind: [8, -13, -58], contact: [12.5, 1.5, 67] },
+    retort: { ...bottleThrow, ready: [7.5, -12.5, 0], wind: [6.5, -13, -58] }
+};
+const motionProfile = (stance, glyph, facingLeft) =>
+    (facingLeft && leftFacingBottles[glyph || stance]) || (glyph === 'greatsword' ? uprightGreatsword : profiles[glyph]) || profiles[stance];
+
+const alternatingSweep = profile => profile?.trail === 'sweep' && !!profile.raisedContact;
+
+/** @param {string} stance @param {string} [glyph] */
+export const stageWeaponAlternates = (stance, glyph) => alternatingSweep(motionProfile(stance, glyph, false));
+
+const raisedSweep = (profile, strikeIndex = 0) => alternatingSweep(profile) && strikeIndex % 2 === 1;
+const contactFor = (profile, upward, fixedSlam) => {
+    if (fixedSlam && profile.slamContact) return profile.slamContact;
+    return upward ? profile.raisedContact : profile.contact;
+};
+
+/** @param {{start:number, impactAt:number, channelUntil?:number}} attack */
+const attackClock = attack => {
+    const impact = Math.max(attack.start + 1, attack.impactAt);
+    return { impact, recoverAt: Math.max(impact, attack.channelUntil || 0) };
+};
+
+/** @param {?{start:number, impactAt:number, channelUntil?:number}} attack @param {number} now */
+export const stageOrbGlow = (attack, now) => {
+    if (!attack || now < attack.start) return 0;
+    const { impact, recoverAt } = attackClock(attack);
+    if (now < impact) return 0.55 * (now - attack.start) / (impact - attack.start);
+    return 1 - clampNumber((now - recoverAt) / profiles.orb.recoverMs, 0, 1);
+};
+
+/** @param {?{start:number, impactAt:number, channelUntil?:number}} attack @param {number} now */
+export const stageBowStringPull = (attack, now) => {
+    if (!attack || now < attack.start) return 0;
+    const { impact } = attackClock(attack);
+    if (now < impact) {
+        const draw = clampNumber((now - attack.start) / ((impact - attack.start) * 0.83), 0, 1);
+        return draw * draw * (3 - 2 * draw);
+    }
+    return Math.min(0, (now - impact) / 28 - 1);
+};
+
+/** @param {number[]} position @param {boolean} carried */
+const heldPose = ([x, y, angle], carried) => ({ x, y, angle: angle * DEGREE, behind: false, carried });
+const trailStrength = (shape, age, lead) => age < 0 ? 1 + age / lead : 1 - age / (shape === 'sweep' ? 155 : 90);
+
+/** @param {number|WeaponPoseView} selection */
+const trailLook = (profile, selection) => {
+    const view = typeof selection === 'number' ? { strikeIndex: selection } : selection;
+    const { strikeIndex, fixedSlam } = view;
+    const upward = raisedSweep(profile, strikeIndex) && !fixedSlam;
+    const [x, y] = contactFor(profile, upward, fixedSlam);
+    return { x, y, upward, cardinal: profile.trail === 'sweep' && !fixedSlam, reach: (fixedSlam && profile.slamReach) || profile.reach || 1 };
+};
+
+/** @param {string} stance @param {?{start:number, impactAt:number, channelUntil?:number}} attack @param {number} now @param {string} glyph @param {number|WeaponPoseView} [selection] */
+export const stageWeaponTrail = (stance, attack, now, glyph, selection = 0) => {
+    const profile = motionProfile(stance, glyph, false);
+    if (!profile?.trail || !attack || now < attack.start) return null;
+    const { impact } = attackClock(attack);
+    const lead = Math.min(105, (impact - attack.start) * 0.8);
+    const age = now - impact;
+    const strength = trailStrength(profile.trail, age, lead);
+    if (strength <= 0) return null;
+    return { shape: profile.trail, strength, age, ...trailLook(profile, selection) };
+};
+
+const rangedWeaponPose = (profile, start, now, { impact, recoverAt }) => {
+    const { ready, wind, contact, recoverMs } = profile;
+    const turn = lerpNumber(start, impact, 0.6);
+    let segment;
+    if (now < turn) segment = [ready, wind, (now - start) / (turn - start)];
+    else if (now < impact) segment = [wind, contact, (now - turn) / (impact - turn)];
+    else segment = [contact, ready, clampNumber((now - recoverAt) / recoverMs, 0, 1)];
+    const [from, to, progress] = segment;
+    const eased = progress * progress * (3 - 2 * progress);
+    return {
+        x: lerpNumber(from[0], to[0], eased), y: lerpNumber(from[1], to[1], eased),
+        angle: lerpNumber(from[2], to[2], eased) * DEGREE, behind: false,
+        carried: now >= recoverAt + recoverMs
+    };
+};
+
+/** @typedef {{facingLeft?:boolean, strikeIndex?:number, followThrough?:boolean, holdFinish?:boolean, fixedSlam?:boolean}} WeaponPoseView */
+
+/** @param {WeaponPoseView} view */
+const weaponWindup = (profile, view) => view.followThrough && alternatingSweep(profile)
+    ? heldPose(contactFor(profile, !raisedSweep(profile, view.strikeIndex), false), false)
+    : heldPose(profile.ready, true);
+
+/** @param {WeaponPoseView} view */
+const meleeWeaponPose = (profile, now, clock, view) => {
+    if (now < clock.impact) return weaponWindup(profile, view);
+    const staysAtContact = view.holdFinish && alternatingSweep(profile);
+    if (!staysAtContact && now >= clock.recoverAt + profile.recoverMs) return heldPose(profile.ready, true);
+    return holdingWeaponPose(profile, view);
+};
+
+/** @param {WeaponPoseView} view */
+const holdingWeaponPose = (profile, view) =>
+    heldPose(contactFor(profile, raisedSweep(profile, view.strikeIndex), view.fixedSlam), false);
+
+/**
+ * 근접 무기는 타격 때 고정된 자세를 바꾼다. 발사·투척은 준비와 복귀를 이어서 그린다.
+ * 몸, 무기 그림, 투사체와는 독립적이다. 왼쪽 반전은 몸과 함께 그리기 직전에 한다.
+ * @param {string} stance
+ * @param {?{start:number, impactAt:number, channelUntil?:number}} attack
+ * @param {number} now
+ * @param {string} [glyph]
+ * @param {WeaponPoseView} [view]
+ */
+export const stageWeaponPose = (stance, attack, now, glyph, view = {}) => {
+    const profile = motionProfile(stance, glyph, view.facingLeft);
+    if (!profile) return null;
+    if (!attack && view.holdFinish && alternatingSweep(profile)) return holdingWeaponPose(profile, view);
+    if (!attack || now < attack.start) return weaponWindup(profile, view);
+    const clock = attackClock(attack);
+    if (!profile.trail) return rangedWeaponPose(profile, attack.start, now, clock);
+    return meleeWeaponPose(profile, now, clock, view);
+};

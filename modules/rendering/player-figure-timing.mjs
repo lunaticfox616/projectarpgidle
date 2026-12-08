@@ -3,6 +3,7 @@ import { clampNumber } from '../common/numbers.mjs';
 const HERO_HIT_TINT_MS = 280;
 const HERO_HIT_TINT_HOLD_MS = 90;
 export const HERO_HIT_TINT_COLOUR = '#ff2a1f';
+export const HERO_RUN_SPEED_PERCENT = 150;
 
 export function notePlayerMotionFx(found, fx, now) {
     if (fx.type === 'playerSwing') found.swing = found.swing || fx;

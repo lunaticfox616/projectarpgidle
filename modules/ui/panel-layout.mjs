@@ -3,7 +3,6 @@ export class PanelLayout {
     constructor(deps, controls) {
         this.deps = deps;
         this.controls = controls;
-        this.docked = false;
         this.onPointer = e => { controls.mouseX = e.clientX; controls.mouseY = e.clientY; };
         deps.document.addEventListener('mousemove', this.onPointer);
     }
@@ -17,32 +16,63 @@ export class PanelLayout {
         let battleBtn = this.deps.document.getElementById('btn-tab-battle');
         if ([tabBattle, leftPane, battleColumn, battleBtn].some(element => !element)) return;
         let isMobileBattle = this.deps.uiDisplay.matches(`(max-width: ${this.deps.MOBILE_BATTLE_BREAKPOINT}px)`);
-        this.dockBattleActions(battleColumn, isMobileBattle);
+        const splitBattle = isMobileBattle && this.deps.uiDisplay.mobileSplitBattle;
+        this.dockBattleActions(battleColumn, isMobileBattle, splitBattle);
         this.deps.document.body.classList.toggle('mobile-battle-tab', isMobileBattle);
+        this.deps.document.body.classList.toggle('mobile-battle-split', !!splitBattle);
         battleBtn.style.display = isMobileBattle ? 'flex' : 'none';
-        if (isMobileBattle) {
-            if (!this.docked || battleColumn.parentElement !== tabBattle) tabBattle.appendChild(battleColumn);
-            this.docked = true;
-            if (forceTabSwitch && !this.deps.document.getElementById('tab-battle').classList.contains('active')) this.deps.switchTab('tab-battle');
-        } else {
-            if (this.docked || battleColumn.parentElement !== leftPane) leftPane.appendChild(battleColumn);
-            this.docked = false;
+        const target = isMobileBattle ? tabBattle : leftPane;
+        if (battleColumn.parentElement !== target) target.appendChild(battleColumn);
+        if (isMobileBattle && forceTabSwitch && !tabBattle.classList.contains('active')) this.deps.switchTab('tab-battle');
+    }
+
+    dockBattleActions(column, isMobile, splitBattle) {
+        const portrait = splitBattle && this.deps.uiDisplay.matches('(orientation: portrait)');
+        this.dockPlayerEffects(column, isMobile, portrait);
+        const belowField = isMobile && !this.deps.uiDisplay.battleHudAtSide;
+        const actions = column.querySelector('.combat-zone-actions');
+        const target = column.querySelector(belowField || splitBattle ? '.combat-panel' : '.combat-zone-row');
+        if (actions && target && actions.parentElement !== target) target.appendChild(actions);
+        this.dockPortraitShortcuts(column, actions, portrait);
+        this.dockAutoButton(column, actions, portrait);
+        this.dockVitals(column, isMobile, belowField && !splitBattle);
+        this.dockPortraitProfile(column, portrait);
+    }
+
+    dockAutoButton(column, actions, portrait) {
+        const button = column.querySelector('#btn-act-exploration-auto');
+        const anchor = portrait ? column.querySelector('.combat-feed-title > .ui-context-dock-tab') : actions?.querySelector('#btn-combat-skill-window');
+        if (button && anchor && anchor.previousElementSibling !== button) anchor.before(button);
+    }
+
+    dockPortraitProfile(column, portrait) {
+        const profile = column.querySelector('.mobile-hero-profile');
+        if (!profile) return;
+        const free = portrait && this.deps.document.defaultView?.getComputedStyle(column).getPropertyValue('--portrait-vitals-mode').trim() === 'free';
+        const host = column.querySelector(portrait && !free ? '.player-hud-shell' : '.mobile-battle-vitals');
+        if (host && profile.parentElement !== host) host.prepend(profile);
+    }
+
+    dockPortraitShortcuts(column, actions, portrait) {
+        if (!actions) return;
+        const shortcuts = [
+            ['#btn-combat-return', '.combat-zone-row-title'],
+            ['#btn-combat-goal-toggle', '.combat-feed-title > .ui-context-dock-tab']
+        ];
+        for (const [selector, reference] of shortcuts) {
+            const button = column.querySelector(selector);
+            if (!button) continue;
+            if (portrait) {
+                const anchor = column.querySelector(reference);
+                if (anchor?.nextElementSibling !== button) anchor?.after(button);
+            } else if (button.parentElement !== actions) actions.appendChild(button);
         }
     }
 
-    dockBattleActions(column, isMobile) {
-        this.dockPlayerEffects(column, isMobile);
-        const belowField = isMobile && !this.deps.uiDisplay.battleHudAtSide;
-        const actions = column.querySelector('.combat-zone-actions');
-        const target = column.querySelector(belowField ? '.combat-panel' : '.combat-zone-row');
-        if (actions && target && actions.parentElement !== target) target.appendChild(actions);
-        this.dockVitals(column, isMobile, belowField);
-    }
-
-    dockVitals(column, isMobile, belowField) {
+    dockVitals(column, isMobile, aboveField) {
         const header = column.querySelector('.mobile-battle-vitals');
         if (!header) return;
-        const headerParent = isMobile && !belowField ? column.querySelector('.player-hud') : column;
+        const headerParent = isMobile && !aboveField ? column.querySelector('.player-hud') : column;
         if (header.parentElement !== headerParent) {
             if (headerParent === column) column.querySelector('.combat-panel').before(header);
             else headerParent.prepend(header);
@@ -52,22 +82,27 @@ export class PanelLayout {
         const name = column.querySelector('.player-hud-identity-row');
         const health = column.querySelector('.player-health-frame');
         if (!isMobile) column.querySelectorAll('.hp-detail-panel:popover-open').forEach(panel => panel.hidePopover());
-        if (isMobile) header.append(name, health);
-        else {
+        if (isMobile) {
+            const profile = column.querySelector('.mobile-hero-profile');
+            (profile ?? header).appendChild(name);
+            header.appendChild(health);
+        } else {
             column.querySelector('.player-hud-left-wing').prepend(name);
             column.querySelector('#act-exploration-panel').before(health);
         }
     }
 
-    dockPlayerEffects(column, isMobile) {
+    dockPlayerEffects(column, isMobile, portrait) {
         const sheet = column.querySelector('#mobile-effects-sheet');
         const strip = column.querySelector('#ui-player-ailments-under');
         if (!sheet || !strip) return;
-        if (isMobile && strip.parentElement !== sheet) sheet.appendChild(strip);
-        if (!isMobile && strip.parentElement === sheet) {
-            sheet.hidePopover?.();
-            sheet.after(strip);
-        }
+        const life = portrait ? column.querySelector('.player-hud-vitals > .combat-hp-bar') : null;
+        const target = life || (isMobile ? sheet : sheet.parentElement);
+        column.toggleAttribute('data-inline-player-effects', Boolean(life));
+        if (strip.parentElement === target) return;
+        if (strip.parentElement === sheet && sheet.matches(':popover-open')) sheet.hidePopover();
+        if (target === sheet.parentElement) sheet.after(strip);
+        else target.appendChild(strip);
     }
 
     isTutorialOpen() {

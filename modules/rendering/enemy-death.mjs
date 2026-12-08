@@ -80,7 +80,7 @@ export class EnemyDeathRenderer {
         groundReaction(ctx, enemy, motion, look);
         this.eliteRing(ctx, fx, t, at);
         contactFlash(ctx, enemy, motion, look);
-        if (!(boss && this.boss(ctx, fx, t, at))) this.afterimage(ctx, fx, motion, at);
+        if (fx.escaped || !this.hasAuthoredDeath(dead, boss) || !this.authoredDeath(ctx, fx, t, at, boss)) this.afterimage(ctx, fx, motion, at);
         this.deps.defeatMotes(ctx, fx, t, at);
         this.deps.feedback.death(ctx, fx, legacyT, enemy);
     }
@@ -103,11 +103,22 @@ export class EnemyDeathRenderer {
         return motion.impactAlpha > 0.45 || (this.richElite(fx) && t * fx.duration < ELITE_DEATH.flashMs);
     }
 
+    hasAuthoredDeath(enemy, boss) {
+        return boss || /^forest-/.test(enemy.spriteVariantId || enemy.monsterVisualId || '') ||
+            !!this.deps.roster.actorFor(enemy)?.objectClips?.death;
+    }
+
     boss(ctx, fx, t, at) {
-        const enemy = at.enemy, dead = enemy.enemy || {}, rise = this.deps.story.revive(dead);
+        return this.authoredDeath(ctx, fx, t, at, true);
+    }
+
+    authoredDeath(ctx, fx, t, at, boss) {
+        const enemy = at.enemy, dead = enemy.enemy || {};
+        const rise = boss ? this.deps.story.revive(dead) : null;
         const fadeFrom = rise ? rise.fadeFrom / rise.total : BOSS_FADE_FROM;
         const pose = { x: enemy.x, y: enemy.y, tile: at.gridProj && at.gridProj.tileW, now: at.now,
-            facing: this.deps.facing(enemy, at.playerPos), deathMs: t * fx.duration, spawnScale: this.deps.bossScale(dead) };
+            facing: this.deps.facing(enemy, at.playerPos), deathMs: t * fx.duration, deathProgress: t,
+            spawnScale: boss ? this.deps.bossScale(dead) : 1 };
         ctx.save();
         ctx.globalAlpha = t < fadeFrom ? 1 : Math.max(0, (1 - t) / (1 - fadeFrom));
         const drawn = (rise && pose.deathMs >= rise.start && this.deps.story.drawRevive(ctx, dead, pose, rise)) || this.deps.roster.drawDeath(ctx, dead, pose);

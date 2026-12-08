@@ -4,6 +4,7 @@ const worldMapUi = createWorldMapView({
     get WORLD_MAP() { return WORLD_MAP; },
     get document() { return document; },
     get game() { return window.GameModules.state.game; },
+    get uiDisplay() { return uiDisplay; },
     get STORY_ACTS() { return STORY_ACTS; },
     get _t() { return _t; },
     get formatStoryActLabel() { return formatStoryActLabel; },

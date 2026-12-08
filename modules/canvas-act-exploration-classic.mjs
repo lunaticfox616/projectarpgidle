@@ -11,6 +11,7 @@ const native = createActExplorationView({
     get bossMoves() { return bossMoveView; },
     get stageScene() { return typeof stageScene === 'undefined' ? undefined : stageScene.scenery; },
     get actExplorationDoors() { return actExplorationDoors; },
+    get stageDoorMarks() { return stageDoorMarks; },
     get stageRoomsView() { return stageRoomsView.renderer; },
     get hasGridCell() { return hasGridCell; },
     get getGridUnitCenter() { return getGridUnitCenter; },

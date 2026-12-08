@@ -7,7 +7,7 @@ import { pruneEnemyHpDamageGhostStates, updatePlayerHpDamageGhost, updateEnemyHp
 import { getUiEnemyTraitLabels, updateFocusedEnemyTraitPanel } from './combat-hud-traits.mjs';
 import { releaseCombatHudTrait } from './combat-hud-lifetime.mjs';
 import { buildEnemyCombatEffectIcons } from './combat-hud-enemy-effects.mjs';
-import { paintPlayerHpText, paintEnemyHpText } from './combat-hud-health-text.mjs';
+import { paintPlayerHpText, paintEnemyHpText, paintPortraitShieldText } from './combat-hud-health-text.mjs';
 
 export function updateCombatUI(runtime, pStats) {
     pStats = (0, runtime.deps.normalizeUiPlayerStats)(pStats, runtime.deps.cachedTooltipStats || {});
@@ -101,10 +101,13 @@ function updatePlayerExperienceGauge(runtime) {
 }
 
 function updatePlayerShieldGauge(runtime, pStats, hpWrap) {
-    let hasEnergyShield = (pStats.energyShield || 0) > 0;
-    let esPct = hasEnergyShield ? Math.max(0, Math.min(100, ((runtime.deps.game.playerEnergyShield || 0) / pStats.energyShield) * 100)) : 0;
+    const currentShield = runtime.deps.game.playerEnergyShield;
+    const hasEnergyShield = (pStats.energyShield || 0) > 0;
+    const esPct = hasEnergyShield ? Math.max(0, Math.min(100, ((currentShield || 0) / pStats.energyShield) * 100)) : 0;
     markPlayerEnergyShieldRow(runtime, hpWrap, hasEnergyShield);
-    renderEnergyShieldInline(runtime, runtime.deps.document.getElementById('ui-es-inline'), hasEnergyShield, runtime.deps.game.playerEnergyShield, pStats.energyShield);
+    hpWrap?.toggleAttribute('data-active-shield', esPct > 0);
+    renderEnergyShieldInline(runtime, runtime.deps.document.getElementById('ui-es-inline'), hasEnergyShield, currentShield, pStats.energyShield);
+    paintPortraitShieldText(runtime, hasEnergyShield, currentShield, pStats.energyShield);
     let esBar = runtime.deps.document.getElementById('ui-es-bar');
     if (!esBar) {
         let esWrap = runtime.deps.document.getElementById('ui-es-track') || hpWrap;

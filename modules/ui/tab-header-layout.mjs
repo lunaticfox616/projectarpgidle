@@ -1,6 +1,6 @@
 import { isMobilePrimaryNavigationEnabled } from './tab-navigation-queries.mjs';
 import { listenView } from './view-events.mjs';
-import { teardownMobilePrimaryNavigation, ensureMobilePrimaryNavigation, renderMobileMenuGroups, syncMobilePrimaryNavigationState, restoreMobileMenuFocus, renderTabOrderSettings } from './tab-mobile-menu.mjs';
+import { MOBILE_STORY_NAV_IDS, teardownMobilePrimaryNavigation, ensureMobilePrimaryNavigation, renderMobileMenuGroups, syncMobilePrimaryNavigationState, restoreMobileMenuFocus, renderTabOrderSettings } from './tab-mobile-menu.mjs';
 
 export function getTabButtonFromTarget(runtime, target) {
     return target && target.closest ? target.closest('.tab-header .tab-btn') : null;
@@ -127,7 +127,7 @@ function releaseTabDragPointer(state, commit) {
  * everything but the bottom dock. */
 export function tabDragPressMs(runtime, button) {
     const classes = runtime.deps.document.body.classList;
-    if (classes.contains('desktop-windowed-ui')) return 0;
+    if (classes.contains('desktop-windowed-ui') || classes.contains('mobile-story-navigation')) return 0;
     if (!classes.contains('mobile-primary-navigation')) return runtime.state.TAB_DRAG_LONG_PRESS_MS;
     return button.closest('#tab-header-bottom') ? runtime.state.MOBILE_DOCK_LONG_PRESS_MS : 0;
 }
@@ -230,7 +230,31 @@ export function onTabHeaderClickCapture(runtime, event) {
         event.stopPropagation();
         return;
     }
+    if (notifyStoryNavigationLock(runtime, event) || openStoryMapFromDock(runtime, event)) return;
     returnToBattleFromOpenTab(runtime, event);
+}
+
+function notifyStoryNavigationLock(runtime, event) {
+    if (!runtime.deps.document.body.classList.contains('mobile-story-navigation')) return false;
+    const button = event.target.closest?.('#tab-header-bottom > .nav-locked, #btn-combat-gear.nav-locked');
+    if (!button) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    const tabId = button.id === 'btn-combat-gear' ? 'tab-items' : button.id.slice(4);
+    runtime.handlers.notifyLockedTab(tabId, true);
+    return true;
+}
+
+function openStoryMapFromDock(runtime, event) {
+    const { deps } = runtime;
+    if (!deps.document.body.classList.contains('mobile-story-navigation') || getTabButtonFromTarget(runtime, event.target)?.id !== 'btn-tab-map') return false;
+    const map = deps.document.getElementById('tab-map');
+    if (map.classList.contains('active') && deps.game.mapSubtab === 'map-tab-zones') return false;
+    event.preventDefault();
+    event.stopPropagation();
+    (0, deps.switchTab)('tab-map');
+    if (map.classList.contains('active')) runtime.handlers.switchMapSubtab('map-tab-zones');
+    return true;
 }
 
 /** 휴대폰 하단 메뉴에서 이미 열린 탭을 다시 누르면(두 번 누르면) 전투 화면으로 돌아간다(2026-11-07 사용자). */
@@ -282,10 +306,14 @@ export function applyTabHeaderOrder(runtime, shouldRenderSettings) {
 
 function syncBottomHeader(runtime, bottomHeader) {
     if (!bottomHeader) return;
-    let more = runtime.deps.document.getElementById('btn-mobile-nav-more');
-    if (more) bottomHeader.appendChild(more);
+    const document = runtime.deps.document;
+    const story = document.body.classList.contains('mobile-story-navigation');
+    for (const id of story ? MOBILE_STORY_NAV_IDS : ['btn-mobile-nav-more']) {
+        const button = document.getElementById(id);
+        if (button) bottomHeader.appendChild(button);
+    }
     let hasBottomTabs = bottomHeader.children.length > 0;
-    bottomHeader.style.display = hasBottomTabs ? 'flex' : 'none';
+    bottomHeader.style.display = hasBottomTabs ? (story ? 'grid' : 'flex') : 'none';
     runtime.deps.document.body.classList.toggle('has-bottom-tabs', hasBottomTabs);
     updateBottomTabSpacing(runtime);
 }
@@ -296,7 +324,8 @@ function refreshOrderSettings(runtime, force) {
 }
 
 function placeTabHeaderButtons(runtime, headers, topHeader, bottomHeader, mobilePrimary) {
-    const primaryIds = new Set(runtime.deps.tabLayoutUi.mobilePrimaryIds());
+    const story = runtime.deps.document.body.classList.contains('mobile-story-navigation');
+    const primaryIds = new Set(story ? MOBILE_STORY_NAV_IDS : runtime.deps.tabLayoutUi.mobilePrimaryIds());
     let allTabButtons = headers.flatMap(header => Array.from(header.querySelectorAll('.tab-btn')));
     let ids=allTabButtons.map(el=>el.id);
     let order = Array.from(new Set(['btn-tab-battle', ...runtime.deps.tabLayoutUi.current().tabOrder, ...runtime.deps.tabLayoutUi.defaultOrder]));

@@ -14,27 +14,27 @@ export function buildPlayerAilmentEffectIcons(runtime) {
 }
 
 export function buildPlayerConditionEffectIcons(runtime, now) {
-    let icons = [];
+    let curse = '';
     if (runtime.deps.game.woodsmanCurseActive) {
         let taken = Math.max(0, Math.floor(runtime.deps.game.woodsmanCurseDamageTakenStacks || 0)) * 0.01;
         let tooltip = `showPlayerRuntimeEffectTooltip(event,'woodsmanCurse',${taken.toFixed(2)},0,0)`;
-        icons.push(renderCombatEffectIcon(runtime, { key: 'woodsmanCurse', tooltip }));
+        curse = renderCombatEffectIcon(runtime, { key: 'woodsmanCurse', tooltip });
     }
-    runtime.deps.talismanCombat.active().forEach(({ buff }) => {
+    const buffs = runtime.deps.talismanCombat.active().map(({ buff }) => {
         let nameArg = (0, runtime.deps.escapeHTML)(JSON.stringify(String(buff.name || '')));
         let typeArg = (0, runtime.deps.escapeHTML)(JSON.stringify(String(buff.type || 'buff')));
         let key = ['guard', 'warcry'].includes(buff.type) ? buff.type : 'buff';
-        icons.push(renderCombatEffectIcon(runtime, { key, label: getConditionEffectTitle(runtime, buff.name), tooltip: `showPlayerBuffTooltip(event,${nameArg},${typeArg},0)` }));
-    });
-    (runtime.deps.game.cosmosPlayerDebuffs || []).filter(row => row && (row.expiresAt || 0) > now).forEach(row => {
+        return renderCombatEffectIcon(runtime, { key, label: getConditionEffectTitle(runtime, buff.name), tooltip: `showPlayerBuffTooltip(event,${nameArg},${typeArg},0)` });
+    }).join('');
+    const debuffs = (runtime.deps.game.cosmosPlayerDebuffs || []).filter(row => row && (row.expiresAt || 0) > now).map(row => {
         let remain = Math.ceil(Math.max(0, ((row.expiresAt || 0) - now) / 1000));
         let type = String(row.type || 'unknown');
         let typeArg = (0, runtime.deps.escapeHTML)(JSON.stringify(type));
         let labelArg = (0, runtime.deps.escapeHTML)(JSON.stringify(String(row.label || '')));
         let tooltip = `showPlayerCosmosDebuffTooltip(event,${typeArg},${Number(row.value || 0).toFixed(2)},${remain},${labelArg})`;
-        icons.push(renderCombatEffectIcon(runtime, { key: type, label: row.label, tooltip, remainingSec: remain, durationSec: Number(row.durationMs) / 1000 }));
-    });
-    return icons.join('');
+        return renderCombatEffectIcon(runtime, { key: type, label: row.label, tooltip, remainingSec: remain, durationSec: Number(row.durationMs) / 1000 });
+    }).join('');
+    return { curse, buffs, debuffs };
 }
 
 export function buildPlayerUniqueEffectIcons(runtime, pStats, now) {

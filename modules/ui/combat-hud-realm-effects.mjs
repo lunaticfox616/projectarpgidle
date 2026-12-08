@@ -19,15 +19,23 @@ export function buildPlayerRealmEffectIcons(runtime, pStats, now) {
     return icons.join('');
 }
 
-export function buildPlayerCombatEffectIcons(runtime, pStats, now) {
-    return buildPlayerAilmentEffectIcons(runtime)
-        + buildPlayerConditionEffectIcons(runtime, now)
-        + buildPlayerUniqueEffectIcons(runtime, pStats, now)
+export function buildPlayerCombatEffectIcons(runtime, pStats, now, split) {
+    const ailments = buildPlayerAilmentEffectIcons(runtime);
+    const { curse, buffs, debuffs } = buildPlayerConditionEffectIcons(runtime, now);
+    const benefits = buildPlayerUniqueEffectIcons(runtime, pStats, now)
         + buildPlayerRecoveryEffectIcons(runtime, pStats)
         + buildPlayerAscendStackEffectIcons(runtime, now)
-        + buildPlayerAscendReadyEffectIcons(runtime, now)
-        + buildPlayerTalentAndSummonEffectIcons(runtime, now)
-        + buildPlayerRealmEffectIcons(runtime, pStats, now);
+        + buildPlayerAscendReadyEffectIcons(runtime, now);
+    const { charges, suppression, summons } = buildPlayerTalentAndSummonEffectIcons(runtime, now);
+    const realm = buildPlayerRealmEffectIcons(runtime, pStats, now);
+    if (!split) return ailments + curse + buffs + debuffs + benefits + charges + suppression + summons + realm;
+    return playerEffectGroup(runtime, 'beneficial', runtime.deps._t('이로운 효과'), buffs + benefits + charges + summons + realm)
+        + playerEffectGroup(runtime, 'harmful', runtime.deps._t('해로운 효과'), ailments + curse + debuffs + suppression);
+}
+
+function playerEffectGroup(runtime, kind, label, icons) {
+    if (!icons) return '';
+    return `<div class="combat-effect-group is-${kind}" role="group" aria-label="${runtime.deps.escapeHTML(label)}" tabindex="0">${icons}</div>`;
 }
 
 

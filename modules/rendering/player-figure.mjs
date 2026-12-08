@@ -1,6 +1,7 @@
 import { clampNumber } from '../common/numbers.mjs';
+import { MOBILE_HERO_ART_DOT } from '../common/stage-art-scale.mjs';
 import { getBattleActorDrawAlpha } from './battle-sprite-alpha.mjs';
-import { notePlayerMotionFx, getHanaSwingTiming, getHeroRunRate } from './player-figure-timing.mjs';
+import { notePlayerMotionFx, getHanaSwingTiming, getHeroRunRate, HERO_RUN_SPEED_PERCENT } from './player-figure-timing.mjs';
 const HANA_THROWN_FLASK_GEMS = new Set([44, 47, 48, 49]);
 
 class PlayerFigureRenderer {
@@ -30,6 +31,7 @@ class PlayerFigureRenderer {
 
     drawBattlePlayerFigure(ctx, state, position) {
         if (this.canDrawStagePlayer() && this.drawStagePlayerBody(ctx, state, position)) return;
+        if (this.deps.actors.mobileArt) return;
         this.drawLegacyPlayerBody(ctx, state, position);
     }
 
@@ -37,7 +39,8 @@ class PlayerFigureRenderer {
      * 휘두름에 적힌 룬을 따른다(이동 칸의 룬을 쓰는 동안에는 주 룬이 아니다). */
     getStageHeroSwingLook(timing, stance) {
         const name = (timing.attack && timing.attack.skillName) || this.deps.activeSkill(), skill = this.deps.skills[name] || {};
-        return { spell: (skill.tags || []).includes('spell'), throwsWeapon: stance === 'flask' && HANA_THROWN_FLASK_GEMS.has(this.deps.atlas[name]?.id),
+        return { spell: (skill.tags || []).includes('spell'),
+            throwsWeapon: stance === 'flask' && HANA_THROWN_FLASK_GEMS.has(this.deps.atlas[name]?.id),
             motion: this.deps.stageView.poseMotions[timing.attack && timing.attack.pose] || this.deps.actors.motionFor(name, this.deps.appearance(), stance) };
     }
 
@@ -47,7 +50,8 @@ class PlayerFigureRenderer {
     drawStageHeroAloft(ctx, position, tile, drawHeroBodyAt) {
         const air = this.deps.playerAir();
         if (!air) return drawHeroBodyAt(position.y);
-        const dot = this.deps.actors.scaleFor(tile), y = position.y - (air.lift + this.skyLift(ctx, position, air, dot)) * dot, centre = y - 56 * dot;   // 몸 가운데(새 주인공은 키 약 110도트)
+        const dot = this.deps.actors.scaleFor(tile), y = position.y - (air.lift + this.skyLift(ctx, position, air, dot)) * dot;
+        const centre = y - (this.deps.actors.mobileArt ? 8 * MOBILE_HERO_ART_DOT : 56) * dot;
         ctx.save();
         ctx.translate(position.x, centre); ctx.rotate(air.rot); ctx.translate(-position.x, -centre);
         try { return drawHeroBodyAt(y); } finally { ctx.restore(); }
@@ -72,8 +76,9 @@ class PlayerFigureRenderer {
         try {
             return this.drawStageHeroAloft(ctx, position, state.gridProj.tileW, y => this.deps.actors.drawPlayer(ctx, position.x, y, {
                 ...timing, ...this.getStageHeroSwingLook(timing, stance), classId: this.deps.appearance(), stance, tile: state.gridProj.tileW,
-                facing,
+                facing, skinId: this.deps.skin?.(),
                 moving: motion.advanceBlend > 0.08, moveDirection: motion.moveDirection,
+                weaponCombat: state.enemyCount > 0 && this.deps.combatRunning(),
                 alpha: getBattleActorDrawAlpha(ctx, 1)
             }, state.now));
         } finally { ctx.battleActorAlpha = previous; }
@@ -94,7 +99,7 @@ class PlayerFigureRenderer {
             attack: getHanaSwingTiming(found.swing, motion.attackDirection),
             hurtAt: found.hit ? found.hit.start : null,
             downProgress: found.down ? clampNumber((now - found.down.start) / Math.max(1, found.down.duration), 0, 1) : null,
-            running: move >= 90,
+            running: move >= HERO_RUN_SPEED_PERCENT,
             moveRate: getHeroRunRate(move, this.deps.runMotion(), this.deps.moveIntervalSec, this.deps.maxRunRate)
         };
     }

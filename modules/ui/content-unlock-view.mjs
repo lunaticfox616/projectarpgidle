@@ -24,7 +24,7 @@ function initialize(runtime) {
         'item-tab-equip': '장비 → 장비 창', 'item-tab-craft': '장비 → 제작실', 'item-tab-fossil': '장비 → 제작실', 'tab-trade': '거래',
         'skill-tab-equip': '스킬룬 → 룬', 'skill-tab-enhance': '스킬룬 → 각인',
         'skill-tab-condition': '스킬룬 → 전술',
-        'tab-codex': '기록 → 도감', 'tab-traits': '스킬트리 → 전직', 'tab-char': '스킬트리',
+        'tab-codex': '루프 → 도감', 'tab-traits': '스킬트리 → 전직', 'tab-char': '스킬트리',
         'tab-season': '루프 패시브', 'tab-stump': '그루터기 함', 'tab-talent': '재능',
         'tab-unlocks': '해금'
     });

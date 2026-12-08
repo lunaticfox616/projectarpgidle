@@ -36,11 +36,17 @@ export class BattleCanvasInteraction {
         const point = this.deps.director.unproject(this.deps.canvasBox.clientPoint(this.canvas, event.clientX, event.clientY));
         const npc = this.deps.titleCard.npcAt(point);
         if (npc && this.deps.unlockUi.openNpc(npc)) { this.face(point); return; }
-        const door = this.deps.explorationView.passageAt(point) || this.deps.doors.targetAt(point);
-        if (door) { this.deps.explorationUi.commandMove(door); return; }
+        if (this.commandPassage(point)) return;
         const cell = this.deps.explorationView.cellAt(point);
         if (this.deps.explorationUi.lockOnAt(point,touch ? cell : null)) return;
         if (cell) this.deps.explorationUi.commandMove(cell, this.deps.explorationView.cellAt(point, true));
+    }
+
+    commandPassage(point) {
+        const door = this.deps.explorationView.passageAt(point) || this.deps.doors.targetAt(point);
+        if (!door) return this.deps.doors.blockedPassageAt(point);
+        this.deps.explorationUi.commandMove(door);
+        return true;
     }
 
     takeTouchClick(event) {

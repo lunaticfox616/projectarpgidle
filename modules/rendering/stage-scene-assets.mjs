@@ -11,6 +11,35 @@
  * 지도에 지역 무대 그림(js/canvas-stage-region.js: 방 그림 한 장과 문, 소품)이 정해져 있고 그 그림이 준비됐으면 그쪽이 방을 그린다:
  * 방을 그리는 쪽(js/canvas-stage-rooms.js)은 여기 하나만 부르고, 여기서 어느 묶음이 그릴지 가른다.
  */
+import { stageFloorBounds } from './stage-floor-bounds.mjs';
+
+const MOBILE_ROOT_DIR = 'root-end-16/';
+const MOBILE_TERRACES = ['terrace-left.png', 'terrace-right.png'];
+const ACT_ONE_RIM_FILE = 'act-01-rim.png';
+const ACT_ONE_CONTACT_FILE = 'act-01-contact.png';
+const ACT_ONE_REAR_FENCE = stageFloorBounds.rearFenceFile('act-01');
+const ACT_ONE_NORTH_PASSAGE = stageFloorBounds.passageFile('north', 'act-01');
+const ACT_ONE_CORNER_FILE = stageFloorBounds.wallCornerFile('act-01');
+const ACT_ONE_FLOOR_ATLAS = stageFloorBounds.floorAtlasFile('act-01');
+const ACT_ONE_WHOLE_FLOOR = stageFloorBounds.wholeFloorFile('act-01');
+const ACT_ONE_DETAILS = Object.freeze({
+    [ACT_ONE_RIM_FILE]: stageFloorBounds.rimRevision,
+    [ACT_ONE_CONTACT_FILE]: '-contact-pro2',
+    [ACT_ONE_REAR_FENCE]: stageFloorBounds.rearFenceRevision,
+    [ACT_ONE_NORTH_PASSAGE]: stageFloorBounds.rearFenceRevision
+});
+const MOBILE_ROOT_EARTH = '#4d3f35';
+const MOBILE_ROOT_SKY = '#302a33';
+const MOBILE_ROOT_PASSAGE_OPACITY = .86;
+const MOBILE_ROOT_REVISIONS = {
+    'backdrop.png': '-native-pro2', 'backdrop-elite.png': '-native-pro2', 'backdrop-boss.png': '-native-pro2',
+    'floor-a.png': '-native-pro2', 'floor-b.png': '-native-pro2', 'floor-c.png': '-native-pro2'
+};
+const MOBILE_ROOT_FILES = new Set([
+    'backdrop.png', 'backdrop-elite.png', 'backdrop-boss.png',
+    'floor-a.png', 'floor-b.png', 'floor-c.png', ...MOBILE_TERRACES
+]);
+
 class StageSceneAssets {
     constructor(deps) {
         this.deps = deps;
@@ -22,8 +51,9 @@ class StageSceneAssets {
         this.complete = new Set();
         this.layouts = new WeakMap();
         this.terraceFiles = (kit, side) => kit.terraces.files.map(name => name + side + '.png');
-        this.filesOf = kit => [kit.far.file, ...Object.values(kit.far.rooms), kit.back.file, ...kit.floor.files, ...kit.terraces.sides.flatMap(side => this.terraceFiles(kit, side)),
-            ...Object.keys(kit.pieces).map(name => name + '.png')];
+        this.filesOf = (kit, mobileRoot) => [kit.far.file, ...Object.values(kit.far.rooms), ...kit.floor.files,
+            ...(mobileRoot ? MOBILE_TERRACES : kit.terraces.sides.flatMap(side => this.terraceFiles(kit, side))),
+            ...(mobileRoot ? [ACT_ONE_RIM_FILE, ACT_ONE_CONTACT_FILE] : [kit.back.file, ...Object.keys(kit.pieces).map(name => name + '.png')])];
         this.farFile = (kit, room) => (kit.far.rooms && kit.far.rooms[room.role]) || kit.far.file;
         this.regionState = map => (typeof this.deps.stageRegion === 'object' ? this.deps.stageRegion.status(map) : null);
         this.pending = map => !this.ready(map);
@@ -34,8 +64,36 @@ class StageSceneAssets {
         return (map && this.deps.STAGE_SCENES.biomes[map.biome]) || null;
     }
 
-    picture(kit, file) {
-        const path = this.deps.STAGE_SCENES.path + kit.dir + file + '?v=' + this.deps.STAGE_SCENES.version;
+    usesMobileRoot(map) {
+        return this.deps.mobileAct1 && Number(map.act) === 1 && map.biome === 'root';
+    }
+
+    usesFiniteTerrain(map, kit) {
+        if (kit === 'region') return this.deps.stageRegion.usesMobileTerrain(map);
+        return kit === 'scene' && this.usesMobileRoot(map);
+    }
+
+    pictureDir(kit, file, mobileRoot) {
+        const regional = ACT_ONE_DETAILS[file] || file === ACT_ONE_CORNER_FILE || file === ACT_ONE_FLOOR_ATLAS
+            || file === ACT_ONE_WHOLE_FLOOR || file.startsWith('passage-cap-');
+        if (mobileRoot && regional) return 'regions/mobile/';
+        return mobileRoot && MOBILE_ROOT_FILES.has(file) ? MOBILE_ROOT_DIR : kit.dir;
+    }
+
+    pictureVersion(file, dir) {
+        if (file.startsWith('passage-cap-')) return stageFloorBounds.passageRevision;
+        if (file === ACT_ONE_CORNER_FILE) return stageFloorBounds.wallCornerRevision;
+        if (file === ACT_ONE_FLOOR_ATLAS) return stageFloorBounds.floorAtlasRevision;
+        if (file === ACT_ONE_WHOLE_FLOOR) return stageFloorBounds.wholeFloorRevision;
+        if (dir === 'regions/mobile/') return ACT_ONE_DETAILS[file];
+        return dir === MOBILE_ROOT_DIR ? MOBILE_ROOT_REVISIONS[file] ?? '-pro4' : '';
+    }
+
+    picture(kit, file, mobileRoot = false) {
+        const dir = this.pictureDir(kit, file, mobileRoot);
+        const revision = this.pictureVersion(file, dir);
+        const version = this.deps.STAGE_SCENES.version + revision;
+        const path = this.deps.STAGE_SCENES.path + dir + file + '?v=' + version;
         if (!this.images.has(path)) this.images.set(path, this.deps.stageAssetRetry.image(path));
         const image = this.images.get(path);
         return this.deps.stageAssetRetry.loaded(image) ? image : null;
@@ -45,10 +103,28 @@ class StageSceneAssets {
     sceneReady(map) {
         const kit = this.kitOf(map);
         if (!kit) return false;
-        if (this.complete.has(kit)) return true;
-        const loaded = this.filesOf(kit).map(file => this.picture(kit, file)).every(Boolean);
-        if (loaded) this.complete.add(kit);
+        const mobileRoot = this.usesMobileRoot(map);
+        const key = mobileRoot ? MOBILE_ROOT_DIR : kit.dir;
+        if (this.complete.has(key)) return true;
+        const loaded = this.filesOf(kit, mobileRoot).map(file => this.picture(kit, file, mobileRoot)).every(Boolean);
+        if (loaded) this.complete.add(key);
         return loaded;
+    }
+
+    rootPassageImage(kit, side) {
+        return this.picture(kit, stageFloorBounds.passageFile(side, 'act-01'), true);
+    }
+
+    /** 새 바닥·모서리·문턱 그림이 오면 먼저 표시한 방 그림을 한 번 갱신한다. */
+    floorArtVersion(map, room) {
+        if (!this.usesMobileRoot(map)) return '';
+        const kit = this.kitOf(map);
+        const corners = Number(Boolean(this.picture(kit, ACT_ONE_CORNER_FILE, true)));
+        const rear = Number(stageFloorBounds.rearFenceReady(this.picture(kit, ACT_ONE_REAR_FENCE, true)));
+        const whole = stageFloorBounds.wholeFloorReady(this.picture(kit, ACT_ONE_WHOLE_FLOOR, true));
+        const floor = whole ? 2 : Number(stageFloorBounds.floorAtlasReady(this.picture(kit, ACT_ONE_FLOOR_ATLAS, true)));
+        const passages = stageFloorBounds.roomDoors(map, room).map(door => Number(Boolean(this.rootPassageImage(kit, door.side))));
+        return [corners, rear, floor, ...passages].join('');
     }
 
     /** @returns {(string|boolean)} 이 지도의 방을 그릴 묶음: 'region' 지역 무대 그림, 'scene' 지형의 조각 묶음(액트 1), 아직이면 false.
@@ -61,40 +137,42 @@ class StageSceneAssets {
     }
 
     // ---------------------------------------------------------------- far backdrop
-    fitted(kit, file, dot) {
+    fitted(kit, file, dot, mobileRoot = false) {
         // 창 크기가 바뀌어 배율이 달라지면 앞 배율로 옮겨 둔 그림은 버린다(배율마다 쌓이지 않게).
         if (this.fitDot !== dot) { this.fits.clear(); this.fitDot = dot; }
-        const key = kit.dir + file;
-        if (!this.fits.has(key)) this.fits.set(key, this.deps.stageDots.fitted(this.picture(kit, file), dot));
+        const key = this.pictureDir(kit, file, mobileRoot) + file;
+        if (!this.fits.has(key)) this.fits.set(key, this.deps.stageDots.fitted(this.picture(kit, file, mobileRoot), dot));
         return this.fits.get(key);
     }
 
     /** 먼 배경: 방 중심에 맞춰 양 끝 여백을 나눠 쓴다. 카메라 이동의 parallax배만 움직이고 필요할 때만 좌우로 잇는다. */
-    drawFar(ctx, view, p, area) {
+    drawFar(ctx, view, p, area, terrainZone = null) {
         if (this.regionState(view.map) === 'ready') {
             // 지역 그림으로 그리는 지도에서는 조각 묶음의 옮겨 둔 그림을 쓰지 않는다: 놓아 준다(화면 배율 125%에서 19MB쯤이었다).
             if (this.fits.size) this.fits.clear();
-            this.deps.stageRegion.drawFar(ctx, view, p, area);
-            return;
+            return this.deps.stageRegion.drawFar(ctx, view, p, area, terrainZone);
         }
         const kit = this.kitOf(view.map), far = kit.far, dot = p.tileW / this.WIDE, w = this.deps.stageDots.span(far.width * dot), h = this.deps.stageDots.span(far.height * dot);
         const y = Math.round(p.mapY + view.room.y0 * p.tileH + far.bottom * dot - h);
         const centre = p.mapX + (view.room.x0 + view.room.x1 + 1) * p.tileW / 2;
         const origin = (area.width - w) / 2 + (centre - area.width / 2) * far.parallax + far.shift * dot;
-        const offset = ((origin % w) + w) % w, image = this.fitted(kit, this.farFile(kit, view.room), dot);
-        ctx.fillStyle = kit.fill;
+        const offset = ((origin % w) + w) % w;
+        const mobileRoot = this.usesMobileRoot(view.map), image = this.fitted(kit, this.farFile(kit, view.room), dot, mobileRoot);
+        const earth = mobileRoot ? MOBILE_ROOT_EARTH : kit.fill, sky = mobileRoot ? MOBILE_ROOT_SKY : kit.sky;
+        ctx.fillStyle = earth;
         ctx.fillRect(0, 0, area.width, area.height);
-        ctx.fillStyle = kit.sky;
+        ctx.fillStyle = sky;
         ctx.fillRect(0, 0, area.width, Math.max(0, y + 2));
         ctx.imageSmoothingEnabled = false;
         for (let x = Math.round(offset - w); x < area.width; x += w) ctx.drawImage(image, x, y, w, h);
         if (y > 0) {
             const edge = ctx.createLinearGradient(0, y, 0, y + 56 * dot);
-            edge.addColorStop(0, kit.sky);
-            edge.addColorStop(1, kit.sky + '00');
+            edge.addColorStop(0, sky);
+            edge.addColorStop(1, sky + '00');
             ctx.fillStyle = edge;
             ctx.fillRect(0, y, area.width, 56 * dot);
         }
+        if (mobileRoot) stageFloorBounds.backdrop(ctx, Math.round(p.mapY + view.room.y0 * p.tileH), p.tileH, area, earth);
     }
 
     /** 방의 먼 그림(지역 그림, 없으면 조각 묶음의 먼 띠)이 화면 위끝까지 닿는 가장 작은 칸 너비(px). 그림의 위끝은 바닥의 앞쪽 끝
@@ -127,7 +205,7 @@ class StageSceneAssets {
         ctx.restore();
     }
 
-    /** 방 하나의 바닥과 뒤쪽 띠. 바닥 그림은 방마다 정해진 한 가지다. 방의 옆쪽 바깥은 조금 어둡게 눌러 걸을 수 있는 자리를 알린다. */
+    /** 방마다 정해진 바닥과 뒤쪽 띠. 16px 액트는 방과 문턱의 바깥에 바닥 재질을 그리지 않는다. */
     paintRoom(map, room, box) {
         if (this.regionState(map) === 'ready') return this.deps.stageRegion.paintRoom(map, room, box);
         const kit = this.kitOf(map), canvas = this.deps.document.createElement('canvas'), top = room.y0 * this.DEEP;
@@ -136,15 +214,64 @@ class StageSceneAssets {
         const ctx = canvas.getContext('2d'), floor = kit.floor.files[(room.index + (Number(map.act) || 0)) % kit.floor.files.length];
         ctx.imageSmoothingEnabled = false;
         ctx.translate(-box.x * this.WIDE, -box.y * this.DEEP);
-        // 한 장 안에 방 전체가 들어오도록 방 중심에 맞춘다. 기본 15~21칸에서는 바닥의 좌우 이음이 전투 칸 밖에 놓인다.
+        // 바닥의 좌우 이음이 방 밖에 가도록 바닥 그림 한 장을 방 가운데에 맞춘다.
         const floorShift = Math.round((room.x0 + room.x1 + 1) * this.WIDE / 2 - kit.floor.width / 2);
-        this.strip(ctx, box, this.picture(kit, floor), { width: kit.floor.width, shift: floorShift, y: top + kit.floor.top, fadeTop: 28, fadeBottom: 16 });
+        const layers = { kit, box, floor, floorShift, top };
+        if (this.usesMobileRoot(map)) this.paintMobileRoom(ctx, map, room, layers);
+        else this.paintOriginalRoom(ctx, map, room, layers);
+        return canvas;
+    }
+
+    drawRoomFloor(ctx, { kit, box, floor, floorShift, top }, mobileRoot) {
+        this.strip(ctx, box, this.picture(kit, floor, mobileRoot), { width: kit.floor.width, shift: floorShift, y: top + kit.floor.top, fadeTop: 28, fadeBottom: 16 });
+    }
+
+    drawRearStrip(ctx, { kit, box, top }) {
         this.strip(ctx, box, this.picture(kit, kit.back.file), { width: kit.back.width, shift: kit.back.shift, y: top + kit.back.bottom - kit.back.height, fadeBottom: 14 });
-        // 수액 계단: 바닥 그림과 같은 자리에 한 장. 놓임새(양쪽, 왼쪽만, 오른쪽만)는 바닥처럼 방마다 정해진 하나다.
+    }
+
+    paintOriginalRoom(ctx, map, room, layers) {
+        const { kit, box, floorShift, top } = layers;
+        this.drawRoomFloor(ctx, layers, false);
+        this.drawRearStrip(ctx, layers);
         const side = kit.terraces.sides[(room.index + (Number(map.act) || 0)) % kit.terraces.sides.length];
         for (const file of this.terraceFiles(kit, side)) ctx.drawImage(this.picture(kit, file), floorShift, top + kit.terraces.top);
         this.shadeBeyond(ctx, kit, room, box);
-        return canvas;
+    }
+
+    paintMobileRoom(ctx, map, room, layers) {
+        const { kit } = layers;
+        const projection = { mapX: 0, mapY: 0, tileW: this.WIDE, tileH: this.DEEP };
+        const bounds = stageFloorBounds.room(map, room, projection, side => this.rootPassageImage(kit, side));
+        const contact = this.picture(kit, ACT_ONE_CONTACT_FILE, true);
+        const rear = this.picture(kit, ACT_ONE_REAR_FENCE, true);
+        stageFloorBounds.rim(ctx, bounds, this.picture(kit, ACT_ONE_RIM_FILE, true), !contact);
+        const image = this.picture(kit, ACT_ONE_WHOLE_FLOOR, true);
+        ctx.save();
+        stageFloorBounds.foundation(ctx, bounds, MOBILE_ROOT_EARTH);
+        const whole = stageFloorBounds.paintWholeFloor(ctx, bounds, room, image);
+        if (!whole) this.paintMobileFallbackFloor(ctx, bounds, projection, { map, room }, layers);
+        ctx.restore();
+        stageFloorBounds.contact(ctx, bounds, contact, rear);
+        stageFloorBounds.wallCorners(ctx, bounds, this.picture(kit, ACT_ONE_CORNER_FILE, true));
+        stageFloorBounds.passageCaps(ctx, bounds, MOBILE_ROOT_PASSAGE_OPACITY);
+    }
+
+    paintMobileFallbackFloor(ctx, bounds, projection, mapRoom, layers) {
+        const { map, room } = mapRoom;
+        const { kit, floorShift, top } = layers;
+        const tiled = stageFloorBounds.paintFloorAtlas(ctx, bounds, this.picture(kit, ACT_ONE_FLOOR_ATLAS, true));
+        if (!tiled) this.drawRoomFloor(ctx, layers, true);
+        const side = kit.terraces.sides[(room.index + Number(map.act)) % kit.terraces.sides.length], y = top + kit.terraces.top;
+        if (side !== '-right') this.drawMobileTerrace(ctx, kit, MOBILE_TERRACES[0], { x: floorShift, y });
+        if (side !== '-left') this.drawMobileTerrace(ctx, kit, MOBILE_TERRACES[1], { x: floorShift + kit.floor.width, y, right: true });
+        if (!tiled) stageFloorBounds.grid(ctx, bounds, projection, room);
+    }
+
+    drawMobileTerrace(ctx, kit, file, { x, y, right = false }) {
+        const image = this.picture(kit, file, true);
+        const width = image.naturalWidth * 4, height = image.naturalHeight * 4;
+        ctx.drawImage(image, right ? x - width : x, y, width, height);
     }
 
     /** 방의 옆쪽 바깥은 멀어질수록 어두워진다(한 칸에 걸쳐 차오른다): 걸을 수 있는 자리가 어디까지인지 알린다. */
@@ -159,8 +286,9 @@ class StageSceneAssets {
 
     /** 방 하나에 놓이는 조각의 자리(도트, 지도 좌표): 보스 방의 큰 구조물 하나. y는 그림의 맨 아래 줄이 놓이는 줄이다. 문은 따로 센다(doorsOf). */
     layoutOf(map, room, kit) {
-        if (room.role !== 'boss') return [];
-        return [{ name: kit.boss.name, x: Math.round((room.x0 + room.x1 + 1) * this.WIDE / 2), y: room.y0 * this.DEEP + kit.boss.drop }];
+        if (room.role !== 'boss' || this.usesMobileRoot(map)) return [];
+        const name = kit.boss.name;
+        return [{ name, size: kit.pieces[name], x: Math.round((room.x0 + room.x1 + 1) * this.WIDE / 2), y: room.y0 * this.DEEP + kit.boss.drop }];
     }
 
     piecesOf(map, room, kit) {
@@ -184,8 +312,9 @@ class StageSceneAssets {
         if (mode === 'region') return this.deps.stageRegion.fitJobs(map, room, dot);
         if (mode !== 'scene') return [];
         const kit = this.kitOf(map);
-        const names = [...new Set(this.piecesOf(map, room, kit).map(piece => piece.name))].filter(name => kit.pieces[name]);
-        return [this.farFile(kit, room)].concat(names.map(name => name + '.png')).map(file => () => this.fitted(kit, file, dot));
+        const names = this.piecesOf(map, room, kit).filter(piece => piece.size).map(piece => piece.name);
+        return [this.farFile(kit, room)].concat(names.map(name => name + '.png'))
+            .map(file => () => this.fitted(kit, file, dot, this.usesMobileRoot(map)));
     }
 
 }
@@ -194,9 +323,9 @@ class StageSceneAssets {
 export function createStageSceneAssets(deps) {
     const assets = new StageSceneAssets(deps);
     return Object.freeze({
-        ready: assets.ready.bind(assets), pending: assets.pending,
+        ready: assets.ready.bind(assets), pending: assets.pending, usesFiniteTerrain: assets.usesFiniteTerrain.bind(assets),
         coverTile: assets.coverTile.bind(assets), drawFar: assets.drawFar.bind(assets),
-        paintRoom: assets.paintRoom.bind(assets), fitJobs: assets.sceneFitJobs.bind(assets),
+        paintRoom: assets.paintRoom.bind(assets), fitJobs: assets.sceneFitJobs.bind(assets), floorArtVersion: assets.floorArtVersion.bind(assets),
         kitOf: assets.kitOf.bind(assets), picture: assets.picture.bind(assets),
         fitted: assets.fitted.bind(assets), piecesOf: assets.piecesOf.bind(assets),
         doorPiece: assets.doorPiece.bind(assets)

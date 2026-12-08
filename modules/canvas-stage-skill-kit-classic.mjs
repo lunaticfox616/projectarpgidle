@@ -1,6 +1,9 @@
 import { createStageSkillKit } from './rendering/stage-skill-kit.mjs';
 
+import { stageArtMode } from './common/stage-art-scale.mjs';
+
 const native = createStageSkillKit({
+    compactArt: stageArtMode(globalThis.location, globalThis.URLSearchParams, globalThis.document?.documentElement?.dataset?.stageArt) === 'mobile-pixellab',
     get STAGE_SKILL_VFX() { return STAGE_SKILL_VFX; },
     get SKILL_FX_ATLAS() { return SKILL_FX_ATLAS; },
     get SKILL_DB() { return SKILL_DB; },

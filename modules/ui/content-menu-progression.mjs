@@ -33,7 +33,7 @@ export function syncMenuUnlocks(runtime) {
 function announceBasicBattle(runtime) {
     const { deps } = runtime;
     if (!(deps.game.seenTutorials || []).includes('tutorial_battle_basics')) {
-        deps.queueTutorialNotice('tutorial_battle_basics', deps._t('첫 여정'), deps._t('전투는 자동입니다. 캐릭터가 알아서 걷고 공격합니다.\n지금 할 일은 오른쪽 위 ‘목표’에 나옵니다.\n생명 구슬이 자주 비면 장비와 저항을 점검하세요.\n장비나 룬을 얻으면 그때마다 조작을 안내합니다.'));
+        deps.queueTutorialNotice('tutorial_battle_basics', deps._t('첫 여정'), deps._t('전투는 자동입니다. 캐릭터가 알아서 걷고 공격합니다.\n지금 할 일은 ‘목표’에 나옵니다.\n생명 구슬이 자주 비면 장비와 저항을 점검하세요.\n장비나 룬을 얻으면 그때마다 조작을 안내합니다.'));
     }
 }
 
@@ -52,7 +52,7 @@ function unlockCodexAndMap(runtime) {
     const { deps } = runtime;
     // takeMenuUnlock skips the inventory scan once codex discovery is saved.
     if (takeMenuUnlock(deps.game, 'codex')) {
-        deps.queueContentNotice('unlock_codex', '첫 고유 장비', 'codex', { open: '고유 장비를 처음 얻었습니다.\n‘기록 → 도감’에 등록하면 도감 보너스를 받습니다.',
+        deps.queueContentNotice('unlock_codex', '첫 고유 장비', 'codex', { open: '고유 장비를 처음 얻었습니다.\n‘루프 → 도감’에 등록하면 도감 보너스를 받습니다.',
             locked: '고유 장비를 처음 얻었습니다.\n고유 도감을 해금하면 등록해 도감 보너스를 얻습니다.' }, 'tab-codex');
     }
     if (takeMenuUnlock(deps.game, 'map')) {

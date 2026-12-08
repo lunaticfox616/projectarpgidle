@@ -126,11 +126,15 @@ export function pathTo(runtime, picked) {
     return seen;
 }
 
-/** 세계 지도로 돌아가는 단추: 세계 지도에서 아틀라스 입구가 선 바로 그 자리(2026-11-10 사용자). 누르면 입구와 같은 전환이 거꾸로 돈다. */
-export function homeHtml(runtime) {
-    const at = runtime.deps.worldMapUi.atlasEntranceSpot();
-    return `<button type="button" class="as-home" style="--x:${at.x.toFixed(2)}%;--y:${at.y.toFixed(2)}%" aria-label="${(0, runtime.deps._t)('세계 지도')}" data-tip="${(0, runtime.deps._t)('세계 지도')}"
-            onclick="worldMapUi.turnToWorld(this)"><i aria-hidden="true" style="background-image:url('${runtime.deps.worldMapUi.atlasIcon('tree', '#e2a94a', false, true)}')"></i></button>`;
+/** 일반 PC는 천문도의 기존 입구 위치, 세로판은 목록으로 가는 단추를 천문도 위에 쓴다. */
+export function homeHtml(runtime, compact) {
+    const { deps } = runtime;
+    const label = deps.escapeHTML(deps._t(compact ? '탐험' : '세계 지도'));
+    const at = compact ? null : deps.worldMapUi.atlasEntranceSpot();
+    const placement = at ? ` style="--x:${at.x.toFixed(2)}%;--y:${at.y.toFixed(2)}%"` : '';
+    const text = compact ? `<span class="as-home-label">${label}</span>` : '';
+    return `<button type="button" class="as-home${compact ? ' as-home--compact' : ''}"${placement} aria-label="${label}" data-tip="${label}"
+            onclick="worldMapUi.turnToWorld(this)"><i aria-hidden="true" style="background-image:url('${deps.worldMapUi.atlasIcon('tree', '#e2a94a', false, true)}')"></i>${text}</button>`;
 }
 
 /** parts: 고른 것(node: 노드 id나 표지 id). 외부 피나클 둘은 그리지 않는다(피나클 장치가 대신한다). */
@@ -140,8 +144,10 @@ export function chart(runtime, parts) {
     runtime.state.unseen.delete(parts.node);
     const nodes = runtime.deps.atlas.nodes.filter(node => node.gate !== 'outer');
     const pins = nodes.map(node => (node.kind === 'gate' ? gatePinHtml(runtime, node, parts) : pinHtml(runtime, node, parts))).join('');
-    return `<div class="as-chart" role="group" aria-label="${(0, runtime.deps._t)('천문도')}" style="background-image:url('${runtime.deps.ATLAS.starChart.picture.src}')">
-            ${routesHtml(runtime, parts.node)}${homeHtml(runtime)}${marksHtml(runtime, parts.node)}${pins}</div>`;
+    const compact = runtime.deps.worldMapUi.compactWorldMap;
+    const home = homeHtml(runtime, compact);
+    return `${compact ? `<div class="as-chart-home">${home}</div>` : ''}<div class="as-chart" role="group" aria-label="${(0, runtime.deps._t)('천문도')}" style="background-image:url('${runtime.deps.ATLAS.starChart.picture.src}')">
+            ${routesHtml(runtime, parts.node)}${compact ? '' : home}${marksHtml(runtime, parts.node)}${pins}</div>`;
 }
 
 /** 좁은 화면에서 천문도는 옆으로 민다. 다시 그리기 전에 민 자리를 적어 두고(rememberScroll), 그린 뒤에 그 자리로 돌린다(settle).

@@ -33,7 +33,10 @@ export function* clearDepartAfterZoneClear(env, zone, mapAction) {
         (yield { kind: 'finishRedraw', args: [] });
         (yield { kind: 'queueImportantSave', args: [180] });
         return;
-    } else if (!env.deps.holdActRetreat(zone)) env.owner.currentZoneId = env.deps.getAutoProgressZoneId(Math.max(env.owner.currentZoneId, env.owner.maxZoneId));
+    } else if (!env.deps.holdActRetreat(zone)) {
+        if (yield* clearWaitAtActOnePassage(env, mapAction)) return;
+        env.owner.currentZoneId = env.deps.getAutoProgressZoneId(Math.max(env.owner.currentZoneId, env.owner.maxZoneId));
+    }
     if(env.deps.actExplorationProgress.deferDeparture(env.owner)) {
         (yield { kind: 'finishUnlocks', args: [] });(yield { kind: 'finishRedraw', args: [] });(yield { kind: 'queueImportantSave', args: [220] });return;
     }
@@ -45,4 +48,16 @@ export function* clearDepartAfterZoneClear(env, zone, mapAction) {
     } else env.deps.startMoving(false);
     (yield { kind: 'finishRedraw', args: [] });
     (yield { kind: 'queueImportantSave', args: [220] });
+}
+
+/** Stay in the cleared boss room when the regular automatic journey would lead from Act 1 to Act 2. */
+function* clearWaitAtActOnePassage(env, mapAction) {
+    const { owner, deps } = env;
+    if (mapAction !== 'nextZone' || owner.currentZoneId !== 0 || owner.maxZoneId !== 1) return false;
+    if (!deps.actExplorationProgress.canUseActOnePassage(owner)) return false;
+    deps.actExplorationProgress.stopAfterCompletion(owner);
+    yield { kind: 'finishUnlocks', args: [] };
+    yield { kind: 'finishRedraw', args: [] };
+    yield { kind: 'queueImportantSave', args: [220] };
+    return true;
 }

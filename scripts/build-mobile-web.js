@@ -26,6 +26,7 @@ async function buildMobile() {
     copy('node_modules/@capacitor/core/dist/capacitor.js', 'vendor/capacitor.js');
     copy('node_modules/@capacitor/core/LICENSE', 'vendor/capacitor-LICENSE.txt');
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
+        .replace('<html ', '<html data-stage-art="16px" ')
         .replace('<script id="app-update-registration">', '<script src="vendor/capacitor.js"></script>\n    <script id="app-update-registration">');
     const { buildCss } = require('./build-css');
     const { prepareRelease } = require('./lib/release-bundle');

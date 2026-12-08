@@ -24,7 +24,18 @@ class MonsterMotion {
         this.WIND_UP_FROM = 0.8;
         this.WALK_SPEED = 1.8;
         this.sum = list => list.reduce((total, value) => total + value, 0);
-        this.clipOf = (kind, special, element) => kind.elementAttacks?.[element] || (special && kind.special ? kind.special : kind);
+    }
+
+    clipOf(kind, special, element, pattern) {
+        const alternate = special && this.specialVariant(kind.specialVariants, pattern);
+        return alternate || kind.elementAttacks?.[element] || (special && kind.special ? kind.special : kind);
+    }
+
+    specialVariant(variants, pattern) {
+        if (!variants?.length) return null;
+        const authored = Number(pattern?.shapeIndex);
+        const slot = Number.isInteger(authored) && authored >= 0 ? authored : Math.max(0, (Number(pattern?.attackNumber) || 1) - 1);
+        return variants[slot % variants.length];
     }
 
     /** A boss strikes once, when it lets the attack go (bossRelease, 2026-10-06): a shot used to strike again when it landed
@@ -83,20 +94,23 @@ class MonsterMotion {
         const wind = this.windUp(enemy, moving, now);
         if (!wind) return null;
         const element = kind.elementAttacks ? this.deps.woodsmanAttackFxElement(enemy) : null;
-        const clip = this.clipOf(kind, enemy.isBoss && enemy.nextPatternState?.isSpecial, element);
-        return this.strikePose(kind, clip, wind.share * this.sum(clip.attackMs.slice(0, clip.impactFrame)), wind.bob);
+        const clip = this.clipOf(kind, enemy.isBoss && enemy.nextPatternState?.isSpecial, element, enemy.nextPatternState);
+        const beforeHit = clip.attackMs.slice(0, clip.impactFrame);
+        const index = frameAt(clip.attackMs, wind.share * this.sum(beforeHit));
+        return this.strikePose(kind, clip, index, wind.bob);
     }
 
     releasePose(kind,release,now,hold) {
-        const clip = this.clipOf(kind,release.special,release.element), impactMs = this.sum(clip.attackMs.slice(0,clip.impactFrame));
+        const clip = this.clipOf(kind, release.special, release.element, release);
+        const fromHit = clip.attackMs.slice(clip.impactFrame);
         const since = Math.max(0,now-release.start-hold);
-        if (!(since+impactMs < this.sum(clip.attackMs))) return null;
-        return this.strikePose(kind,clip,since+impactMs,0);
+        if (since >= this.sum(fromHit)) return null;
+        return this.strikePose(kind, clip, clip.impactFrame + frameAt(fromHit, since), 0);
     }
 
-    strikePose(kind, clip, ms, bob) {
+    strikePose(kind, clip, index, bob) {
         const offset = clip.offset || 0;
-        return { clip: clip === kind.special ? 'special' : 'attack', index: offset + frameAt(clip.attackMs, ms),
+        return { clip: clip.motionKey ?? (clip === kind.special ? 'special' : 'attack'), index: offset + index,
             strikeFrame: offset + clip.impactFrame, bob };
     }
 

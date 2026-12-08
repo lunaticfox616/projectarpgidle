@@ -222,6 +222,9 @@ export function closeTopWindowOnEscape(runtime, event) {
         return st && st.open && !st.minimized;
     });
     if (open) closeWindow(runtime, open);
+    else if (runtime.deps.document.body.dataset?.playPreview === 'pc-simple' && runtime.deps.document.querySelector('body:not(.startup-active) .tab-content.active:not(#tab-battle, .merged-subtab-pane)')) {
+        runtime.deps.window.switchTab('tab-battle');
+    }
 }
 
 /** PC 창 단축키(js/hotkeys-ui.js가 키를 해석): 맨 위에 열려 있으면 닫고, 아니면 연다. 잠긴 메뉴는 false. */

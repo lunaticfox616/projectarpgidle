@@ -7,7 +7,9 @@ export function doorSession(env) { return env.deps.roomStageEnabled(); }
  * @param {object} zone 구역 @param {object} where 탐험 계획({act} 또는 {source}) */
 export function doorPlanKey(env, zone, where) {
     const rule = env.deps.STAGE_ROOMS, pick = (value, steps, base) => (steps.includes(value) ? value : base), settings = env.owner.settings;
-    return env.deps.actExplorationRooms.key({ wide: pick(settings.stageRoomWide, rule.wideSteps, rule.grow.wide), deep: pick(settings.stageRoomDeep, rule.deepSteps, rule.grow.deep),
+    const storyAct = zone.type === 'act' && where.act >= 1 && where.act <= 10;
+    const grow = storyAct ? rule.storyGrow : rule.grow;
+    return env.deps.actExplorationRooms.key({ wide: pick(settings.stageRoomWide, rule.wideSteps, grow.wide), deep: pick(settings.stageRoomDeep, rule.deepSteps, grow.deep),
         plan: env.deps.actExplorationRoomPlans.choose(where, settings.stageRoomPlan), region: env.deps.actExplorationRoomPlans.region(zone, where) });
 }
 

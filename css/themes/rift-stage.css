@@ -1,6 +1,13 @@
 @layer overrides {
 /* 기록 판 높이 손잡이(js/ui-window-manager.js)는 좁은 전투 화면의 세로 배치에서만 보인다(아래 max-width 1080px 규칙). */
 .combat-log-resize { display: none; }
+#battle-column .combat-zone-actions > #btn-combat-skill-window { display: none; }
+@media (max-width: 1080px) and (orientation: portrait) {
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #btn-combat-skill-window {
+    display: inline-flex; align-items: center; justify-content: center;
+    border-color: var(--px-bronze-hi); color: var(--px-gold-bright);
+  }
+}
 /* 균열 등불(rift) 스킨의 "전장 전체 화면" 배치.
    프로토타입처럼 전투 캔버스가 화면 전체를 쓰고, 메뉴 레일·지역 줄·미니맵·전투 기록·목표·HUD는 캔버스 위에 떠 있다.
    DOM·ID·스크립트 참조는 그대로이고 자리와 표면만 바꾼다. 캔버스 크기는 resizeBattlefieldCanvas가
@@ -300,7 +307,7 @@
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .combat-feed-title > .ui-context-dock-tab,
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle #btn-combat-chat-tab { flex: 1 1 0; min-height: 44px; }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle #btn-combat-log-toggle { display: flex; min-width: 44px; min-height: 44px; }
-  :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .collapsed .combat-feed-title > .ui-context-dock-tab:first-child,
+  :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .collapsed .combat-feed-title > .ui-context-dock-tab:not(#btn-combat-chat-tab),
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .collapsed #btn-combat-chat-settings { display: none; }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .collapsed #btn-combat-chat-tab { order: 1; flex: 0 0 auto; }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .collapsed #btn-combat-log-toggle { flex: 1 1 0; min-width: 0; }
@@ -320,5 +327,299 @@
   body[data-ui-skin="rift"].mobile-battle-tab #tab-battle { padding: 6px; }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .combat-panel { padding: 0; border: 0; background: none; box-shadow: none; }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .combat-zone-row { border-color: transparent; background: none; box-shadow: none; }
+}
+
+/* 16px 모바일판: 하단 메뉴를 뺀 높이의 40%를 전장에 고정하고 조작 영역은 아래에 둔다. */
+@media (max-width: 1080px) {
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40% auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "field" "zone" "status" "feed" "actions";
+    gap: 0;
+    background-color: var(--px-ink);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-stage {
+    grid-area: field;
+    min-width: 0;
+    align-self: stretch;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .battlefield-wrap { width: 100%; }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row {
+    grid-area: zone;
+    position: relative;
+    align-self: center;
+    margin: 0;
+    padding: 6px 10px;
+    border-top: 1px solid var(--px-bronze-lo);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .player-hud {
+    grid-area: status;
+    align-self: start;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle :is(.combat-feed, .combat-feed.collapsed) {
+    grid-area: feed;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    margin: 4px;
+    padding: 3px 4px;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-feed.collapsed { align-self: start; }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-feed #log {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    overflow-y: auto;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-log-resize { display: none; }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel > .combat-zone-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel > .combat-zone-actions > button {
+    flex: 1 1 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-stage > #enemy-area {
+    top: calc(var(--lesson-bottom, 0px) + 4px);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #ui-atlas-combat { top: 6px; }
+}
+@media (max-width: 1080px) and (orientation: landscape) and (max-height: 600px) {
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 40% auto minmax(0, 1fr);
+    grid-template-areas: "field field" "zone actions" "status feed";
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .player-hud {
+    align-self: stretch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 1080px) and (orientation: landscape) and (max-height: 480px) {
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) max-content;
+    grid-template-areas: "field field field" "status status status" "zone feed actions";
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row { align-self: start; }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel > .combat-zone-actions {
+    align-self: start;
+    padding-block: 2px 0;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle :is(.combat-feed, .combat-feed.collapsed) {
+    margin-block: 2px;
+    padding-block: 0;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-feed-title > :is(.ui-context-dock-tab, #btn-combat-log-toggle) {
+    min-width: 44px;
+    padding-inline: 6px;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-feed #log { padding-block: 2px; }
+}
+
+/* 접은 기록의 약도는 탐사 안내와 조작을 윗줄에 두고 나머지 공간을 지도에 쓴다. */
+#act-exploration-dialog .exploration-cleric-figure,
+#act-exploration-dialog .exploration-cleric-copy > p { display: none; }
+
+@media (max-width: 1080px) and (orientation: portrait) {
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-panel > .combat-zone-actions { padding-block: 0; }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-zone-actions > #btn-combat-loop-advance { margin-block: 3px; }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-zone-actions > #btn-combat-skill-window { display: none; }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-zone-row > #btn-combat-return {
+    flex: 0 0 auto;
+    align-self: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding-inline: 8px;
+    pointer-events: auto;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-feed .combat-feed-title {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-feed .combat-feed-title > :is(#btn-combat-chat-tab, #btn-combat-chat-settings) {
+    display: none;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-feed .combat-feed-title > :is(#btn-act-exploration-auto, #btn-combat-feed-tab, #btn-combat-goal-toggle, #btn-combat-log-toggle):not([hidden]) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    gap: 3px;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #tab-social.is-feed-chat > #btn-combat-chat-settings {
+    align-self: flex-end;
+    flex: 0 0 44px;
+    width: 44px;
+    min-height: 44px;
+    display: grid;
+    border: 1px solid var(--px-ink);
+    background: var(--px-board), var(--px-stone-control);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #btn-combat-log-toggle::before { display: none; }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-feed-title #btn-act-exploration-auto > .combat-hud-key { display: none; }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-feed.collapsed:has(> #mobile-combat-map-dock:not([hidden])) {
+    align-self: stretch;
+    gap: 4px;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split:has(#tab-battle.active #mobile-combat-map-dock:not([hidden])) #mobile-toast-root {
+    --mobile-toast-bottom: 68dvh;
+  }
+  #mobile-combat-map-dock:not([hidden]) {
+    position: relative;
+    flex: 1 1 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--px-bronze-lo);
+    background: #080b0d;
+  }
+  #mobile-combat-map-dock > header {
+    position: relative;
+    grid-area: 1 / 1;
+    justify-self: stretch;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    padding: 3px 6px 2px;
+    color: var(--px-gold-bright);
+  }
+  .exploration-cleric-guide {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .exploration-cleric-figure,
+  body.mobile-battle-split #act-exploration-dialog .exploration-cleric-guide .exploration-cleric-figure {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .exploration-cleric-figure > figcaption {
+    color: var(--px-gold-bright);
+    font: 9px/11px var(--font-pixel);
+  }
+  .exploration-cleric-portrait {
+    display: block;
+    box-sizing: border-box;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--px-bronze);
+    object-fit: cover;
+    object-position: 50% 18%;
+    image-rendering: pixelated;
+  }
+  .exploration-cleric-copy { min-width: 0; }
+  .exploration-cleric-copy > strong {
+    display: block;
+    color: var(--px-gold-bright);
+    font: var(--font-weight-emphasis) 12px/15px var(--font-pixel);
+  }
+  #mobile-combat-map-dock > header > p,
+  .exploration-cleric-copy > p,
+  body.mobile-battle-split #act-exploration-dialog .exploration-cleric-guide .exploration-cleric-copy > p {
+    display: block;
+    margin: 0;
+    color: var(--px-copy);
+    font: 11px/14px var(--font-pixel);
+    overflow-wrap: anywhere;
+  }
+  #mobile-combat-map-dock > header button {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 2px 6px;
+    border: 1px solid var(--px-bronze);
+    background: var(--px-stone-control);
+    color: var(--px-copy);
+    white-space: normal;
+    word-break: keep-all;
+  }
+  #act-exploration-map-dock {
+    display: block;
+    grid-area: 2 / 1;
+    max-width: 100%;
+    max-height: 100%;
+    cursor: crosshair;
+    touch-action: manipulation;
+  }
+  #act-exploration-map-dock[data-map-art="gothic"] { image-rendering: pixelated; }
+  #mobile-combat-map-dock :focus-visible { outline: 2px solid var(--px-gold); outline-offset: -2px; }
+}
+
+@media (max-width: 1080px) {
+  :root body[data-ui-skin="rift"] #battle-column .player-hud-shell #act-exploration-panel:has(> canvas[data-map-art="gothic"]),
+  :root body[data-ui-skin="rift"] #mobile-combat-map-dock:has(> canvas[data-map-art="gothic"]) { background: #181113; border-color: transparent; border-image: none; }
+  :root body[data-ui-skin="rift"] #battle-column .player-hud-shell #act-exploration-panel:has(> canvas[data-map-art="gothic"])::after,
+  :root body[data-ui-skin="rift"] #mobile-combat-map-dock:has(> canvas[data-map-art="gothic"])::after {
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    box-sizing: border-box; width: auto; height: auto; background: none; filter: none;
+    border: 5px solid transparent;
+    border-image: url('../../assets/ui/pixel/minimap-pro-frame.png?v=1') 17 stretch;
+  }
+  :root body[data-ui-skin="rift"] #mobile-combat-map-dock:has(> canvas[data-map-art="gothic"])::after { border-width: 8px; }
+  :root body[data-ui-skin="rift"] #act-exploration-panel:has(> canvas[data-map-art="gothic"]) .mobile-hud-map-caption { padding-inline: 6px; }
+}
+
+@media (max-width: 1080px) and (orientation: portrait) and (max-height: 720px) {
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .combat-feed.collapsed:has(> #mobile-combat-map-dock:not([hidden])) {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(112px, 34%);
+  }
+  #mobile-combat-map-dock:not([hidden]) {
+    grid-area: 1 / 1;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+    gap: 1px 4px;
+    padding: 2px 5px;
+  }
+  #mobile-combat-map-dock > header { display: contents; }
+  #mobile-combat-map-dock > header > p {
+    grid-area: 2 / 1;
+    justify-self: start;
+    font-size: 10px;
+    line-height: 12px;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #mobile-combat-map-dock > header > button { grid-area: 1 / 2 / 3 / 3; }
+  #act-exploration-map-dock { grid-area: 1 / 1; }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .collapsed:has(> #mobile-combat-map-dock:not([hidden])) .combat-feed-title {
+    grid-area: 1 / 2;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    align-items: stretch;
+    min-width: 0;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .collapsed #btn-combat-feed-tab { font-size: 11px; }
 }
 }

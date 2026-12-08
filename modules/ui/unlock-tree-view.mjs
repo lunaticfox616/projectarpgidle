@@ -97,6 +97,9 @@ function UnlockTreeLayoutFields(runtime) {
 
 function installUnlockTreeViewEvents(runtime) {
     listenView(runtime, runtime.deps.document, 'click', event => runtime.api.handleClick(event));
+    listenView(runtime, runtime.deps.window, 'resize', () => {
+        if (runtime.state.panel?.clientWidth) runtime.api.render();
+    });
     listenView(runtime, runtime.deps.window, 'game:languagechange', () => runtime.api.render());
 }
 

@@ -68,7 +68,18 @@ class ActExplorationView {
         const giant=this.deps.woodsmanView.fitTile(map,width,height,tile);
         if(giant<tile)return giant;
         if(Number(owner.settings.stageZoom)||typeof this.deps.stageScene!=='object'||!(this.deps.stageView.phonePortrait(width,height)||this.deps.stageView.stacked()))return tile;
-        return Math.max(tile,this.deps.stageScene.coverTile(map,width,height));
+        const covered=Math.max(tile,this.deps.stageScene.coverTile(map,width,height));
+        const room=this.portraitZoomRoom(owner,run,map);
+        return room?this.deps.stageView.portraitRoomTile(covered,width,height,room.y1-room.y0+1):covered;
+    }
+
+    /** 보스 관문부터 격파 뒤까지 넓게 보고, 군락지·대균열 등 전용 투기장도 기존 구도를 쓴다. */
+    portraitZoomRoom(owner,run,map) {
+        const closeRange=run.source ? !run.source.arena : map.act>=1 && map.act<=10;
+        if(!this.deps.stageView.portraitCameraEnabled() || !map.stage || !closeRange)return null;
+        const room=this.deps.actExplorationDoors.room(run);
+        if(!room || room.role==='boss' || this.deps.actExplorationState.bossRoomAt(run,owner.gridPlayer) || this.focusBoss(owner,run))return null;
+        return room;
     }
 
     /** 방 단위 무대에서 그 지도의 기준 방의 깊이(칸): 칸 크기가 화면 높이에 맞게 줄어들 기준이다(방마다 깊이가 달라도 칸 크기는
@@ -107,7 +118,8 @@ class ActExplorationView {
         if(!xs.length)return {gx:0,gy:0};
         const room=view.columns/2-this.ENTRANCE_MARGIN_TILES,right=Math.max(0,Math.max(...xs)-room),left=Math.min(0,Math.min(...xs)+room);
         const need=right>0&&left<0?0:right+left;
-        return {gx:Math.max(-this.PACK_LEAN_TILES,Math.min(this.PACK_LEAN_TILES,need)),gy:0};
+        const limit=Math.min(this.PACK_LEAN_TILES,Math.max(0,room));
+        return {gx:Math.max(-limit,Math.min(limit,need)),gy:0};
     }
 
     /** The boss the camera leans toward: the one fighting, else the one rising in its entrance. */
@@ -129,12 +141,21 @@ class ActExplorationView {
 
     /** Keep cached actors and hit-number anchors on the same world spots while the camera follows; text rise and lifetime stay unchanged. */
     shiftActors(run,origin) {
-        if(this.lastOrigin?.run===run && this.lastOrigin.tile===origin.tile && this.lastOrigin.deep===origin.deep) {
-            this.shiftCachedAnchors(origin.x-this.lastOrigin.x,origin.y-this.lastOrigin.y);
+        const previous=this.lastOrigin, sameRun=previous?.run===run;
+        if(sameRun && previous.tile===origin.tile && previous.deep===origin.deep) {
+            this.shiftCachedAnchors(origin.x-previous.x,origin.y-previous.y);
         } else {
             this.deps.battleVisualState.enemySmoothPos={};this.deps.battleVisualState.enemyGhostPos={};
+            if(sameRun)this.reframeDamageTexts(previous,origin);
         }
         this.lastOrigin={run,...origin};
+    }
+
+    reframeDamageTexts(previous,origin) {
+        for(const text of this.deps.battleVisualState.damageTexts||[]){
+            text.x=origin.x+(text.x-previous.x)*origin.tile/previous.tile;
+            text.y=origin.y+(text.y-previous.y)*origin.deep/previous.deep;
+        }
     }
 
     shiftCachedAnchors(dx,dy) {
@@ -176,7 +197,7 @@ class ActExplorationView {
     }
 
     /** A thin pale-gold ring marks the command's floor cell, or the current-room doorstep of its known open route door.
-     * Doorstep rings stay inside the visible width, like door arrows. Keyboard steering remains unmarked; the command stays intact. */
+     * In classic art, the doorstep ring stays inside the visible width with the arrows. */
     drawCommand(ctx,run,p,area) {
         const target=this.deps.actExplorationState.markedDestination(run);if(!target)return;
         let cell=this.deps.actExplorationDoors.toward(run,target);
@@ -188,14 +209,18 @@ class ActExplorationView {
             cell=landing;
         }
         const point=p.cellToScreen(cell.gx,cell.gy),dot=p.tileW/16;
-        if(cell!==target) {
-            const limit=typeof this.deps.messageFrames==='object'?this.deps.messageFrames.coveredFrom(point.y+p.actorGroundOffsetY,area.width):area.width,inset=p.tileW*.6;
-            if(limit<inset*2)return;
-            point.x=Math.max(inset,Math.min(limit-inset,point.x));
-        }
+        if(cell!==target && !this.fitDoorstepCommand(point,p,area))return;
         ctx.globalAlpha=.9;ctx.strokeStyle='#f3e5b4';ctx.lineWidth=Math.max(1,dot);ctx.setLineDash([dot*2,dot*1.5]);
         ctx.beginPath();ctx.ellipse(point.x,point.y+p.actorGroundOffsetY,p.tileW*.3,p.tileW*.13,0,0,Math.PI*2);ctx.stroke();
         ctx.setLineDash([]);ctx.globalAlpha=1;
+    }
+
+    fitDoorstepCommand(point,p,area) {
+        if(this.deps.stageDoorMarks?.floorPassages)return true;
+        const limit=typeof this.deps.messageFrames==='object'?this.deps.messageFrames.coveredFrom(point.y+p.actorGroundOffsetY,area.width):area.width,inset=p.tileW*.6;
+        if(limit<inset*2)return false;
+        point.x=Math.max(inset,Math.min(limit-inset,point.x));
+        return true;
     }
 
     /** The cell under a canvas point (CSS px, getBattlefieldClientPoint) in this frame's projection; null before the

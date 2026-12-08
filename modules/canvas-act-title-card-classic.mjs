@@ -1,5 +1,8 @@
 import { createActTitleCard } from './ui/act-title-card.mjs';
 
+const npcArt = globalThis.document?.documentElement?.dataset?.stageArt === '16px'
+    ? Object.freeze({ ...STAGE_NPC_ART, path: 'assets/stage-npcs/16px/', cell: 20, feet: [10, 18], head: 3, scale: 3, interactionScale: 1 })
+    : STAGE_NPC_ART;
 const native = createActTitleCard({
     get i18n() { return i18n; },
     get STORY_ACTS() { return STORY_ACTS; },
@@ -24,7 +27,7 @@ const native = createActTitleCard({
     get STORY_NPCS() { return typeof STORY_NPCS === 'undefined' ? undefined : STORY_NPCS; },
     get actExplorationRooms() { return actExplorationRooms; },
     get stagePictures() { return stagePictures; },
-    get STAGE_NPC_ART() { return STAGE_NPC_ART; },
+    get STAGE_NPC_ART() { return npcArt; },
     get contentUnlockUi() { return contentUnlockUi; },
     get drawCrispCanvasText() { return drawCrispCanvasText; },
     get battleFx() { return battleFx; },

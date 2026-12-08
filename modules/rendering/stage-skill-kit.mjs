@@ -7,10 +7,11 @@ import { scaleForStageArt } from '../common/stage-art-scale.mjs';
 class StageSkillKit {
     constructor(deps) {
         this.deps = deps;
+        const compact = deps.compactArt;
         this.WIDE = 64;
         this.DEEP = 32;
-        this.BODY = -50;
-        this.HAND = -58;
+        this.BODY = compact ? -22 : -50;
+        this.HAND = compact ? -25 : -58;
         this.lastFace = 1;
 
         this.kitRamp = (gem, element) => {
@@ -22,7 +23,7 @@ class StageSkillKit {
         this.SIDE = Object.freeze({ west: -1, east: 1 });
         this.kitLastFace = () => this.lastFace;
         this.kitAt = (spot, dx = 0, dy = 0) => ({ gx: spot.gx, gy: spot.gy, dx, dy });
-        this.EMERGE = 10;
+        this.EMERGE = compact ? 8 : 10;
     }
 
     /** 주문 룬인데 지금 활로 쏘는 룬(STAGE_VIEW.runeStanceMotions): 시전의 오라와 발밑 고리 대신 활의 빛을 쓴다. */

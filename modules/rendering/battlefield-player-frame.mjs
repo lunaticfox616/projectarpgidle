@@ -71,27 +71,7 @@ export class BattlefieldPlayerFrame {
         actor.state.facingDirection = visual.playerFacingDirection || actor.state.attackDirection;
     }
 
-    healthGhost(hp, frame) {
-        const visual = this.deps.visual();
-        if (!Number.isFinite(visual.playerHpGhostPct)) visual.playerHpGhostPct = hp;
-        if (!Number.isFinite(visual.playerHpLastPct)) visual.playerHpLastPct = hp;
-        if (!Number.isFinite(visual.playerHpGhostHoldUntil)) visual.playerHpGhostHoldUntil = 0;
-        if (hp < visual.playerHpLastPct - .001) {
-            visual.playerHpGhostPct = Math.max(visual.playerHpGhostPct, visual.playerHpLastPct);
-            visual.playerHpGhostHoldUntil = frame.now + 260;
-        } else if (hp > visual.playerHpGhostPct) visual.playerHpGhostPct = hp;
-        if (frame.now >= visual.playerHpGhostHoldUntil && visual.playerHpGhostPct > hp) {
-            visual.playerHpGhostPct = Math.max(hp, visual.playerHpGhostPct - .34 * frame.deltaSec);
-        }
-        visual.playerHpLastPct = hp;
-        return clampNumber(visual.playerHpGhostPct, hp, 1);
-    }
-
-    health(stats, frame) {
-        const game = this.deps.game();
-        const hp = clampNumber((game.playerHp || 0) / Math.max(1, stats.maxHp || 1), 0, 1);
-        const ghost = this.healthGhost(hp, frame);
-        const es = (stats.energyShield || 0) > 0 ? clampNumber((game.playerEnergyShield || 0) / Math.max(1, stats.energyShield), 0, 1) : 0;
-        return { hpPct: hp, ghostPct: ghost, esPct: es };
+    healthRatio(stats) {
+        return clampNumber((this.deps.game().playerHp || 0) / Math.max(1, stats.maxHp || 1), 0, 1);
     }
 }

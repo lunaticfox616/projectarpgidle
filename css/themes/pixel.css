@@ -547,9 +547,9 @@ body[data-ui-skin] :is(.ui-window-title, .tutorial-title, .deathlog-card .tutori
   background: linear-gradient(color-mix(in srgb, #b7a3e0 48%, #18121f), color-mix(in srgb, #b7a3e0 22%, #100c15)), var(--px-stone-control);
   color: #fff;
 }
-:root body[data-ui-skin] .combat-zone-actions .combat-goal-toggle::before { content: ''; display: block; width: 6px; height: 6px; background: var(--goal-tone, #d9b066); box-shadow: 1px 1px 0 #000; }
-:root body[data-ui-skin] .combat-zone-actions .combat-goal-toggle.mandatory { color: #f0cf94; }
-:root body[data-ui-skin] :is(.combat-zone-actions, .mobile-battle-tab #tab-battle .combat-zone-actions) .combat-goal-toggle[aria-expanded="true"] { background: var(--px-board-hot), var(--px-stone-control); color: var(--px-gold-bright); }
+:root body[data-ui-skin] :is(.combat-zone-actions, .combat-feed-title) .combat-goal-toggle::before { content: ''; display: block; width: 6px; height: 6px; background: var(--goal-tone, #d9b066); box-shadow: 1px 1px 0 #000; }
+:root body[data-ui-skin] :is(.combat-zone-actions, .combat-feed-title) .combat-goal-toggle.mandatory { color: #f0cf94; }
+:root body[data-ui-skin] :is(.combat-zone-actions, .mobile-battle-tab #tab-battle :is(.combat-zone-actions, .combat-feed-title)) .combat-goal-toggle[aria-expanded="true"] { background: var(--px-board-hot), var(--px-stone-control); color: var(--px-gold-bright); }
 /* 반드시 할 목표(2026-11-03 사용자: "중요한 목표가 더 잘 보이게", goal.mandatory: 필수 선택, 남은 보상, 루프 조건 달성)는 판이 다르다:
    빛깔 두 줄 테와 바깥 빛, 빛깔로 채운 꼬리표와 이동 단추, 밝은 제목. 새로 생겨 펼칠 때 두 번 반짝인다(.ui-goal-flash, 판 위의 빛 막을 깜박인다). */
 :root body[data-ui-skin] .ui-goal-drawer.ui-goal-mandatory.expanded #ui-goal-body {

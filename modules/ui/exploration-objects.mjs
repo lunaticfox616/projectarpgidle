@@ -9,6 +9,7 @@ class ExplorationObjectActions {
         this.layer = undefined;
         this.lastRun = undefined;
         this.buttons = new Map();
+        this.actOnePassage = null;
         this.pending = null;
         this.installed = false;
         this.onObject = this.logObject.bind(this);
@@ -22,6 +23,7 @@ class ExplorationObjectActions {
         const {run,p,rows}=this.pending;
         this.pending=null;
         this.syncLayer(owner, run);
+        this.syncActOnePassage(owner);
         if(!run?.objects)return;
         const shown=new Set();
         for(const {row,point} of rows){this.button(owner, row,point,p);shown.add(row.id);}
@@ -36,6 +38,24 @@ class ExplorationObjectActions {
         }
         if(this.lastRun!==run){this.buttons.forEach(n=>n.remove());this.buttons.clear();this.lastRun=run;}
         this.layer.hidden=!run?.objects||!!owner.isBackgroundCalculation;
+    }
+
+    syncActOnePassage(owner) {
+        if (!this.deps.actOnePassageAvailable(owner)) {
+            this.actOnePassage?.remove();
+            this.actOnePassage = null;
+            return;
+        }
+        const wrap = this.layer?.parentElement;
+        if (!wrap || this.actOnePassage) return;
+        const button = this.deps.document.createElement('button');
+        button.id = 'act-one-passage';
+        button.type = 'button';
+        button.textContent = this.deps._t('액트 {n}로 이동', { n: 2 });
+        button.addEventListener('click', this.deps.enterActOnePassage);
+        // 오브젝트 층과 독립적으로 배치해 전투 카메라가 움직여도 버튼을 고정한다.
+        wrap.append(button);
+        this.actOnePassage = button;
     }
 
     button(owner, row,point,p) {
@@ -54,10 +74,14 @@ class ExplorationObjectActions {
             node.addEventListener('pointerleave',hot(false));node.addEventListener('blur',hot(false));
             this.layer.appendChild(node);this.buttons.set(row.id,node);
         }
-        const size=Math.max(28,p.tileW*.9),x=Math.round(point.x-size/2),y=Math.round(point.y+p.actorGroundOffsetY-size);
-        const style=`left:${x}px;top:${y}px;width:${size}px;height:${size}px`;
-        if(node.dataset.bounds!==style){node.style.cssText=style;node.dataset.bounds=style;}
+        const size=Math.max(30,p.tileW*(this.deps.stageActors.mobileArt ? 0.72 : 0.9)),x=Math.round(point.x-size/2),y=Math.round(point.y+p.actorGroundOffsetY-size);
+        this.positionButton(node, { x, y, width: size, height: size });
         node.disabled=owner.combatHalted||owner.playerHp<=0||owner.moveTimer>0;
+    }
+
+    positionButton(node, { x, y, width, height }) {
+        const style=`left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
+        if(node.dataset.bounds!==style){node.style.cssText=style;node.dataset.bounds=style;}
     }
 
     logObject(event) {
@@ -79,6 +103,8 @@ class ExplorationObjectActions {
         this.layer=undefined;
         this.lastRun=undefined;
         this.buttons.clear();
+        this.actOnePassage?.remove();
+        this.actOnePassage=null;
         this.pending=null;
         this.interaction.hovered=null;
     }

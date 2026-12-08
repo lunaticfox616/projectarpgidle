@@ -1,4 +1,4 @@
-import { readyRows, view_parentsOpen, unseenIds, stateOf, headHtml, canvasHtml, overviewHtml, nowLeft, unknownUnlock } from './unlock-tree-markup.mjs';
+import { readyRows, view_parentsOpen, unseenIds, stateOf, headHtml, canvasHtml, overviewHtml, nowEntry, nowLeft, unknownUnlock } from './unlock-tree-markup.mjs';
 import { goalHtml, detailHtml } from './unlock-tree-detail.mjs';
 import { listenView } from './view-events.mjs';
 import { syncUnlockOwner, releaseUnlockPanel, beginUnlockGesture } from './unlock-tree-lifetime.mjs';
@@ -34,66 +34,117 @@ export function readPlans(runtime, id) {
     return { plan: runtime.deps.window.GameModules.unlockPlan.read(id), goal };
 }
 
+function verticalPanel(runtime, root) {
+    return root.clientWidth <= 720 || (runtime.deps.window.innerWidth <= 720 && runtime.deps.document.body.classList.contains('mobile-primary-navigation'));
+}
+
 export function render(runtime) {
     syncUnlockOwner(runtime);
     const root = runtime.deps.document.getElementById('content-unlock-panel');
     if (!root || !runtime.deps.game.contentProgression) return;
     bindPanel(runtime, root);
+    if (!root.clientWidth) return;
+    const vertical = verticalPanel(runtime, root);
     const selected = settleSelection(runtime), { plan, goal } = readPlans(runtime, selected.id);
     const states = runtime.state.unlockBoard.rows.map(def => stateOf(runtime, def)).join();
-    const key = JSON.stringify([runtime.deps.i18n.language, runtime.deps.game.season, runtime.deps.contentProgression.balance(), states, runtime.state.view_selectedId, plan, goal, (runtime.deps.game.seenUnlocks || []).length, root.clientHeight, root.clientWidth]);
+    const key = JSON.stringify([runtime.deps.i18n.language, runtime.deps.game.season, runtime.deps.contentProgression.balance(), states, runtime.state.view_selectedId, plan, goal, (runtime.deps.game.seenUnlocks || []).length, root.clientHeight, root.clientWidth, vertical]);
     if (runtime.state.view_shownKey === key && root.childNodes.length) return;
     runtime.state.view_shownKey = key;
-    const keep = root.querySelector('.unlocks-scroll')?.scrollLeft || 0, keepTop = root.querySelector('.unlocks-scroll')?.scrollTop || 0;
+    const previous = root.querySelector('.unlocks-scroll') || { scrollLeft: 0, scrollTop: 0 };
+    const { scrollLeft, scrollTop } = previous;
     (0, runtime.deps.captureUiDisclosureState)(root);
-    root.innerHTML = `${headHtml(runtime)}${goalHtml(runtime, goal)}<div class="unlocks-view"><div class="unlocks-scroll"><div class="unlocks-canvas"></div></div>
-            <div class="unlock-fade is-left"></div><div class="unlock-fade is-right"></div><div class="unlock-corner">${(0, runtime.deps._t)('루프')}</div>
-            <button type="button" class="unlock-edge is-left" data-unlock-edge="-1"></button><button type="button" class="unlock-edge is-right" data-unlock-edge="1"></button>
-            <button type="button" class="unlock-to-now" data-unlock-now="1">${(0, runtime.deps._t)('지금으로')}</button></div><aside class="unlock-detail" aria-label="${(0, runtime.deps._t)('고른 해금')}">${detailHtml(runtime, selected, plan)}</aside>`;
+    root.classList.toggle('is-vertical', vertical);
+    root.innerHTML = panelHtml(runtime, vertical, goal, selected, plan);
     (0, runtime.deps.restoreUiDisclosureState)(root);
-    fillBoard(runtime, root, keep, keepTop);
+    fillBoard(runtime, root, scrollLeft, scrollTop);
+}
+
+function panelHtml(runtime, vertical, goal, selected, plan) {
+    const mode = vertical ? ' is-vertical' : '';
+    const before = vertical ? 'is-top' : 'is-left', after = vertical ? 'is-bottom' : 'is-right';
+    return `${headHtml(runtime, vertical)}${goalHtml(runtime, goal)}<div class="unlocks-view${mode}"><div class="unlocks-scroll"><div class="unlocks-canvas${mode}"></div></div>${vertical ? '<div class="unlock-over-slot"></div>' : ''}
+            <div class="unlock-fade ${before}"></div><div class="unlock-fade ${after}"></div><div class="unlock-corner">${(0, runtime.deps._t)('루프')}</div>
+            <button type="button" class="unlock-edge ${before}" data-unlock-edge="-1"></button><button type="button" class="unlock-edge ${after}" data-unlock-edge="1"></button>
+            <button type="button" class="unlock-to-now" data-unlock-now="1">${(0, runtime.deps._t)('지금으로')}</button></div><aside class="unlock-detail" aria-label="${(0, runtime.deps._t)('고른 해금')}">${detailHtml(runtime, selected, plan)}</aside>`;
 }
 
 export function fillBoard(runtime, root, keep, keepTop) {
     runtime.state.stopGesture?.();
     const view = root.querySelector('.unlocks-view'), height = view.clientHeight;
     if (!height) return; // 창이 닫혀 있다: 열려서 크기가 생기면 다시 그린다(bindPanel).
-    const L = runtime.state.view_layoutNow = runtime.state.unlockBoard.layout(height), marks = readMarks(runtime);
+    const previous = runtime.state.view_layoutNow;
+    const vertical = root.classList.contains('is-vertical'), width = root.querySelector('.unlocks-scroll').clientWidth;
+    const L = runtime.state.view_layoutNow = runtime.state.unlockBoard.layout(height, vertical ? width : 0), marks = readMarks(runtime);
     const canvas = root.querySelector('.unlocks-canvas'), scroller = root.querySelector('.unlocks-scroll');
+    L.readySpots = readyRows(runtime).map(def => L.pos.get(def.id));
     canvas.style.width = `${L.board.width}px`;
     canvas.style.height = `${L.fullHeight}px`;   // 창이 낮으면 판이 더 높다: 끌어서 위아래로 본다(startPan)
     canvas.innerHTML = canvasHtml(runtime, L, marks, L.fullHeight);
     root.querySelector('.unlock-over-slot').innerHTML = overviewHtml(runtime, L);
-    scroller.scrollLeft = runtime.state.view_centerNow || runtime.state.view_shownSeason !== runtime.deps.game.season ? nowLeft(runtime, scroller) : keep;
-    scroller.scrollTop = keepTop;
-    if (scroller.clientWidth) { runtime.state.view_centerNow = false; runtime.state.view_shownSeason = runtime.deps.game.season; }
+    restoreCamera(runtime, scroller, Boolean(previous?.isVertical) !== vertical, keep, keepTop);
     syncOverlays(runtime, root);
     if (runtime.state.view_revealId) scrollToNode(runtime, root, runtime.state.view_revealId);
     runtime.state.view_revealId = '';
 }
 
+function restoreCamera(runtime, scroller, rotated, keep, keepTop) {
+    const reset = runtime.state.view_centerNow || runtime.state.view_shownSeason !== runtime.deps.game.season || rotated;
+    const camera = reset ? currentCamera(runtime, scroller) : { left: keep, top: keepTop };
+    scroller.scrollLeft = camera.left;
+    scroller.scrollTop = camera.top ?? (rotated ? 0 : keepTop);
+    if (scroller.clientWidth) { runtime.state.view_centerNow = false; runtime.state.view_shownSeason = runtime.deps.game.season; }
+}
+
+function currentCamera(runtime, scroller) {
+    const L = runtime.state.view_layoutNow;
+    if (!L.isVertical) return { left: nowLeft(runtime, scroller) };
+    const now = nowEntry(runtime, L.board);
+    const nodes = [...L.pos.values()].filter(at => at.loop === now.loop);
+    const primary = nodes.find(at => !at.step) || nodes[0];
+    return { left: primary ? primary.cx - (scroller.clientWidth + L.ruler) / 2 : 0,
+        top: now.top + now.h / 2 - scroller.clientHeight * 0.73 };
+}
+
+function viewportAxis(L, scroller) {
+    return L.isVertical
+        ? { start: scroller.scrollTop, size: scroller.clientHeight, total: L.fullHeight, first: 'top', last: 'bottom' }
+        : { start: scroller.scrollLeft, size: scroller.clientWidth, total: L.board.width, first: 'left', last: 'right' };
+}
+
+function offscreenReady(runtime, axis, direction) {
+    const spots = runtime.state.view_layoutNow.readySpots;
+    if (direction < 0) return spots.filter(at => at[axis.first] < axis.start).sort((a, b) => b[axis.first] - a[axis.first]);
+    return spots.filter(at => at[axis.last] > axis.start + axis.size).sort((a, b) => a[axis.last] - b[axis.last]);
+}
+
+function paintEdge(runtime, root, axis, direction, label) {
+    const side = direction < 0 ? axis.first : axis.last;
+    const count = offscreenReady(runtime, axis, direction).length;
+    const badge = root.querySelector('.unlock-edge.is-' + side);
+    badge.textContent = runtime.deps._t(label, { count });
+    badge.classList.toggle('is-on', count > 0);
+    const more = direction < 0 ? axis.start > 2 : axis.start + axis.size < axis.total - 2;
+    root.querySelector('.unlock-fade.is-' + side).classList.toggle('is-on', more);
+}
+
 export function syncOverlays(runtime, root) {
-    const scroller = root.querySelector('.unlocks-scroll'), win = root.querySelector('.unlock-over-win');
-    if (!scroller || !win || !runtime.state.view_layoutNow) return;
-    const total = runtime.state.view_layoutNow.board.width, left = scroller.scrollLeft, width = scroller.clientWidth;
-    win.style.left = `${(left / total * 100).toFixed(2)}%`;
-    win.style.width = `${(width / total * 100).toFixed(2)}%`;
-    const spots = readyRows(runtime).map(def => runtime.state.view_layoutNow.pos.get(def.id));
-    const paint = (selector, count, label) => {
-        const el = root.querySelector(selector);
-        el.textContent = label(count);
-        el.classList.toggle('is-on', count > 0);
-    };
-    paint('.unlock-edge.is-left', spots.filter(at => at.left < left).length, count => (0, runtime.deps._t)('◀ 가능 {count}', { count }));
-    paint('.unlock-edge.is-right', spots.filter(at => at.right > left + width).length, count => (0, runtime.deps._t)('가능 {count} ▶', { count }));
-    root.querySelectorAll('.unlock-rail').forEach(el => el.classList.toggle('is-stuck', Number(el.dataset.cardEnd) < left));
-    root.querySelector('.unlock-fade.is-left').classList.toggle('is-on', left > 2);
-    root.querySelector('.unlock-fade.is-right').classList.toggle('is-on', left + width < total - 2);
+    const scroller = root.querySelector('.unlocks-scroll'), win = root.querySelector('.unlock-over-win'), L = runtime.state.view_layoutNow;
+    if (!scroller || !win || !L) return;
+    win.style.left = `${scroller.scrollLeft / L.board.width * 100}%`;
+    win.style.width = `${Math.min(100, scroller.clientWidth / L.board.width * 100)}%`;
+    if (L.isVertical) {
+        win.style.top = `${scroller.scrollTop / L.fullHeight * 100}%`;
+        win.style.height = `${scroller.clientHeight / L.fullHeight * 100}%`;
+    }
+    const axis = viewportAxis(L, scroller);
+    paintEdge(runtime, root, axis, -1, L.isVertical ? '▲ 가능 {count}' : '◀ 가능 {count}');
+    paintEdge(runtime, root, axis, 1, L.isVertical ? '▼ 가능 {count}' : '가능 {count} ▶');
+    root.querySelectorAll('.unlock-rail').forEach(el => el.classList.toggle('is-stuck', Number(el.dataset.cardEnd) < scroller.scrollLeft));
 }
 
 export function scrollToNode(runtime, root, id) {
     const scroller = root.querySelector('.unlocks-scroll'), at = runtime.state.view_layoutNow?.pos.get(id);
-    if (at && scroller) scroller.scrollTo({ left: at.cx - scroller.clientWidth / 2, top: at.y - scroller.clientHeight / 2, behavior: 'smooth' });
+    if (at && scroller) scroller.scrollTo({ left: at.cx - (scroller.clientWidth + (runtime.state.view_layoutNow.ruler || 0)) / 2, top: at.y - scroller.clientHeight / 2, behavior: 'smooth' });
 }
 
 export function select(runtime, id) {
@@ -107,13 +158,17 @@ export function select(runtime, id) {
 }
 
 export function jumpOffscreen(runtime, root, direction) {
-    const scroller = root.querySelector('.unlocks-scroll'), seenFrom = scroller.scrollLeft, seenTo = seenFrom + scroller.clientWidth;
-    const list = readyRows(runtime).map(def => runtime.state.view_layoutNow.pos.get(def.id)).filter(at => (direction < 0 ? at.left < seenFrom : at.right > seenTo)).sort((a, b) => a.left - b.left);
-    if (list.length) select(runtime, (direction < 0 ? list[list.length - 1] : list[0]).def.id);
+    const axis = viewportAxis(runtime.state.view_layoutNow, root.querySelector('.unlocks-scroll'));
+    const nearest = offscreenReady(runtime, axis, direction)[0];
+    if (!nearest) return;
+    if (nearest.def.id === runtime.state.view_selectedId) scrollToNode(runtime, root, nearest.def.id);
+    else select(runtime, nearest.def.id);
 }
 
 export function cycleReady(runtime) {
-    const list = readyRows(runtime).sort((a, b) => runtime.state.view_layoutNow.pos.get(a.id).left - runtime.state.view_layoutNow.pos.get(b.id).left);
+    const L = runtime.state.view_layoutNow;
+    const order = def => L.isVertical ? -L.pos.get(def.id).y : L.pos.get(def.id).left;
+    const list = readyRows(runtime).sort((a, b) => order(a) - order(b));
     if (!list.length) return;
     runtime.state.view_jump = (runtime.state.view_jump + 1) % list.length;
     select(runtime, list[runtime.state.view_jump].id);
@@ -156,7 +211,7 @@ export function handleClick(runtime, event) {
     if (data.unlockSelect) { select(runtime, data.unlockSelect); return; }
     if (data.unlockNext) { cycleReady(runtime); return; }
     if (data.unlockEdge) { jumpOffscreen(runtime, root, Number(data.unlockEdge)); return; }
-    if (data.unlockNow) { const scroller = root.querySelector('.unlocks-scroll'); scroller.scrollTo({ left: nowLeft(runtime, scroller), behavior: 'smooth' }); }
+    if (data.unlockNow) { const scroller = root.querySelector('.unlocks-scroll'); scroller.scrollTo({ ...currentCamera(runtime, scroller), behavior: 'smooth' }); }
 }
 
 export function startPan(runtime, event, root) {
@@ -174,6 +229,9 @@ export function startOverview(runtime, event, root) {
     const box = root.querySelector('.unlock-over'), scroller = root.querySelector('.unlocks-scroll');
     const go = move => {
         const rect = box.getBoundingClientRect();
+        if (runtime.state.view_layoutNow.isVertical) {
+            scroller.scrollTop = (move.clientY - rect.top) / rect.height * runtime.state.view_layoutNow.fullHeight - scroller.clientHeight / 2;
+        }
         scroller.scrollLeft = (move.clientX - rect.left) / rect.width * runtime.state.view_layoutNow.board.width - scroller.clientWidth / 2;
     };
     go(event);
@@ -188,7 +246,7 @@ export function onPointerDown(runtime, event, root) {
 }
 
 export function onWheel(runtime, event, root) {
-    if (!event.target.closest?.('.unlocks-view')) return;
+    if (runtime.state.view_layoutNow?.isVertical || !event.target.closest?.('.unlocks-view')) return;
     event.preventDefault();
     root.querySelector('.unlocks-scroll').scrollLeft += event.deltaY || event.deltaX;
 }
@@ -202,9 +260,16 @@ export function bindPanel(runtime, root) {
         markPath(runtime, root, node ? node.dataset.unlockSelect : '');
     });
     listenView(runtime, root, 'pointerleave', () => markPath(runtime, root, ''));
-        listenView(runtime, root, 'pointerdown', event => runtime.handlers.onPointerDown(event, root));
+    listenView(runtime, root, 'pointerdown', event => runtime.handlers.onPointerDown(event, root));
     listenView(runtime, root, 'wheel', event => onWheel(runtime, event, root), { passive: false });
     listenView(runtime, root, 'scroll', () => syncOverlays(runtime, root), true);
-        runtime.state.observer = new runtime.deps.ResizeObserver(() => { if (runtime.active && runtime.state.panel === root && root.clientWidth) runtime.handlers.render(); });
+    runtime.state.observer = new runtime.deps.ResizeObserver(() => {
+        if (!runtime.active || runtime.state.panel !== root) return;
+        if (root.clientWidth) runtime.handlers.render();
+        else {
+            runtime.state.view_centerNow = true;
+            runtime.state.view_shownKey = '';
+        }
+    });
     runtime.state.observer.observe(root);
 }

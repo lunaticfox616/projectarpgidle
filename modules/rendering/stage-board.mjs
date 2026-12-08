@@ -51,8 +51,10 @@ class StageBoard {
 
     /** columns × rows 칸의 방을 화면에 놓는 자리. 칸은 방 무대와 같은 규칙으로: 너비와, 방의 깊이가 화면 높이에 들어오는 크기
      * (stageView.tile)이되 방이 화면에 다 들어오게 줄인다(좁은 화면). */
-    roomPlace(width, height, columns, rows) {
-        const tile = Math.min(this.deps.stageView.tile(width, height, rows), Math.floor(width / (columns + 0.5))), deep = tile * this.deps.stageView.depth();
+    roomPlace(width, height, columns, rows, close = false) {
+        const view = this.deps.stageView, base = view.tile(width, height, rows);
+        const zoom = close ? Math.max(base, Math.floor(Math.min(view.portraitRoomTile(base, width, height, rows), view.tallestTile(width, height, rows)))) : base;
+        const tile = Math.min(zoom, Math.floor(width / (columns + 0.5))), deep = tile * view.depth();
         const left = Math.round((width - columns * tile) / 2), top = Math.round(height * this.deps.stageView.floorShare(width, height) - rows * deep);
         const cells = { tileW: tile, tileH: deep, actorGroundOffsetY: deep / 6, unitScaleCap: tile / 46, cellToScreen: (gx, gy) => ({ x: left + (gx + 0.5) * tile, y: top + (gy + 0.5) * deep }) };
         return { cells, left, top };
@@ -62,12 +64,18 @@ class StageBoard {
      * @returns {?object} js/ui.js getFixedBattleGridProjection과 같은 모양, 무대 그림으로 그리지 않는 구역이면 null */
     boardProjection(owner, width, height, zone) {
         const stage = this.boardStage(owner, zone), layout = this.boardLayout();
-        const { cells, left, top } = this.roomPlace(width, height, layout.columns, layout.rows), tile = cells.tileW, deep = cells.tileH;
+        const { cells, left, top } = this.roomPlace(width, height, layout.columns, layout.rows, !!stage && this.portraitZoomBoard(owner, zone)), tile = cells.tileW, deep = cells.tileH;
         if (stage) return { ...cells, mapX: left, mapY: top, mapWidth: layout.columns * tile, mapHeight: layout.rows * deep, stageBoard: stage };
         // 지역 그림이 없는 고정 전장(케르베로스): 앞서의 판 그림을 그대로 쓰되 칸은 방 무대의 크기다. 판 그림을 놓는 쪽(js/ui.js
         // drawGridAlignedBackdrop)이 읽는 지도 상자는 판 그림 전체(칸 둘레의 장식까지)라, 칸의 자리에서 거꾸로 셈해 준다.
         const scale = tile / layout.cellWidth, tall = deep / layout.cellHeight;
         return { ...cells, mapX: left - layout.gridOriginX * scale, mapY: top - layout.gridOriginY * tall, mapWidth: layout.width * scale, mapHeight: layout.height * tall };
+    }
+
+    /** A normal content board can draw closer as long as the full fixed grid remains visible. */
+    portraitZoomBoard(owner, zone) {
+        return this.deps.stageView.portraitCameraEnabled() && zone.exploration && !zone.exploration.arena
+            && !Number(owner.settings.stageZoom) && !owner.inTicketBossFight && !owner.enemies.some(enemy => enemy.isBoss && enemy.hp > 0);
     }
 
     /** 판 밖의 바닥이 멀어질수록 어두워지는 그늘(판마다 한 번 그려 둔다). */

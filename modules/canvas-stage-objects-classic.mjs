@@ -1,6 +1,8 @@
 import { createStageObjects } from './rendering/stage-objects.mjs';
+import { stageArtMode } from './common/stage-art-scale.mjs';
 
 const native = createStageObjects({
+    mobileArt: stageArtMode(window.location, window.URLSearchParams, window.document?.documentElement?.dataset?.stageArt) === 'mobile-pixellab',
     get actExplorationState() { return actExplorationState; },
     get actExplorationMap() { return actExplorationMap; },
     get STAGE_OBJECTS() { return STAGE_OBJECTS; },

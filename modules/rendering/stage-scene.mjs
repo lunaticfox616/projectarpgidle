@@ -18,12 +18,21 @@ class StageSceneView {
         if (room && this.deps.stageRoomPictures.roomPictureWaiting(map, room)) return;
         if (here.mode === 'region') this.deps.stageRegion.append(actors, state, here);
         if (here.mode !== 'scene') return;
-        const kit = this.assets.kitOf(map), p = state.gridProj, dot = p.tileW / this.WIDE, reach = 400 * dot;
-        const doors = this.deps.actExplorationDoors.doorsHere(run).map(row => this.assets.doorPiece(room, row, kit));
+        const kit = this.assets.kitOf(map), p = state.gridProj, reach = 400 * p.tileW / this.WIDE;
+        const doors = this.deps.stageDoorMarks.floorPassages ? [] : this.deps.actExplorationDoors.doorsHere(run).map(row => this.assets.doorPiece(room, row, kit));
         this.assets.piecesOf(map, room, kit).concat(doors).forEach((piece, index) => {
-            const x = p.mapX + piece.x * dot, y = p.mapY + piece.y * dot;
-            if (x > -reach && x < state.width + reach) actors.push({ kind: 'scenery', id: -2000 - index, y, piece: { ...piece, kit }, point: { x, y } });
+            const point = this.piecePoint(piece, p);
+            if (point.x > -reach && point.x < state.width + reach) actors.push({ kind: 'scenery', id: -2000 - index, y: point.y, piece: { ...piece, kit }, point });
         });
+    }
+
+    piecePoint(piece, p) {
+        const dot = p.tileW / this.WIDE;
+        return { x: p.mapX + piece.x * dot, y: p.mapY + piece.y * dot };
+    }
+
+    spriteOrigin(point, size, dot) {
+        return { x: Math.round(point.x - size[0] / 2 * dot), y: Math.round(point.y - (size[3] + size[5]) * dot) };
     }
 
     /** 주인공이 이 조각 바로 뒤에 서 있는가(조각이 주인공을 가린다). box = 그림에서 조각이 차지하는 상자. */
@@ -40,19 +49,20 @@ class StageSceneView {
             return;
         }
         if (actor.piece.region) { this.deps.stageRegion.draw(ctx, actor, state); return; }
-        const { name, kit } = actor.piece, size = kit.pieces[name];
-        if (!size || !this.assets.picture(kit, name + '.png')) return;
-        const dot = this.deps.stageActors.scaleFor(state.gridProj.tileW);
+        const { name, kit, mobileRoot, size } = actor.piece;
+        if (!size || !this.assets.picture(kit, name + '.png', mobileRoot)) return;
+        const dot = this.deps.stageActors.scaleFor(state.gridProj.tileW), origin = this.spriteOrigin(actor.point, size, dot);
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         if (this.hidesHero(actor, state, size, dot)) ctx.globalAlpha *= 0.5;
-        ctx.drawImage(this.assets.fitted(kit, name + '.png', dot), Math.round(actor.point.x - size[0] / 2 * dot), Math.round(actor.y - (size[3] + size[5]) * dot), this.deps.stageDots.span(size[0] * dot), this.deps.stageDots.span(size[1] * dot));
+        ctx.drawImage(this.assets.fitted(kit, name + '.png', dot, mobileRoot), origin.x, origin.y, this.deps.stageDots.span(size[0] * dot), this.deps.stageDots.span(size[1] * dot));
         ctx.restore();
     }
 
     /** 열린 좌우 문의 화살표: 뿌리가 접힌 자리에 세운다. 좌우 문은 화면
      * 가장자리에 서서 전장의 조명(주인공에서 멀수록 어둡다)에 묻히므로, 조명을 입힌 뒤에 그린다(js/canvas-battlefield.js가 부른다). */
     drawMarks(owner, ctx, p) {
+        if (this.deps.stageDoorMarks.floorPassages) return this.deps.stageDoorMarks.drawPassageGuides(ctx);
         const here = this.standingRoom(owner);
         const kit = here.mode === 'scene' ? this.assets.kitOf(here.map) : null;
         if (here.mode === 'region') this.deps.stageRegion.drawMarks(ctx, p, here);
