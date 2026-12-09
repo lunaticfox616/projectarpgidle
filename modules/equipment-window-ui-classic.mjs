@@ -11,7 +11,7 @@ const equipmentWindowUi = createEquipmentWindowView({
     get setEquipmentMobilePane() { return setEquipmentMobilePane; },
     get updateStaticUI() { return updateStaticUI; },
     get document() { return typeof document === 'undefined' ? undefined : document; },
-    get getSearchFilterState() { return getSearchFilterState; },
+    get hasEquipmentInventoryItemTags() { return hasEquipmentInventoryItemTags; },
     get getInventoryUsedCellCount() { return getInventoryUsedCellCount; },
     get getInventoryLimit() { return getInventoryLimit; },
     get renderPixelIcon() { return renderPixelIcon; },

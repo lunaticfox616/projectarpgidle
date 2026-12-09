@@ -17,6 +17,7 @@ export function runePresetLoadoutShapeReason(raw) {
 }
 
 export function runePresetLoadoutMapReason(raw) {
+    if (Object.hasOwn(raw, 'equippedBasicSkill') && (typeof raw.equippedBasicSkill !== 'string' || raw.equippedBasicSkill.length > 80)) return '주 공격 또는 이동 룬 정보가 올바르지 않습니다.';
     const pairs = [[raw.equippedSummonSkills, raw.summonSkillCounts], [raw.equippedSupports, raw.supportTiers]];
     for (const [list, values] of pairs) {
         if (Object.keys(values).length !== list.length || list.some(name => !Object.hasOwn(values, name) || !runePresetPositiveInteger(values[name]))) {
@@ -30,7 +31,7 @@ export function runePresetNormalizeRuneLoadout(raw) {
     if (raw === null || raw === undefined) return null;
     const invalidReason = typeof raw.invalidReason === 'string' && raw.invalidReason ? raw.invalidReason : runePresetLoadoutShapeReason(raw);
     if (invalidReason) return { version: 1, invalidReason: invalidReason.slice(0, 180) };
-    return { version: 1, activeSkill: raw.activeSkill, mobilitySkill: raw.mobilitySkill,
+    return { version: 1, ...(raw.equippedBasicSkill === undefined ? {} : { equippedBasicSkill: raw.equippedBasicSkill }), activeSkill: raw.activeSkill, mobilitySkill: raw.mobilitySkill,
         equippedSummonSkills: raw.equippedSummonSkills.slice(), summonSkillCounts: { ...raw.summonSkillCounts },
         equippedSupports: raw.equippedSupports.slice(), supportSlotByName: keepSupportSlotAssignments(raw), supportTiers: { ...raw.supportTiers } };
 }

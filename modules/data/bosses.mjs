@@ -1,5 +1,6 @@
 import { COMBAT_GRID_CONFIG } from './constants.mjs';
 import { STORY_ACTS } from './maps.mjs';
+import { WISP_MONSTER_VISUALS } from './wisp-monster-visuals.mjs';
 // Phase-1 extracted data block.
 const ACT_BOSS_NAMES = Object.fromEntries(STORY_ACTS.map((act, idx) => [idx, act.bossName]));
 
@@ -180,35 +181,6 @@ const WISP_MONSTER_ASSET_MANIFEST = Object.freeze({
     wispEnemyGlow: 'assets/enemies/wisps/wisp-glow-v1.webp'
 });
 
-const WISP_MONSTER_VISUALS = Object.freeze([
-    ['B01', 'sediment-core', '침전핵 위습', 'basic', ['phys']],
-    ['B02', 'ember', '불씨 위습', 'basic', ['fire']],
-    ['B03', 'frost-core', '서리핵 위습', 'basic', ['cold']],
-    ['B04', 'lightning', '뇌전 위습', 'basic', ['light']],
-    ['B05', 'chaos-rift', '혼돈균열 위습', 'basic', ['chaos']],
-    ['B06', 'poison-sac', '독낭 위습', 'basic', ['chaos']],
-    ['H01', 'thermal-shock', '열충격 위습', 'hybrid', ['fire', 'cold']],
-    ['H02', 'thunder-flame', '뇌화 위습', 'hybrid', ['fire', 'light']],
-    ['H03', 'frost-thunder', '빙뢰 위습', 'hybrid', ['cold', 'light']],
-    ['H04', 'charred-core', '탄화핵 위습', 'hybrid', ['phys', 'fire']],
-    ['H05', 'frozen-sediment', '동결침전 위습', 'hybrid', ['phys', 'cold']],
-    ['H06', 'storm-sediment', '낙뢰침전 위습', 'hybrid', ['phys', 'light']],
-    ['H07', 'blight-chaos', '괴독 위습', 'hybrid', ['chaos']],
-    ['S01', 'sacred-sap', '성수액 위습', 'special', ['phys', 'fire']],
-    ['S02', 'sealed-necrosis', '봉인괴저 위습', 'special', ['chaos']],
-    ['S03', 'depleted-backflow', '고갈역류 위습', 'special', ['cold', 'chaos']],
-    ['S04', 'veil-fold', '장막접힘 위습', 'special', ['chaos']],
-    ['S05', 'convergence-ring', '수렴륜 위습', 'special', ['phys', 'light']]
-].map((entry, cell) => Object.freeze({
-    id: `wisp-${entry[0].toLowerCase()}`,
-    code: entry[0],
-    slug: entry[1],
-    name: entry[2],
-    category: entry[3],
-    elements: Object.freeze(entry[4]),
-    cell
-})));
-
 function getRealmMonsterVisualSet(zone) {
     if (!zone) return null;
     const zoneId = String(zone.id || '');
@@ -302,6 +274,27 @@ const ROOT_MONSTER_VISUALS = Object.freeze([
     ['greatsword', '대검 뿌리촉수', 'melee'], ['scimitar', '한손검 뿌리촉수', 'melee'], ['shortbow', '단궁 뿌리촉수', 'ranged'],
     ['orb', '오브 뿌리촉수', 'ranged'], ['flask', '플라스크 뿌리촉수', 'ranged'], ['censer', '향로 뿌리촉수', 'melee']
 ].map(([weapon, name, attack]) => Object.freeze({ id: `root-${weapon}`, name, attack, weapon })));
+const WOOD_HUMANOID_MONSTERS = Object.freeze(/** @type {Array<readonly [string, string, number, string]>} */ ([
+    ['wood-cleric-moss', '이끼 목령 사제', 7, 'bombardier'],
+    ['wood-archer-bark', '수피 궁수', 2, 'marksman'],
+    ['wood-cleric-hood', '두건 목령 사제', 2, 'bombardier'],
+    ['wood-archer-root', '잔뿌리 궁수', 9, 'marksman'],
+    ['wood-knight-shield', '수피 방패 기사', 2, 'frontline'],
+    ['wood-knight-thorn', '가시 방패 기사', 7, 'frontline'],
+    ['wood-cleric-ash', '잿껍질 목령 사제', 6, 'bombardier'],
+    ['wood-cleric-hollow', '빈옹이 목령 사제', 8, 'bombardier'],
+    ['wood-guard-poleaxe', '장도끼 수문병', 9, 'frontline'],
+    ['wood-archer-moss', '이끼 궁수', 7, 'marksman'],
+    ['wood-knight-briar', '찔레 방패 기사', 6, 'frontline'],
+    ['wood-knight-bulwark', '심판정 중갑 기사', 6, 'frontline'],
+    ['wood-stalker-blade', '장막 칼날 추적병', 8, 'pursuer'],
+    ['wood-guard-hatchet', '손도끼 수문병', 9, 'pursuer'],
+    ['wood-cleric-lantern', '등불 목령 사제', 10, 'bombardier'],
+    ['wood-archer-antler', '가지뿔 궁수', 10, 'piercer']
+]).map(([id, name, act, role]) => {
+    const attack = ['frontline', 'pursuer'].includes(role) ? 'melee' : 'ranged';
+    return Object.freeze({ id, name, act, role, attack, legacy: `deacon-act${Math.min(act, 8)}-${attack}` });
+}));
 const ACT_MONSTER_VISUALS = Object.freeze([
     ['act7-crackback-tick', '균열등 진드기', 'melee'], ['act7-husk-stag', '껍질마른 사슴', 'melee'],
     ['act8-veil-moth', '장막나방', 'ranged'], ['act8-shroud-toad', '장막 두꺼비', 'melee'],
@@ -317,7 +310,7 @@ const ACT_MONSTER_VISUALS = Object.freeze([
     ['deacon-act7-melee', '고목 철퇴 부제사', 'melee'], ['deacon-act7-ranged', '고목 성수 부제녀', 'ranged'],
     ['deacon-act8-melee', '장막 철퇴 부제사', 'melee'], ['deacon-act8-ranged', '장막 성수 부제녀', 'ranged'],
     ['ashveil-stalker', '잿빛 장막의 추적자', 'melee']
-].map(([id, name, attack]) => Object.freeze({ id, name, attack })).concat(ROOT_MONSTER_VISUALS));
+].map(([id, name, attack]) => Object.freeze({ id, name, attack })).concat(ROOT_MONSTER_VISUALS, WOOD_HUMANOID_MONSTERS));
 const ACT_MONSTER_VISUAL_BY_ID = Object.freeze(Object.fromEntries(ACT_MONSTER_VISUALS.map(def => [def.id, def])));
 
 /** 기습 정예(2026-11-08 사용자: Codex가 만든 기습 몬스터, 정예 이상에서만. 그림 artifacts/elite-blink-ambush-20261107): species의 외형이
@@ -341,13 +334,14 @@ function getEliteStalkerVisual(zone, seed) {
 const ACT_MONSTER_POOLS = (() => {
     const bugs = act => Object.freeze([`act${act}-slime`, `act${act}-worm`, `act${act}-ant`]);
     const deacons = act => Object.freeze([`deacon-act${act}-melee`, `deacon-act${act}-ranged`]);
+    const wood = act => WOOD_HUMANOID_MONSTERS.filter(monster => monster.act === act).map(monster => monster.id);
     return Object.freeze({
-        1: bugs(1), 2: deacons(2), 3: bugs(3), 4: bugs(4), 5: bugs(5),
-        6: Object.freeze([...deacons(6), 'act7-husk-stag']),
-        7: Object.freeze([...deacons(7), 'act7-husk-stag', 'act7-crackback-tick']),
-        8: Object.freeze([...deacons(8), 'act8-veil-moth', 'act8-shroud-toad']),
-        9: Object.freeze([...deacons(8), 'act9-dirge-crane', 'act9-chorus-bulbs']),
-        10: Object.freeze(['deacon-act8-melee', 'act10-graft-beast', 'act9-chorus-bulbs']),
+        1: bugs(1), 2: Object.freeze([...deacons(2), ...wood(2)]), 3: bugs(3), 4: bugs(4), 5: bugs(5),
+        6: Object.freeze([...deacons(6), ...wood(6), 'act7-husk-stag']),
+        7: Object.freeze([...deacons(7), ...wood(7), 'act7-husk-stag', 'act7-crackback-tick']),
+        8: Object.freeze([...deacons(8), ...wood(8), 'act8-veil-moth', 'act8-shroud-toad']),
+        9: Object.freeze([...deacons(8), ...wood(9), 'act9-dirge-crane', 'act9-chorus-bulbs']),
+        10: Object.freeze(['deacon-act8-melee', ...wood(10), 'act10-graft-beast', 'act9-chorus-bulbs']),
         // 2026-10-26 사용자(혼돈 1~10에서 맞힌 적의 절반 넘게가 부제 계열): "몬스터 무리도 몇몇개를 추가해서 랜덤으로". 액트 7~10의 일곱을 섞는다.
         postChaos: Object.freeze([... [2, 6, 7, 8].flatMap(deacons), 'postchaos-inverted-sapling', 'act7-husk-stag', 'act7-crackback-tick',
             'act8-veil-moth', 'act8-shroud-toad', 'act9-dirge-crane', 'act9-chorus-bulbs', 'act10-graft-beast'])
@@ -415,6 +409,17 @@ function chosenMonsterVisual(zone, seed, marker) {
     if (marker?.packVisualId) return ACT_MONSTER_VISUAL_BY_ID[marker.packVisualId];
     return marker?.elite ? getEliteStalkerVisual(zone, seed) : null;
 }
+
+/** 혼돈 이후의 인간형 비중을 유지한 채 기존 부제 자리에서 두 차례 중 한 차례 새 인간형을 뽑는다. */
+function getCommonMonsterVisual(pool, slot) {
+    const id = pool[slot % pool.length];
+    const round = Math.floor(slot / pool.length);
+    if (pool === ACT_MONSTER_POOLS.postChaos && id?.startsWith('deacon-') && round % 2 === 1) {
+        const index = (Math.floor(round / 2) + slot % pool.length) % WOOD_HUMANOID_MONSTERS.length;
+        return WOOD_HUMANOID_MONSTERS[index];
+    }
+    return ACT_MONSTER_VISUAL_BY_ID[id];
+}
 function getMonsterVariantDefinition(variantSeed, element, zone, marker) {
     if (marker && marker.ownLook) return null;
     const seed = Math.abs(Math.floor(Number(variantSeed) || 0));
@@ -425,8 +430,7 @@ function getMonsterVariantDefinition(variantSeed, element, zone, marker) {
     const chosen = chosenMonsterVisual(zone, seed, marker);
     if (chosen) return chosen;
     const elementOffset = Math.max(0, ['phys', 'fire', 'cold', 'light', 'chaos'].indexOf(element));
-    const pool = getActMonsterPool(zone);
-    return ACT_MONSTER_VISUAL_BY_ID[pool[(seed + elementOffset) % pool.length]];
+    return getCommonMonsterVisual(getActMonsterPool(zone), seed + elementOffset);
 }
 
 /** 그림이 정한 공격 방식('melee' · 'ranged'): 액트 몬스터 · 뿌리촉수 · 영역 세트는 표에서, 위습은 원거리. 모르는 외형은 null. */
@@ -505,4 +509,4 @@ function getBossReach(enemy) {
     const kind = BOSS_REACH.byVisual[look] || BOSS_REACH.byAsset[enemy.bossAssetKey] || getMonsterVisualAttackKind(look);
     return BOSS_REACH.kinds[kind] || BOSS_REACH.kinds.far;
 }
-export { ACT_BOSS_NAMES, BOSS_BODY_ELEMENTS, ATLAS_BOSS_BODIES, ACT_BOSS_ASSET_KEYS, BOSS_ASSET_SOURCES, BOSS_ASSET_MANIFEST, BOSS_ASSET_VARIANTS_BY_ACT, BOSS_ASSET_FRONT_FACING, REALM_MONSTER_VISUAL_SETS, WISP_ENEMY_RULES, WISP_NEUTRAL_RULES, WISP_MONSTER_ASSET_MANIFEST, WISP_MONSTER_VISUALS, getRealmMonsterVisualSet, getRealmMonsterVisualDefinition, getRealmMonsterVisualDefinitionById, getStoryBossStage, getBossNameForZone, getBossAssetKeyForZone, ENEMY_TRAIT_POOL, ROOT_MONSTER_RULES, ROOT_MONSTER_VISUALS, ACT_MONSTER_VISUALS, ACT_MONSTER_VISUAL_BY_ID, ELITE_AMBUSH, getEliteStalkerVisual, ACT_MONSTER_POOLS, RETIRED_WOOD_MONSTER_SKINS, RETIRED_REALM_MONSTERS, MONSTER_VARIANT_DEFS, getWispMonsterVisualDefinition, ATLAS_MONSTER_POOLS, getActMonsterPool, getRootMonsterVisualDefinition, getRootMonsterWeapon, chosenMonsterVisual, getMonsterVariantDefinition, getMonsterVisualAttackKind, ROOM_INVADER, BOSS_ROOM_SURPRISE, BOSS_REACH, getBossReach };
+export { ACT_BOSS_NAMES, BOSS_BODY_ELEMENTS, ATLAS_BOSS_BODIES, ACT_BOSS_ASSET_KEYS, BOSS_ASSET_SOURCES, BOSS_ASSET_MANIFEST, BOSS_ASSET_VARIANTS_BY_ACT, BOSS_ASSET_FRONT_FACING, REALM_MONSTER_VISUAL_SETS, WISP_ENEMY_RULES, WISP_NEUTRAL_RULES, WISP_MONSTER_ASSET_MANIFEST, WISP_MONSTER_VISUALS, getRealmMonsterVisualSet, getRealmMonsterVisualDefinition, getRealmMonsterVisualDefinitionById, getStoryBossStage, getBossNameForZone, getBossAssetKeyForZone, ENEMY_TRAIT_POOL, ROOT_MONSTER_RULES, ROOT_MONSTER_VISUALS, WOOD_HUMANOID_MONSTERS, ACT_MONSTER_VISUALS, ACT_MONSTER_VISUAL_BY_ID, ELITE_AMBUSH, getEliteStalkerVisual, ACT_MONSTER_POOLS, RETIRED_WOOD_MONSTER_SKINS, RETIRED_REALM_MONSTERS, MONSTER_VARIANT_DEFS, getWispMonsterVisualDefinition, ATLAS_MONSTER_POOLS, getActMonsterPool, getRootMonsterVisualDefinition, getRootMonsterWeapon, chosenMonsterVisual, getMonsterVariantDefinition, getMonsterVisualAttackKind, ROOM_INVADER, BOSS_ROOM_SURPRISE, BOSS_REACH, getBossReach };

@@ -750,6 +750,11 @@
     ]
   },
   {
+    "source": "modules/data/wisp-monster-visuals.mjs",
+    "output": "data/wisp-monster-visuals.js",
+    "names": ["WISP_MONSTER_VISUALS"]
+  },
+  {
     "source": "modules/data/bosses.mjs",
     "output": "data/bosses.js",
     "names": [
@@ -765,7 +770,6 @@
       "WISP_ENEMY_RULES",
       "WISP_NEUTRAL_RULES",
       "WISP_MONSTER_ASSET_MANIFEST",
-      "WISP_MONSTER_VISUALS",
       "getRealmMonsterVisualSet",
       "getRealmMonsterVisualDefinition",
       "getRealmMonsterVisualDefinitionById",
@@ -775,6 +779,7 @@
       "ENEMY_TRAIT_POOL",
       "ROOT_MONSTER_RULES",
       "ROOT_MONSTER_VISUALS",
+      "WOOD_HUMANOID_MONSTERS",
       "ACT_MONSTER_VISUALS",
       "ACT_MONSTER_VISUAL_BY_ID",
       "ELITE_AMBUSH",

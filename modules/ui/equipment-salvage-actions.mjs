@@ -31,12 +31,14 @@ export function salvageItem(deps, idx) {
 }
 
 export async function bulkSalvageSelected(deps) {
+    const owner = deps.game;
+    if (deps.hasEquipmentInventoryItemTags()) return (0, deps.addLog)((0, deps._t)('옵션과 고유 장비 필터를 해제하세요.'), 'attack-monster');
     let selectedRarities = getActiveRarityFilterSet(deps);
     if (selectedRarities.length === 0) return (0, deps.addLog)((0, deps._t)('해체할 등급을 먼저 선택하세요. (등급 필터에서 선택)'), 'attack-monster');
     let rarityLabels = deps.ITEM_RARITY_LABELS;
     let shownSlot = getShownSlotFilter(deps);
     let isShown = item => selectedRarities.includes(item.rarity) && (shownSlot === 'all' || item.slot === shownSlot);
-    let targetItems = (deps.game.inventory || []).filter(item => item && !(0, deps.isBulkSalvageProtectedItem)(item) && isShown(item));
+    let targetItems = (owner.inventory || []).filter(item => item && !(0, deps.isBulkSalvageProtectedItem)(item) && isShown(item));
     let targetCount = targetItems.length;
     if (targetCount <= 0) return (0, deps.addLog)((0, deps._t)('선택한 등급의 해체 가능한 장비가 없습니다.'), 'attack-monster');
     let labelText = selectedRarities.map(r => rarityLabels[r] || r).join('/');
@@ -46,6 +48,11 @@ export async function bulkSalvageSelected(deps) {
         tone: 'danger',
         confirmLabel: (0, deps._t)('{targetCount}개 해체', { targetCount })
     })) return;
+    if (owner !== deps.game || deps.hasEquipmentInventoryItemTags()) return;
+    salvageSelectedTargets(deps, targetItems, isShown);
+}
+
+function salvageSelectedTargets(deps, targetItems, isShown) {
     const targets = (0, deps.confirmedSalvageTargets)(targetItems);
     const lockedSkipped = deps.game.inventory.filter(item => isShown(item) && (0, deps.isBulkSalvageProtectedItem)(item)).length;
     if (targets.length === 0) {

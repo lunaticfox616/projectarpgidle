@@ -49,7 +49,7 @@ export function restoreUiDisclosureState(runtime, root) {
 
 export function isUiSelectInteractionActive(runtime) {
     let active = typeof runtime.deps.document !== 'undefined' ? runtime.deps.document.activeElement : null;
-    return !!(active && active.tagName === 'SELECT' && active.isConnected !== false);
+    return !!(active && active.tagName === 'SELECT' && active.isConnected !== false && active.dataset?.stableOptions !== 'true');
 }
 
 /** Redraw only when the build, view settings, canvas size or pixel ratio changed. */

@@ -1,6 +1,7 @@
 import { listenView, releaseViewEvents } from './view-events.mjs';
 import { drawBlackMarket, chooseBlackOffer, paintBlackCard, buyBlackOffer, expandBlackMarketShelf, lockBlackOffer, refreshBlackMarketPaid, trackBlackMarketSlot } from './black-market-actions.mjs';
 import { blackOffers, pickIndex, blackPeekHtml, chosenBlackOffer, isGear } from './black-market-markup.mjs';
+import { getEquipmentBagFootprint } from '../domain/item-footprints.mjs';
 
 /** Owns this screen's transient state. deps reads the current game after save replacement. */
 export function createBlackMarketView(deps) {
@@ -43,7 +44,7 @@ function BlackMarketViewShopUnchoose(runtime) {
 
 function BlackMarketViewShopSize(runtime, root, pick) {
     const offer = blackOffers(runtime)[pickIndex(runtime, pick)];
-    return offer ? runtime.deps.blackMarketShop.size(offer) : null;
+    return offer ? getEquipmentBagFootprint(isGear(runtime, offer) ? offer : null) : null;
 }
 
 function BlackMarketViewShopAccepts(runtime, root, pick, target) {

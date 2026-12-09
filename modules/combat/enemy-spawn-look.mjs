@@ -1,4 +1,4 @@
-
+import { rollChaosRuler } from '../common/chaos-ruler.mjs';
 
 export function buildRollEnemyTrait(env, zone, isElite, isBoss, seed) {
     if (!isElite && !isBoss) return null;
@@ -23,9 +23,9 @@ function trialTraitPool(list, zone) {
     return list;
 }
 
-/** Chaos bosses borrow a random act boss; an atlas node keeps its own (zone.bossAct). */
+/** A Chaos Realm boss borrows an Act look; an Atlas node keeps its specified Act look. */
 export function buildGetChaosBossVisual(env, zone, variantSeed) {
-    if (!zone || !['abyss', 'chaosRealm', 'atlasMap'].includes(zone.type) || typeof env.deps.getBossAssetKeyForZone !== 'function') return null;
+    if (!zone || !['chaosRealm', 'atlasMap'].includes(zone.type) || typeof env.deps.getBossAssetKeyForZone !== 'function') return null;
     const seed = Math.abs(Math.floor(variantSeed || 0)), fixedAct = Number.isInteger(zone.bossAct);
     const actId = fixedAct ? zone.bossAct : seed % 10;
     // 액트와 그 안의 모습을 같은 나머지로 고르면 일부 모습(예: 액트 4의 첫째)이 절대 나오지 않는다.
@@ -71,12 +71,21 @@ export function buildGetEnemyLook(env, zone, marker, ctx) {
     return { ...art, trait, realmVisualSet, realmVisual, monsterVariant, wispDefense, wispVisual: wispDefense.isWisp ? monsterVariant : null };
 }
 
-/** An atlas boss keeps its own roster identity. Act art remains the fallback for an undelivered sheet. */
+/** The Chaos ruler's canonical identity takes priority. Atlas bosses keep their own roster identity and fallback art. */
 export function buildGetEnemyBossArt(env, zone, marker, isBoss, variantSeed) {
-    const chaosBossVisual = isBoss ? buildGetChaosBossVisual(env, zone, variantSeed) : null;
-    const bossAssetKey = chaosBossVisual ? chaosBossVisual.assetKey : (isBoss && typeof env.deps.getBossAssetKeyForZone === 'function' ? env.deps.getBossAssetKeyForZone(zone, variantSeed, marker.storyStage ?? 0) : null);
-    const bossVisualId = isBoss ? zone.bossVisualId || null : null;
+    if (!isBoss) return { chaosBossVisual: null, bossAssetKey: null, bossVisualId: null };
+    if (zone.type === 'abyss' && !marker.plainBoss) {
+        const chaosRuler = rollChaosRuler(env.deps);
+        return { chaosRuler, chaosBossVisual: null, bossAssetKey: chaosRuler.assetKey, bossVisualId: null };
+    }
+    const chaosBossVisual = buildGetChaosBossVisual(env, zone, variantSeed);
+    const bossAssetKey = chaosBossVisual ? chaosBossVisual.assetKey : readBossAsset(env, zone, marker, variantSeed);
+    const bossVisualId = zone.bossVisualId || null;
     return { chaosBossVisual: bossVisualId ? null : chaosBossVisual, bossAssetKey, bossVisualId };
+}
+
+function readBossAsset(env, zone, marker, variantSeed) {
+    return env.deps.getBossAssetKeyForZone?.(zone, variantSeed, marker.storyStage ?? 0) ?? null;
 }
 
 /** A pack may choose a nonboss body from its own realm without changing the member's elite rank or trait roll. */
@@ -89,7 +98,7 @@ export function buildGetRealmVisualFor(env, realmVisualSet, { isBoss, isElite, v
 
 /** A realm visual's or monster variant's name, else name; an elite's trait name goes before it. A boss keeps name. */
 export function buildGetEnemyLookName(name, isBoss, isElite, look) {
-    if (isBoss) return name;
+    if (isBoss) return look.chaosRuler ? `👿 ${look.chaosRuler.name}` : name;
     const shown = look.realmVisual || look.monsterVariant;
     if (shown) return isElite && look.trait ? `${look.trait.name} ${shown.name}` : shown.name;
     return isElite && look.trait ? `${look.trait.name} ${name}` : name;

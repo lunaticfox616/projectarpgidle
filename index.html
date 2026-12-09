@@ -111,6 +111,7 @@
     <!-- 그 줄의 글꼴(505KB)은 스크립트 수백 개보다 먼저 받는다. 늦으면 글자가 늦게 나온다(css/base.css 'Galmuri11 Preload') -->
     <link rel="preload" as="font" type="font/woff2" href="assets/fonts/Galmuri11.woff2" crossorigin>
     <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/polish-overrides.css">
 
     <link rel="preload" as="image" href="assets/background/title-worldtree-v1.webp">
 
@@ -353,6 +354,42 @@
         </div>
     </div>
 </dialog>
+
+<!-- @studio-only -->
+<dialog id="battle-hud-layout-dialog" aria-labelledby="battle-hud-layout-title" aria-describedby="battle-hud-layout-help">
+    <div class="battle-layout-tools">
+        <h2 id="battle-hud-layout-title" data-i18n>전투 UI 배치 편집</h2>
+        <p id="battle-hud-layout-help" data-i18n>항목을 끌어 놓거나, 바꿀 두 곳을 차례로 누르세요.</p>
+        <div class="battle-layout-modes" role="group" aria-label="편집 범위" data-i18n-attr="aria-label">
+            <button type="button" data-battle-layout-mode="rows" aria-pressed="true" autofocus data-i18n>하단 영역</button>
+            <button type="button" data-battle-layout-mode="hud" aria-pressed="false" data-i18n>지도·룬</button>
+            <button type="button" data-battle-layout-mode="profile" data-battle-layout-profile aria-pressed="false" data-i18n>플레이어 상세</button>
+        </div>
+        <div class="battle-layout-details" data-battle-layout-details role="group" aria-label="편집 항목" data-i18n-attr="aria-label" hidden>
+            <button type="button" data-battle-layout-mode="profile" aria-pressed="false" data-i18n>프로필</button>
+            <button type="button" data-battle-layout-mode="gauges" aria-pressed="false" data-i18n>게이지</button>
+            <button type="button" data-battle-layout-action="numbers-side" aria-pressed="false" data-i18n>수치 왼쪽</button>
+        </div>
+        <div class="battle-layout-actions">
+            <button type="button" data-battle-layout-action="reset" data-i18n>기본 배치</button>
+            <button type="button" data-battle-layout-action="cancel" data-i18n>취소</button>
+            <button type="button" data-battle-layout-action="save" data-i18n>저장</button>
+        </div>
+        <p data-battle-layout-feedback role="status" hidden></p>
+    </div>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="zone" aria-pressed="false" hidden><span data-i18n>지역 정보</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="status" aria-pressed="false" hidden><span data-i18n>플레이어 정보</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="feed" aria-pressed="false" hidden><span data-i18n>전투 로그</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="actions" aria-pressed="false" hidden><span data-i18n>전투 조작</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="map" aria-pressed="false" hidden><span data-i18n>지도</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="runes" aria-pressed="false" hidden><span data-i18n>장착 룬</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="portrait" aria-pressed="false" hidden><span data-i18n>초상화</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="identity" aria-pressed="false" hidden><span data-i18n>이름·직업</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="gauge-stack" aria-pressed="false" hidden><span data-i18n>게이지 묶음</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="life" aria-pressed="false" hidden><span data-i18n>생명력</span></button>
+    <button type="button" class="battle-layout-handle" data-battle-layout-item="experience" aria-pressed="false" hidden><span data-i18n>경험치</span></button>
+</dialog>
+<!-- @end-studio-only -->
 
 <div id="left-pane">
     <div id="battle-column">
@@ -916,6 +953,11 @@
         </div>
 
         <div id="item-tab-equip" class="subtab-content active">
+            <div id="equipment-live-battle" role="group" aria-label="전투 로그" data-i18n-attr="aria-label">
+                <strong id="equipment-live-battle-status" role="status"></strong>
+                <span id="equipment-live-battle-message"></span>
+                <button type="button" onclick="switchTab('tab-battle')" aria-label="전투로 돌아가기" data-i18n data-i18n-attr="aria-label">전투</button>
+            </div>
             <!-- 장비창(2026-10-10 개편): js/equipment-window-ui.js, css/equipment-window.css -->
             <div class="equipment-workspace equipment-window" data-dock-fit>
                 <section class="equipment-loadout-panel">
@@ -929,14 +971,19 @@
                             <button type="button" data-pane="inventory" aria-pressed="true" aria-controls="ui-inventory-list" onclick="equipmentWindowUi.toggleLoadout('inventory')" data-i18n>가방</button>
                             <button type="button" data-pane="loadout" aria-pressed="false" aria-controls="ui-equip-list" onclick="equipmentWindowUi.toggleLoadout('loadout')" data-i18n>장착 장비</button>
                         </div>
-                        <div id="ui-equipment-loadout-summary" class="equipment-loadout-summary" aria-label="장착 장비 요약" data-i18n-attr="aria-label"></div>
+                        <div id="ui-equipment-loadout-summary" class="equipment-loadout-summary" aria-label="장착 장비 요약" data-i18n-attr="aria-label">
+                            <details class="eqw-summary-details">
+                                <summary><span id="ui-equipment-summary-metrics" class="eqw-summary-metrics"></span><span class="eqw-summary-toggle" data-i18n>자세히</span></summary>
+                                <dl id="ui-equipment-summary-breakdown" class="eqw-summary-breakdown"></dl>
+                            </details>
+                        </div>
                     </section>
                 </section>
 
                 <section class="equipment-inventory-panel eqw-card eqw-bag-card">
                     <div class="eqw-bag-head">
                         <div id="ui-equipment-bag-capacity" class="eqw-cap"></div>
-                        <label class="eqw-search"><span aria-hidden="true">⌕</span><input id="ui-equipment-bag-search" type="search" placeholder="이름, 칸, 옵션 검색" aria-label="장비 검색" oninput="updateSearchFilter('equip', this.value)" data-i18n-attr="placeholder aria-label"></label>
+                        <span id="ui-equipment-tag-summary" class="eqw-filter-summary" role="status" hidden></span>
                     </div>
                     <section id="ui-equipment-temporary-storage" class="equipment-temporary-storage" aria-live="polite" hidden></section>
                     <p id="ui-inventory-page-label" class="inventory-search-status" aria-live="polite" hidden></p>
@@ -944,20 +991,21 @@
                     <nav id="ui-equipment-inventory-pages" class="equipment-inventory-pages" aria-label="장비 인벤토리 페이지" data-i18n-attr="aria-label"></nav>
                     <button type="button" id="eqw-bag-tools" aria-expanded="false" aria-controls="eqw-bag-toolbar" onclick="this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'))" data-i18n>가방 도구</button>
                     <div class="equipment-inventory-grid-shell">
-                        <div class="inventory-grid equipment-inventory-grid" id="ui-inventory-list"></div>
-                        <div id="eqw-bag-toolbar" class="eqw-rail" role="toolbar" aria-label="가방 도구" data-i18n-attr="aria-label">
+                        <div id="eqw-bag-toolbar" class="eqw-rail" role="group" aria-label="가방 도구" data-i18n-attr="aria-label">
                             <details class="eqw-rail-menu" id="eqw-arrange-menu">
-                                <summary class="eqw-rail-tool" data-icon="down" aria-label="빈칸 정리" data-tip="빠르게 두 번 누르면 마지막에 고른 기준으로 바로 정리합니다." data-i18n-attr="aria-label data-tip"><span data-i18n>정리</span></summary>
+                                <summary class="eqw-rail-tool" data-icon="down" data-tip="빠르게 두 번 누르면 마지막에 고른 기준으로 바로 정리합니다." data-i18n-attr="data-tip"><span data-i18n>가방 정리</span></summary>
                                 <div class="eqw-rail-panel">
-                                    <p class="eqw-rail-title" data-i18n>정리 기준</p>
-                                    <div class="eqw-arrange-orders" role="group" aria-label="정리 기준" data-i18n-attr="aria-label">
+                                    <p class="eqw-rail-title" data-i18n>자동 정리</p>
+                                    <div class="eqw-arrange-orders" role="group" aria-label="자동 정리" data-i18n-attr="aria-label">
                                         <button type="button" data-arrange-order="recent" onclick="equipmentInventoryInteraction.autoArrange('recent')" data-i18n>최근 획득순</button>
                                         <button type="button" data-arrange-order="rarity" onclick="equipmentInventoryInteraction.autoArrange('rarity')" data-i18n>등급순</button>
                                         <button type="button" data-arrange-order="slot" onclick="equipmentInventoryInteraction.autoArrange('slot')" data-i18n>부위순</button>
                                         <button type="button" data-arrange-order="size" onclick="equipmentInventoryInteraction.autoArrange('size')" data-i18n>크기순</button>
                                     </div>
+                                    <button type="button" class="eqw-direct-arrange" onclick="equipmentInventoryInteraction.setManualArrange(true)" data-i18n>직접 배치</button>
                                 </div>
                             </details>
+                            <button id="eqw-arrange-done" type="button" class="eqw-rail-tool is-active" data-icon="down" hidden onclick="equipmentInventoryInteraction.setManualArrange(false)" onpointerup="equipmentInventoryInteraction.finishManualArrangeTap(event)"><span data-i18n>완료|가방 정리</span></button>
                             <details class="eqw-rail-menu" id="eqw-judge-menu">
                                 <summary class="eqw-rail-tool" data-icon="eye" aria-label="장비 분석" data-tip="빠르게 두 번 누르면 바로 다시 분석합니다." data-i18n-attr="aria-label data-tip"><span data-i18n>분석</span></summary>
                                 <div class="eqw-rail-panel"><p class="eqw-rail-title" data-i18n>장비 분석</p><div id="ui-equipment-triage" class="equipment-triage-host"></div></div>
@@ -967,8 +1015,18 @@
                                 <div class="eqw-rail-panel">
                                     <p class="eqw-rail-title" data-i18n>등급</p>
                                     <div class="inventory-view-filter" id="ui-inventory-rarity-filter" role="group" aria-label="표시 등급" data-i18n-attr="aria-label"></div>
-                                    <p class="eqw-rail-title" data-i18n>칸</p>
-                                    <select id="ui-equipment-slot-filter" aria-label="칸" onchange="setEquipmentInventoryView('slot',this.value)" data-i18n-attr="aria-label"></select>
+                                    <div class="eqw-filter-fields" onfocusout="if(event.target.dataset.optionUpdatePending)updateStaticUI()">
+                                        <label><span data-i18n>장비 종류</span>
+                                            <select id="ui-equipment-slot-filter" data-stable-options="true" onchange="setEquipmentInventoryView('slot',this.value)"></select>
+                                        </label>
+                                        <label><span data-i18n>옵션</span>
+                                            <select id="ui-equipment-option-filter" data-stable-options="true" onchange="setEquipmentInventoryView('option',this.value)"></select>
+                                        </label>
+                                        <label><span data-i18n>고유 장비</span>
+                                            <select id="ui-equipment-unique-filter" data-stable-options="true" onchange="setEquipmentInventoryView('unique',this.value)"></select>
+                                        </label>
+                                    </div>
+                                    <button type="button" id="ui-equipment-tag-reset" onclick="setEquipmentInventoryView('reset')" data-i18n>초기화</button>
                                 </div>
                             </details>
                             <details class="eqw-rail-menu" id="eqw-salvage-menu" ontoggle="if(this.open) refreshAutoSalvagePanel()">
@@ -978,16 +1036,14 @@
                                     <p class="eqw-rail-title" data-i18n>일괄 해체</p>
                                     <div class="equipment-salvage-actions">
                                         <button class="bulk-salvage-action equipment-action-muted" onclick="bulkSalvageAllInventory()" data-tip="잠금되지 않은 모든 장비와 주얼, 코어, 액막이를 해체합니다." data-i18n data-i18n-attr="data-tip">전체 해체</button>
-                                        <button class="bulk-salvage-action" onclick="bulkSalvageSelected()" data-tip="필터에서 켠 등급의 장비를 해체합니다. 칸을 골랐으면 그 칸만 해체합니다." data-i18n data-i18n-attr="data-tip">표시 등급 해체</button>
-                                        <button class="bulk-salvage-action" data-search-salvage onclick="bulkSalvageEquipBySearch(false)" data-i18n>검색 항목 해체</button>
-                                        <button class="bulk-salvage-action" data-search-salvage onclick="bulkSalvageEquipBySearch(true)" data-i18n>미검색 항목 해체</button>
+                                        <button type="button" id="btn-bulk-salvage-visible-rarity" class="bulk-salvage-action" onclick="bulkSalvageSelected()" data-tip="필터에서 켠 등급의 장비를 해체합니다. 칸을 골랐으면 그 칸만 해체합니다." data-i18n data-i18n-attr="data-tip">표시 등급 해체</button>
                                     </div>
                                     <p class="loot-filter-note" data-i18n>우선 보관과 습득 조건은 설정의 아이템 필터에서 고릅니다. <button type="button" class="eqw-rail-link" onclick="equipmentWindowUi.openItemFilter()" data-i18n>아이템 필터 열기</button></p>
                                 </div>
                             </details>
                             <button id="btn-salvage-recovery" type="button" class="eqw-rail-tool" data-icon="hourglass" onclick="salvageRecoveryUi.open()" aria-label="해체 복구함, 비어 있음" data-i18n-attr="aria-label"><span data-i18n>복구</span></button>
-                            <button id="equipment-touch-arrange" type="button" class="eqw-rail-tool" data-icon="arrow" aria-pressed="false" onclick="equipmentInventoryInteraction.toggleTouchArrange(this)" aria-label="배치 모드" data-i18n-attr="aria-label"><span data-i18n>배치</span></button>
                         </div>
+                        <div class="inventory-grid equipment-inventory-grid" id="ui-inventory-list"><div class="search-result-list"></div></div>
                     </div>
                 </section>
                 <div id="ui-equipment-inventory-inspector" class="equipment-grid-inspector" popover="manual" role="dialog" aria-label="선택한 장비" aria-live="polite" data-i18n-attr="aria-label"></div>
@@ -1275,7 +1331,7 @@
     </div>
 
     <div id="tab-codex" class="tab-content">
-        <h2 data-i18n>도감</h2>
+        <h2 class="codex-heading" data-i18n>도감</h2>
         <div class="vertical-tab-layout codex-vertical-layout">
             <div class="vertical-tab-sidebar" aria-label="도감 항목" data-i18n-attr="aria-label">
                 <button class="vertical-tab-btn active" id="btn-codex-main" onclick="uniqueCodexUi.setSubtab('main')"><span data-i18n>나무 도감</span><small data-i18n>일반 고유 기록</small></button>
@@ -1409,6 +1465,14 @@
                             <div class="cfg-row-text"><label for="sel-active-hero" data-i18n>고정 외형</label></div>
                             <select id="sel-active-hero" class="cfg-select">
                             </select>
+                        </div>
+                        <div class="cfg-row" id="hidden-slime-setting" hidden>
+                            <div class="cfg-row-text"><label for="chk-hidden-slime" data-i18n>히든 슬라임</label></div>
+                            <input type="checkbox" role="switch" class="cfg-switch" id="chk-hidden-slime">
+                        </div>
+                        <div class="cfg-row" id="hidden-bee-setting" hidden>
+                            <div class="cfg-row-text"><label for="chk-hidden-bee" data-i18n>호박벌</label></div>
+                            <input type="checkbox" role="switch" class="cfg-switch" id="chk-hidden-bee">
                         </div>
                         <div id="ui-hero-talent-summary" class="cfg-note">
                         </div>
@@ -1597,6 +1661,12 @@
                             <div id="settings-window-actions" class="cfg-row-actions">
                             </div>
                         </div>
+                        <!-- @studio-only -->
+                        <div class="cfg-row battle-layout-setting">
+                            <div class="cfg-row-text"><span data-i18n>전투 UI 배치</span><small data-i18n>세로 전투 화면에서 각 영역을 옮깁니다.</small></div>
+                            <button type="button" class="cfg-btn" id="btn-edit-battle-layout" aria-haspopup="dialog" data-i18n>배치 편집</button>
+                        </div>
+                        <!-- @end-studio-only -->
                         <details class="cfg-disclosure" ontoggle="if(this.open) renderTabOrderSettings()">
                             <summary data-i18n>메뉴 순서 바꾸기</summary>
                             <div id="ui-tab-order-settings" class="cfg-tab-order">
@@ -1780,6 +1850,7 @@
 <script defer src="data/hana-skill-fx.js"></script>
 <script defer src="data/passive-node-id-migrations.js"></script>
 <script defer src="data/passive-tree-v22.js"></script>
+<script defer src="data/wisp-monster-visuals.js"></script>
 <script defer src="data/bosses.js"></script>
 <script defer src="data/wisp-sprites.js"></script>
 <script defer src="data/monster-sprites.js"></script>
@@ -2151,5 +2222,8 @@
 <script defer src="js/game-tab-guard-ui.js"></script>
 <script defer src="js/cloud-session-guard-ui.js"></script>
 <script defer src="js/main.js"></script>
+<script defer src="js/basic-main-split.js"></script>
+<script defer src="js/combat-feel-polish.js"></script>
+<script defer src="js/polish-ux.js"></script>
 </body>
 </html>

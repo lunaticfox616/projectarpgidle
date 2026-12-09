@@ -1,4 +1,5 @@
 import { WEAPON_CATEGORIES } from './weapon-categories.mjs';
+import { WOOD_HUMANOID_MONSTERS } from './bosses.mjs';
 // 액트 몬스터 도트 시트(받은 묶음, 2026-10-02): 외형마다 대기 · 공격 시트 한 장씩, 열 = 시간순, 도트 = 바닥 칸/16.
 // 묶음마다 칸 크기 · 행 순서 · 동작 시간이 다르다(이름과 공격 방식은 data/bosses.js ACT_MONSTER_VISUALS).
 //   뿌리층 슬라임 · 웜 · 개미(rignin-monsters-idle-attack-v1): 칸 48, 행 위 · 아래 · 왼쪽 · 오른쪽, 몸 가운데가 칸 가운데.
@@ -46,6 +47,8 @@ const MONSTER_SPRITE_SHEETS = Object.freeze(Object.fromEntries([
         [`deacon-act${act}-melee`, 'deaconMelee', `deacons/act${act}-melee`, 24],
         [`deacon-act${act}-ranged`, 'deaconRanged', `deacons/act${act}-ranged`, 24]
     ]),
+    ...WOOD_HUMANOID_MONSTERS.map(({ id, legacy, attack }) => [id,
+        attack === 'melee' ? 'deaconMelee' : 'deaconRanged', `deacons/${legacy.slice('deacon-'.length)}`, 24]),
     ...Object.entries({
         greatsword: { up: [35, 49], down: [36, 48], left: [39, 48], right: [23, 48] },
         scimitar: { up: [36.5, 49], down: [36, 48], left: [34.5, 48], right: [26.5, 48] },

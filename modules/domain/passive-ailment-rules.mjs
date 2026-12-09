@@ -7,10 +7,8 @@ export function passiveRuleGetPassiveAshuraAilmentChance(baseChance, cycle) {
 
 export function passiveRuleGetPassiveAshuraDamageMultiplier(env, element, ailments, cycle) {
     const ailmentType = env.deps.PASSIVE_AILMENT_BY_ELEMENT[element];
-    const active = (Array.isArray(ailments) ? ailments : []).find(ailment => ailment
-        && ailment.type === ailmentType && Number(ailment.time) > 0);
-    if (!active) return 1;
-    const remainingSeconds = Math.max(0, Number(active.time) || 0);
+    const remainingSeconds = (Array.isArray(ailments) ? ailments : []).reduce((max, row) =>
+        row?.type === ailmentType ? Math.max(max, Number(row.time) || 0) : max, 0);
     const lessPct = Math.min(50, Math.max(0, Number(cycle) || 0) * remainingSeconds / 10);
     return 1 - lessPct / 100;
 }

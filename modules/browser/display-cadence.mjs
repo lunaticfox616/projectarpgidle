@@ -5,7 +5,7 @@ export class DisplayCadence {
         const { window, document } = environment;
         this.window = window; this.document = document; this.getState = getState;
         const { navigator } = window;
-        this.mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+        this.mobile = !!environment.mobilePreview || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
             || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         this.lastInputAt = window.performance.now();
         this.markInput = () => { this.lastInputAt = window.performance.now(); };

@@ -25,6 +25,9 @@ while ((match = scriptTag.exec(html)) !== null) {
 assert(sources.length >= 10, `index.html에서 로컬 스크립트를 찾지 못했습니다 (${sources.length}개)`);
 assert(sources.includes('js/ui-runtime-ui.js'), '화면 갱신 진입점이 index.html에 연결되어 있어야 합니다');
 assert(sources.includes('js/ui-window-manager.js'), '창 관리자가 index.html에 연결되어 있어야 합니다');
+// The Director combat controller installs after the game's public entry points.
+assert.deepStrictEqual(sources.slice(sources.indexOf('js/main.js') + 1),
+    ['js/basic-main-split.js', 'js/combat-feel-polish.js', 'js/polish-ux.js']);
 
 // 공용 테스트 런타임도 실제 페이지의 파일 순서를 따라야 한다.
 assert.deepStrictEqual(sources.filter(src => LOAD_ORDER.includes(src)), LOAD_ORDER,

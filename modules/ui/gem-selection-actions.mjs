@@ -71,7 +71,7 @@ export function quickEquip(runtime, event) {
     if (runtime.state.selection && runtime.state.selection.owner !== runtime.deps.game) { close(runtime); return; }
     if (!runtime.state.selection || event.target.closest('button')) return;
     const {anchor,type,name} = runtime.state.selection;
-    if (!anchor.contains(event.target) || anchor.matches('.active,.equipment-blocked')) return;
+    if (!anchor.contains(event.target) || anchor.matches('.active,.is-equipped-basic,.equipment-blocked')) return;
     event.preventDefault();
     close(runtime);
     if (type === 'support') (0, runtime.deps.toggleSupport)(name);

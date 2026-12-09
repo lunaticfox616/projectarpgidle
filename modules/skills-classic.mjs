@@ -127,7 +127,7 @@ const getGemLevelTargetTags = (...args) => rules.getGemLevelTargetTags(game, ...
 const createGemBonusEvaluation = (...args) => rules.createGemBonusEvaluation(game, ...args);
 const getGemBonusSources = (...args) => rules.getGemBonusSources(game, ...args);
 const hasEquippedShield = (...args) => rules.hasEquippedShield(game, ...args);
-const getEquippedWeaponStance = (...args) => rules.getEquippedWeaponStance(game, ...args);
+const getEquippedWeaponStance = (owner = game) => rules.getEquippedWeaponStance(owner);
 const getSkillDamageTagSet = (...args) => rules.getSkillDamageTagSet(game, ...args);
 const pickSkillRuneReward = (...args) => rules.pickSkillRuneReward(game, ...args);
 const getSkillRuneRewardWeights = (...args) => rules.getSkillRuneRewardWeights(game, ...args);

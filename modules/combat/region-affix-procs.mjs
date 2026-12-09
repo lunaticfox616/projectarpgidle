@@ -41,14 +41,18 @@ export function* regionAfterHit(env, pStats, enemy, hit) {
 }
 
 export function* regionSpreadAilment(env, enemy, pStats, [type, id, text, element]) {
-    const share = env.stats.value(pStats, id) / 100, row = share > 0 ? env.stats.activeRow(enemy, type) : null;
-    const copy = row && env.deps.cloneEnemyAilmentForSpread(row, pStats);
-    if (!copy) return;
-    copy.power *= share;
-    if (copy.sourceHitDamage) copy.sourceHitDamage = Math.floor(copy.sourceHitDamage * share);
-    if (copy.ailmentDotScore) copy.ailmentDotScore *= share;
+    const share = env.stats.value(pStats, id) / 100;
+    if (share <= 0) return;
+    const copies = (enemy.ailments || []).filter(row => row?.type === type && row.time > 0)
+        .map(row => env.deps.cloneEnemyAilmentForSpread(row, pStats)).filter(Boolean);
+    if (!copies.length) return;
     const targets = regionNearby(env, enemy, env.rules.spreadRange);
-    targets.forEach(target => env.deps.mergeEnemyAilment(target, { ...copy }, pStats));
+    for (const copy of copies) {
+        copy.power *= share;
+        if (copy.sourceHitDamage) copy.sourceHitDamage = Math.floor(copy.sourceHitDamage * share);
+        if (copy.ailmentDotScore) copy.ailmentDotScore *= share;
+        targets.forEach(target => env.deps.mergeEnemyAilment(target, { ...copy }, pStats));
+    }
     if (targets.length) yield { kind: 'addBattleFx', args: ['statusText', { enemyId: enemy.id, text,
         color: env.deps.getElementColor(element), duration: 320, dedupeKey: `region-spread-${type}` }] };
 }

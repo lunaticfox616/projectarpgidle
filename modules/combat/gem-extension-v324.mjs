@@ -3,7 +3,7 @@
 import { PENDULUM, VIPER, DESCENT, TAU } from './gem-extension-values.mjs';
 import { runeLive, runeWithin, runeDue, runeSettle, runeFaceTo, runeFoeOf } from './gem-extension-common.mjs';
 import { REPEAT_GAP_MS } from '../domain/support-attack.mjs';
-import { DAMAGE_AILMENT_DPS_SHARE } from '../domain/ailment-dot-damage.mjs';
+import { HIT_AILMENT_RULES } from '../data/skill-combat-values.mjs';
 
 /** 불의 세례의 줄: 주인공 줄 위아래 depth칸(효과 확장 1마다 grow칸 더), 앞뒤 reach칸. */
 export function runeBaptismDepth(extra) { return PENDULUM.depth + PENDULUM.grow * extra; }
@@ -72,7 +72,7 @@ export function runeStepBaptism(env, state, c, input) {
 
 /** 출혈, 중독 한 줄: 전달본의 몫 × 횟수를 길이(횟수 × 간격) 동안 다 주도록 원천 피해(타격 기본 피해의 %)를 거꾸로 잰다. */
 const viperDot = (type, element, rule) => Object.freeze({ type, element, seconds: rule.hits * rule.every / 1000,
-    sourcePct: rule.pct * rule.hits / (DAMAGE_AILMENT_DPS_SHARE * rule.hits * rule.every / 1000) });
+    sourcePct: rule.pct * rule.hits / (HIT_AILMENT_RULES[type].share * rule.hits * rule.every / 1000) });
 export const VIPER_DOTS = Object.freeze([viperDot('bleed', 'phys', VIPER.bleed), viperDot('poison', 'chaos', VIPER.poison)]);
 
 export function runeViperRadius(env, c) { return VIPER.radius + env.kit.grow(c.stats); }

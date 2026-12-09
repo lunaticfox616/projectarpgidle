@@ -1,5 +1,5 @@
 import { runePresetFailure, runePresetLoadoutShapeReason } from './rune-loadout-record.mjs';
-import { runePresetAttackSlotReason, runePresetMobilitySlotReason, runePresetSummonSlotReason, runePresetSupportSlotReason } from './rune-loadout-ownership.mjs';
+import { runePresetBasicSlotReason, runePresetAttackSlotReason, runePresetMobilitySlotReason, runePresetSummonSlotReason, runePresetSupportSlotReason } from './rune-loadout-ownership.mjs';
 
 export function runePresetLoadoutLimitInspection(env, config, state, stats) {
     const supportCount = config.equippedSupports.length, supportCap = Math.max(0, Math.floor(stats.suppCap || 0));
@@ -18,7 +18,7 @@ export function runePresetInspectRuneLoadout(env, config, state, stats) {
     if (!config) return { ok: true, reason: '' };
     const shape = config.invalidReason || runePresetLoadoutShapeReason(config);
     if (shape) return runePresetFailure(shape);
-    const reason = runePresetAttackSlotReason(env, config, state) || runePresetMobilitySlotReason(env, config, state)
+    const reason = runePresetBasicSlotReason(env, config.equippedBasicSkill, state) || runePresetAttackSlotReason(env, config, state) || runePresetMobilitySlotReason(env, config, state)
         || runePresetSummonSlotReason(env, config, state) || runePresetSupportSlotReason(env, config, state);
     if (reason) return runePresetFailure(reason);
     return stats ? runePresetLoadoutLimitInspection(env, config, state, stats) : { ok: true, reason: '' };

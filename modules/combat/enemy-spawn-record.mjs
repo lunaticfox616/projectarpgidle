@@ -7,6 +7,7 @@ export function buildBuildEnemyRecord(env, zone, marker, spawn) {
     const guards = buildGetEnemyGuardRecord(env, look.trait, mods.cosmosMods, spawn.isBoss);
     return {
         ...buildGetEnemyIdentityRecord(env, marker, spawn),
+        ...(look.chaosRuler ? { chaosActRuler: true } : {}),
         ele: spawn.enemyEle,
         ...buildGetEnemyResistRecord(defence, look.trait, spawn.abyssScale, look.wispDefense),
         armor: defence.baseArmor,

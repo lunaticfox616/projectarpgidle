@@ -1,5 +1,6 @@
 import { effectGetDamageAilmentEffectiveDotScale } from '../domain/ailment-hit-scaling.mjs';
 import { effectGetPassiveBleedMultiplier } from '../domain/ailment-probabilities.mjs';
+import { HIT_AILMENT_RULES } from '../data/skill-combat-values.mjs';
 
 export function hitIsDamageAilmentType(type) {
     return type === 'ignite' || type === 'poison' || type === 'bleed';
@@ -10,14 +11,16 @@ export function hitGetStoredAilmentHitDamage(ail) {
     return Math.max(0, Number(ail.sourceHitDamage || ail.hitDamage || 0) || 0);
 }
 
-/** 피해 상태이상의 초당 피해 = 원천 타격 피해 × 이 몫(배율을 곱하기 전). 지속 피해의 합을 정해 둔 룬(독사의 춤)이 원천 피해를 거꾸로 잰다. */
-export const DAMAGE_AILMENT_DPS_SHARE = 0.9;
+export function hitGetDamageAilmentBaseDpsFromHit(hitDamage, _power, scale, critDotBonusPct, critDotBonusScale) {
+    return baseDps('bleed', hitDamage, scale, critDotBonusPct, critDotBonusScale);
+}
 
-export function hitGetDamageAilmentBaseDpsFromHit(hitDamage, power, scale, critDotBonusPct, critDotBonusScale) {
+function baseDps(type, hitDamage, scale, critDotBonusPct, critDotBonusScale) {
     let source = Math.max(0, Number(hitDamage) || 0);
     if (source <= 0) return 0;
     let mul = effectGetDamageAilmentEffectiveDotScale(scale, critDotBonusPct, critDotBonusScale);
-    return Math.max(1, Math.floor(source * DAMAGE_AILMENT_DPS_SHARE * mul));
+    const rule = HIT_AILMENT_RULES[type];
+    return rule ? Math.max(1, Math.floor(source * rule.share * mul)) : 0;
 }
 
 export function hitGetEnemyDamageAilmentDps(env, ail, pStats) {
@@ -31,7 +34,7 @@ export function hitGetEnemyDamageAilmentDps(env, ail, pStats) {
 
 function enemyAilmentBaseDps(ail, pStats) {
     let dotDamageScale = Math.max(0.01, (pStats && Number.isFinite(pStats.dotDamageScale)) ? pStats.dotDamageScale : 1);
-    return hitGetDamageAilmentBaseDpsFromHit(hitGetStoredAilmentHitDamage(ail), ail ? ail.power : 0, dotDamageScale, ail ? ail.critDotBonusPct : 0, pStats ? pStats.dotCritBonusScale : 1);
+    return baseDps(ail?.type, hitGetStoredAilmentHitDamage(ail), dotDamageScale, ail?.critDotBonusPct, pStats?.dotCritBonusScale);
 }
 
 function scaledEnemyAilmentDps(dps, ail, pStats) {
@@ -45,7 +48,7 @@ function scaledEnemyAilmentDps(dps, ail, pStats) {
 
 export function hitGetPlayerDamageAilmentDps(env, ail, pStats) {
     let source = hitGetStoredAilmentHitDamage(ail);
-    let dps = source > 0 ? hitGetDamageAilmentBaseDpsFromHit(source, ail ? ail.power : 0, 1, ail ? ail.critDotBonusPct : 0, 1) : hitGetPlayerDamageAilmentFallbackDps(env, ail ? ail.type : null, ail ? ail.power : 0, pStats);
+    let dps = source > 0 ? baseDps(ail.type, source, 1, ail.critDotBonusPct, 1) : hitGetPlayerDamageAilmentFallbackDps(env, ail?.type, ail?.power, pStats);
     if (pStats && pStats.uniqueArmorAppliesToDot) {
         let armor = Math.max(0, Number(pStats.armor) || 0);
         let armorRed = Math.min(0.8, armor / (armor + 1200));

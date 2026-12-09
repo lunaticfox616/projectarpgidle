@@ -2,6 +2,8 @@ import { createRuneLoadouts } from './domain/build-loadout-runes.mjs';
 
 // Preserve the existing skills namespace until bootstrap composes the module services directly.
 const rules = createRuneLoadouts({
+    get splitRoles() { return globalThis.BasicMainSplit; },
+    get weaponStance() { return globalThis.getEquippedWeaponStance; },
     get normalizeGemRecord() { return normalizeGemRecord; },
     get getSupportTierCap() { return getSupportTierCap; },
     get SKILL_DB() { return SKILL_DB; },

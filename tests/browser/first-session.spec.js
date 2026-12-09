@@ -52,8 +52,16 @@ test('a new warrior earns and equips the first weapon through visible controls',
     await page.goto('/');
     await page.locator('#btn-startup-guest').click();
     await pickClass(page, 'warrior', { opening: true });
-    // The class window's element step gave the greatsword basic skill; it rests until the weapon is held (js/basic-skills.js).
-    expect(await page.evaluate(() => [game.weaponBlockedSkill === basicSkills.nameOf('greatsword', game.basicSkillElement), getEquippedWeaponStance()])).toEqual([true, 'unarmed']);
+    const starter = await page.evaluate(() => BasicMainSplit.getState());
+    expect(starter.isMain).toBe(true);
+    // A missing cooldown makes a newly added main rune stop casting after its first use.
+    const invalidCooldowns = await page.evaluate(() => Object.entries(SKILL_DB)
+        .filter(([name, rune]) => rune.isGem && !BasicMainSplit.isBasicRune(name)
+            && !rune.tags?.some(tag => tag.startsWith('summon')))
+        .filter(([, rune]) => !(rune.mainCooldownMs > 0 && rune.mainCooldownMs % 100 === 0))
+        .map(([name]) => name));
+    expect(invalidCooldowns).toEqual([]);
+    expect([starter.basicSkill, starter.stance]).toEqual(['기본 공격', 'unarmed']);
     await page.locator('#opening-intro .opening-intro-skip').click();
     await expect(page.locator('#opening-intro')).toHaveCount(0);
     await expect(page.locator('#btn-act-exploration-auto')).toBeHidden();
@@ -99,7 +107,8 @@ test('a new warrior earns and equips the first weapon through visible controls',
     await page.locator('#ui-inventory-list .equipment-grid-item').first().click();
     await page.locator('#tab-items .equipment-card-primary').click();
     await expect(page.locator('#tutorial-action-card')).toBeHidden();
-    expect(await page.evaluate(() => [getEquippedWeaponStance(), game.activeSkill === basicSkills.nameOf('greatsword', game.basicSkillElement)])).toEqual(['greatsword', true]);
+    expect(await page.evaluate(() => [getEquippedWeaponStance(), game.activeSkill,
+        BasicMainSplit.getState().basicSkill === basicSkills.nameOf('greatsword', game.basicSkillElement)])).toEqual(['greatsword', starter.activeSkill, true]);
     expect(await page.evaluate(() => game.starterWeaponTutorialPending)).toBeNull();
     await expect(page.locator('#btn-act-exploration-auto')).toBeVisible();
     await expect(page.locator('#btn-act-exploration-auto')).toHaveAttribute('aria-pressed', 'false');

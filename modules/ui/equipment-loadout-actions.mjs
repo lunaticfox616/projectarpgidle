@@ -32,13 +32,14 @@ export function runeRows(runtime, loadout) {
     const active = name => name ? [{ kind: 'active', name }] : [];
     const summons = loadout.equippedSummonSkills.map(name => ({ kind: 'active', name, note: (0, runtime.deps._t)('소환 ×{summonSkillCounts}', { summonSkillCounts: loadout.summonSkillCounts[name] }) }));
     const supports = loadout.equippedSupports.map(name => ({ kind: 'support', name, tier: loadout.supportTiers[name], note: (0, runtime.deps._t)('{supportTiers}등급', { supportTiers: loadout.supportTiers[name] }) }));
-    return [['주 공격', active(loadout.activeSkill)], ['이동', active(loadout.mobilitySkill)], ['소환', summons], ['공용 보조', supports]];
+    return [['기본 스킬', active(loadout.equippedBasicSkill)], ['주 공격', active(loadout.activeSkill)], ['이동', active(loadout.mobilitySkill)], ['소환', summons], ['공용 보조', supports]];
 }
 
-/** Keep the equipment heading compact. A numbered button opens that build's full equipment and rune view. */
+/** A numbered button opens that build's full equipment and rune view. */
 export function renderEquipmentLoadoutPresetPanel(runtime) {
-    let root = runtime.deps.document.getElementById('ui-equipment-presets');
-    if (!root) return;
+    const roots = ['ui-equipment-presets', 'ui-equipment-presets-mobile']
+        .map(id => runtime.deps.document.getElementById(id)).filter(Boolean);
+    if (!roots.length) return;
     let state = runtime.deps.equipmentLoadoutRuntime.ensureState();
     let selected = state.selectedSlot;
     let preset = state.presets[selected];
@@ -50,9 +51,11 @@ export function renderEquipmentLoadoutPresetPanel(runtime) {
                 <button type="button" onclick="equipmentLoadoutUi.clear()" ${preset ? '' : 'disabled'}>${(0, runtime.deps._t)('비우기')}</button></div></details>
         </div>
     </section>`;
-    if (root.dataset.renderHtml === html) return;
-    root.innerHTML = html;
-    root.dataset.renderHtml = html;
+    for (const root of roots) {
+        if (root.dataset.renderHtml === html) continue;
+        root.innerHTML = html;
+        root.dataset.renderHtml = html;
+    }
 }
 
 /** Selecting a slot previews it. Only the explicit action in the comparison dialog changes a build. */

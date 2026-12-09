@@ -74,11 +74,13 @@ export function skillGetNativeGemProjectileDpsMultiplier(env, id, expectedShots)
 }
 
 export function skillGetSkillHitSequenceDpsMultiplier(env, skillName, skill) {
+    skill ??= {};
     // 탄성 플라스크(44): 네 번 떨어질 때마다 대상 100%와 둘레 1칸 폭발 30%(js/skill-gem-casts.js stepBounce, 2026-10-17 스킬룬 인계)
-    if (skill?.nativeCastId) return ({44:4*1.3,49:3.5})[skill.nativeCastId] || 1;
-    let configured = skillGetConfiguredSkillDpsMultiplier(skill && skill.combatPattern);
+    if (skill.nativeCastId) return ({44:4*1.3,49:3.5})[skill.nativeCastId] || 1;
+    if (skill.openingStrikePct) return skill.openingStrikePct / 100;
+    let configured = skillGetConfiguredSkillDpsMultiplier(skill.combatPattern);
     if (configured !== null) return configured;
-    let profile = skillGetSkillHitSequenceProfile(env, skillName, skill || {});
+    let profile = skillGetSkillHitSequenceProfile(env, skillName, skill);
     if (profile.kind === 'slam') return Math.max(0, 1 - profile.damageMultiplier) + profile.damageMultiplier * (skill.artAftershockMul || 1);
     return skillGetProjectileSequenceDpsMultiplier(env, skill);
 }

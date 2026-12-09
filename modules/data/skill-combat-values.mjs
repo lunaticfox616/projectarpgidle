@@ -1,5 +1,11 @@
 export const ELEMENTAL_HIT_AILMENTS = ['ignite', 'chill', 'freeze', 'shock'];
 
+export const HIT_AILMENT_RULES = /* @__PURE__ */ Object.freeze({
+    ignite: /* @__PURE__ */ Object.freeze({ share: 0.50, cap: 1, seconds: 3 }),
+    poison: /* @__PURE__ */ Object.freeze({ share: 0.30, cap: 3, seconds: 3 }),
+    bleed: /* @__PURE__ */ Object.freeze({ share: 0.90, cap: 1, seconds: 3 })
+});
+
 // A chaos depth's boss always strikes with the same element and adds the next one (2026-10-04): a random element decided a chaos 20
 // clear more than the build did (a build with low chaos resistance lived or died by the draw). Depth d: CHAOS_BOSS_ELEMENTS[d mod 4]
 // then the following one, so chaos 20 is fire with cold and the map estimate names the two resistances to prepare.

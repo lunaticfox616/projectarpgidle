@@ -1,3 +1,5 @@
+import { WOOD_HUMANOID_MONSTERS } from './bosses.mjs';
+
 /** Species fighting roles. Distances are grid cells, stepSec is seconds and castMs/flightMs are milliseconds.
  * These change movement and delivery only: damage, life, rewards and boss/content tuning keep their owners.
  * Saves keep valid profiles unless a visual's melee/ranged kind changed (the existing migration resets those profiles).
@@ -28,7 +30,7 @@ const MONSTER_COMBAT_ROLES = (() => {
         ['marksman', ['act8-veil-moth', 'act9-dirge-crane', 'deacon-act6-ranged', 'deacon-act7-ranged', 'root-shortbow']],
         ['piercer', ['deacon-act2-ranged', 'deacon-act8-ranged']],
         ['bombardier', ['act9-chorus-bulbs', 'postchaos-inverted-sapling', 'root-orb', 'root-flask']]
-    ].flatMap(([role, ids]) => ids.map(id => [id, role]))));
+    ].flatMap(([role, ids]) => ids.map(id => [id, role])).concat(WOOD_HUMANOID_MONSTERS.map(({ id, role }) => [id, role]))));
     const byRealm = Object.freeze({
         hive: Object.freeze({ 'hive-scout': 'hiveMarksman', 'hive-nurse': 'hiveBombardier' }),
         sky: Object.freeze({ 'sky-harpy': 'pursuer' }),

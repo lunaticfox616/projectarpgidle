@@ -52,7 +52,13 @@ export function gemStepCold(env, state,c,input) {
     if(!c.index)gemVisual(env, state,c,'wave',c.nextAt,Math.round(860/c.speed),{ringInterval:Math.round(260/c.speed)});
     const hit=gemArea(env, input.enemies,c.aim,'ring',c.index+1);
     if(!c.index)for(const enemy of gemArea(env, input.enemies,c.aim,'square',.5))if(!hit.includes(enemy))hit.push(enemy);
-    const result=gemContact(env, c,hit,c.nextAt);c.nextAt+=Math.round(260/c.speed);c.done=++c.index===3;
+    c.struck ??= new Set();
+    const targetMultipliers = new Map();
+    for (const enemy of hit) {
+        if (c.struck.has(enemy.id)) targetMultipliers.set(enemy.id, c.stats.sSkill.ringRepeatDamagePct / 100);
+        else c.struck.add(enemy.id);
+    }
+    const result=gemContact(env, c,hit,c.nextAt,{targetMultipliers});c.nextAt+=Math.round(260/c.speed);c.done=++c.index===3;
     return [result];
 }
 

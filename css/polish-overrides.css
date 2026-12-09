@@ -1,0 +1,3424 @@
+/* Rignin Review Polish Overrides
+ * 1. Eliminates UI shimmering (image-rendering: pixelated on downscaled UI art) & light bleed (adjacent sprite frames / border-image seams)
+ * 2. Unifies #btn-combat-gear (bag icon) visual & click feel with #tab-header-bottom + adds quick return-to-battle header on #tab-items
+ * 3. Makes tutorial overlays (.opening-lesson, #tutorial-action-card, #tutorial-overlay) compact, translucent, collapsible, and unclipped
+ * 4. Merges duplicate combat log & expand buttons into one unified "전투 로그 ▾/▴" button
+ * 5. Places a dedicated compact "채팅" button inside .player-hud-shell beside the bag button
+ * 6. Compacts top zone title + return button strip (.combat-zone-row / #btn-combat-return)
+ * 7. Prevents top-border clipping on dialogs, notices, and #tab-settings blocks
+ * 8. Makes #tab-stump immediately show Top = 장착칸 and Bottom = 소지창 without scrolling
+ * 9. Removes always-empty 22px effect gap above HP bar & aligns HP/EXP bars with Lv./%
+ * 10. Locks outer tab scroll across portrait tabs so top headers/tabs stay pinned & inner lists scroll
+ * 11. Usability polish for passive tree, ascendancy nodes, shop/NPCs, crafting stash, and unlocks
+ * 12. Minimap & skill rune visual/color refinement
+ * 13. Unified dark-walnut & bronze UI theme for idle settlement, NPC tab/dialog, and deathlog
+ * 14. Open-only top-layer door indicators, translucent tutorials & toasts, spotlight mask, and minimap polish
+ */
+
+/* =========================================================================
+ * 1. UI SHIMMERING & LIGHT BLEED FIXES
+ *    - Smooth downsampling (auto) for high-res/downscaled UI frames, buttons, orbs & gauges
+ *    - Preserve crisp pixel art ONLY on upscaled 16px battlefield canvas & tiny pixel sprites
+ * ========================================================================= */
+:root body[data-ui-skin] {
+    --px-ui-smooth: auto;
+}
+
+/* Stop nearest-neighbor crunching ("자글거림") on downscaled UI frames & chrome */
+:root body[data-ui-skin] :is(
+    #tab-header-bottom,
+    #tab-header-bottom *,
+    #tab-header-bottom > :is(.tab-btn, .mobile-nav-more)::after,
+    #tab-header-main,
+    #btn-combat-gear,
+    #btn-combat-gear::after,
+    #btn-combat-return,
+    #btn-hud-chat,
+    #tab-battle .combat-stage::after,
+    .player-hud,
+    .player-hud-shell,
+    .mobile-battle-vitals,
+    .mobile-battle-vitals *,
+    .combat-hp-bar,
+    .combat-exp-bar,
+    #mobile-combat-map-box,
+    #mobile-combat-map-box::after,
+    .combat-feed,
+    .combat-feed-title button,
+    .combat-zone-actions button,
+    .ui-window,
+    .eqw-card,
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card, .eqw-mobile-loadouts),
+    #stump-equip-host .equipment-window .eqw-bag-card,
+    #tab-items :is(.gear-route-bar, #equipment-live-battle, #equipment-live-battle button),
+    #tab-skills #skill-tab-equip :is(.skill-board, .support-slots, .skill-picker),
+    #ui-exploration-atlas,
+    #ui-atlas .atlas-shell,
+    #tab-map :is(.map-overview-card, .exploration-toolbar),
+    #tab-season .merged-tab-subtabs,
+    #tab-char #tree-container::after,
+    .subtab-btn,
+    .tutorial-card,
+    .opening-lesson,
+    .game-dialog-card,
+    #act-exploration-dialog,
+    .ui-goal-panel,
+    #tab-settings,
+    #tab-settings :is(.settings-sections > button, .cfg-block, .cfg-block::before, .cfg-block::after, .cfg-select, .cfg-btn),
+    #tab-stump :is(#stump-box-summary, #stump-box-storage, #stump-cube, #stump-box-more)
+) {
+    image-rendering: auto;
+}
+
+/* Keep the 16px pixel-art game stage and tiny native pixel sprites razor-crisp */
+#battlefield-canvas,
+.combat-currencies img,
+.combat-effect-art::before,
+.loop-node-icon,
+.passive-tree-reset img,
+.craft-picker-art img,
+img[src*="assets/items/pixel-32/"] {
+    image-rendering: pixelated;
+}
+
+/* Seal 1px subpixel border-image seams ("빛샘") on pixel-framed panels & overlays */
+:root body[data-ui-skin] :is(.ui-window, .combat-feed, #gem-selection, .eqw-card, #tab-header-main) {
+    background-clip: border-box;
+    box-shadow: inset 0 0 0 1px rgba(10, 8, 7, 0.85), 0 6px 18px rgba(0, 0, 0, 0.52);
+}
+
+:root body.mobile-primary-navigation #tab-header-bottom > #btn-tab-battle,
+:root body.mobile-story-navigation #tab-header-bottom > #btn-tab-battle {
+    order: -10;
+}
+
+/* Zero-bleed standalone transparent cutout icons for ALL bottom nav tabs */
+.mobile-story-navigation #tab-header-bottom > #btn-tab-battle   { --clean-nav-normal: url(../assets/ui/pixel/nav-clean/battle-normal.png);   --clean-nav-hover: url(../assets/ui/pixel/nav-clean/battle-hover.png); }
+.mobile-story-navigation #tab-header-bottom > #btn-tab-map      { --clean-nav-normal: url(../assets/ui/pixel/nav-clean/map-normal.png);      --clean-nav-hover: url(../assets/ui/pixel/nav-clean/map-hover.png); }
+.mobile-story-navigation #tab-header-bottom > #btn-tab-char     { --clean-nav-normal: url(../assets/ui/pixel/nav-clean/passive-normal.png);  --clean-nav-hover: url(../assets/ui/pixel/nav-clean/passive-hover.png); }
+.mobile-story-navigation #tab-header-bottom > #btn-tab-season   { --clean-nav-normal: url(../assets/ui/pixel/nav-clean/loop-normal.png);     --clean-nav-hover: url(../assets/ui/pixel/nav-clean/loop-hover.png); }
+.mobile-story-navigation #tab-header-bottom > #btn-tab-stump    { --clean-nav-normal: url(../assets/ui/pixel/nav-clean/stump-normal.png);    --clean-nav-hover: url(../assets/ui/pixel/nav-clean/stump-hover.png); }
+.mobile-story-navigation #tab-header-bottom > #btn-mobile-nav-more { --clean-nav-normal: url(../assets/ui/pixel/nav-clean/explore-normal.png); --clean-nav-hover: url(../assets/ui/pixel/nav-clean/explore-hover.png); }
+.mobile-story-navigation #tab-header-bottom > #btn-tab-settings { --clean-nav-normal: url(../assets/ui/pixel/nav-clean/settings-normal.png); --clean-nav-hover: url(../assets/ui/pixel/nav-clean/settings-hover.png); }
+
+/* Apply standalone 1-state icons cleanly (no 400% strip -> 0% light bleed!) */
+:root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(#btn-tab-trade)::after {
+    background-image: var(--clean-nav-normal);
+    background-position: center center;
+    background-size: contain;
+    background-repeat: no-repeat;
+    clip-path: none;
+    width: var(--story-nav-emblem-size);
+    height: var(--story-nav-emblem-size);
+    image-rendering: auto;
+    transition: transform 90ms ease, filter 100ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(#btn-tab-trade):not(.nav-locked, [aria-disabled="true"]):hover::after {
+        background-image: var(--clean-nav-hover);
+        background-position: center center;
+        filter: none;
+    }
+}
+
+:root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(#btn-tab-trade):not(.nav-locked, [aria-disabled="true"]):is(:active, [data-story-nav-pressed])::after {
+    background-image: var(--clean-nav-normal);
+    background-position: center center;
+    filter: brightness(0.8);
+    transform: translateY(1px) scale(0.96);
+    transition-duration: 0ms;
+}
+
+:root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(#btn-tab-trade).nav-locked::after {
+    background-image: var(--clean-nav-normal);
+    background-position: center center;
+    filter: saturate(0.45) brightness(0.55);
+}
+
+/* =========================================================================
+ * 2. BAG ICON (#btn-combat-gear) UNIFIED WITH BOTTOM UI (#tab-header-bottom)
+ *    - Same dark-wood portrait-compact frame, same radial gold glow hover,
+ *      same tactile press feedback, same clean cutout emblem, zero white flash
+ *    - Adds sleek return-to-battle bar at top of #tab-items
+ * ========================================================================= */
+:root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear {
+    background: var(--px-wood-dark), var(--px-stone);
+    border: 0;
+    border-image: var(--portrait-compact-normal) 34 / 10px / 0 stretch;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(10, 8, 7, 0.72), 0 2px 6px rgba(0, 0, 0, 0.45);
+    image-rendering: auto;
+    overflow: visible;
+    position: absolute;
+    transition: background-color 100ms ease, filter 100ms ease;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    background: url(../assets/ui/pixel/nav-clean/equipment-normal.png) center center / contain no-repeat;
+    image-rendering: auto;
+    pointer-events: none;
+    transition: transform 90ms ease, filter 100ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear:hover:not(.nav-locked) {
+        background: radial-gradient(ellipse at center, #7c573578, #0000 76%), var(--px-wood-dark), var(--px-stone);
+        border-image-source: var(--portrait-compact-hover);
+    }
+    :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear:hover:not(.nav-locked)::after {
+        background-image: url(../assets/ui/pixel/nav-clean/equipment-hover.png);
+    }
+}
+
+:root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear:active:not(.nav-locked) {
+    border-image-source: var(--portrait-compact-pressed);
+}
+:root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear:active:not(.nav-locked)::after {
+    background-image: url(../assets/ui/pixel/nav-clean/equipment-normal.png);
+    filter: brightness(0.8);
+    transform: translateY(1px) scale(0.96);
+    transition-duration: 0ms;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear.nav-locked {
+    filter: none;
+}
+:root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear.nav-locked::after {
+    filter: saturate(0.45) brightness(0.55);
+}
+
+/* Quick return-to-battle header bar inside #tab-items ONLY when native #equipment-live-battle is not already shown */
+#eq-portrait-return-bar {
+    display: none;
+}
+body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active > #equipment-live-battle:not([hidden]))) #eq-portrait-return-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    margin-bottom: 4px;
+    background: linear-gradient(180deg, #211a14, #14100d);
+    border: 1px solid #6e5539;
+    border-radius: 4px;
+    color: #efe0c2;
+    font-size: 12px;
+}
+/* Keep native #equipment-live-battle compact in portrait mode */
+@media (max-width: 1080px) and (orientation: portrait) {
+    :root body.mobile-story-navigation #item-tab-equip > #equipment-live-battle {
+        min-height: 36px;
+        margin-bottom: 4px;
+        padding: 2px 4px 2px 8px;
+    }
+    :root body.mobile-story-navigation #item-tab-equip > #equipment-live-battle > button {
+        min-height: 30px;
+        height: 30px;
+        padding: 0 10px;
+        font-size: 11.5px;
+    }
+}
+#eq-portrait-return-bar .eq-return-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: #f3d79e;
+}
+#eq-portrait-return-bar .eq-return-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    image-rendering: auto;
+}
+#eq-portrait-return-bar .eq-return-btn {
+    min-height: 28px;
+    padding: 3px 10px;
+    border: 1px solid #8a6b45;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #33261a, #1f1710);
+    color: #f6e3be;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+#eq-portrait-return-bar .eq-return-btn:hover {
+    border-color: #d7ad69;
+    background: linear-gradient(180deg, #4b3722, #2b2015);
+    color: #fff3d6;
+}
+
+/* =========================================================================
+ * 3. COMPACT, TRANSLUCENT, COLLAPSIBLE TUTORIAL OVERLAYS
+ *    - Stops tutorials from blocking the battlefield and HUD on 412x915
+ * ========================================================================= */
+/* 3a. Top battlefield opening lesson banner -> sleek translucent dark strip so gameplay stays visible */
+:root body .opening-lesson {
+    background: rgba(14, 11, 9, 0.78);
+    background-clip: border-box;
+    backdrop-filter: none;
+    transition: opacity 150ms ease;
+    border: 1px solid rgba(215, 173, 105, 0.48);
+    border-image: none;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+    max-width: min(360px, calc(100% - 14px));
+    min-width: 0;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    line-height: 1.38;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.72);
+}
+:root body .opening-lesson::after {
+    top: 3px;
+    left: 10px;
+    right: 10px;
+    height: 1px;
+    opacity: 0.65;
+}
+:root body .opening-lesson .opening-lesson-kicker {
+    font-size: 10.5px;
+}
+:root body .opening-lesson .opening-lesson-action {
+    padding: 4px 10px;
+    font-size: 11px;
+}
+#battlefield-wrap[data-story-speaking="1"] > .opening-lesson:not(:has(.opening-lesson-action)) {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* 3b. Floating coach card (#tutorial-action-card) -> compact, translucent, collapsible */
+:root body .tutorial-action-card {
+    background: rgba(15, 12, 10, 0.52);
+    backdrop-filter: blur(2px);
+    border: 1px solid rgba(215, 173, 105, 0.52);
+    border-radius: 7px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    font-size: 11.5px;
+    line-height: 1.42;
+    padding: 8px 10px;
+    width: min(286px, calc(100vw - 16px));
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.94);
+}
+:root body .tutorial-action-card strong {
+    display: inline-block;
+    padding-right: 26px;
+    font-size: 12px;
+    color: #f3d79e;
+}
+:root body .tutorial-action-card p {
+    margin: 4px 0 6px;
+}
+:root body .tutorial-action-card > div {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+:root body .tutorial-action-card button {
+    min-height: 26px;
+    padding: 3px 9px;
+    font-size: 11px;
+}
+.tutorial-collapse-toggle {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0 5px;
+    border: 1px solid rgba(215, 173, 105, 0.42);
+    border-radius: 4px;
+    background: rgba(34, 26, 18, 0.9);
+    color: #efd7a8;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+}
+.tutorial-collapse-toggle:hover {
+    border-color: #d7ad69;
+    background: rgba(73, 52, 31, 0.95);
+}
+:root body .tutorial-action-card.is-mini {
+    width: auto;
+    max-width: min(210px, calc(100vw - 16px));
+    padding: 5px 28px 5px 10px;
+    opacity: 0.9;
+}
+:root body .tutorial-action-card.is-mini > small,
+:root body .tutorial-action-card.is-mini > p,
+:root body .tutorial-action-card.is-mini > div {
+    display: none;
+}
+
+/* 3c. Tutorial notice overlay (#tutorial-overlay) & fullscreen modal overlays -> unclipped intact borders */
+:root body #tutorial-overlay.tutorial-overlay:not(.is-story-scene) {
+    background: transparent;
+    backdrop-filter: none;
+}
+:root body :is(#tutorial-overlay.is-story-scene, #reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay, #death-overlay).tutorial-overlay {
+    background: rgba(5, 7, 11, 0.56);
+    backdrop-filter: none;
+    padding: 16px 12px;
+    box-sizing: border-box;
+}
+:root body #tutorial-overlay:not(.is-story-scene) .tutorial-card {
+    background: linear-gradient(155deg, rgba(22, 18, 15, 0.52), rgba(11, 9, 8, 0.56));
+    backdrop-filter: blur(2px);
+    border: 1px solid rgba(215, 173, 105, 0.56);
+    border-image: none;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px rgba(245, 214, 150, 0.14), 0 10px 26px rgba(0, 0, 0, 0.45);
+    padding: 13px 15px;
+    width: min(368px, calc(100vw - 24px));
+    max-height: calc(100dvh - var(--tutorial-bottom, 74px) - 24px);
+    box-sizing: border-box;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+:root body #tutorial-overlay.is-story-scene .tutorial-card,
+:root body :is(#reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay, #death-overlay) .tutorial-card {
+    background: linear-gradient(155deg, rgba(24, 21, 18, 0.96), rgba(12, 11, 10, 0.97));
+    border: 1px solid rgba(215, 173, 105, 0.62);
+    border-image: none;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px rgba(245, 214, 150, 0.14), 0 12px 32px rgba(0, 0, 0, 0.65);
+    padding: 14px 16px;
+    width: min(368px, calc(100vw - 24px));
+    max-height: calc(100dvh - var(--tutorial-bottom, 74px) - 24px);
+    box-sizing: border-box;
+}
+:root body #tutorial-overlay .tutorial-card::before,
+:root body :is(#reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay, #death-overlay) .tutorial-card::before {
+    content: none;
+}
+:root body #tutorial-overlay:not(.is-story-scene) .tutorial-card::after {
+    top: 4px;
+    left: 14px;
+    right: 14px;
+    height: 2px;
+    border-radius: 2px;
+    opacity: 0.58;
+}
+:root body #tutorial-overlay .tutorial-title {
+    font-size: 1.12em;
+    margin-bottom: 6px;
+}
+:root body #tutorial-overlay .tutorial-body {
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+:root body #tutorial-overlay .tutorial-actions {
+    margin-top: 12px;
+}
+
+/* =========================================================================
+ * 4. UNIFIED COMBAT LOG BUTTON (#btn-combat-feed-tab)
+ *    - Merges duplicate "전투 로그" & "펼치기/접기" into 1 button ("전투 로그 ▾/▴")
+ *    - Leaves 3 clean buttons in .combat-feed-title: 자동탐험 | 전투 로그 | 목표
+ * ========================================================================= */
+#btn-combat-chat-tab[data-content-locked],
+#btn-combat-chat-tab[hidden],
+#btn-combat-chat-settings[hidden] {
+    display: none !important;
+}
+
+:root body.mobile-battle-split #tab-battle .combat-feed .combat-feed-title > #btn-combat-log-toggle,
+:root body.mobile-battle-split #tab-battle .combat-feed .combat-feed-title > #btn-combat-chat-tab,
+:root body.mobile-battle-split #tab-battle #btn-combat-feed-tab > #noti-social-dock,
+:root body.mobile-battle-split #tab-battle #btn-combat-feed-tab .combat-feed-chat-caption {
+    display: none !important;
+}
+
+:root body.mobile-battle-split #tab-battle #btn-combat-feed-tab .combat-feed-log-caption {
+    display: inline !important;
+}
+
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle #btn-combat-feed-tab.is-log-toggle {
+    cursor: pointer;
+    color: #e6d6b8;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle #btn-combat-feed-tab.is-log-toggle .combat-feed-log-caption::after {
+    content: " ▾";
+    opacity: 0.82;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle #btn-combat-feed-tab.is-log-toggle.is-log-open .combat-feed-log-caption::after {
+    content: " ▴";
+    opacity: 0.95;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle #btn-combat-feed-tab.is-log-toggle.is-log-open {
+    border-image-source: var(--portrait-wood-hover, var(--portrait-button-hover));
+    color: #ffe8b0;
+    box-shadow: none;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle #btn-combat-feed-tab.is-log-toggle:not(.is-log-open) {
+    background-image: none;
+    border-image-source: var(--portrait-wood-normal, var(--portrait-button-normal));
+    box-shadow: none;
+    color: #dfd0b4;
+}
+
+/* Keep combat-feed-title in a single stable row with fixed button order across collapsed & expanded states */
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-feed .combat-feed-title,
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-feed.collapsed .combat-feed-title,
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-feed.collapsed:has(>#mobile-combat-map-dock:not([hidden])) .combat-feed-title {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    align-items: center;
+    gap: 4px;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-feed .combat-feed-title > #btn-act-exploration-auto {
+    order: 1;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-feed .combat-feed-title > #btn-combat-feed-tab {
+    order: 2;
+    grid-column: auto;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-feed .combat-feed-title > #btn-combat-goal-toggle {
+    order: 3;
+}
+/* Ensure #mobile-combat-map-dock stays cleanly below the single-row .combat-feed-title when collapsed */
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-feed.collapsed:has(>#mobile-combat-map-dock:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-feed.collapsed > #mobile-combat-map-dock:not([hidden]) {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+/* Position "가득 참" badge cleanly ABOVE the bag icon (#btn-combat-gear) without covering the icon */
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #battle-column :is(.player-hud, .player-hud-shell) {
+    overflow: visible;
+}
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear > #inventory-full-combat-gear {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% - 7px);
+    top: auto;
+    right: auto;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 1px 5px;
+    background: linear-gradient(180deg, #9c2b20, #6f1c14);
+    border: 1px solid #f09582;
+    border-radius: 3px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 215, 200, 0.25);
+    color: #fff0ea;
+    font: 700 9.5px/1.2 var(--font-pixel, sans-serif);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 12;
+}
+:root body[data-ui-skin].mobile-primary-navigation #tab-header-bottom > .tab-btn > .inventory-full-warning {
+    top: -8px;
+    bottom: auto;
+    padding: 1px 4px;
+    border-radius: 3px;
+    border: 1px solid #f09582;
+    font-size: 10px;
+    line-height: 1.25;
+}
+
+/* =========================================================================
+ * 5. DEDICATED COMPACT CHAT BUTTON (#btn-hud-chat) IN LOWER PLAYER HUD
+ *    - Placed cleanly inside .player-hud-shell beside #btn-combat-gear (bag)
+ *    - Matches dark-wood compact frame aesthetic, zero shimmering / zero overlap
+ * ========================================================================= */
+#btn-hud-chat {
+    display: none;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #battle-column .player-hud-shell {
+    --portrait-chat-width: 40px;
+    --portrait-chat-gap: 6px;
+    padding-inline-end: calc(var(--portrait-gear-size) + var(--portrait-chat-width) + var(--portrait-chat-gap) + 16px);
+}
+
+/* Keep 4 equipped skill runes + minimap + portrait + chat + bag fitting cleanly on 412px */
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle #battle-column .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) .player-hud-skill-slots {
+    gap: 3px;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle #battle-column .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) .player-hud-skill-slot {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat {
+    position: absolute;
+    inset: 0 calc(var(--portrait-gear-size) + 8px + var(--portrait-chat-gap)) 0 auto;
+    margin-block: auto;
+    width: var(--portrait-chat-width);
+    height: clamp(46px, calc(var(--portrait-gear-size) - 10px), 54px);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    pointer-events: auto;
+    z-index: 4;
+    cursor: pointer;
+    touch-action: manipulation;
+    background: var(--px-wood-dark), var(--px-stone);
+    border: 0;
+    border-image: var(--portrait-compact-normal) 34 / 10px / 0 stretch;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgba(10, 8, 7, 0.72), 0 2px 6px rgba(0, 0, 0, 0.45);
+    color: #ebd6ac;
+    image-rendering: auto;
+    transition: background-color 100ms ease, filter 100ms ease, color 100ms ease;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat .hud-chat-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+    flex: 0 0 auto;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85));
+    transition: transform 90ms ease;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat .hud-chat-label {
+    font: 700 10px/1 var(--font-pixel, sans-serif);
+    letter-spacing: -0.02em;
+    text-shadow: 0 1px 2px #000;
+    white-space: nowrap;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat > .noti-dot {
+    inset: 4px 4px auto auto;
+    width: 7px;
+    height: 7px;
+    margin: 0;
+    pointer-events: none;
+    position: absolute;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    :root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat:hover {
+        background: radial-gradient(ellipse at center, #7c573578, #0000 76%), var(--px-wood-dark), var(--px-stone);
+        border-image-source: var(--portrait-compact-hover);
+        color: #fff2cc;
+    }
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat:active {
+    border-image-source: var(--portrait-compact-pressed);
+}
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat:active .hud-chat-icon,
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat:active .hud-chat-label {
+    transform: translateY(1px) scale(0.96);
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat.is-chat-open {
+    background: radial-gradient(ellipse at center, #a572348f, #0000 78%), var(--px-wood-dark), var(--px-stone);
+    border-image-source: var(--portrait-compact-hover);
+    box-shadow: inset 0 0 0 1px rgba(242, 198, 118, 0.65), 0 0 8px rgba(220, 168, 78, 0.35);
+    color: #fff0c2;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat.is-chat-locked,
+:root body #tab-battle #btn-hud-chat[hidden] {
+    display: none !important;
+}
+
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-hud-chat:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+}
+
+/* =========================================================================
+ * 6. COMPACT TOP ZONE NAME & RETURN BUTTON (.combat-zone-row / #btn-combat-return)
+ * ========================================================================= */
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {
+    grid-template-areas: "zone" "field" "status" "feed" "actions" !important;
+    grid-template-rows: auto 40% auto minmax(0, 1fr) auto !important;
+    grid-template-columns: minmax(0, 1fr);
+}
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row,
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row:has(> #ui-map-progress-row[hidden]) {
+    position: relative;
+    z-index: 25;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 8px;
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 10px;
+    border-top: 0;
+    border-bottom: 1px solid var(--px-bronze-lo, #5b4930);
+    background: linear-gradient(180deg, #1b1611, #110e0b);
+}
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-stage {
+    margin-top: 0;
+    border-top: 0;
+}
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row > .combat-zone-row-title {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 0;
+}
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row :is(.combat-zone-row-title, #ui-combat-zone-inline) {
+    text-align: left;
+    color: var(--px-gold-bright, #f3d79e);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-zone-row > #btn-combat-return {
+    margin-left: auto;
+    min-height: 26px;
+    height: 26px;
+    min-width: 42px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    line-height: 1;
+    border-image-width: 5px 7px;
+    image-rendering: auto;
+    pointer-events: auto;
+}
+:root body[data-ui-skin=rift].mobile-battle-split #tab-battle .combat-zone-row > #ui-map-progress-row {
+    order: 1;
+    flex: 1 0 100%;
+    margin-top: 1px;
+    gap: 4px;
+    font-size: 11px;
+}
+
+/* =========================================================================
+ * 7. FIX TOP-BORDER CLIPPING ON DIALOGS / NOTICES & SETTINGS TAB (#tab-settings)
+ *    - Removes #right-pane corner clipping in portrait mode
+ *    - Resets residual transparent --px-window-edge border-width on portrait quatrefoil dialogs
+ *    - Renders quatrefoil & wood borders cleanly with image-rendering: auto and proper top clearance
+ * ========================================================================= */
+:root body.mobile-story-navigation #right-pane {
+    border: 0;
+    border-radius: 0;
+}
+
+:root body .game-dialog-overlay {
+    padding: 16px 12px;
+}
+
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) :is(
+    .game-dialog-card,
+    #act-exploration-dialog,
+    .ui-goal-drawer.expanded .ui-goal-panel,
+    #tab-header-main,
+    #tab-settings .cfg-block
+) {
+    border: 0;
+    image-rendering: auto;
+}
+
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) :is(
+    .game-dialog-card,
+    .ui-goal-drawer.expanded .ui-goal-panel,
+    #tab-settings .cfg-block
+) {
+    overflow: visible;
+}
+
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) .game-dialog-card {
+    padding: 18px 18px 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+}
+
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle .combat-feed,
+    #tab-header-main,
+    .ui-goal-drawer.expanded .ui-goal-panel,
+    #act-exploration-dialog,
+    .game-dialog-card,
+    #mobile-effects-sheet,
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card),
+    #stump-equip-host .equipment-window .eqw-bag-card,
+    #ui-equipment-inventory-inspector:popover-open,
+    #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker),
+    #ui-exploration-atlas,
+    #ui-atlas .atlas-shell,
+    #tab-map .map-overview-card,
+    #tab-settings .cfg-block,
+    #passive-mobile-detail,
+    #player-life-detail:popover-open,
+    #tab-stump :is(#stump-box-summary, #stump-box-storage, #stump-box-detail:popover-open, #stump-cube, #stump-box-more:has(.stump-more-body))
+)::before {
+    inset: 0 var(--portrait-quatrefoil-side-inset, 3px);
+    border: 1px solid transparent;
+    border-image: var(--portrait-quatrefoil-frame);
+    border-image-width: 8px;
+    image-rendering: auto;
+    z-index: 2;
+}
+
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) :is(
+    #tab-battle .combat-feed,
+    #tab-header-main,
+    .ui-goal-drawer.expanded .ui-goal-panel,
+    #act-exploration-dialog,
+    .game-dialog-card,
+    #mobile-effects-sheet,
+    #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card),
+    #stump-equip-host .equipment-window .eqw-bag-card,
+    #ui-equipment-inventory-inspector:popover-open,
+    #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker),
+    #ui-exploration-atlas,
+    #ui-atlas .atlas-shell,
+    #tab-map .map-overview-card,
+    #tab-settings .cfg-block,
+    #passive-mobile-detail,
+    #player-life-detail:popover-open,
+    #tab-stump :is(#stump-box-summary, #stump-box-storage, #stump-box-detail:popover-open, #stump-cube, #stump-box-more:has(.stump-more-body))
+)::after {
+    inset: 0 calc(var(--portrait-quatrefoil-side-inset, 3px) - 5px);
+    image-rendering: auto;
+    z-index: 3;
+}
+
+/* Keep "더보기" scrollable drawer (#tab-header-main) side ornaments inside its scroll box so they never clip */
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) #tab-header-main::before {
+    inset: 0 4px;
+}
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) #tab-header-main::after {
+    inset: 0 0;
+}
+
+/* Keep settings tab top buttons & blocks cleanly inset from the frameless top edge */
+:root body.mobile-story-navigation #tab-settings {
+    padding: 14px 10px calc(24px + var(--bottom-tab-height, 62px));
+}
+:root body.mobile-story-navigation #tab-settings .settings-sections {
+    padding-top: 2px;
+}
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) #tab-settings .settings-sections > button {
+    border-image-width: 6px 8px;
+    image-rendering: auto;
+}
+:root body.mobile-story-navigation #tab-settings .cfg-page {
+    padding-top: 2px;
+    gap: 12px;
+}
+:root body[data-ui-skin=rift].mobile-story-navigation:not(.high-contrast) #tab-settings .cfg-block {
+    padding: 14px 14px 10px;
+    background: var(--portrait-panel-fill);
+}
+:root body.mobile-story-navigation .stump-rules-panel {
+    margin-top: 8px;
+    border-image: none;
+    border: 1px solid rgba(215, 173, 105, 0.62);
+    border-radius: 8px;
+}
+
+/* =========================================================================
+ * 8. STUMP BOX (#tab-stump) CLEAR TOP = 장착칸 / BOTTOM = 소지창 WITHOUT SCROLLING
+ *    - Prevents pixel-mobile.css 44px button rule from blowing up 5x5 board cells & gem buttons
+ *    - Matches equipment tab's immediate top-equipped / bottom-inventory readability
+ *    - Uses exact 1:1 native pixel-art width (222x233 board = 256x256 frame) for 0px drift
+ * ========================================================================= */
+/* Override @layer overrides pixel-mobile.css min-width/min-height: 44px on board grid cells & frame gems */
+:root body[data-ui-skin].mobile-primary-navigation #tab-stump :is(
+    .stump-cell,
+    .stump-cube-cell,
+    .stump-cube-item,
+    .stump-frame-button
+) {
+    min-width: 0;
+    min-height: 0;
+}
+
+/* Lock 5x5 hole + divider tracks with minmax(0, Nfr) so cell contents never shift alignment */
+:root body #tab-stump :is(.stump-board-grid, .stump-board-links) {
+    grid-template-columns: minmax(0, 27fr) minmax(0, 3fr) minmax(0, 29fr) minmax(0, 3fr) minmax(0, 28fr) minmax(0, 3fr) minmax(0, 28fr) minmax(0, 3fr) minmax(0, 27fr);
+    grid-template-rows: minmax(0, 27fr) minmax(0, 3fr) minmax(0, 28fr) minmax(0, 4fr) minmax(0, 27fr) minmax(0, 4fr) minmax(0, 27fr) minmax(0, 4fr) minmax(0, 27fr);
+}
+
+:root body #tab-stump .stump-cell-lock {
+    font-size: 11px;
+    line-height: 1;
+}
+
+@media (max-width: 1080px) and (orientation: portrait) {
+    :root body.mobile-story-navigation #tab-stump {
+        padding: 10px 8px calc(20px + var(--bottom-tab-height, 62px));
+    }
+
+    :root body.mobile-story-navigation #tab-stump .stump-title-row {
+        align-items: center;
+        gap: 4px 6px;
+        margin-bottom: 5px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-title-row > h2 {
+        flex: 0 0 auto;
+        font-size: 14px;
+        padding-bottom: 2px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-box-head {
+        padding-bottom: 0;
+        gap: 4px;
+        font-size: 11.5px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-box-head :is(button, .stump-rules-button) {
+        min-height: 28px;
+        min-width: 28px;
+        padding: 2px 7px;
+        font-size: 11px;
+        line-height: 1.2;
+    }
+
+    /* Stack strictly: Top = 장착칸 (#stump-box-board), Bottom = 소지창 (#stump-box-storage / #stump-equip-host) */
+    :root body.mobile-story-navigation #tab-stump .stump-box-screen {
+        gap: 6px;
+    }
+    :root body.mobile-story-navigation #tab-stump #stump-box-board { order: 0; }
+    :root body.mobile-story-navigation #tab-stump #stump-cube { order: 1; }
+    :root body.mobile-story-navigation #tab-stump :is(#stump-box-storage, #stump-equip-host) { order: 2; }
+    :root body.mobile-story-navigation #tab-stump #stump-box-summary { order: 3; }
+    :root body.mobile-story-navigation #tab-stump .cl-exchange { order: 4; }
+    :root body.mobile-story-navigation #tab-stump #stump-box-more { order: 5; }
+
+    /* Top panel: clearly framed & labeled 장착칸 (no position:relative so frameGhost aligns to #stump-board-section) */
+    :root body.mobile-story-navigation #tab-stump #stump-box-board {
+        padding: 6px 8px 8px;
+        border: 1px solid #635035;
+        border-radius: 4px;
+        background: linear-gradient(180deg, rgba(34, 28, 21, 0.94), rgba(16, 14, 11, 0.96));
+        box-shadow: inset 0 1px 0 rgba(243, 210, 140, 0.16);
+    }
+    :root body.mobile-story-navigation #tab-stump #stump-box-board::before {
+        content: "장착칸 · 그루터기 함";
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 2px 4px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid rgba(215, 173, 105, 0.24);
+        color: #f4d99f;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+    :root body.mobile-story-navigation #tab-stump #stump-box-board:has(.stump-board.is-cube)::before {
+        content: "조합칸 · 그루터기 조합창";
+        color: #d6b8ff;
+    }
+    :root body.mobile-story-navigation #tab-stump #stump-box-board:has(.stump-board.is-nursery)::before {
+        content: "생육칸 · 그루터기 생육함";
+        color: #b4e89a;
+    }
+
+    /* 222x233 board = exact 256x256 integer frame (0.5x of 512px 2x pixel art), 0px subpixel drift */
+    :root body.mobile-story-navigation #tab-stump .stump-board {
+        width: min(222px, calc(100% / 1.15315));
+        margin: 6px auto 20px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-board-foot {
+        margin-top: 4px;
+        gap: 4px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-board-foot:empty {
+        display: none;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-board-foot button {
+        min-height: 28px;
+        min-width: 0;
+        padding: 2px 8px;
+        font-size: 11px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-recipe-book img {
+        width: 28px;
+        height: 36px;
+    }
+
+    /* Bottom panel: clearly labeled 소지창, compact filters/tools so item grid is immediately visible */
+    :root body.mobile-story-navigation #tab-stump #stump-box-storage {
+        padding: 10px 8px 8px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-storage-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 4px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-storage-head > h3 {
+        margin: 0;
+        font-size: 12.5px;
+        color: #f3d79e;
+        flex: 0 0 auto;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-storage-head > h3::before {
+        content: "소지창";
+        display: inline-block;
+        margin-right: 5px;
+        padding: 1px 5px;
+        border-radius: 3px;
+        background: rgba(215, 173, 105, 0.22);
+        border: 1px solid rgba(215, 173, 105, 0.56);
+        color: #ffe6ae;
+        font-size: 10.5px;
+        font-weight: 700;
+        vertical-align: 1px;
+    }
+    :root body.mobile-story-navigation #tab-stump #stump-equip-host:not([hidden])::before {
+        content: "소지창 · 장비 가방";
+        display: block;
+        margin-bottom: 4px;
+        padding: 3px 8px;
+        border-radius: 3px;
+        background: rgba(215, 173, 105, 0.16);
+        border: 1px solid rgba(215, 173, 105, 0.45);
+        color: #ffe6ae;
+        font-size: 11.5px;
+        font-weight: 700;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+    }
+    :root body.mobile-story-navigation #tab-stump :is(
+        .stump-filters button,
+        .stump-pages button,
+        .stump-storage-tools select,
+        .stump-storage-tools button,
+        .stump-bulk button
+    ) {
+        min-height: 26px;
+        min-width: 0;
+        padding: 2px 7px;
+        font-size: 11px;
+        line-height: 1.2;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-storage-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        margin-top: 4px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-bulk {
+        margin-top: 0;
+        gap: 4px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-storage-grid {
+        --stump-cell: 34px;
+        gap: 3px;
+        margin-top: 6px;
+        justify-content: center;
+    }
+
+    /* Compact secondary controls below storage */
+    :root body.mobile-story-navigation #tab-stump :is(.stump-fold, .cl-exchange > summary, .stump-more-tab) {
+        min-height: 32px;
+        min-width: 0;
+        padding: 3px 8px;
+        font-size: 11.5px;
+    }
+}
+
+/* =========================================================================
+ * 9. PORTRAIT VITALS ALIGNMENT & FIXED EFFECT BAND
+ *    - Vertically centers Lv. with HP bar and % with 100%-wide EXP bar
+ * ========================================================================= */
+@media (max-width: 1080px) and (orientation: portrait) {
+    :root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals:not([hidden]) {
+        min-height: 0;
+        padding: 4px 10px 5px;
+    }
+
+    :root body.mobile-battle-split #tab-battle #battle-column[data-inline-player-effects] .player-hud-vitals {
+        padding-block-start: 20px;
+        align-self: end;
+    }
+    :root body.mobile-battle-split #tab-battle #battle-column[data-inline-player-effects] .combat-hp-bar > #ui-player-ailments-under {
+        inset: auto 0 calc(100% + 4px);
+        height: 18px;
+        min-height: 18px;
+        max-height: 18px;
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    /* Clean 2-row grid: [HP bar | Lv.] over [EXP bar (100% width) | %] */
+    :root body[data-ui-skin=rift].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "life level" "experience progress";
+        grid-template-rows: auto auto;
+        align-items: center;
+        gap: 2px 6px;
+    }
+
+    :root body[data-ui-skin=rift].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) .combat-exp-bar {
+        grid-area: experience;
+        width: 100%;
+        justify-self: stretch;
+        align-self: center;
+    }
+
+    /* Keep HP numbers centered inside the 13px red fill track (border-width: 4px top / 7px bottom) */
+    :root body[data-ui-skin=rift].mobile-battle-split:not(.high-contrast) #tab-battle #battle-column .mobile-battle-vitals .combat-hp-bar .hp-text {
+        line-height: 13px;
+    }
+
+    /* Align Lv. directly with the visual center of the 24px HP bar (even when effects expand above) */
+    :root body[data-ui-skin=rift].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) #ui-exp-level-label {
+        grid-area: level;
+        align-self: end;
+        justify-self: end;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 24px;
+        padding-bottom: 3px;
+        box-sizing: border-box;
+        margin-inline-start: 0;
+        line-height: 1;
+        font-weight: 700;
+    }
+
+    /* Align EXP % directly with the 12px EXP bar right beneath Lv. */
+    :root body[data-ui-skin=rift].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame:not([data-custom-gauges-layout]) #ui-exp-note {
+        grid-area: progress;
+        align-self: center;
+        justify-self: end;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 12px;
+        margin-inline-start: 0;
+        font-size: 11px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+/* =========================================================================
+ * 10. INNER SCROLLING & PINNED TOP CHROME ACROSS PORTRAIT TABS
+ *     - Prevents outer body scrollbar across skill runes, items, settings, loop/codex/unlocks,
+ *       growth (passive/ascendancy/talent), trade/auction, journal/guide/records, map, and stump
+ *     - Keeps top route bars, subtabs, category filters, and search bars pinned
+ * ========================================================================= */
+@media (max-width: 1080px) {
+    /* Shared outer viewport scroll lock for all portrait management tabs */
+    :root body.mobile-primary-navigation:not(.startup-active):has(
+        #tab-items.active,
+        #tab-skills.active:not(.merged-subtab-pane),
+        #tab-settings.active,
+        #tab-season.active,
+        #tab-char.active,
+        #tab-trade.active,
+        #tab-journal.active,
+        #tab-map.active,
+        #tab-stump.active
+    ) {
+        overflow-y: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active):has(
+        #tab-items.active,
+        #tab-skills.active:not(.merged-subtab-pane),
+        #tab-settings.active,
+        #tab-season.active,
+        #tab-char.active,
+        #tab-trade.active,
+        #tab-journal.active,
+        #tab-map.active,
+        #tab-stump.active
+    ) #right-pane {
+        flex: 1 1 0;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) :is(
+        #tab-items.active,
+        #tab-skills.active:not(.merged-subtab-pane),
+        #tab-settings.active,
+        #tab-season.active,
+        #tab-char.active,
+        #tab-trade.active,
+        #tab-journal.active,
+        #tab-map.active,
+        #tab-stump.active
+    ) {
+        flex: 1 1 0;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    /* Safety fallback: if a merged launcher tab opens before .merged-tab-shell is mounted, allow vertical scroll */
+    :root body.mobile-primary-navigation:not(.startup-active) :is(#tab-items.active, #tab-season.active, #tab-trade.active, #tab-journal.active):not(:has(> .merged-tab-shell)) {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+    }
+
+    /* 10a. 장비 & 스킬룬 (#tab-items merged group) */
+    :root body.mobile-primary-navigation:not(.startup-active) :is(#tab-items.active, #tab-skills.active:not(.merged-subtab-pane)) {
+        padding: 6px 8px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-items.active > #eq-portrait-return-bar {
+        flex: 0 0 auto;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-items.active > .merged-tab-shell {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: visible;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-items.active > .merged-tab-shell > :is(.gear-route-bar, .merged-tab-subtabs) {
+        flex: 0 0 auto;
+        margin-bottom: 5px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-items.active > .merged-tab-shell > .merged-tab-panels {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: visible;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-items.active > .merged-tab-shell > .merged-tab-panels > .merged-subtab-pane[data-tab-id="tab-items"].active {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 2px 12px;
+        box-sizing: border-box;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: visible;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active.merged-subtab-pane {
+        padding: 0;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active > .subtab-row {
+        flex: 0 0 auto;
+        margin-bottom: 5px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active > .subtab-row > .subtab-btn {
+        min-height: 36px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active > #skill-tab-equip.active {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: visible;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active > #skill-tab-equip.active > .skill-board-layout {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        overflow: visible;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-equipped {
+        flex: 0 1 auto;
+        width: 100%;
+        min-height: 0;
+        max-height: 36dvh;
+        box-sizing: border-box;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills[data-rune-pane="board"].active #skill-tab-equip:not([data-picking="support"]) #rune-equipped {
+        flex: 1 1 0;
+        max-height: none;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library.skill-picker {
+        flex: 1 1 0;
+        width: 100%;
+        min-height: 0;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: visible;
+        padding: 10px 10px 8px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills[data-rune-pane="board"].active #skill-tab-equip:not([data-picking="support"]) #rune-library.skill-picker {
+        display: none;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #ui-skill-picker-tabs {
+        flex: 0 0 auto;
+        margin-bottom: 5px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library .skill-picker-tab {
+        min-height: 38px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > .skill-picker-head {
+        flex: 0 0 auto;
+        margin-bottom: 5px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #attack-board-status {
+        flex: 0 0 auto;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #support-board-detail:not([hidden]) {
+        flex: 0 0 auto;
+        max-height: 34%;
+        margin-top: 6px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > :is(#ui-skills-list, #ui-support-list):not([hidden]) {
+        flex: 1 1 0;
+        width: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        --search-results-display: grid;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > :is(#ui-skills-list, #ui-support-list):not([hidden]) > .search-filter-panel {
+        flex: 0 0 auto;
+        margin-bottom: 0 !important;
+        padding: 5px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library .search-filter-input {
+        min-height: 32px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library .search-action-row button {
+        min-height: 30px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > :is(#ui-skills-list, #ui-support-list):not([hidden]) > .search-result-list {
+        flex: 1 1 0;
+        width: 100%;
+        min-height: 0;
+        max-height: none;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, round(down, calc((100% - 18px) / 4), 1px));
+        align-content: start;
+        gap: 6px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 1px 3px 4px 1px;
+        box-sizing: border-box;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #ui-sealed-list:not([hidden]) {
+        flex: 1 1 0;
+        width: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 1px 3px 4px 1px;
+        box-sizing: border-box;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #ui-sealed-list .sealed-library-head {
+        flex: 0 0 auto;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #ui-sealed-list .sealed-library-grid {
+        grid-template-columns: minmax(0, 1fr) repeat(3, round(down, calc((100% - 18px) / 4), 1px));
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active > :is(#skill-tab-enhance.active, #skill-tab-condition.active) {
+        flex: 1 1 0;
+        width: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+    }
+
+    /* 10b. 설정 (#tab-settings): 분류 탭 고정 + 설정 항목 내부 스크롤 */
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-settings.active {
+        padding: 10px 8px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-settings.active > .settings-workspace {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-settings.active .settings-sections {
+        flex: 0 0 auto;
+        position: static;
+        padding-top: 2px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-settings.active .settings-sections > button {
+        min-height: 34px;
+        padding: 3px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-settings.active .settings-content {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 2px 4px 14px;
+    }
+
+    /* 10c. 루프 · 해금 · 도감 (#tab-season merged group) */
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active {
+        padding: 8px 8px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active > .merged-tab-shell {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active > .merged-tab-shell > :is(.merged-tab-subtabs, .window-tab-strip) {
+        flex: 0 0 auto;
+        position: static;
+        margin-bottom: 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active > .merged-tab-shell > .merged-tab-panels {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active .merged-subtab-pane[data-tab-id="tab-season"].active {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 2px 14px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active #tab-unlocks.active {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+        padding: 0;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active #tab-unlocks.active #content-unlock-panel {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        margin-bottom: 0;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active #tab-unlocks.active #content-unlock-panel > .unlocks-view {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 200px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active #tab-unlocks.active #content-unlock-panel > .unlock-detail {
+        flex: 0 1 auto;
+        max-height: 44%;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active #tab-codex.active {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+        padding: 0;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active #tab-codex.active > .codex-vertical-layout {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active #tab-codex.active > .codex-vertical-layout > .vertical-tab-sidebar {
+        flex: 0 0 auto;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-season.active #tab-codex.active > .codex-vertical-layout > .vertical-tab-panels {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 2px 14px;
+    }
+
+    /* 10d. 성장 그룹 (#tab-char: 스킬트리 / 전직 / 재능) — 상단 탭 고정 */
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-char.active {
+        padding: 6px 6px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-char.active > .merged-tab-shell {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-char.active > .merged-tab-shell:not(:has(> .merged-tab-panels > .merged-subtab-pane.active[data-tab-id="tab-char"])) {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-char.active > .merged-tab-shell:not(:has(> .merged-tab-panels > .merged-subtab-pane.active[data-tab-id="tab-char"])) > :is(.merged-tab-subtabs, .window-tab-strip) {
+        flex: 0 0 auto;
+        margin-bottom: 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-char.active > .merged-tab-shell:not(:has(> .merged-tab-panels > .merged-subtab-pane.active[data-tab-id="tab-char"])) > .merged-tab-panels {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-char.active :is(#tab-traits.active, #tab-talent.active) {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 2px 14px;
+    }
+
+    /* 10e. 거래 · 경매장 (#tab-trade / #tab-auction merged group) */
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active {
+        padding: 8px 8px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active > .merged-tab-shell {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active > .merged-tab-shell > :is(.merged-tab-subtabs, .window-tab-strip) {
+        flex: 0 0 auto;
+        margin-bottom: 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active > .merged-tab-shell > .merged-tab-panels {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active .merged-subtab-pane[data-tab-id="tab-trade"].active {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 2px 14px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active #tab-auction.active {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+        padding: 0;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active #tab-auction.active :is(.market-shell, #ui-market-panel) {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active #tab-auction.active #market-exchange-tabs {
+        flex: 0 0 auto;
+        margin-bottom: 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-trade.active #tab-auction.active #ui-market-panel > section:not([hidden]) {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 2px 14px;
+    }
+
+    /* 10f. 기록 그룹 (#tab-journal / #tab-guide / #tab-records) */
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-journal.active {
+        padding: 8px 8px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-journal.active > .merged-tab-shell {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-journal.active > .merged-tab-shell > :is(.merged-tab-subtabs, .window-tab-strip) {
+        flex: 0 0 auto;
+        margin-bottom: 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-journal.active > .merged-tab-shell > .merged-tab-panels {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: hidden;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-journal.active .merged-subtab-pane.active {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 2px 14px;
+    }
+
+    /* 10g. 지도 (#tab-map): 상단 탐험 툴바 고정 + 지역/아틀라스 본문 스크롤 */
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-map.active {
+        padding: 8px 8px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-map.active > :is(.map-primary-tabs, .exploration-toolbar, #exploration-region-banner) {
+        flex: 0 0 auto;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-map.active > .subtab-content.active {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 4px 14px;
+    }
+
+    /* 10h. 그루터기 함 (#tab-stump): 상단 제목·되돌리기·규칙 줄 고정 + 함 본문 스크롤 */
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-stump.active {
+        padding: 10px 8px 6px;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-stump.active > .stump-title-row {
+        flex: 0 0 auto;
+    }
+    :root body.mobile-primary-navigation:not(.startup-active) #tab-stump.active > .stump-box-screen {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+        padding: 0 4px 14px;
+    }
+}
+
+/* =========================================================================
+ * 11. USABILITY POLISH: ASCENDANCY NODES, SHOP/NPCs, CRAFT STASH & UNLOCKS
+ *     - Fixes pixel-mobile.css 44px button bleed on craft stash, shop pages, NPC roster & unlocks
+ *     - Eliminates 0.75x downscale shimmering on ascendancy node socket rings
+ *     - Centers & slightly enlarges portrait shop grids for clean 412px usability
+ * ========================================================================= */
+/* Ascendancy tree: smooth downscaled socket frames & compact sticky detail controls */
+:root body #tab-traits .ascend-socket::after {
+    image-rendering: auto;
+}
+:root body[data-ui-skin].mobile-primary-navigation #tab-traits :is(.ascend-detail-close, .ascend-reset, .ascend-plan-continue) {
+    min-width: 0;
+    min-height: 30px;
+}
+
+/* Shop & NPC roster: centered 10-col grid, wrappable bar, compact page & NPC action buttons */
+:root body .shop-grid {
+    margin-inline: auto;
+}
+:root body .shop-bar {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+:root body[data-ui-skin].mobile-primary-navigation :is(.shop-pages button, .npc-roster-actions > button) {
+    min-width: 30px;
+    min-height: 30px;
+}
+:root body .npc-dialog.is-shop .shop-view {
+    scrollbar-width: thin;
+    scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+}
+@media (max-width: 720px) {
+    :root body .shop-body {
+        --cell: min(35px, round(down, (100cqw - 2px) / 10, 1px));
+    }
+}
+
+/* Crafting currency stash: prevent 44px button override from overflowing 6-col grid & 38px tab strip */
+:root body[data-ui-skin].mobile-primary-navigation #crafting-workspace :is(.cl-stash-cell, .cl-stash-tab) {
+    min-width: 0;
+    min-height: 0;
+}
+
+/* Celtic button master: 98 × 39, carved corners end at the 25 × 18 cuts. */
+#content-unlock-panel {
+    --ash-normal: url("../assets/ui/pixel/unlock-wood-ash-normal.png");
+    --ash-ready: url("../assets/ui/pixel/unlock-wood-ash-ready.png");
+    --ash-owned: url("../assets/ui/pixel/unlock-wood-ash-owned.png");
+    --ash-locked: url("../assets/ui/pixel/unlock-wood-ash-locked.png");
+    --skin-accent: #c3d4e8;
+    --skin-line: #38414e;
+    --skin-line-strong: #556271;
+    --skin-panel: #181d25;
+}
+#content-unlock-panel .unlocks-view { background: linear-gradient(155deg, #1b2029, #10141b 65%, #161b22); }
+#content-unlock-panel .fam-gear { --fam: #bac6d5; }
+#content-unlock-panel .unlock-ruler, #content-unlock-panel .unlock-corner { background: #171d26; color: #c2ccdb; }
+#content-unlock-panel .unlock-tick.is-now { background: #cad8e8; color: #171b22; }
+#content-unlock-panel .unlock-now { background: #b4c9e30a; box-shadow: inset 1px 0 #bbcee54d, inset -1px 0 #bbcee54d; }
+#content-unlock-panel .unlock-over-win { background: #d6e7fc19; box-shadow: inset 0 0 0 1px #c5d9edc9; }
+#content-unlock-panel .unlock-over-now { background: #b7cee8a8; }
+#content-unlock-panel .unlock-over .is-ready { background: #eaf3ff; box-shadow: 0 0 2px #bed6f7; }
+#content-unlock-panel .unlock-edge { background: #d9e5f4; color: #18202b; }
+#content-unlock-panel .unlock-to-now { background: #202832; color: #ecf2fa; box-shadow: inset 0 0 0 1px #617388; }
+
+#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act, .unlock-unknown:disabled) {
+    --wood: var(--ash-normal);
+    --wood-width: 6px 8px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    border-image: var(--wood) 18 25 fill / var(--wood-width) / 0 round;
+    image-rendering: pixelated;
+    background: transparent;
+    color: #171b22;
+    text-shadow: none;
+    box-shadow: 0 2px 4px #080b1080;
+    opacity: 1;
+}
+#content-unlock-panel .unlock-card { padding: 2px 7px 2px 4px; gap: 3px; }
+#content-unlock-panel .unlock-card .unlock-ic { --ic: min(var(--icon), calc(100% - 2px)); height: min(var(--icon), 100%); width: auto; aspect-ratio: 1; background: #647080; }
+#content-unlock-panel .unlock-card .unlock-ic img { background: #232a34; }
+#content-unlock-panel .unlock-card .unlock-card-text b { color: #171b22; }
+#content-unlock-panel .unlock-card .unlock-card-gain { color: #39414f; }
+#content-unlock-panel .unlock-card .unlock-chip { background: #e4eaf2; color: #252d39; }
+#content-unlock-panel .unlock-pip { --wood-width: 4px 6px; padding-inline: 4px; line-height: 1.1; }
+#content-unlock-panel :is(.is-far, .is-soon, .unlock-unknown:disabled, .unlock-act:disabled) { --wood: var(--ash-locked); color: #12161e; }
+#content-unlock-panel :is(.is-far, .is-soon) .unlock-card-gain { color: #151923; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-owned,
+#content-unlock-panel .unlock-act[data-open-content] { --wood: var(--ash-owned); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready,
+#content-unlock-panel .unlock-act.is-go { --wood: var(--ash-ready); box-shadow: 0 0 0 1px rgba(210, 228, 250, .65), 0 4px 14px rgba(130, 175, 225, .28); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-planned { outline: 1px dashed #b9ccdf; outline-offset: 2px; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-goal { outline: 2px solid #a5c8d1; outline-offset: 2px; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-chosen { outline: 1px solid #46596e; outline-offset: 0; box-shadow: 0 0 0 2px #f4f7fb, 0 0 12px rgba(215, 228, 245, .45); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act):focus-visible { outline: 2px solid #c5e3ff; outline-offset: 3px; }
+#content-unlock-panel .unlock-act { padding: 6px 10px; min-height: 36px; }
+#content-unlock-panel .is-owned .unlock-ic::after, #content-unlock-panel .unlock-pip.is-owned::after {
+    content: "✓"; position: absolute; right: 0; bottom: 0; padding: 0 2px;
+    color: #dceee9; background: #2a5c55; font: bold 9px/11px sans-serif;
+}
+#content-unlock-panel :is(.is-far, .is-soon) .unlock-ic::after {
+    content: ""; position: absolute; top: 4px; left: 2px; width: 5px; height: 4px;
+    border-radius: 1px; background: #d8dee7; box-shadow: 0 -2px 0 -1px #28313e, 0 -3px 0 -1px #d8dee7;
+}
+#content-unlock-panel .unlock-unseen { background: #425974; color: #f1f6fc; }
+@media (prefers-reduced-motion: no-preference) {
+    #content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready:not(.is-chosen) { animation: unlock-ice 2.4s ease-in-out infinite alternate; }
+}
+@keyframes unlock-ice { to { box-shadow: 0 0 0 1px #d7e8fcdd, 0 3px 10px #aac8f066; } }
+
+/* Unlocks tab: keep inline chips, pins, stats & goal links compact inside 412px portrait view */
+:root body[data-ui-skin].mobile-primary-navigation #content-unlock-panel :is(.unlock-next-chip, .unlock-pin, .unlock-stat.is-ready, .unlock-plan-steps button, .unlock-goal button) {
+    min-width: 0;
+    min-height: 26px;
+}
+
+/* =========================================================================
+ * 12. MINIMAP & SKILL RUNE VISUAL / COLOR REFINEMENT
+ *     - Eliminates nearest-neighbor aliasing ("자글거림") on minimap & downscaled rune icons
+ *     - Smooths downscaled rune art
+ * ========================================================================= */
+:root body :is(#act-exploration-map, #act-exploration-map-dock, #act-exploration-map-large) {
+    image-rendering: auto !important;
+    background-color: #0b0a0d;
+}
+/* Keep dialog layout independent of the HiDPI canvas's intrinsic dimensions. */
+:root body #act-exploration-dialog #act-exploration-map-large[data-map-art=vector] {
+    width: min(100%, 560px);
+    height: min(400px, 55dvh);
+}
+:root body #mobile-combat-map-dock {
+    background: #120e0d;
+    position: relative;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 0;
+    padding: 2px;
+}
+
+/* Smooth all skill rune art, support sigils, board slots & HUD skill icons */
+:root body[data-ui-skin] #tab-skills :is(
+    .gem-tile-art,
+    .support-rune-art,
+    .gem-tile-seal-icon,
+    .skill-board-core,
+    .skill-board-core *,
+    .skill-board-satellite,
+    .skill-board-satellite *,
+    .support-slot,
+    .support-slot *,
+    .gem-library-card img,
+    .gem-enhance-section img,
+    img
+),
+:root body[data-ui-skin] #ui-combat-skill-gems :is(.player-hud-skill-slot, .player-hud-skill-slot *, img) {
+    image-rendering: auto;
+}
+
+/* Subtle color cohesion on downscaled rune artwork (calms loud neon spikes without dulling contrast) */
+:root body[data-ui-skin] #tab-skills :is(.gem-tile-art, .support-rune-art, .skill-board-core img, .skill-board-satellite-art),
+:root body[data-ui-skin] #ui-combat-skill-gems .player-hud-skill-slot img {
+    filter: saturate(0.84) contrast(0.96);
+}
+
+/* =========================================================================
+ * 13. UNIFIED DARK-WALNUT & BRONZE THEME:
+ *     - 방치 정산 (진행 / 결과) 창
+ *     - 데스로그 (#death-overlay / .deathlog-card) 창
+ *     - NPC 탭 (#tab-trade / #npc-roster-panel) 및 NPC 대화/상점 (.npc-dialog) 창
+ * ========================================================================= */
+
+/* 13a. 방치 정산 진행 / 결과 모달 (.background-combat-progress-*, .background-combat-result-*) */
+:root body :is(.background-combat-progress-overlay, .background-combat-result-overlay) {
+    background: rgba(5, 4, 3, 0.72);
+    backdrop-filter: none;
+}
+
+:root body :is(.background-combat-progress-card, .background-combat-result-card) {
+    background: linear-gradient(155deg, rgba(25, 21, 17, 0.98), rgba(13, 11, 9, 0.99));
+    border: 1px solid rgba(196, 156, 92, 0.62);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 1px rgba(245, 214, 150, 0.12),
+        0 18px 46px rgba(0, 0, 0, 0.72);
+    color: #eadec7;
+    image-rendering: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+}
+
+:root body .background-combat-progress-card {
+    padding: 14px 16px 16px;
+    width: min(388px, calc(100vw - 24px));
+    min-width: 0;
+}
+
+:root body .background-combat-progress-card .away-hunt-title {
+    align-items: flex-end;
+    border-bottom: 1px solid rgba(168, 134, 82, 0.36);
+    color: #f3d79e;
+    display: flex;
+    font-size: 16px;
+    gap: 10px;
+    margin: 0 0 10px;
+    padding: 0 0 6px;
+}
+
+:root body .background-combat-progress-card .away-hunt-title > span:first-child {
+    color: #f3d79e;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding-bottom: 4px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+:root body .away-hunt-frame {
+    background:
+        radial-gradient(ellipse 85% 65% at 50% 85%, rgba(92, 68, 40, 0.24), transparent 72%),
+        linear-gradient(180deg, rgba(14, 11, 9, 0.84), rgba(10, 8, 7, 0.96));
+    border: 1px solid rgba(154, 122, 74, 0.42);
+    border-radius: 4px;
+    box-shadow: inset 0 1px 8px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+    padding: 2px 2px 0;
+}
+
+:root body .away-hunt-scene {
+    image-rendering: pixelated;
+}
+
+:root body #background-combat-progress-percent {
+    color: #f0d7a2;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+:root body .background-combat-progress-track {
+    background: #0c0907;
+    border: 1px solid #4d3e2d;
+    border-radius: 4px;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75);
+    height: 11px;
+    margin-top: 6px;
+}
+
+:root body #background-combat-progress-bar-fill {
+    background: linear-gradient(90deg, #8b632d, #d8ab59);
+    box-shadow: inset 0 1px 0 rgba(255, 236, 186, 0.35);
+}
+
+:root body #background-combat-progress-duration {
+    color: #eadec7;
+    font-size: 12.5px;
+    margin-top: 8px;
+}
+
+:root body .background-combat-speed-guide {
+    color: #b4a38a;
+    font-size: 11.5px;
+    margin-top: 4px;
+}
+
+:root body #background-combat-sacrifice {
+    background: rgba(16, 12, 9, 0.72);
+    border: 1px solid rgba(132, 104, 66, 0.28);
+    border-radius: 4px;
+    color: #b8a58a;
+    font-size: 11.5px;
+    line-height: 1.48;
+    margin: 10px 0 0;
+    padding: 7px 9px;
+}
+
+:root body #background-combat-skipped {
+    color: #e69d88;
+    font-size: 11.5px;
+    margin: 6px 0 0;
+}
+
+:root body .background-combat-actions {
+    display: grid;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+:root body .background-combat-actions button,
+:root body .background-combat-progress-card > button {
+    background: linear-gradient(180deg, #2d241a, #1a140f);
+    border: 1px solid #6d5539;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 182, 0.1);
+    color: #f0e1c4;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-top: 0;
+    min-height: 36px;
+    padding: 6px 12px;
+    width: 100%;
+    transition: border-color 100ms ease, filter 100ms ease;
+}
+
+:root body .background-combat-actions button:hover:not(:disabled),
+:root body .background-combat-progress-card > button:hover:not(:disabled) {
+    border-color: #c99f58;
+    filter: brightness(1.08);
+}
+
+:root body .background-combat-actions #background-combat-fast-button {
+    background: linear-gradient(180deg, #4b3720, #2b1f12);
+    border-color: #b78d4a;
+    color: #fff0cb;
+}
+
+:root body .background-combat-result-card {
+    width: min(392px, calc(100vw - 20px));
+    min-width: 0;
+}
+
+:root body .background-combat-result-card header {
+    background: linear-gradient(180deg, #231d16, #16120e);
+    border-bottom: 1px solid rgba(168, 134, 82, 0.42);
+    padding: 13px 14px 12px;
+}
+
+:root body .background-combat-result-card header:has(> .away-hunt-frame) {
+    column-gap: 10px;
+    grid-template-columns: minmax(0, 1fr) clamp(134px, 46%, 196px);
+}
+
+:root body .background-combat-result-card header > .away-hunt-frame {
+    margin-bottom: -2px;
+}
+
+:root body .background-combat-result-card h2 {
+    color: #f3d79e;
+    font-size: 16px;
+    margin: 0 0 6px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+:root body .background-result-times {
+    color: #bba98e;
+    font-size: 12px;
+    gap: 3px 7px;
+}
+
+:root body .background-result-times strong {
+    color: #f4e8d2;
+    font-size: 13.5px;
+}
+
+:root body .background-result-times .fought strong {
+    color: #f5cd79;
+    font-size: 15px;
+}
+
+:root body .background-result-formula {
+    color: #a8967c;
+    font-size: 11px;
+}
+
+:root body .background-result-body {
+    background: linear-gradient(180deg, #15110d, #100d0a);
+    gap: 11px;
+    padding: 12px 14px;
+    scrollbar-width: thin;
+    scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+}
+
+:root body .background-result-tile {
+    background: linear-gradient(180deg, #1b1611, #130f0c);
+    border: 1px solid #413427;
+    border-radius: 5px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 182, 0.05);
+    padding: 8px 9px;
+}
+
+:root body .background-result-tile > span {
+    color: #ae9c82;
+}
+
+:root body .background-result-tile > strong {
+    color: #f4e7ce;
+    font-size: 16px;
+}
+
+:root body .background-result-section h3,
+:root body .background-combat-result-card .loot-return-highlights h3 {
+    color: #caa870;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+}
+
+:root body .background-result-chip {
+    background: #1a1510;
+    border-color: color-mix(in srgb, var(--chip-tone, #786041) 52%, #3a2e22);
+    border-radius: 4px;
+}
+
+:root body .background-result-coin {
+    border-radius: 4px;
+}
+
+:root body .background-result-story {
+    align-items: center;
+    background: linear-gradient(180deg, #1e1812, #14100c);
+    border: 1px solid #4c3d2d;
+    border-radius: 5px;
+    color: #e4d5ba;
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 12px;
+    gap: 8px;
+    justify-content: space-between;
+    margin: 0;
+    padding: 8px 10px;
+}
+
+:root body .background-result-story button {
+    background: linear-gradient(180deg, #35291c, #201810);
+    border: 1px solid #7d623f;
+    border-radius: 4px;
+    color: #f3d79e;
+    font-size: 11.5px;
+    min-height: 28px;
+    padding: 3px 10px;
+}
+
+:root body .background-result-notes {
+    border-top-color: rgba(154, 122, 74, 0.32);
+}
+
+:root body .background-combat-result-card footer {
+    background: linear-gradient(180deg, #1e1812, #14100c);
+    border-top: 1px solid rgba(168, 134, 82, 0.38);
+    display: flex;
+    gap: 8px;
+    padding: 10px 14px;
+}
+
+:root body .background-combat-result-card footer button {
+    background: linear-gradient(180deg, #2d241a, #1a140f);
+    border: 1px solid #6b5438;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 182, 0.1);
+    color: #eedfc3;
+    cursor: pointer;
+    font-weight: 700;
+    min-height: 38px;
+    padding: 6px 12px;
+}
+
+:root body .background-combat-result-card footer .background-result-continue {
+    background: linear-gradient(180deg, #513b22, #2f2113);
+    border-color: #c59b57;
+    color: #fff0cb;
+}
+
+:root body .background-combat-result-card footer button:hover {
+    border-color: #d7ad69;
+    filter: brightness(1.08);
+}
+
+/* 13b. 데스로그 창 (#death-overlay / .deathlog-card) 및 모달 키커 통일 */
+:root body :is(#death-overlay, #reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay) .tutorial-kicker {
+    color: #caa870;
+    font-weight: 700;
+}
+
+:root body #death-overlay .deathlog-card {
+    background: linear-gradient(155deg, rgba(25, 21, 17, 0.98), rgba(13, 11, 9, 0.99));
+    border: 1px solid rgba(196, 156, 92, 0.62);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 1px rgba(245, 214, 150, 0.12),
+        0 18px 46px rgba(0, 0, 0, 0.72);
+    color: #eadec7;
+    padding: 14px 16px;
+    width: min(388px, calc(100vw - 24px));
+}
+
+:root body #death-overlay .tutorial-title {
+    color: #f3d79e;
+    font-size: 1.18em;
+    margin-bottom: 6px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+:root body #death-overlay .deathlog-card .tutorial-body {
+    color: #e6d8be;
+    font-size: 12.5px;
+    line-height: 1.52;
+    scrollbar-width: thin;
+    scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+}
+
+:root body #death-overlay .deathlog-panel {
+    background: linear-gradient(180deg, #14100d, #0e0b09);
+    border: 1px solid #48392b;
+    border-radius: 5px;
+    box-shadow: inset 0 1px 8px rgba(0, 0, 0, 0.52);
+    margin-top: 10px;
+    padding: 11px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
+}
+
+:root body #death-overlay .deathlog-subtitle {
+    color: #caa870;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+:root body #death-overlay .deathlog-tab {
+    background: linear-gradient(180deg, #211b15, #15110d);
+    border: 1px solid #4b3d2e;
+    border-radius: 4px;
+    color: #b7a58c;
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 32px;
+    padding: 5px 10px;
+}
+
+:root body #death-overlay .deathlog-tab.active {
+    background: linear-gradient(180deg, #43321e, #261c11);
+    border-color: #bd9351;
+    box-shadow: inset 0 -2px #dca958;
+    color: #fff0cb;
+}
+
+:root body #death-overlay .deathlog-line {
+    background: linear-gradient(180deg, #1b1611, #14100c);
+    border: 1px solid #3f3226;
+    border-radius: 4px;
+    color: #f3e6ce;
+    gap: 6px;
+    padding: 8px 10px;
+}
+
+:root body #death-overlay .deathlog-other {
+    color: #c4b39a;
+}
+
+:root body #death-overlay .deathlog-ratio {
+    color: #d8b77c;
+}
+
+:root body #death-overlay .deathlog-bar {
+    background: #0c0907;
+    border: 1px solid #3d3124;
+    border-radius: 4px;
+    height: 9px;
+}
+
+:root body #death-overlay .deathlog-empty {
+    background: #16120e;
+    border: 1px dashed #5b4732;
+    border-radius: 5px;
+    color: #cbbba2;
+}
+
+:root body #death-overlay .deathlog-card .tutorial-actions {
+    border-top: 1px solid rgba(168, 134, 82, 0.34);
+    margin-top: 10px;
+    padding-top: 10px;
+}
+
+:root body #death-overlay .deathlog-setting {
+    color: #d9cbb3;
+    font-size: 12px;
+}
+
+:root body #death-overlay .deathlog-actions button {
+    background: linear-gradient(180deg, #2d241a, #1a140f);
+    border: 1px solid #6b5438;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 182, 0.1);
+    color: #eedfc3;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    min-height: 34px;
+    padding: 4px 12px;
+}
+
+:root body #death-overlay .deathlog-actions button[data-death-close] {
+    background: linear-gradient(180deg, #513b22, #2f2113);
+    border-color: #c59b57;
+    color: #fff0cb;
+}
+
+:root body #death-overlay .deathlog-actions button:hover {
+    border-color: #d7ad69;
+    filter: brightness(1.08);
+}
+
+:root body #death-overlay .deathlog-advice:popover-open {
+    background: linear-gradient(155deg, rgba(25, 21, 17, 0.98), rgba(14, 11, 9, 0.99));
+    border: 1px solid rgba(196, 156, 92, 0.6);
+    border-radius: 6px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+    color: #eadec7;
+}
+
+:root body #death-overlay .deathlog-advice .deathlog-hint-action {
+    background: linear-gradient(180deg, #3c2d1c, #23190f);
+    border: 1px solid #8a6d45;
+    border-radius: 4px;
+    color: #f3d79e;
+}
+
+/* 13c. NPC 탭 (#tab-trade / #npc-roster-panel) 및 NPC 대화/상점 창 (.npc-dialog) */
+:root body :is(#tab-trade, #tab-auction) .forge-panel.market-shell {
+    background: linear-gradient(180deg, #191511, #110e0b);
+    border: 1px solid rgba(164, 130, 80, 0.44);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 234, 190, 0.06),
+        0 6px 18px rgba(0, 0, 0, 0.45);
+    color: #eadec7;
+    margin-bottom: 0;
+    padding: 10px;
+}
+
+:root body #tab-trade .npc-roster-empty {
+    background: rgba(16, 12, 9, 0.72);
+    border: 1px dashed #594632;
+    border-radius: 5px;
+    color: #bba98e;
+    margin: 0;
+    padding: 14px 12px;
+    text-align: center;
+}
+
+@media (max-width: 720px) {
+    :root body #tab-trade .npc-roster {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 7px;
+    }
+}
+
+:root body #tab-trade .npc-roster-item {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--npc-tone, #e0c27e) 10%, #1d1712), #130f0c 72%);
+    border: 1px solid #4c3d2d;
+    border-radius: 5px;
+    box-shadow: inset 0 1px 0 rgba(255, 234, 190, 0.05);
+    transition: border-color 110ms ease, filter 110ms ease;
+}
+
+:root body #tab-trade .npc-roster-item:hover {
+    border-color: color-mix(in srgb, var(--npc-tone, #d6ab62) 65%, #7a5f3b);
+}
+
+:root body #tab-trade .npc-roster-face {
+    background: linear-gradient(180deg, #211b14, #0e0b09 88%);
+    border: 1px solid rgba(188, 150, 88, 0.52);
+    border-radius: 4px;
+}
+
+:root body :is(.npc-roster-portrait, .npc-dialog-portrait) {
+    image-rendering: auto;
+}
+
+:root body #tab-trade .npc-roster-text strong {
+    font-size: 13.5px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+:root body #tab-trade .npc-roster-tags em {
+    background: rgba(13, 10, 8, 0.76);
+    border: 1px solid #4a3b2c;
+    border-radius: 3px;
+    color: #d6c8ae;
+    font-size: 11px;
+    padding: 1px 6px;
+}
+
+:root body #tab-trade .npc-roster-tags em.is-talk {
+    background: color-mix(in srgb, var(--npc-tone, #e0c27e) 12%, #130f0c);
+    border-color: color-mix(in srgb, var(--npc-tone, #e0c27e) 55%, #5c4832);
+}
+
+:root body #tab-trade .npc-roster-actions {
+    padding: 6px 8px 6px 2px;
+}
+
+:root body #tab-trade .npc-roster-actions > button {
+    background: linear-gradient(180deg, #32271c, #1c1610);
+    border: 1px solid #755b3c;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 182, 0.1);
+    color: #f2e2c4;
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 68px;
+    padding: 3px 10px;
+}
+
+:root body #tab-trade .npc-roster-actions > button:hover:not(:disabled) {
+    border-color: #cfa55c;
+    color: #fff2d1;
+    filter: brightness(1.08);
+}
+
+:root body .npc-dialog {
+    background:
+        linear-gradient(180deg, rgba(186, 148, 86, 0.09), transparent 140px),
+        linear-gradient(155deg, #1a1511, #100d0a);
+    border: 1px solid rgba(196, 156, 92, 0.58);
+    border-radius: 6px;
+    box-shadow:
+        inset 0 0 0 1px rgba(245, 214, 150, 0.11),
+        0 20px 54px rgba(0, 0, 0, 0.78);
+    color: #eadec7;
+    image-rendering: auto;
+}
+
+:root body .npc-dialog::backdrop {
+    background: rgba(5, 4, 3, 0.72);
+}
+
+:root body .npc-dialog-figure {
+    background:
+        radial-gradient(ellipse 80% 48% at 50% 40%, var(--npc-glow), transparent 72%),
+        linear-gradient(180deg, #211b14, #0d0a08 88%);
+    border-color: rgba(186, 148, 86, 0.46);
+    border-radius: 4px;
+}
+
+:root body .npc-dialog-speech {
+    background: linear-gradient(180deg, rgba(255, 232, 186, 0.06), rgba(10, 8, 6, 0.42));
+    border: 1px solid rgba(170, 138, 86, 0.36);
+    border-left: 3px solid var(--npc-tone);
+    border-radius: 4px;
+}
+
+:root body .npc-dialog-close,
+:root body .npc-dialog-shop {
+    background: linear-gradient(180deg, #32271c, #1c1610);
+    border: 1px solid #755b3c;
+    border-radius: 4px;
+    color: #f2e2c4;
+}
+
+:root body .npc-dialog-close:hover,
+:root body .npc-dialog-shop:hover {
+    border-color: #cfa55c;
+    color: #fff2d1;
+    filter: brightness(1.08);
+}
+
+:root body .npc-dialog-topics button {
+    border-radius: 4px;
+}
+
+:root body .npc-dialog-topics button:hover {
+    background: rgba(186, 148, 86, 0.12);
+    border-color: rgba(186, 148, 86, 0.32);
+}
+
+:root body .npc-dialog-topics button[aria-pressed="true"] {
+    background: rgba(186, 148, 86, 0.18);
+    border-color: rgba(196, 156, 92, 0.56);
+    color: #fff0cb;
+}
+
+:root body #tab-auction #market-exchange-tabs button {
+    background: linear-gradient(180deg, #221c15, #15110d);
+    border: 1px solid #4c3d2d;
+    border-radius: 4px;
+    color: #bca98f;
+}
+
+:root body #tab-auction #market-exchange-tabs button[aria-selected="true"] {
+    background: linear-gradient(180deg, #43321e, #261c11);
+    border-color: #bd9351;
+    color: #fff0cb;
+}
+
+/* =========================================================================
+ * 14. OPEN-ONLY TOP-LAYER DOOR GUIDES, TRANSLUCENT TOASTS, TARGET SPOTLIGHT
+ *     AND SHARP MINIMAP POLISH
+ * ========================================================================= */
+
+/* 14a. Open-only door indicators layered ABOVE all stage UI (#stage-passage-guides) */
+#stage-passage-guides {
+    position: fixed;
+    pointer-events: none;
+    z-index: 21500;
+    overflow: visible;
+}
+#stage-passage-guides[hidden] {
+    display: none !important;
+}
+body:not(:has(#tab-battle.active)) #stage-passage-guides,
+body:has(dialog:modal, #loop-hero-select-overlay.active, .tutorial-overlay.active, .background-combat-progress-overlay, .background-combat-result-overlay, .selection-overlay.active) #stage-passage-guides {
+    visibility: hidden;
+}
+#stage-passage-guides .stage-passage-pill {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 7px;
+    min-height: 20px;
+    box-sizing: border-box;
+    background: rgba(18, 14, 11, 0.84);
+    border: 1px solid rgba(176, 232, 184, 0.82);
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(215, 255, 222, 0.16);
+    color: #cff6d4;
+    font: 700 11px/1.2 var(--font-pixel, "Galmuri11", sans-serif);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+    pointer-events: none;
+}
+#stage-passage-guides .stage-passage-pill.is-gate {
+    background: rgba(34, 14, 12, 0.88);
+    border-color: rgba(255, 130, 112, 0.88);
+    color: #ffc5ba;
+}
+#stage-passage-guides .stage-passage-pill.is-door {
+    transform: translate(-50%, -50%);
+}
+#stage-passage-guides .stage-passage-pill.is-dir-north {
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+#stage-passage-guides .stage-passage-pill.is-dir-south {
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+#stage-passage-guides .stage-passage-pill.is-dir-west {
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+#stage-passage-guides .stage-passage-pill.is-dir-east {
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+/* 14b. Translucent notification toasts (e.g. "자동 이동을 켰습니다") so game screen stays visible */
+:root body .game-toast,
+:root body .mobile-log-toast,
+:root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active):has(#ui-enemy-list:not([hidden]) .enemy-card.targeted:is(.enemy-elite, .enemy-boss)) .game-toast {
+    background: rgba(14, 11, 9, 0.72) !important;
+    backdrop-filter: none;
+    border: 1px solid rgba(164, 132, 82, 0.42);
+    box-shadow:
+        inset 3px 0 0 var(--toast-tone, #d9b066),
+        0 4px 14px rgba(0, 0, 0, 0.36);
+    color: #f4ebd8;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.72);
+}
+:root body .game-toast:hover,
+:root body .mobile-log-toast:hover {
+    background: rgba(18, 14, 11, 0.68) !important;
+}
+:root body .game-toast-reward {
+    background: rgba(34, 26, 12, 0.5) !important;
+}
+:root body .game-toast-unique {
+    background: rgba(38, 22, 10, 0.52) !important;
+}
+:root body .game-toast-leaf {
+    background: rgba(12, 30, 22, 0.5) !important;
+}
+:root body .game-toast-chase {
+    background: linear-gradient(90deg, rgba(96, 20, 24, 0.62), rgba(34, 10, 10, 0.56)) !important;
+}
+
+/* 14c. Tutorial Target Spotlight Overlay (#polish-tutorial-spotlight) */
+#polish-tutorial-spotlight {
+    display: none !important;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 20400;
+}
+#polish-tutorial-spotlight.is-active {
+    display: block !important;
+}
+#polish-tutorial-spotlight[hidden],
+body.startup-active #polish-tutorial-spotlight {
+    display: none !important;
+}
+#polish-tutorial-spotlight .spotlight-dim {
+    fill: rgba(4, 3, 2, 0.62);
+}
+#polish-tutorial-spotlight .spotlight-glow {
+    fill: none;
+    stroke: rgba(255, 214, 120, 0.42);
+    stroke-width: 5px;
+    animation: polishSpotlightPulse 1.35s ease-in-out infinite;
+}
+#polish-tutorial-spotlight .spotlight-ring {
+    fill: none;
+    stroke: #ffe299;
+    stroke-width: 2.2px;
+}
+@keyframes polishSpotlightPulse {
+    0%, 100% { stroke-opacity: 0.35; stroke-width: 4px; }
+    50% { stroke-opacity: 0.92; stroke-width: 7px; }
+}
+body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
+    animation: none;
+}
+
+/* 14d. Minimap prompt cleanup & crisper clarity */
+:root body #mobile-combat-map-dock > header {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    z-index: 6;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: none;
+    display: flex;
+    justify-content: flex-end;
+}
+:root body #tab-battle #mobile-combat-map-dock > header > button {
+    pointer-events: auto;
+    padding: 2px 7px;
+    min-height: 20px;
+    font-size: 10.5px;
+    line-height: 1.2;
+    background: rgba(14, 11, 10, 0.82);
+    border: 1px solid rgba(196, 162, 104, 0.55);
+    border-radius: 4px;
+    color: #ead7b1;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+:root body #mobile-combat-map-dock > #act-exploration-map-dock {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+:root body #mobile-combat-map-dock > header > p {
+    display: none !important;
+}
+/* 16. Basic and main skill rack, rune board and cooldown readouts (Sleek obsidian & brushed steel redesign) */
+:is(#tab-battle, #left-pane) #battle-column .player-hud-shell #ui-combat-skill-gems[data-split-signature] {
+    --card-w: 38px;
+    --card-h: 38px;
+    --rim: #5d6675;
+    --rim-hi: #9ba5b4;
+    --slot-glow: rgba(180, 192, 210, 0.16);
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: max-content;
+    min-height: 0;
+    margin: 0;
+    padding: 5px 8px 6px;
+    border: 1px solid rgba(190, 200, 216, 0.14);
+    border-radius: 7px;
+    background: linear-gradient(180deg, rgba(24, 27, 34, 0.86), rgba(11, 13, 18, 0.92));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.55);
+    overflow: visible;
+
+    & > button.player-hud-skill-slot {
+        position: relative;
+        display: grid;
+        place-content: center;
+        box-sizing: border-box;
+        flex: 0 0 var(--card-w);
+        width: var(--card-w);
+        height: var(--card-h);
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+        border: 1px solid var(--rim);
+        border-image: none;
+        border-radius: 5px;
+        background: linear-gradient(165deg, #2d323c 0%, #171a21 48%, #20242c 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.82), 0 2px 5px rgba(0, 0, 0, 0.55);
+        transition: border-color 120ms ease, box-shadow 140ms ease, transform 110ms ease;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+    & > button.player-hud-skill-slot[data-element="fire"] { --slot-glow: rgba(235, 118, 72, 0.28); }
+    & > button.player-hud-skill-slot[data-element="cold"] { --slot-glow: rgba(112, 186, 232, 0.28); }
+    & > button.player-hud-skill-slot[data-element="light"] { --slot-glow: rgba(168, 198, 245, 0.28); }
+    & > button.player-hud-skill-slot[data-element="chaos"] { --slot-glow: rgba(178, 122, 224, 0.28); }
+    & > button.player-hud-skill-slot[data-element="phys"] { --slot-glow: rgba(196, 204, 216, 0.22); }
+    & > button.split-main {
+        --card-w: 50px;
+        --card-h: 50px;
+        --rim: #aeb7c4;
+        --rim-hi: #e2e7ef;
+        border: 1px solid var(--rim);
+        border-radius: 6px;
+        background: linear-gradient(165deg, #3c424f 0%, #1a1e26 52%, #292e38 100%);
+        box-shadow: inset 0 0 0 1px rgba(20, 23, 30, 0.9), inset 0 1px 0 rgba(235, 242, 252, 0.34), 0 3px 9px rgba(0, 0, 0, 0.65);
+        transform: translateY(-2px);
+    }
+    & > .mobility { --rim: #5d7b74; --rim-hi: #94bab0; --slot-glow: rgba(110, 186, 168, 0.22); }
+    & > .summon { --rim: #756b88; --rim-hi: #b1a4c9; --slot-glow: rgba(164, 140, 210, 0.22); }
+    & > button::before, & > button::after { content: none; }
+    & > .split-main.is-ready {
+        border-color: #cbd3df;
+        box-shadow: inset 0 0 0 1px rgba(24, 28, 36, 0.9), inset 0 1px 0 rgba(245, 249, 255, 0.42), 0 0 10px color-mix(in srgb, var(--slot-glow) 100%, rgba(210, 222, 238, 0.25)), 0 3px 9px rgba(0, 0, 0, 0.65);
+    }
+    & > .split-main.manual-ready { border-color: #eef3fa; cursor: pointer; }
+    & > .manual-ready .split-main-crest { background: #eef3fa; box-shadow: 0 0 6px rgba(230, 240, 255, 0.7); }
+    & > button.basic-swing { border-color: #aeb7c4; }
+    & .split-slot-icon {
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        width: calc(var(--card-w) - 6px);
+        height: calc(var(--card-h) - 6px);
+        overflow: hidden;
+        border: 1px solid rgba(9, 11, 15, 0.95);
+        border-radius: 3px;
+        background: radial-gradient(ellipse at 50% 82%, var(--slot-glow), transparent 72%), linear-gradient(180deg, #101218, #191c24 55%, #0d0f14);
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.88), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+    & .combat-skill-gem-art, & .combat-skill-gem-art img {
+        position: static;
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    & .cooling .split-slot-icon::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: conic-gradient(rgba(9, 11, 16, 0.82) calc(var(--cooldown, 0) * 1turn), transparent 0);
+        pointer-events: none;
+    }
+    & .player-hud-skill-cooldown:not([hidden]) {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: auto;
+        height: auto;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #eef3fa;
+        font: 700 15px/1 system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.9);
+        pointer-events: none;
+    }
+    & .split-slot-cdbar {
+        position: absolute;
+        inset: auto 0 0;
+        z-index: 3;
+        height: 2px;
+        background: rgba(8, 10, 14, 0.85);
+    }
+    & .split-slot-cdbar > i {
+        display: block;
+        height: 100%;
+        background: var(--rim-hi);
+        transform-origin: left;
+        transform: scaleX(var(--cd-ready, 1));
+    }
+    & .combat-hud-key {
+        display: block;
+        position: absolute;
+        inset: 2px 3px auto auto;
+        z-index: 3;
+        box-sizing: border-box;
+        min-width: 11px;
+        height: 12px;
+        padding: 0 2px;
+        border: 0;
+        border-radius: 2px;
+        background: rgba(9, 11, 15, 0.72);
+        color: #cfd6e2;
+        font: 700 8px/12px system-ui, sans-serif;
+        letter-spacing: 0.02em;
+        text-align: center;
+        transform: none;
+    }
+    & .split-slot-trim, & .split-hold-ring {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+    }
+    & .split-auto-dot {
+        position: absolute;
+        left: 50%;
+        bottom: -2px;
+        box-sizing: border-box;
+        width: 10px;
+        height: 3px;
+        transform: translateX(-50%);
+        border: 1px solid #0c0e13;
+        border-radius: 2px;
+        background: #303540;
+    }
+    & .split-main .split-auto-dot { width: 14px; height: 3px; }
+    & [data-auto="on"] .split-auto-dot {
+        border-color: #0d1613;
+        background: #8ad6b4;
+        box-shadow: 0 0 5px rgba(138, 214, 180, 0.65);
+    }
+    & .split-main[data-auto="on"] .split-auto-dot { background: #a8ebd0; box-shadow: 0 0 6px rgba(168, 235, 208, 0.75); }
+    & .split-main-crest {
+        position: absolute;
+        z-index: 1;
+        top: -2px;
+        left: 50%;
+        width: 14px;
+        height: 3px;
+        transform: translateX(-50%);
+        border-radius: 2px;
+        background: linear-gradient(90deg, #747e8e, #dce2eb 50%, #747e8e);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    }
+    & .split-hold-ring { display: none; }
+    & .is-holding .split-hold-ring {
+        inset: -2px;
+        display: block;
+        padding: 2px;
+        border-radius: 6px;
+        background: conic-gradient(#dce5f2 calc(var(--hold-progress, 0) * 1turn), transparent 0);
+        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask-composite: exclude;
+    }
+    & .just-cast { animation: split-cast-kick 180ms ease-out; }
+    & .just-ready .split-slot-icon::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        background: linear-gradient(110deg, transparent 22%, rgba(226, 236, 250, 0.58) 50%, transparent 78%);
+        pointer-events: none;
+        animation: split-ready-glint 400ms ease-out both;
+    }
+    & .manual-queued .split-slot-trim { animation: split-confirm-pulse 200ms ease-out; }
+    & .auto-toggled { animation: split-confirm-pulse 260ms ease-out; }
+    & .manual-deny { animation: split-deny 220ms ease-out; }
+}
+.split-stage-impact { animation: split-stage-flash 180ms ease-out; }
+@keyframes split-stage-flash {
+    15% { outline: 2px solid var(--impact-color); outline-offset: -3px; box-shadow: inset 0 0 14px var(--impact-color); }
+    100% { outline: 0 solid transparent; outline-offset: -1px; }
+}
+@keyframes split-cast-kick {
+    0%, 100% { transform: scale(1); }
+    35% { transform: scale(1.09); box-shadow: 0 0 0 1px #e2eaf6, 0 0 10px rgba(210, 224, 245, 0.45); }
+    85% { box-shadow: 0 0 0 4px transparent; }
+}
+@keyframes split-ready-glint { from { translate: -110% 0; } to { translate: 110% 0; } }
+@keyframes split-confirm-pulse { 35% { outline: 1px solid #dfe7f2; outline-offset: 2px; border-radius: 6px; } }
+@keyframes split-deny { 25%, 65% { translate: -2px 0; } 45%, 80% { translate: 2px 0; } }
+#info-tooltip:has(.split-mini-tip) {
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 0;
+    max-width: min(218px, 96vw);
+    padding: 5px 7px;
+}
+.split-mini-tip { max-width: 215px; font-size: 11px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.split-mini-head { display: flex; align-items: center; justify-content: space-between; gap: 5px; color: #e4ecf6; }
+.split-mini-head small { padding: 0 3px; border: 1px solid #586475; border-radius: 3px; color: #c0ccdc; white-space: nowrap; }
+.split-mini-stat { color: #cdd7e5; }
+.split-mini-auto .is-on { color: #c0da91; }
+.split-mini-auto .is-off { color: #d0bbb0; }
+.split-mini-foot { color: #bdafa0; font-size: 10px; }
+
+/* Equip controls also appear in the narrow layout's subtab row. */
+:root body[data-ui-skin] #tab-skills .subtab-row > :is(#btn-skill-tab-equip, #btn-rune-board) {
+    border: 1px solid #343e4c; border-image: none; border-radius: 5px;
+    background: linear-gradient(#202630, #151920); color: #bcc6d4; text-shadow: none;
+    box-shadow: inset 0 1px #ffffff12;
+}
+:root body[data-ui-skin] #tab-skills .subtab-row > :is(#btn-skill-tab-equip, #btn-rune-board):is(.active, [aria-pressed="true"]) {
+    border-color: #8997aa; background: linear-gradient(#323b48, #1c222c); color: #eff4fa;
+}
+/* The equip board owns its surfaces even inside the portrait window skin. */
+:root body #tab-skills #skill-tab-equip {
+    --board-line: rgba(180, 192, 212, .16);
+    --board-rim: rgba(224, 232, 245, .52);
+    --board-glass: linear-gradient(160deg, rgba(22, 26, 35, .94), rgba(14, 17, 23, .92));
+    --board-sheen: inset 0 1px 0 rgba(255, 255, 255, .08);
+    --board-copy: #dce2eb;
+    --board-muted: #adb6c5;
+    --board-ash: #9eaabb;
+    --board-pearl: #e6edf7;
+    --board-gold: var(--board-ash);
+    --board-gold-hi: var(--board-pearl);
+    color: var(--board-copy);
+
+    & :is(#ui-skill-board, #ui-support-slots, #rune-library, .skill-board, .support-slots, .skill-picker) {
+        border: 1px solid var(--board-line);
+        border-image: none;
+        border-radius: 7px;
+        background: var(--board-glass);
+        box-shadow: var(--board-sheen), 0 3px 9px #07090d55;
+    }
+    & :is(#ui-skill-board, #ui-support-slots, #rune-library, .skill-board, .support-slots, .skill-picker)::before,
+    & :is(#ui-skill-board, #ui-support-slots, #rune-library, .skill-board, .support-slots, .skill-picker)::after { content: none; }
+    & .skill-board-stage.has-ring::before {
+        background: radial-gradient(closest-side, transparent 86%, #8393ab55 87%, transparent 88%, transparent 97%, #a7b4c630 98%, transparent 99%);
+    }
+    & .skill-board-core {
+        --core-rim: linear-gradient(150deg, #e0e8f5, #8390a3 32%, #454f60 71%, #a5b1c3);
+        background: none;
+        box-shadow: none;
+        filter: drop-shadow(0 2px 5px #0009) drop-shadow(0 0 7px #92a8c333);
+    }
+    & .skill-board-core::before {
+        inset: 2px;
+        background: radial-gradient(circle at 50% 64%, color-mix(in srgb, var(--gem-accent) 14%, #1b2029), #10131a 78%);
+    }
+    & .skill-board-core:is(:focus-visible, .is-rune-drop-target, .is-rune-drop-hover) {
+        --core-rim: linear-gradient(145deg, #f5f9ff, #a4bddc 72%, #d0e1f7);
+        filter: drop-shadow(0 0 6px #a5c7f28a);
+    }
+    & :is(.skill-board-satellite-art, .skill-board-satellite > i, .skill-board-engrave > i, .support-slot > i, .support-slot > .support-sigil) {
+        box-sizing: border-box;
+        border: 1px solid var(--board-rim);
+        border-image: none;
+        border-radius: 6px;
+        background: linear-gradient(155deg, #2c333f, #141820 65%, #1a2029);
+        box-shadow: var(--board-sheen), inset 0 -2px 4px #080b10aa, 0 2px 4px #0006;
+    }
+    & .skill-board-engrave > i { border-radius: 3px; }
+    & .support-slot > .support-sigil::after { content: none; }
+    & .support-slot.is-linked > .support-sigil { box-shadow: var(--board-sheen), inset 0 -2px #bbd5ef, 0 0 7px #a4c1e044; filter: none; }
+    & :is(.support-slot.is-empty, .skill-board-satellite.is-empty, .skill-board-engrave.is-open) > i {
+        border: 1px dashed #697688; background: #11151c; box-shadow: inset 0 2px 5px #080a0e; color: var(--board-ash);
+    }
+    & :is(.support-slot.is-lock, .skill-board-engrave.is-lock, .skill-board-engrave.is-next) > i { border-color: #39424f; background: #10131a; box-shadow: none; }
+    & :is(.support-slot, .skill-board-satellite, .skill-board-engrave):is(:focus-visible, [aria-pressed="true"], .is-rune-drop-hover) > :is(i, .skill-board-satellite-art, .support-sigil) {
+        outline: 2px solid #d1dfef; outline-offset: 1px; filter: drop-shadow(0 0 4px #a0bbdc66);
+    }
+    & :is(.skill-picker-tab, .skill-board-basic-tile, .search-action-row button, .search-filter-input, .search-filter-panel, .skill-picker-item, .skill-card, .gem-tile) {
+        border: 1px solid var(--board-line);
+        border-image: none;
+        border-radius: 5px;
+        background: var(--board-glass);
+        color: var(--board-copy);
+        box-shadow: var(--board-sheen);
+        text-shadow: none;
+    }
+    & #rune-library .gem-tile { border-image: none; }
+    & .gem-tile { background: radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--gem-accent) 10%, transparent), transparent 60%), var(--board-glass); }
+    & :is(.gem-tile, .skill-picker-tab, .skill-picker-item, .skill-board-basic-tile, .search-action-row button):hover { border-color: #8795a9; }
+    & :is(.gem-tile.active, .gem-tile.is-equipped, .gem-tile.is-gem-selected, .skill-picker-tab.is-active, .skill-board-basic-tile, [aria-pressed="true"].skill-picker-item, .search-action-row button[aria-pressed="true"]) {
+        border-color: var(--board-rim); color: var(--board-pearl);
+        background: linear-gradient(160deg, #323b49, #191e27 75%); box-shadow: var(--board-sheen), 0 0 8px #a9c5e522;
+    }
+    & .rune-card-pick:is(:focus-visible, [aria-pressed="true"]) > .gem-tile-art { filter: drop-shadow(0 0 3px #acbed6); }
+    & .gem-tile:focus-within, & .skill-board-basic-tile:focus-visible, & .skill-picker-tab:focus-visible { outline: 2px solid #d4e3f6; outline-offset: -2px; }
+    & :is(.skill-board-head > span, .skill-board-head > small, .support-resonance b, .skill-picker-head h3, .support-sigil > em, .skill-board-engrave.is-group-crafted > span, .gem-tile-level) { color: var(--board-pearl); }
+    & .support-resonance-bar > i { background: linear-gradient(#d6e0ee, #8193aa); }
+    & .skill-picker-tab.is-active .skill-picker-tab-icon .f { fill: #71829a; }
+    & .gem-tile .gem-usage-state { color: var(--board-muted); }
+    & :is(.skill-board-cd-pill, .split-card-cd-badge, .split-unequip-main, .split-basic-change) {
+        border: 1px solid #536072; border-radius: 6px; background: #202630; color: #e2eaf4; font-variant-numeric: tabular-nums;
+    }
+    & .skill-board-head { flex-wrap: wrap; }
+    & .search-filter-input::placeholder { color: #9aa7b9; }
+    & .search-action-row { flex-wrap: wrap; }
+    & .search-filter-input { box-sizing: border-box; max-width: 100%; }
+}
+@media (max-width: 720px) {
+    #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker, .support-slots) { padding: 7px; min-width: 0; }
+    #tab-skills #skill-tab-equip .skill-picker-tabs { gap: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #tab-skills #skill-tab-equip[data-picking="active"] .skill-board-core { animation: none; }
+}
+
+#tab-skills #skill-tab-equip .skill-board-head {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+}
+#tab-skills #skill-tab-equip .skill-board-head > .skill-board-cd-pill,
+#tab-skills #skill-tab-equip #ui-skills-list .gem-tile > .split-card-cd-badge {
+    box-sizing: border-box;
+    padding: 1px 4px;
+    border: 1px solid #536072;
+    border-radius: 3px;
+    background: #232a34;
+    color: #dce4ef;
+    font: 650 10px/14px system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+#tab-skills #skill-tab-equip .skill-board-head > .skill-board-cd-pill { white-space: normal; }
+#tab-skills #skill-tab-equip .skill-board-head > .split-unequip-main {
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    padding: 1px 7px;
+    flex: 0 0 auto;
+    border: 1px solid #536072;
+    border-radius: 3px;
+    background: #232a34;
+    color: #dce4ef;
+    font: 600 11px/15px system-ui, sans-serif;
+}
+#tab-skills #skill-tab-equip .skill-board-basic-tile {
+    border-color: #536072;
+    background: linear-gradient(#232a34, #161a21);
+    color: #dce4ef;
+    cursor: pointer;
+}
+#tab-skills #skill-tab-equip .skill-board-basic-tile small { color: #dce4ef; }
+#tab-skills #skill-tab-equip #ui-skills-list .gem-tile > .split-card-cd-badge {
+    position: absolute;
+    inset: auto 3px 3px auto;
+    z-index: 1;
+    translate: none;
+    pointer-events: none;
+}
+#tab-skills #skill-tab-equip #ui-skills-list .is-auto-basic-card > .split-card-cd-badge {
+    border-color: #536072;
+    background: #232a34;
+    color: #dce4ef;
+}
+#tab-skills #skill-tab-equip #ui-skills-list .gem-tile:has(> .split-card-cd-badge) { padding-bottom: 22px; }
+#tab-skills #skill-tab-equip .support-targets { flex-wrap: wrap; justify-content: center; }
+#tab-skills #skill-tab-equip .support-target { white-space: nowrap; }
+#loop-hero-select-grid.is-starter-set-pick {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+#loop-hero-select-grid .starter-set-choice {
+    display: grid;
+    grid-template: auto auto auto 1fr / minmax(0, 1fr);
+    align-content: start;
+    justify-items: stretch;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, var(--basic-ele, #d9b56c) 44%, #0b0908);
+    border-top: 3px solid var(--basic-ele, #d9b56c);
+    border-radius: 7px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--basic-ele, #d9b56c) 16%, #181410), color-mix(in srgb, var(--main-ele, #d9b56c) 9%, #100d0b) 88%);
+    color: #f1e7d5;
+    font: 500 13px/1.4 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif;
+    text-align: left;
+}
+#loop-hero-select-grid .starter-set-choice:is(:hover, :focus-visible) {
+    border-color: var(--basic-ele, #edc887);
+    outline: 1px solid var(--basic-ele, #edc887);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--basic-ele, #d9b56c) 26%, #1c1611), color-mix(in srgb, var(--main-ele, #d9b56c) 14%, #120f0c) 88%);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--basic-ele, #d9b56c) 28%, transparent);
+}
+#split-basic-picker-overlay button:is(:hover, :focus-visible),
+#tab-skills #skill-tab-equip .skill-board-basic-tile:is(:hover, :focus-visible) {
+    border-color: #b9c8da;
+    outline: 2px solid #d4e3f6;
+    outline-offset: -2px;
+}
+.starter-set-head, .starter-set-row, .split-basic-meta, .split-basic-option {
+    display: flex;
+    align-items: center;
+}
+.starter-set-head { justify-content: space-between; gap: 4px; }
+.starter-set-index { color: var(--basic-ele, #e7c693); font-size: 11px; font-weight: 700; }
+.starter-set-weak, .split-equipped-pill, .split-basic-change {
+    padding: 1px 6px;
+    border: 1px solid #7e7054;
+    border-radius: 4px;
+    color: #f7da9c;
+    font: 650 11px/1.5 system-ui, sans-serif;
+    white-space: nowrap;
+}
+.starter-set-weak { border-color: #596a50; color: #c9ecac; }
+.starter-set-row { gap: 8px; min-width: 0; }
+.starter-set-row.is-main { padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--main-ele, #d9b56c) 26%, #2b241d); }
+.starter-set-row > div { min-width: 0; }
+.starter-set-row img, .split-basic-option img {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+.starter-set-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; }
+.starter-set-tag { color: #cec6b6; font-size: 11px; font-style: normal; }
+.starter-set-tag.is-main { color: #ebc88b; }
+#loop-hero-select-grid .starter-set-row strong {
+    color: #fff4df;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.starter-set-element, .split-basic-meta span { margin-inline-start: 4px; color: #c7d8db; font-size: 11px; }
+.starter-set-row.is-basic .starter-set-element { margin: 0; color: var(--basic-ele, #e7c693); font-weight: 700; }
+.starter-set-row.is-main .starter-set-element { margin: 0; color: var(--main-ele, #e7c693); font-weight: 700; }
+#loop-hero-select-grid .starter-set-desc {
+    display: block;
+    overflow: hidden;
+    align-self: start;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    line-height: 1.45;
+    color: color-mix(in srgb, var(--main-ele, #d9b56c) 38%, #dfd5c2);
+    opacity: 0.92;
+}
+#tab-skills #skill-tab-equip .skill-board-basic-tile .split-basic-change { justify-self: center; border-color: #536072; color: #dce4ef; }
+#tab-skills #skill-tab-equip #ui-skills-list .is-equipped-basic > .split-card-cd-badge { border-color: #879b69; color: #dbefb6; background: #253024; }
+#split-basic-picker-overlay {
+    box-sizing: border-box;
+    width: min(450px, calc(100vw - 24px));
+    max-height: min(80dvh, 620px);
+    padding: 0;
+    border: 1px solid #78808d;
+    border-radius: 9px;
+    background: linear-gradient(145deg, #27292f, #171619);
+    color: #dceaff;
+    box-shadow: 0 16px 52px #0009;
+    font: 500 14px/1.45 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif;
+}
+#split-basic-picker-overlay[open] { display: flex; flex-direction: column; }
+#split-basic-picker-overlay::backdrop { background: #08090bc9; }
+#split-basic-picker-overlay header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid #4b5059;
+}
+#split-basic-picker-overlay h2 { margin: 0; font-size: 18px; color: #d1def2; }
+#split-basic-picker-overlay button {
+    border: 1px solid #565b65;
+    border-radius: 5px;
+    background: #22242a;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+#split-basic-picker-overlay [data-close] { min-height: 36px; padding: 4px 12px; }
+.split-basic-options { display: grid; gap: 7px; padding: 10px; overflow: auto; overscroll-behavior: contain; }
+.split-basic-picker-note, .split-basic-support-note {
+    color: #bdc9db;
+    font-size: 12px;
+    line-height: 1.45;
+    word-break: keep-all;
+}
+.split-basic-picker-note { margin: 8px 12px 0; }
+.split-basic-support-note { margin-top: 4px; }
+#split-attack-role-filter {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 3px;
+    margin-bottom: 6px;
+    padding: 3px;
+    border: 1px solid #4b5059;
+    border-radius: 16px;
+    background: #181a1f;
+}
+#split-attack-role-filter[hidden], #ui-skills-list .split-role-hidden { display: none !important; }
+#split-attack-role-filter > button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 30px;
+    padding: 2px 4px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: transparent;
+    color: #b9c5d7;
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+#split-attack-role-filter > button[aria-pressed="true"] {
+    border-color: #87909e;
+    background: linear-gradient(#4f545d, #373a41);
+    color: #e2f0ff;
+}
+#split-attack-role-filter b { font-variant-numeric: tabular-nums; }
+#split-attack-role-filter > button:focus-visible { outline: 2px solid #c4d0e3; outline-offset: -2px; }
+.split-basic-option { gap: 10px; padding: 10px; text-align: left; }
+#split-basic-picker-overlay .split-basic-option[aria-pressed="true"] { border-color: #9fa9b9; background: #2d3037; }
+.split-basic-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.split-basic-copy small { color: #bbc7d9; overflow-wrap: anywhere; }
+.split-basic-meta { gap: 4px; color: #b0bbcc; font-size: 11px; }
+.split-basic-meta span { margin: 0; padding: 0 4px; border: 1px solid #56616a; border-radius: 3px; }
+@media (max-width: 560px) {
+    #loop-hero-select-grid.is-starter-set-pick { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    #loop-hero-select-grid .starter-set-choice { grid-template: auto auto auto / repeat(2, minmax(0, 1fr)); gap: 5px 10px; padding: 8px 10px; }
+    #loop-hero-select-grid .starter-set-head, #loop-hero-select-grid .starter-set-desc { grid-column: 1 / -1; }
+    #loop-hero-select-grid .starter-set-row { gap: 5px; }
+    #loop-hero-select-grid .starter-set-row.is-main { padding: 0; border: 0; }
+    #loop-hero-select-grid .starter-set-row img { width: 29px; height: 29px; }
+    #loop-hero-select-grid .starter-set-element { display: block; margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+}
+.split-cd-tooltip-line, .split-dps-tooltip-line {
+    margin-top: 5px;
+    color: #efcf91;
+    font-variant-numeric: tabular-nums;
+}
+.split-dps-tooltip-line {
+    padding-top: 4px;
+    border-top: 1px solid #604e39;
+    color: #ded5c6;
+    white-space: pre-line;
+}
+
+:root body.mobile-story-navigation #tab-header-bottom > :is(.tab-btn, .mobile-nav-more)[hidden] { display: none !important; }
+:root body.mobile-primary-navigation.mobile-story-navigation.polish-nav-single-row {
+    --mobile-primary-nav-height: calc(var(--story-nav-icon-size) + 4px);
+}
+:root body.mobile-primary-navigation.mobile-story-navigation #tab-header-bottom.is-single-row {
+    grid-template-rows: var(--story-nav-icon-size) !important;
+    grid-template-columns: repeat(var(--nav-visible-cols, 2), minmax(0, 112px)) !important;
+    justify-content: center;
+    column-gap: 6px;
+}
+:root body.mobile-story-navigation #tab-header-bottom.is-single-row::before,
+:root body.mobile-story-navigation #tab-header-bottom.is-single-row::after { display: none !important; }
+
+/* Away-settlement item tooltips follow the active pointer type. */
+:root body:has(#background-combat-result-overlay):not(.rignin-away-tooltip-touch) #item-tooltip-box {
+    bottom: auto !important;
+    right: auto !important;
+    width: fit-content !important;
+    min-width: 200px !important;
+    max-width: min(720px, calc(100vw - 16px)) !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    touch-action: auto !important;
+    z-index: 13260;
+}
+:root body:has(#background-combat-result-overlay):not(.rignin-away-tooltip-touch) #item-tooltip-box.item-compare-tooltip {
+    min-width: 0 !important;
+    max-width: min(680px, calc(100vw - 16px)) !important;
+}
+:root body.rignin-away-tooltip-touch:has(#background-combat-result-overlay) #item-tooltip-box {
+    left: 12px !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    transform: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: 60dvh !important;
+    overflow-y: auto !important;
+    pointer-events: auto !important;
+    touch-action: pan-y !important;
+    z-index: 13260;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(#tab-battle, #left-pane) #battle-column .player-hud-shell #ui-combat-skill-gems[data-split-signature] > button.player-hud-skill-slot { transition: none; animation: none; }
+    .split-stage-impact, #ui-combat-skill-gems[data-split-signature] .just-ready .split-slot-icon::before,
+    #ui-combat-skill-gems[data-split-signature] .manual-queued .split-slot-trim { animation: none !important; }
+}
+
+:root body[data-ui-skin] :is(.npc-dialog, .npc-dialog-who h2, .npc-dialog-title,
+    .npc-dialog-speech h3, .npc-dialog-speech p, .npc-dialog-topics button,
+    .npc-roster-text strong, .npc-roster-tags em, .story-journal-body, .story-journal-title,
+    .opening-hint, .tutorial-action-card) {
+    font-family: var(--font-pixel-read);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.92);
+    color: #fff6e3;
+}
+:root body[data-ui-skin] :is(.npc-dialog-speech p, .story-journal-body) { color: #f5ecd8; }
+
+:root body[data-ui-skin] #tab-battle #enemy-area .enemy-card.targeted.enemy-boss,
+:root body[data-ui-skin] #enemy-area .enemy-card.targeted.enemy-boss {
+    --health-art-opacity: 0.96;
+    --health-frame-width: 480px;
+    --health-frame-ratio: 309 / 86;
+    --health-art-height: 122.093%;
+    --health-art-top: -12.791%;
+    --health-track-left: 13.94%;
+    --health-track-right: 14.16%;
+    --health-track-top: 17.14%;
+    --health-track-height: 12.6%;
+
+    & .enemy-health-frame {
+        width: min(100%, var(--health-frame-width));
+        height: auto !important;
+        aspect-ratio: var(--health-frame-ratio);
+        margin: -3px 0 0;
+        overflow: visible;
+        padding: 0;
+        border: 0 !important;
+        border-image: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.58));
+        image-rendering: auto;
+    }
+    & .health-skin-frame {
+        display: block !important;
+        opacity: var(--health-art-opacity);
+        position: absolute;
+        top: var(--health-art-top);
+        left: 0;
+        width: 100%;
+        height: var(--health-art-height);
+        object-fit: fill;
+        clip-path: inset(10.48% 0 7.62%);
+        z-index: 1;
+        pointer-events: none;
+        image-rendering: auto;
+    }
+    & .enemy-health-frame > .hp-bar-bg { position: absolute; inset: 0; height: auto; z-index: 2; }
+    & .health-skin-track {
+        position: absolute;
+        inset: var(--health-track-top) var(--health-track-right) auto var(--health-track-left);
+        height: var(--health-track-height);
+        z-index: 2;
+        background: rgba(20, 6, 8, 0.86);
+        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.92);
+    }
+    & .health-skin-track > .hp-bar-fill.enemy-es {
+        top: 0;
+        bottom: auto;
+        height: 32% !important;
+        z-index: 3;
+    }
+    & .health-skin-track > .hp-text {
+        font: 700 11px/1 'Malgun Gothic', 'Segoe UI', sans-serif;
+        color: #fff6e8;
+        -webkit-text-stroke: 0;
+        text-shadow: 0 1px 2px #000, 0 0 4px #000;
+        z-index: 4;
+    }
+    & .enemy-nameplate {
+        margin-bottom: -2px;
+        z-index: 5;
+        border: 1px solid rgba(208, 152, 84, 0.72);
+        background: linear-gradient(180deg, rgba(34, 18, 18, 0.94), rgba(12, 8, 9, 0.94));
+    }
+    & .enemy-nameplate .enemy-name {
+        color: #ffe19c;
+        font-family: var(--font-pixel-read);
+        font-weight: 700;
+        text-shadow: 0 1px 0 #000;
+    }
+    & .enemy-hud-meta {
+        inset: 38.5% 33% auto;
+        height: 15.5%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 4;
+        pointer-events: auto;
+    }
+    & .enemy-traits {
+        position: static;
+        margin: 0;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border: 0;
+        background: transparent;
+        color: #ffe7d6;
+        font: 700 10.5px/1 'Malgun Gothic', 'Segoe UI', system-ui, sans-serif;
+        text-shadow: 0 1px 2px #000;
+    }
+    &.has-trait-line .enemy-health-frame { margin-bottom: 0; }
+    &.has-trait-line > .enemy-combat-effect-strip { position: relative; inset: auto; margin: 2px auto 0; }
+}
+@media (max-width: 1080px) {
+    :root body[data-ui-skin].mobile-battle-tab #tab-battle #enemy-area .enemy-card.targeted.enemy-boss,
+    :root body[data-ui-skin] #tab-battle #enemy-area .enemy-card.targeted.enemy-boss,
+    :root body[data-ui-skin] #enemy-area .enemy-card.targeted.enemy-boss {
+        margin-top: 28px;
+        width: min(calc(100% - 24px), 480px);
+        padding-top: 2px;
+        & > .enemy-combat-effect-strip { position: relative; inset: auto; margin: 2px auto 0; }
+    }
+    :root body[data-ui-skin].mobile-battle-tab #tab-battle #enemy-area .enemy-card.targeted.enemy-boss,
+    :root body[data-ui-skin].mobile-battle-tab #enemy-area .enemy-card.targeted.enemy-boss { margin-top: 4px; }
+}
+@media (max-width: 560px) {
+    :root body[data-ui-skin] #tab-battle #enemy-area .enemy-card.targeted.enemy-boss,
+    :root body[data-ui-skin] #enemy-area .enemy-card.targeted.enemy-boss { --health-frame-width: min(100%, 368px); }
+}

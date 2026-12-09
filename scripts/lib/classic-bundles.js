@@ -8,6 +8,7 @@ const espree = require('espree');
 const esbuild = require('esbuild');
 
 const MAX_SOURCE_BYTES = 1500000;
+const { isDirectorOverlay } = require('./director-overlays');
 const SCRIPT_TAG = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
 
 function describeScript(file, code) {
@@ -57,7 +58,7 @@ async function readReleaseScripts(destination, html) {
     for (const match of visible.matchAll(SCRIPT_TAG)) {
         const src = /\bsrc="([^"?#]+)(?:[?#][^"]*)?"/.exec(match[1]);
         const file = src?.[1], attributes = match[1].replace(/\bsrc="[^"]*"/, '').trim();
-        const eligible = file && attributes === 'defer' && /^(?:js\/|data\/|legal\/|cloud-save-config\.js$)/.test(file);
+        const eligible = file && !isDirectorOverlay(file) && attributes === 'defer' && /^(?:js\/|data\/|legal\/|cloud-save-config\.js$)/.test(file);
         const row = eligible ? describeScript(file, await fs.readFile(releasePath(destination, file), 'utf8'))
             : { file, boundary: true };
         rows.push({ ...row, start: match.index, end: match.index + match[0].length });

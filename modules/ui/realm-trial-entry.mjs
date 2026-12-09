@@ -103,7 +103,8 @@ export class RealmTrialEntry {
         let powerEstimate = (0, this.deps.buildMapPowerEstimateHtml)((0, this.deps.getZone)((0, this.deps.getAbyssZoneIdForDepth)(state.currentDepth)));
         return `<div class="map-item map-item--deep-chaos ${current}" data-exploration-departure onclick="enterDeepChaosPrompt()">
             <div class="map-item-main"><span>♾️</span><span>${(0, this.deps._t)('혼돈 심화층')}<br><span class="map-zone-status">${(0, this.deps._t)('현재 심화층: {currentDepth}층, 최고 기록: {highestDepth}층', { currentDepth: state.currentDepth, highestDepth: state.highestDepth })}</span><br>${powerEstimate}</span></div>
-            <div class="map-item-actions"><span class="map-zone-status">${(0, this.deps._t)('입장 가능: 21 ~ {highestDepth}', { highestDepth: state.highestDepth })}</span></div>
+            <div class="map-item-actions"><button class="abyss-entry-button" type="button">${(0, this.deps._t)('층 골라 입장')}</button>
+            <span class="map-zone-status">${(0, this.deps._t)('입장 가능: 21 ~ {highestDepth}', { highestDepth: state.highestDepth })}</span></div>
         </div>`;
     }
 

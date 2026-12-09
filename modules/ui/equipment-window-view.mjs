@@ -12,7 +12,8 @@ export function createEquipmentWindowView(deps) {
 
     runtime.api = Object.freeze({ render: runtime.handlers.render, renderBag: runtime.handlers.renderBag, toggleLoadout: runtime.handlers.toggleLoadout, newDotHtml: runtime.handlers.newDotHtml, tierHtml: runtime.handlers.tierHtml, baseStepHtml: runtime.handlers.baseStepHtml, inspectorDock: runtime.handlers.inspectorDock, inspectorHtml: runtime.handlers.inspectorHtml, emptyHtml: runtime.handlers.emptyHtml, fillDeltas: runtime.handlers.fillDeltas, wornSlots: runtime.handlers.wornSlots, compareNode: runtime.handlers.compareNode, showPane: runtime.handlers.showPane, toggleDeltas: runtime.handlers.toggleDeltas,
         openSalvage: runtime.handlers.openSalvage, openItemFilter: runtime.handlers.openItemFilter, toggleTools: runtime.handlers.toggleTools, salvageSummaryHtml: runtime.handlers.salvageSummaryHtml,
-        fillEmptySlots: runtime.handlers.fillEmptySlots, renderLoadoutSummary: runtime.handlers.renderLoadoutSummary, updateFullWarnings: runtime.handlers.updateFullWarnings,
+        fillEmptySlots: runtime.handlers.fillEmptySlots,
+        renderLoadoutSummary: runtime.handlers.renderLoadoutSummary, updateFullWarnings: runtime.handlers.updateFullWarnings,
         dispose: () => disposeEquipmentWindow(runtime) });
     if (typeof runtime.deps.document !== 'undefined' && typeof runtime.deps.document.addEventListener === 'function') {
         listenView(runtime, runtime.deps.document, 'pointerdown', runtime.handlers.closeMenus, true);

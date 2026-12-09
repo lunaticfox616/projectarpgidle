@@ -1,6 +1,7 @@
 import { listenView, releaseViewEvents } from './view-events.mjs';
 import { shopDoorHtml, shopBodyHtml, staleShelf, wareAt, pickIndex, wareCardHtml, isChosen, paintWareInfo, paintRuneShelf } from './npc-shop-markup.mjs';
 import { choose, buyShopWare, redrawShop, refreshStaleShelf } from './npc-shop-actions.mjs';
+import { getEquipmentBagFootprint } from '../domain/item-footprints.mjs';
 
 /** Owns this screen's transient state. deps reads the current game after save replacement. */
 export function createNpcShopView(deps) {
@@ -43,7 +44,7 @@ function NpcShopViewShopUnchoose(runtime, root) {
 
 function NpcShopViewShopSize(runtime, root, pick) {
     const ware = wareAt(runtime, root.dataset.npcShop, pickIndex(runtime, pick));
-    return ware ? (ware.gem ? { columns: 1, rows: 1 } : { columns: ware.columns, rows: ware.rows }) : null;
+    return ware ? getEquipmentBagFootprint(ware.item) : null;
 }
 
 function NpcShopViewShopAccepts(runtime, root, pick, target) {

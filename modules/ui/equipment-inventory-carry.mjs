@@ -1,4 +1,5 @@
 import { getGridMetrics, setFocusedKey, notify } from './equipment-inventory-model.mjs';
+import { getEquipmentBagFootprint } from '../domain/item-footprints.mjs';
 
 export function clearEquipmentDropTarget(runtime) {
     runtime.deps.document.querySelectorAll('#ui-equip-list .equipment-slot.is-equip-drop-valid,#ui-equip-list .equipment-slot.is-equip-drop-invalid').forEach(slot => {
@@ -290,7 +291,7 @@ export function beginEquippedCarry(runtime, event, itemElement, slot) {
     let item = runtime.deps.game.equipment && runtime.deps.game.equipment[slot];
     let grid = runtime.deps.document.querySelector('#ui-inventory-list > .search-result-list');
     if (!item || !grid) return false;
-    let footprint = (0, runtime.deps.getEquipmentInventoryFootprint)(item);
+    let footprint = getEquipmentBagFootprint(item);
     let itemKey = runtime.deps.equipmentLoadoutRuntime.ensureItemIdentity(item);
     let entry = { key: itemKey, item, columns: footprint.columns, rows: footprint.rows };
     return runtime.handlers.initializeCarry(event, itemElement, { grid, entry,
@@ -329,7 +330,8 @@ export function commitInventoryCarry(runtime, column, row) {
     let itemKey = runtime.state.carryState.itemKey;
     runtime.deps.playUiFeedbackSound.inventory(runtime.state.carryState.entry.item, 'place');
     endCarry(runtime);
-    runtime.state.focusedItemKey = itemKey;
+    // Keep the inspector from covering the controls between moves in manual arrangement.
+    runtime.state.focusedItemKey = runtime.state.touchArrange ? null : itemKey;
     if (typeof runtime.deps.saveGame === 'function') (0, runtime.deps.saveGame)({ skipCloudSync: true });
     if (typeof runtime.deps.updateStaticUI === 'function') (0, runtime.deps.updateStaticUI)();
     return true;

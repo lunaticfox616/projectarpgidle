@@ -1,8 +1,10 @@
 import { getUiCombatEffectPresentation, renderCombatEffectIcon, renderUiRuntimeEffectIcon, renderUiNamedEffectIcon } from './combat-hud-effect-icons.mjs';
 import { getConditionEffectTitle, renderIncidentBreathIcon, getUiEliteTraitBuffDetail, getUiRecoveryEffectSummary, getUiLeechEffectDetail } from './combat-hud-effect-details.mjs';
 
+import { groupAilmentIcons } from './ailment-description.mjs';
+
 export function buildPlayerAilmentEffectIcons(runtime) {
-    return (runtime.deps.game.playerAilments || []).filter(ail => ail && (ail.time || 0) > 0).map(ail => {
+    return groupAilmentIcons(runtime.deps.game.playerAilments).map(ail => {
         let remain = Math.ceil(Math.max(0, ail.time || 0));
         let type = String(ail.type || 'unknown');
         let typeArg = (0, runtime.deps.escapeHTML)(JSON.stringify(type));

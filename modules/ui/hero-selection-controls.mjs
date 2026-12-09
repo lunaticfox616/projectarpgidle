@@ -1,3 +1,5 @@
+import { HERO_SKIN_UNLOCKS, isHeroSkinUnlocked } from '../data/hero-skin-unlocks.mjs';
+
 export function syncHeroSelectionState(runtime, source, options = {}) {
     const { deps } = runtime;
     if (deps.rules.normalize(deps.game, options)) {
@@ -30,7 +32,29 @@ export function renderHeroSelectionControls(runtime) {
     el.disabled = mode !== 'fixed' || !owner.classFreeSwitchUnlocked;
     el.dataset.tip = mode !== 'fixed' ? deps._t('루프마다 선택한 현재 직업의 외형을 사용합니다.')
         : !owner.classFreeSwitchUnlocked ? deps._t('다른 외형 선택은 여섯 직업을 한 번씩 경험하면 해금됩니다.') : '';
+    renderHeroSkinSettings(deps, owner);
     syncHeroSelectionState(runtime);
+}
+
+function renderHeroSkinSettings(deps, owner) {
+    const selected = deps.rules.skin(owner);
+    for (const id of Object.keys(HERO_SKIN_UNLOCKS)) {
+        const row = deps.document.getElementById(`${id}-setting`);
+        const toggle = deps.document.getElementById(`chk-${id}`);
+        if (!row || !toggle) continue;
+        row.hidden = !deps.mobileSkin || !isHeroSkinUnlocked(owner, id);
+        toggle.checked = selected === id;
+    }
+}
+
+export function onHeroSkinChanged(runtime, id) {
+    const { deps, handlers } = runtime;
+    const toggle = deps.document.getElementById(`chk-${id}`);
+    if (!toggle || !deps.mobileSkin || (!toggle.checked && deps.rules.skin(deps.game) !== id)) return;
+    if (deps.rules.selectSkin(deps.game, toggle.checked ? id : null)) {
+        handlers.persistHeroSelectionChange('캐릭터 외형 변경');
+    }
+    renderHeroSkinSettings(deps, deps.game);
 }
 
 export function onHeroAppearanceModeChanged(runtime) {

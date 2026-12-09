@@ -54,13 +54,13 @@ export function castGainSoulShield(env, command, targets, before) {
 }
 
 /** 독사의 춤(94): 깎인 적에게 게임의 피해 상태이상을 반드시 건다. dots: [{ element 그 속성의 상태이상(물리 출혈, 카오스 중독), sourcePct 원천 피해(타격 기본 피해의 %),
- * seconds 길이(초) }]. 다시 맞으면 게임의 규칙대로 시간을 새로 채우고 센 쪽을 남긴다. */
+ * seconds 길이(초) }]. 독사의 춤으로 걸린 독은 다시 맞으면 자기 지속 시간만 새로 채운다. */
 export function castApplyContactDots(env, command, targets, before) {
     const stats = command.stats;
     targets.forEach((enemy, i) => {
         if (enemy.hp <= 0 || enemy.hp + (enemy.energyShield || 0) >= before[i]) return;
         for (const dot of command.dots) env.deps.applyEnemyAilmentFromHit(enemy, { ...stats, sSkill: { ...stats.sSkill, ele: dot.element } }, stats.baseDmg * dot.sourcePct / 100, false,
-            { primaryAilmentChance: 1, damageAilmentSeconds: { [dot.type]: dot.seconds } });
+            { primaryAilmentChance: 1, damageAilmentSeconds: { [dot.type]: dot.seconds }, refreshGroup: 'viperDance' });
         if (enemy.hp <= 0) env.deps.handleEnemyDeath(enemy, stats);
     });
 }
@@ -69,7 +69,7 @@ export function* castApplySkillGemContact(env, command,targets) {
     const stats=command.stats;
     const before=targets.map(e=>e.hp+(e.energyShield||0));
     yield* castPerformPlayerAttack(env, {...stats,projectileExtraShots:0},{...command.attackOptions,stageReplay:true,skillName:command.name,
-        sourceCell:command.sourceCell,targetEntries:targets.map(e=>({enemyId:e.id,mult:1})),stageRepeatOnce:true,
+        sourceCell:command.sourceCell,targetEntries:targets.map(e=>({enemyId:e.id,mult:command.targetMultipliers?.get(e.id) ?? 1})),stageRepeatOnce:true,
         restrictRandomTargets:true,skipSlamEcho:true,skipGridControl:true,
         hitDamageMultiplier:(command.bonus?env.deps.PROJECTILE_BONUS_SHOT_DAMAGE_PCT/100:1)*(command.damagePct??100)/100,damageTextGroupId:command.key});
     env.deps.supports.repeatNative(command, targets);

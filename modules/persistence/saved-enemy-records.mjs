@@ -30,6 +30,11 @@ export function normalizeEnemyRecord(deps, merged, enemy) {
     if (!Number.isFinite(hp)) hp = maxHp;
     return normalizeEnemyGridFields(deps, merged, {
         ...enemy,
+        ...(Array.isArray(enemy.ailments) ? { ailments: enemy.ailments.filter(Boolean).flatMap(row => {
+            if (row.type !== 'poison' || !(row.stacks > 1)) return [row];
+            // Previous saves stored one source/timer for the whole pile.
+            return Array.from({ length: Math.min(40, Math.floor(row.stacks)) }, () => ({ ...row, stacks: 1 }));
+        }) } : {}),
         ...(merged.currentZoneId === deps.WOODSMAN_ECHO_ZONE_ID ? { noAttack: true, regenRate: 0 } : {}),
         id: Math.max(1, Math.floor(clampFiniteNumber(enemy.id, 1, 1))),
         hp: Math.min(maxHp, hp),

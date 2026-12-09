@@ -154,6 +154,12 @@ export function describeStatDmgRoll(input, deps) {
         };
 }
 
+function describeStatSequence(input, deps) {
+    if (input.skillSequenceDpsMultiplier <= 1) return null;
+    if (input.skill.openingStrikePct) return deps.translate('첫 타격 피해 +{v}%', { v: input.skill.openingStrikePct - 100 });
+    return deps.translate('강타 여진 기대값 x{value} (본 타격 후 독립 여진)', { value: input.skillSequenceDpsMultiplier.toFixed(2) });
+}
+
 function describeStatDpsLines1(input, deps) {
     return [
         deps.translate('평균 한 방 {floor}', { floor: Math.floor(input.avgHit) }),
@@ -165,7 +171,7 @@ function describeStatDpsLines1(input, deps) {
         deps.translate('연속 타격 기대값 x{value} ({floor}%)', { value: input.expectedDoubleStrikeMultiplier.toFixed(2), floor: Math.floor(input.finalDs) }),
         input.coreCubeAddedDamageTotalPct > 0 ? deps.translate('추가 피해 x{value} (총 피해의 {floor}% → {coreCubeAddedDamageParts})', { value: input.expectedAddedDamageMultiplier.toFixed(2), floor: Math.floor(input.coreCubeAddedDamageTotalPct), coreCubeAddedDamageParts: input.coreCubeAddedDamageParts.join(' / ') }) : null,
         input.isProjectileSkillForDps && input.fanSpread.extraShotDpsMul > 1 ? deps.translate('투사체 추가 발사 기대값 x{value} (추가 확률 {value2}%, 발사 상한 반영, 발당 {round}% 피해)', { value: input.projectileExtraShotDpsMul.toFixed(2), value2: deps.valueText('projectileExtraChance', input.projectileExtraShotsForDps * 100), round: Math.round(input.projectileBonusShotDamagePct) }) : null,
-        input.skillSequenceDpsMultiplier > 1 ? deps.translate('강타 여진 기대값 x{value} (본 타격 후 독립 여진)', { value: input.skillSequenceDpsMultiplier.toFixed(2) }) : null,
+        describeStatSequence(input, deps),
         input.estimatedSkillDotDps > 0 ? deps.translate('지속 피해 기대값 +{floor} DPS (틱 {value}% / {max}초, 예상 중첩 {floor2}/{DOT_STACK_MAX})', { floor: Math.floor(input.estimatedSkillDotDps), value: deps.DOT_TICK_FROM_HIT_RATIO * 100, max: Math.max(0.02, deps.DOT_TICK_INTERVAL * Math.max(0.05, input.dotTickIntervalMultiplier)).toFixed(2), floor2: Math.floor((input.damageScales.estimatedDotStacks || 1)), DOT_STACK_MAX: deps.DOT_STACK_MAX }) : null,
         input.warriorPhysicalDpsMultiplier > 1 ? deps.translate('격노 순환 x{value} ({get}/{WARRIOR_RAGE_STACK_MAX}중첩)', { value: input.warriorPhysicalDpsMultiplier.toFixed(2), get: input.tick.get('warriorRageStacks'), WARRIOR_RAGE_STACK_MAX: deps.WARRIOR_RAGE_STACK_MAX }) : null
     ];

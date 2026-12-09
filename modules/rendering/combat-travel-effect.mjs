@@ -63,6 +63,26 @@ export class CombatTravelEffect {
             imageKey: combatTravelImage(fx, this.deps.profile(fx.skillName)), element: vfxElement(fx.element) });
     }
 
+    playerShotSource(fx, { playerPos, projection }, targets) {
+        if (fx.owner !== 'player' || fx.chainHop || fx.delivery === 'magicCell' || !playerPos || !projection) return null;
+        const face = Math.sign((targets[0]?.x ?? playerPos.x + 1) - playerPos.x) || 1;
+        return this.weaponOrigin(playerPos, projection, face);
+    }
+
+    weaponOrigin(playerPos, projection, face) {
+        const actors = this.deps.actors;
+        if (!actors?.mobileArt) return { x: playerPos.x + face * 14, y: playerPos.y - 24 };
+        const scale = actors.scaleFor(projection.tileW);
+        const head = actors.pose?.()?.weaponHead;
+        const offset = this.validWeaponHead(head, face) ? head : { x: face * 14, y: -22 };
+        return { x: playerPos.x + offset.x * scale, y: playerPos.y + offset.y * scale };
+    }
+
+    validWeaponHead(head, face) {
+        return head && Number.isFinite(head.x) && Number.isFinite(head.y) && Math.abs(head.x) < 38
+            && head.y < -4 && head.y > -42 && (head.x === 0 || Math.sign(head.x) === face);
+    }
+
     bossSource(fx, projection, positions) {
         const entry = fx.owner === 'enemy' && positions ? positions[fx.sourceId] : null;
         const cell = combatScreenPoint(projection, fx.sourceCell, null);
@@ -93,8 +113,8 @@ export class CombatTravelEffect {
         if (fx.travelPath) return this.path(ctx, fx, now, projection);
         const launchAt = fx.start + Math.max(0, Number(fx.releaseDelayMs) || 0);
         const arriveAt = launchAt + Math.max(1, Number(fx.flightMs) || 1);
-        const source = this.bossSource(fx, projection, enemyPosMap) || combatScreenPoint(projection, fx.sourceCell, playerPos);
         const targets = (fx.targetCells || []).map((cell, index) => this.target(fx, scene, cell, index)).filter(Boolean);
+        const source = this.bossSource(fx, projection, enemyPosMap) || this.playerShotSource(fx, scene, targets) || combatScreenPoint(projection, fx.sourceCell, playerPos);
         const imageKey = combatTravelImage(fx, this.deps.profile(fx.skillName));
         const element = vfxElement(fx.element, fx.element);
         if (this.deps.signature(ctx, fx, { now, launchAt, arriveAt, source, targets }, projection)) return;
@@ -112,7 +132,7 @@ export class CombatTravelEffect {
     alwaysHitShot(ctx, fx, flight, scene) {
         const { tileW, tileH } = scene.projection, lift = fx.screenShotScale ? 0 : tileH * 0.9;
         const to = fx.targetType === 'player' && scene.playerPos ? scene.playerPos : flight.target;
-        fx.screenShot = { from: { x: flight.source.x, y: flight.source.y - lift }, to: { x: to.x, y: to.y - tileH * 1.45 } };
+        fx.screenShot = { from: { x: flight.source.x, y: flight.source.y - lift }, to: { x: to.x, y: to.y - tileH * (this.deps.actors?.mobileArt ? 0.72 : 1.45) } };
         paintEnemyShot(ctx, fx, { now: flight.now, launchAt: flight.launchAt, arriveAt: flight.arriveAt, ...fx.screenShot,
             p: Math.max(1, Math.round(tileH / 13)), tileW, reduced: this.deps.tree.feedback.reduced(), scale: fx.screenShotScale ? 1.5 : 1,
             hit: fx.targetType === 'player' ? shotHit(this.deps.effects(), fx) : null });

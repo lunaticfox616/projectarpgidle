@@ -1,5 +1,6 @@
 import { listenView } from './view-events.mjs';
 import { acceptsHeroChoice } from './hero-selection-session.mjs';
+import { HERO_SKIN_UNLOCKS } from '../data/hero-skin-unlocks.mjs';
 
 export function installHeroSelectionEvents(runtime) {
     const { deps } = runtime, overlay = deps.document.getElementById('loop-hero-select-overlay');
@@ -12,9 +13,14 @@ export function installHeroSelectionEvents(runtime) {
             if (card && !card.contains(event.relatedTarget)) deps.hideInfoTooltip();
         });
     }
-    for (const [id, handler] of [['sel-active-hero', 'onHeroSelectionChanged'], ['sel-hero-appearance-mode', 'onHeroAppearanceModeChanged']]) {
+    const appearanceControls = [['sel-active-hero', 'onHeroSelectionChanged'], ['sel-hero-appearance-mode', 'onHeroAppearanceModeChanged']];
+    for (const [id, handler] of appearanceControls) {
         const select = deps.document.getElementById(id);
         if (select) listenView(runtime, select, 'change', () => runtime.handlers[handler]());
+    }
+    for (const id of Object.keys(HERO_SKIN_UNLOCKS)) {
+        const toggle = deps.document.getElementById(`chk-${id}`);
+        if (toggle) listenView(runtime, toggle, 'change', () => runtime.handlers.onHeroSkinChanged(id));
     }
     listenView(runtime, deps.window, 'project-idle:loop-hero-selection-requested', event => requestSelection(runtime, event));
     listenView(runtime, deps.window, 'project-idle:loop-hero-selection-completed', event => completeSelection(runtime, event));

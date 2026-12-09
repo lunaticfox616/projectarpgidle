@@ -2,7 +2,8 @@ import { hitPassHitAilmentGates } from '../combat/ailment-hit-gates.mjs';
 import { hitIsDamageAilmentType, hitGetEnemyDamageAilmentDps } from '../domain/ailment-dot-damage.mjs';
 import { hitGetHitAilmentPower, hitGetAilmentDurationMultiplier, hitFillDamageAilmentPayload, hitRefreshAilmentRow } from '../combat/ailment-hit-payload.mjs';
 import { effectGetAilmentTypeFromElement } from '../domain/ailment-probabilities.mjs';
-import { ELEMENTAL_HIT_AILMENTS } from '../data/skill-combat-values.mjs';
+import { ELEMENTAL_HIT_AILMENTS, HIT_AILMENT_RULES } from '../data/skill-combat-values.mjs';
+import { addPoisonDose } from '../common/poison-doses.mjs';
 import { hitGetEnemyDamageAilmentMaxStacks } from '../combat/ailment-spread.mjs';
 
 /** One ailment from a hit (hit: the target, the hero's stats, crit, options, the hit's ratio and power, its ailment source damage
@@ -15,22 +16,42 @@ export function hitApplyHitAilment(env, hit, sourceType, forceChance, manifestat
     let type = gate.appliedType;
     let damageAilment = hitIsDamageAilmentType(type);
     let power = hitGetHitAilmentPower(hit, type, damageAilment, gate);
-    let row = enemy.ailments.find(a => a.type === type);
+    let row = enemy.ailments.find(a => a.type === type && a.time > 0);
     let durationMul = hitGetAilmentDurationMultiplier(env, type, damageAilment, pStats);
     let dur = env.deps.combatSupports.igniteDuration(pStats, type, (damageAilment ? damageAilmentSeconds(hit, type) : (type === 'freeze' ? (0.8 + hit.hitRatio * 4) : (2 + hit.hitRatio * 10))) * durationMul);
     let payload = { type: type, time: dur, duration: dur, power: power, stacks: 1 };
     if (damageAilment) hitFillDamageAilmentPayload(hit, payload, { type, gate });
-    if (typeof env.deps.decorateTalentAilmentPayload === 'function') env.deps.decorateTalentAilmentPayload(type, payload, pStats);
-    if (row && typeof env.deps.enhanceTalentAilmentReapplication === 'function') env.deps.enhanceTalentAilmentReapplication(enemy, row, type, pStats);
-    if (row) hitRefreshAilmentRow(env, row, payload, { type, dur, power, damageAilment, critDotBonusPct: hit.critDotBonusPct, pStats });
-    else enemy.ailments.push(payload);
+    if (!acceptDecoratedPayload(env, payload, row, pStats)) return false;
+    storeHitPayload(env, hit, payload, row, damageAilment);
     env.deps.trackHiddenJournalAilment(type, enemy);
-    if (typeof env.deps.afterTalentAilmentApplied === 'function') env.deps.afterTalentAilmentApplied(enemy, sourceType);
+    env.deps.afterTalentAilmentApplied?.(enemy, sourceType);
     return true;
 }
 
+function acceptDecoratedPayload(env, payload, row, pStats) {
+    const type = payload.type;
+    const beforeTalent = payload.talentDamageMorePct || 0;
+    if (typeof env.deps.decorateTalentAilmentPayload === 'function') env.deps.decorateTalentAilmentPayload(type, payload, pStats);
+    if (type === 'ignite') {
+        payload.ailmentDotScore *= (100 + (payload.talentDamageMorePct || 0)) / (100 + beforeTalent);
+        if (row && payload.ailmentDotScore < (row.ailmentDotScore || row.sourceHitDamage)) return false;
+    }
+    return true;
+}
+
+function storeHitPayload(env, hit, payload, row, damageAilment) {
+    const { enemy, pStats } = hit;
+    const { type, power, time: dur } = payload;
+    if (row) env.deps.enhanceTalentAilmentReapplication?.(enemy, row, type, pStats);
+    if (type === 'poison') {
+        if (hit.opts.refreshGroup) payload.refreshGroup = hit.opts.refreshGroup;
+        addPoisonDose(enemy.ailments, payload, hitGetEnemyDamageAilmentMaxStacks(env, type, pStats));
+    } else if (row) hitRefreshAilmentRow(env, row, payload, { type, dur, power, damageAilment, critDotBonusPct: hit.critDotBonusPct, pStats });
+    else enemy.ailments.push(payload);
+}
+
 /** 피해 상태이상(점화, 중독, 출혈)의 기본 길이(초, 배율 전): 3초. 길이를 정해 둔 룬은 options.damageAilmentSeconds({ bleed: 2 })로 넘긴다(독사의 춤). */
-function damageAilmentSeconds(hit, type) { return Number(hit.opts.damageAilmentSeconds?.[type]) || 3; }
+function damageAilmentSeconds(hit, type) { return Number(hit.opts.damageAilmentSeconds?.[type]) || HIT_AILMENT_RULES[type].seconds; }
 
 /** 독초(숲지기 gw2, 2026-11-11): 냉기 타격도 중독을 건다. 중독의 원천 피해는 타격의 coldPoisonPct%. */
 export function hitApplyGroveColdPoison(env, hit, ele) {
@@ -105,8 +126,9 @@ function burstFullCatalystAilments(env, enemy, pStats) {
     if (!env.deps.hasKeystone('ct8')) return;
     const now = env.deps.getCombatTime();
     if (!((env.owner.catalystBurstReadyAt || 0) <= now)) return;
-    const ready = (enemy.ailments || []).some(ail => activeDamageAilment(ail)
-        && (ail.stacks || 1) >= hitGetEnemyDamageAilmentMaxStacks(env, ail.type, pStats));
+    const poisonCount = enemy.ailments.reduce((n, ail) => n + Number(ail.type === 'poison' && ail.time > 0), 0);
+    const ready = enemy.ailments.some(ail => activeDamageAilment(ail)
+        && (ail.type === 'poison' ? poisonCount : (ail.stacks || 1)) >= hitGetEnemyDamageAilmentMaxStacks(env, ail.type, pStats));
     if (!ready) return;
     let burst = 0;
     (enemy.ailments || []).forEach(ail => {

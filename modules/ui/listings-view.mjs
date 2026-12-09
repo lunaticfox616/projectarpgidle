@@ -4,6 +4,7 @@
  * data-lst-* 속성으로 나누고(인라인 handler가 없다), 장비 고르기와 끌어 놓기는 공용 상점 화면(shopView)의 어댑터 'listings'가 받는다.
  */
 import { listenView, releaseViewEvents } from './view-events.mjs';
+import { getEquipmentBagFootprint } from '../domain/item-footprints.mjs';
 import { initializeListingsState, syncListingsOwner, pickParts, resetDraft } from './listings-state.mjs';
 import { renderListings, paintTabLabel } from './listings-render.mjs';
 import { busy, settleSales, select, inspect, chooseWay, openOffers, tapSlot, moveListing, dropBagItem, list, withdraw, withdrawHall, collect } from './listings-actions.mjs';
@@ -129,7 +130,7 @@ function installShopAdapter(runtime) {
             runtime.state.message = item ? bagPick(runtime, item).reason : '';
             runtime.api.render(true);
         },
-        shopSize: (root, pick) => { const row = rowOf(runtime, pick); return row ? runtime.deps.getEquipmentInventoryFootprint(row.item) : null; },
+        shopSize: (root, pick) => { const row = rowOf(runtime, pick); return row ? getEquipmentBagFootprint(row.item) : null; },
         shopAccepts: (root, pick, target) => accepts(runtime, pick, target),
         shopDrop: (root, pick, target) => drop(runtime, pick, target),
         shopRedraw: () => runtime.api.render(true)

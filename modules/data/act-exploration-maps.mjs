@@ -271,6 +271,7 @@ const ACT_EXPLORATION_WAVES = Object.freeze({chance:0.3,counts:Object.freeze([[1
 const ACT_EXPLORATION_INCIDENTS = Object.freeze({
     critter: Object.freeze({ chance: 0.012, look: 'act1-slime', name: '금빛 수액 슬라임', glaze: Object.freeze({ color: '#ffcf4a', alpha: 0.36 }), outline: '#fff0a8',
         hpMul: 2.5, expMul: 3, fleeMs: 13000, stepSec: 0.42,
+        hiddenSlimeChance: 0.00001, // 금빛 처치 한 번당 0.001%.
         rewards: Object.freeze({ picks: 4, gear: 'rare', currencies: Object.freeze([['magicBud', 3, 5], ['sapBud', 1, 3], ['formlessDew', 1, 2], ['blessing', 1, 1],
             ['deepWhetstone', 1, 1], ['rootIron', 1, 1], ['jewelPolish', 1, 1]]) }),
         rainbow: Object.freeze({ chance: 0.02, name: '무지갯빛 수액 슬라임', glazes: Object.freeze(['#ff8f8f', '#ffc46b', '#fff27a', '#8af08a', '#7ad0ff', '#c79bff']),

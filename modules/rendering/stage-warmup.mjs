@@ -34,7 +34,7 @@ class StageWarmup {
     /** 지금 낀 룬의 이름: 주 스킬, 이동기, 소환 룬. */
     wornGems(owner) {
         const summons = Array.isArray(owner.equippedSummonSkills) ? owner.equippedSummonSkills : [];
-        return [owner.activeSkill || '기본 공격', this.deps.mobilitySkill.equipped(owner)].concat(summons).filter(Boolean);
+        return [...new Set([owner.activeSkill || '기본 공격', owner.equippedBasicSkill, this.deps.mobilitySkill.equipped(owner), ...summons].filter(Boolean))];
     }
 
     /** 그 룬의 타격이 띨 수 있는 속성: 룬의 속성과, 지금 주 스킬이면 빌드가 바꾼 속성. */

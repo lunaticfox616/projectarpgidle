@@ -1,3 +1,6 @@
+import { addPoisonDose, takeWholeDotDamage } from '../common/poison-doses.mjs';
+import { HIT_AILMENT_RULES } from '../data/skill-combat-values.mjs';
+
 /** Incoming ailments own duration/refresh and DoT resource order; c is per call and never saved. */
 const DURATION_STATS = Object.freeze({ ignite: 'igniteTakenDurationReducePct', shock: 'shockTakenDurationReducePct',
     chill: 'coldTakenDurationReducePct', freeze: 'coldTakenDurationReducePct', poison: 'poisonTakenDurationReducePct', bleed: 'bleedTakenDurationReducePct' });
@@ -26,27 +29,26 @@ function incomingSource(c, input) {
         sourceEnemyId: opts.sourceEnemyId === undefined ? null : opts.sourceEnemyId, sourceEnemyName: opts.sourceEnemyName || '' };
 }
 
-function refreshedAilment(rows, type) {
-    const existing = rows.find(row => row.type === type);
-    if (type !== 'poison') return existing;
-    // Incoming poison has one stack even when the player's offensive poison allows more.
-    const poisons = rows.filter(row => row && row.type === 'poison');
-    return poisons.length ? poisons.reduce((a, b) => ((a.time || 0) <= (b.time || 0) ? a : b), poisons[0]) : null;
-}
-
 function refreshAilment(c, row, input, duration, source) {
+    const score = Math.max(0, Number(row.ailmentDotScore) || c.deps.getStoredAilmentHitDamage(row));
+    if (input.type === 'ignite' && source.ailmentDotScore < score) return;
+    if (input.type === 'ignite') row.time = duration;
     row.time = Math.max(row.time || 0, duration);
     row.duration = row.time;
     row.power = Math.max(row.power || 0, input.power || 0.1);
     if (!c.deps.isDamageAilmentType(input.type)) return;
-    const score = Math.max(0, Number(row.ailmentDotScore) || c.deps.getStoredAilmentHitDamage(row));
     if (source.ailmentDotScore >= score) Object.assign(row, source);
 }
 
 function storeIncomingAilment(c, input, time) {
     const {type, power} = input;
     c.owner.playerAilments = Array.isArray(c.owner.playerAilments) ? c.owner.playerAilments : [];
-    const source = incomingSource(c, input), existing = refreshedAilment(c.owner.playerAilments, type);
+    const source = incomingSource(c, input);
+    if (type === 'poison') {
+        addPoisonDose(c.owner.playerAilments, {type, time, duration: time, power: Math.max(0.1, power || 0.1), ...source}, HIT_AILMENT_RULES.poison.cap);
+        return;
+    }
+    const existing = c.owner.playerAilments.find(row => row.type === type && row.time > 0);
     if (existing) refreshAilment(c, existing, input, time, source);
     else {
         const row = {type, time, duration: time, power: Math.max(0.1, power || 0.1)};
@@ -89,7 +91,11 @@ function ailmentTickDamage(c, ailment, stats, dt) {
     let damage = c.deps.getPlayerDamageAilmentDps(ailment, stats);
     if (!(damage > 0)) return null;
     const [resist, reduction] = DOT_STATS[ailment.type];
-    damage = Math.max(1, Math.floor(damage * dt * (1 - Math.max(0, Math.min(0.75, (stats[resist] || 0) / 100))) * c.deps.getWoodsmanCurseDamageTakenMul()));
+    damage *= dt * (1 - Math.max(0, Math.min(0.75, (stats[resist] || 0) / 100))) * c.deps.getWoodsmanCurseDamageTakenMul();
+    if (ailment.type !== 'bleed') return takeWholeDotDamage(ailment, damage
+        * (1 - c.deps.clampNumber((stats.dotTakenDamageReducePct || 0) / 100, 0, .9))
+        * (1 - c.deps.clampNumber((stats[reduction] || 0) / 100, 0, .9)));
+    damage = Math.max(1, Math.floor(damage));
     damage = Math.max(0, Math.floor(damage * (1 - Math.max(0, Math.min(0.9, (stats.dotTakenDamageReducePct || 0) / 100)))));
     return Math.max(0, Math.floor(damage * (1 - Math.max(0, Math.min(0.9, (stats[reduction] || 0) / 100)))));
 }
@@ -123,7 +129,7 @@ function tickPoison(c, ailment, stats, damage) {
 function tickPlayerAilment(c, ailment, stats, dt) {
     if (!Object.hasOwn(DOT_STATS, ailment.type)) return;
     const damage = ailmentTickDamage(c, ailment, stats, dt);
-    if (damage === null) return;
+    if (damage === null || (ailment.type !== 'bleed' && damage <= 0)) return;
     if (ailment.type === 'poison') tickPoison(c, ailment, stats, damage);
     else tickShieldedAilment(c, ailment, stats, damage);
 }
@@ -134,7 +140,7 @@ function tickAilments(c, stats, dt) {
     c.owner.playerAilments.forEach(ailment => {
         const previousTime = Math.max(0, Number(ailment.time) || 0);
         ailment.time = Math.max(0, (ailment.time || 0) - dt);
-        tickPlayerAilment(c, ailment, stats, dt);
+        if (previousTime > 0) tickPlayerAilment(c, ailment, stats, ailment.type === 'bleed' ? dt : Math.min(previousTime, dt));
         if (ailment.time > 0) next.push(ailment);
         else if (previousTime > 0 && typeof c.deps.recordPassiveCycleAilmentEnd === 'function') {
             c.deps.recordPassiveCycleAilmentEnd(ailment.type, stats && stats.cycle, c.deps.getCombatTime());

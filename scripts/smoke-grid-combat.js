@@ -51,9 +51,9 @@ const cfg = context.COMBAT_GRID_CONFIG;
     isWisp: true, evasionMul: 1.3, armorMul: 0.5, hpMul: 0.7, dr: 0, resF: 30, resC: 0, resL: 0, resChaos: 0
   }, '화염 위습은 조금 높은 회피, 낮은 방어도, 화염 저항만 받아야 한다');
   const hybridDefense = context.getWispEnemyDefenseBonuses(
-    context.WISP_MONSTER_VISUALS.find(wisp => wisp.code === 'H03'));
+    context.WISP_MONSTER_VISUALS.find(wisp => wisp.code === 'S03'));
   assert.strictEqual(hybridDefense.resC, 30, '혼합형 위습은 첫 번째 색상 저항을 받아야 한다');
-  assert.strictEqual(hybridDefense.resL, 30, '혼합형 위습은 두 번째 색상 저항도 받아야 한다');
+  assert.strictEqual(hybridDefense.resChaos, 30, '혼합형 위습은 두 번째 색상 저항도 받아야 한다');
   const ordinaryDefense = JSON.parse(JSON.stringify(
     context.getWispEnemyDefenseBonuses(context.MONSTER_VARIANT_DEFS[0])));
   assert.deepStrictEqual(ordinaryDefense, {
@@ -130,12 +130,16 @@ const cfg = context.COMBAT_GRID_CONFIG;
     wispEnemyAttack: { width: 1728, height: 1536 },
     wispEnemyGlow: { width: 1728, height: 1536 }
   });
-  assert.strictEqual(wispVariants.length, 18, '위습 18종을 모두 런타임 스프라이트로 조립해야 한다');
+  assert.strictEqual(wispVariants.length, 12, '남은 위습 12종을 런타임 스프라이트로 조립해야 한다');
+  const retiredWisps = new Set(['wisp-b03', 'wisp-b05', 'wisp-h01', 'wisp-h02', 'wisp-h03', 'wisp-h05']);
+  assert(wispVariants.every(entry => !retiredWisps.has(entry.id)), '퇴역한 위습은 런타임 스프라이트 목록에 없어야 한다');
+  assert([...retiredWisps].every(id => !context.MONSTER_STAGE_ROSTER.actors[id]), '퇴역한 위습은 무대 외형 목록에 없어야 한다');
+  assert(context.getMonsterVariantDefinition(5, 'cold').id === 'wisp-s03', '냉기 위습은 남은 냉기 외형을 골라야 한다');
   assert(wispVariants.every(entry => ['south', 'north', 'west', 'east']
     .every(direction => entry.directions[direction].frames.length === 9
       && entry.directions[direction].attackFrames.length === 9)),
   '각 위습은 네 방향의 발광·공격 9프레임을 모두 사용해야 한다');
-  const finalFrame = wispVariants[17].directions.east.attackFrames[8].frame;
+  const finalFrame = wispVariants.at(-1).directions.east.attackFrames[8].frame;
   assert(finalFrame.x + finalFrame.width <= 1728 && finalFrame.y + finalFrame.height <= 1536,
     '마지막 위습의 마지막 프레임도 아틀라스 경계를 침범하면 안 된다');
 }

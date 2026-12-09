@@ -40,6 +40,7 @@ async function buildCss(destination, html) {
     const name = `css/game-${hash}.css`;
     await fs.mkdir(path.dirname(path.join(destination, name)), { recursive: true });
     await fs.writeFile(path.join(destination, name), result.css);
+    await fs.copyFile(path.join(root, 'css/polish-overrides.css'), path.join(destination, 'css/polish-overrides.css'));
     if (!html.includes('href="css/main.css"')) throw new Error('Missing CSS entry link');
     return html.replace('href="css/main.css"', `href="${name}"`);
 }

@@ -48,7 +48,7 @@ const deps = {
     get canPlaceGridFootprint() { return canPlaceGridFootprint; }
 };
 const env = { get owner() { return game; }, deps, runtime: createIncidentState() };
-const effects = { get dispatchRuntimeEvent() { return dispatchRuntimeEvent; }, get addBattleFx() { return addBattleFx; } };
+const effects = { get dispatchRuntimeEvent() { return dispatchRuntimeEvent; }, get addBattleFx() { return addBattleFx; }, get queueImportantSave() { return queueImportantSave; } };
 function runIncidentCommands(commands) {
     let step = commands.next();
     while (!step.done) step = commands.next(effects[step.value.kind](...step.value.args));

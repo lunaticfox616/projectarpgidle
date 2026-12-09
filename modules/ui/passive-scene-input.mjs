@@ -41,7 +41,8 @@ export function hideCanvasTooltip(runtime) {
 
 export function updateHoverNode(runtime, clientX, clientY) {
     let oldHover = runtime.state.hoverNode;
-    runtime.state.hoverNode = getPassiveNodeAtClientPosition(runtime, clientX, clientY, 0);
+    const snap = runtime.deps.uiDisplay.matches('(max-width: 1080px)') ? 12 : 0;
+    runtime.state.hoverNode = getPassiveNodeAtClientPosition(runtime, clientX, clientY, snap);
     if (oldHover !== runtime.state.hoverNode) {
         (0, runtime.deps.drawPassiveTree)();
         if (runtime.deps.uiDisplay.matches('(max-width: 1080px)')) return;
@@ -82,7 +83,7 @@ export function setupCanvasEvents(runtime, setupBattlefieldMovementInteraction) 
     bindPassiveTreeMouseEvents(runtime, runtime.state.canvas, { drag: runtime.handlers.updateDrag, hover: runtime.handlers.updateHoverNode, hideTooltip: runtime.handlers.hideCanvasTooltip,
         activate: async point => {
             if (runtime.deps.uiDisplay.matches('(max-width: 1080px)')) {
-                const node = getPassiveNodeAtClientPosition(runtime, point.clientX, point.clientY, 0);
+                const node = getPassiveNodeAtClientPosition(runtime, point.clientX, point.clientY, 12);
                 return runtime.deps.passiveSelectionUi.touch(node, point, { preview: runtime.handlers.renderPassiveTooltip, activate: runtime.handlers.activateHoveredPassive });
             }
             await activateHoveredPassive(runtime, point);
