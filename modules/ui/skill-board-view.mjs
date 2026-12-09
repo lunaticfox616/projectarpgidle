@@ -16,14 +16,16 @@ export function createSkillBoardView(deps) {
         const slot = event.target.closest('[data-board-pick]');
         if (!slot) return;
         const kind = slot.dataset.boardPick;
+        const name = slot.dataset.boardGem || '';
+        if (kind === 'basic') { runtime.deps.gemSlotDialog.open(kind, name); return; }
         if (kind === 'support' && !slot.classList.contains('tutorial-action-target')) {
             if (kind !== runtime.state.pickerKind) pick(runtime, kind);
             return;
         }
-        if (kind !== 'support') { runtime.state.focusedSkill = { kind, name: slot.dataset.boardGem || '' }; render(runtime, (0, runtime.deps.getUiPlayerStats)()); }
+        if (kind !== 'support') { runtime.state.focusedSkill = { kind, name }; render(runtime, (0, runtime.deps.getUiPlayerStats)()); }
         // 칸을 누르면 룬 칸 창이 바로 뜬다(찬 칸: 등급, 해제, 바꿔 낄 룬 / 빈 칸: 낄 룬).
         if (kind !== runtime.state.pickerKind) pick(runtime, kind);
-        runtime.deps.gemSlotDialog.open(kind, slot.dataset.boardGem || '', '', Number(slot.dataset.boardSupportIndex));
+        runtime.deps.gemSlotDialog.open(kind, name, '', Number(slot.dataset.boardSupportIndex));
     });
     return runtime.api;
 }

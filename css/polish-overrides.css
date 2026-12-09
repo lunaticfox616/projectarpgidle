@@ -51,7 +51,6 @@
     #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card, .eqw-mobile-loadouts),
     #stump-equip-host .equipment-window .eqw-bag-card,
     #tab-items :is(.gear-route-bar, #equipment-live-battle, #equipment-live-battle button),
-    #tab-skills #skill-tab-equip :is(.skill-board, .support-slots, .skill-picker),
     #ui-exploration-atlas,
     #ui-atlas .atlas-shell,
     #tab-map :is(.map-overview-card, .exploration-toolbar),
@@ -748,7 +747,6 @@ body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active >
     #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card),
     #stump-equip-host .equipment-window .eqw-bag-card,
     #ui-equipment-inventory-inspector:popover-open,
-    #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker),
     #ui-exploration-atlas,
     #ui-atlas .atlas-shell,
     #tab-map .map-overview-card,
@@ -775,7 +773,6 @@ body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active >
     #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card),
     #stump-equip-host .equipment-window .eqw-bag-card,
     #ui-equipment-inventory-inspector:popover-open,
-    #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker),
     #ui-exploration-atlas,
     #ui-atlas .atlas-shell,
     #tab-map .map-overview-card,
@@ -2898,103 +2895,6 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
 .split-mini-auto .is-off { color: #d0bbb0; }
 .split-mini-foot { color: #bdafa0; font-size: 10px; }
 
-/* Equip controls also appear in the narrow layout's subtab row. */
-:root body[data-ui-skin] #tab-skills .subtab-row > :is(#btn-skill-tab-equip, #btn-rune-board) {
-    border: 1px solid #343e4c; border-image: none; border-radius: 5px;
-    background: linear-gradient(#202630, #151920); color: #bcc6d4; text-shadow: none;
-    box-shadow: inset 0 1px #ffffff12;
-}
-:root body[data-ui-skin] #tab-skills .subtab-row > :is(#btn-skill-tab-equip, #btn-rune-board):is(.active, [aria-pressed="true"]) {
-    border-color: #8997aa; background: linear-gradient(#323b48, #1c222c); color: #eff4fa;
-}
-/* The equip board owns its surfaces even inside the portrait window skin. */
-:root body #tab-skills #skill-tab-equip {
-    --board-line: rgba(180, 192, 212, .16);
-    --board-rim: rgba(224, 232, 245, .52);
-    --board-glass: linear-gradient(160deg, rgba(22, 26, 35, .94), rgba(14, 17, 23, .92));
-    --board-sheen: inset 0 1px 0 rgba(255, 255, 255, .08);
-    --board-copy: #dce2eb;
-    --board-muted: #adb6c5;
-    --board-ash: #9eaabb;
-    --board-pearl: #e6edf7;
-    --board-gold: var(--board-ash);
-    --board-gold-hi: var(--board-pearl);
-    color: var(--board-copy);
-
-    & :is(#ui-skill-board, #ui-support-slots, #rune-library, .skill-board, .support-slots, .skill-picker) {
-        border: 1px solid var(--board-line);
-        border-image: none;
-        border-radius: 7px;
-        background: var(--board-glass);
-        box-shadow: var(--board-sheen), 0 3px 9px #07090d55;
-    }
-    & :is(#ui-skill-board, #ui-support-slots, #rune-library, .skill-board, .support-slots, .skill-picker)::before,
-    & :is(#ui-skill-board, #ui-support-slots, #rune-library, .skill-board, .support-slots, .skill-picker)::after { content: none; }
-    & .skill-board-stage.has-ring::before {
-        background: radial-gradient(closest-side, transparent 86%, #8393ab55 87%, transparent 88%, transparent 97%, #a7b4c630 98%, transparent 99%);
-    }
-    & .skill-board-core {
-        --core-rim: linear-gradient(150deg, #e0e8f5, #8390a3 32%, #454f60 71%, #a5b1c3);
-        background: none;
-        box-shadow: none;
-        filter: drop-shadow(0 2px 5px #0009) drop-shadow(0 0 7px #92a8c333);
-    }
-    & .skill-board-core::before {
-        inset: 2px;
-        background: radial-gradient(circle at 50% 64%, color-mix(in srgb, var(--gem-accent) 14%, #1b2029), #10131a 78%);
-    }
-    & .skill-board-core:is(:focus-visible, .is-rune-drop-target, .is-rune-drop-hover) {
-        --core-rim: linear-gradient(145deg, #f5f9ff, #a4bddc 72%, #d0e1f7);
-        filter: drop-shadow(0 0 6px #a5c7f28a);
-    }
-    & :is(.skill-board-satellite-art, .skill-board-satellite > i, .skill-board-engrave > i, .support-slot > i, .support-slot > .support-sigil) {
-        box-sizing: border-box;
-        border: 1px solid var(--board-rim);
-        border-image: none;
-        border-radius: 6px;
-        background: linear-gradient(155deg, #2c333f, #141820 65%, #1a2029);
-        box-shadow: var(--board-sheen), inset 0 -2px 4px #080b10aa, 0 2px 4px #0006;
-    }
-    & .skill-board-engrave > i { border-radius: 3px; }
-    & .support-slot > .support-sigil::after { content: none; }
-    & .support-slot.is-linked > .support-sigil { box-shadow: var(--board-sheen), inset 0 -2px #bbd5ef, 0 0 7px #a4c1e044; filter: none; }
-    & :is(.support-slot.is-empty, .skill-board-satellite.is-empty, .skill-board-engrave.is-open) > i {
-        border: 1px dashed #697688; background: #11151c; box-shadow: inset 0 2px 5px #080a0e; color: var(--board-ash);
-    }
-    & :is(.support-slot.is-lock, .skill-board-engrave.is-lock, .skill-board-engrave.is-next) > i { border-color: #39424f; background: #10131a; box-shadow: none; }
-    & :is(.support-slot, .skill-board-satellite, .skill-board-engrave):is(:focus-visible, [aria-pressed="true"], .is-rune-drop-hover) > :is(i, .skill-board-satellite-art, .support-sigil) {
-        outline: 2px solid #d1dfef; outline-offset: 1px; filter: drop-shadow(0 0 4px #a0bbdc66);
-    }
-    & :is(.skill-picker-tab, .skill-board-basic-tile, .search-action-row button, .search-filter-input, .search-filter-panel, .skill-picker-item, .skill-card, .gem-tile) {
-        border: 1px solid var(--board-line);
-        border-image: none;
-        border-radius: 5px;
-        background: var(--board-glass);
-        color: var(--board-copy);
-        box-shadow: var(--board-sheen);
-        text-shadow: none;
-    }
-    & #rune-library .gem-tile { border-image: none; }
-    & .gem-tile { background: radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--gem-accent) 10%, transparent), transparent 60%), var(--board-glass); }
-    & :is(.gem-tile, .skill-picker-tab, .skill-picker-item, .skill-board-basic-tile, .search-action-row button):hover { border-color: #8795a9; }
-    & :is(.gem-tile.active, .gem-tile.is-equipped, .gem-tile.is-gem-selected, .skill-picker-tab.is-active, .skill-board-basic-tile, [aria-pressed="true"].skill-picker-item, .search-action-row button[aria-pressed="true"]) {
-        border-color: var(--board-rim); color: var(--board-pearl);
-        background: linear-gradient(160deg, #323b49, #191e27 75%); box-shadow: var(--board-sheen), 0 0 8px #a9c5e522;
-    }
-    & .rune-card-pick:is(:focus-visible, [aria-pressed="true"]) > .gem-tile-art { filter: drop-shadow(0 0 3px #acbed6); }
-    & .gem-tile:focus-within, & .skill-board-basic-tile:focus-visible, & .skill-picker-tab:focus-visible { outline: 2px solid #d4e3f6; outline-offset: -2px; }
-    & :is(.skill-board-head > span, .skill-board-head > small, .support-resonance b, .skill-picker-head h3, .support-sigil > em, .skill-board-engrave.is-group-crafted > span, .gem-tile-level) { color: var(--board-pearl); }
-    & .support-resonance-bar > i { background: linear-gradient(#d6e0ee, #8193aa); }
-    & .skill-picker-tab.is-active .skill-picker-tab-icon .f { fill: #71829a; }
-    & .gem-tile .gem-usage-state { color: var(--board-muted); }
-    & :is(.skill-board-cd-pill, .split-card-cd-badge, .split-unequip-main, .split-basic-change) {
-        border: 1px solid #536072; border-radius: 6px; background: #202630; color: #e2eaf4; font-variant-numeric: tabular-nums;
-    }
-    & .skill-board-head { flex-wrap: wrap; }
-    & .search-filter-input::placeholder { color: #9aa7b9; }
-    & .search-action-row { flex-wrap: wrap; }
-    & .search-filter-input { box-sizing: border-box; max-width: 100%; }
-}
 @media (max-width: 720px) {
     #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker, .support-slots) { padding: 7px; min-width: 0; }
     #tab-skills #skill-tab-equip .skill-picker-tabs { gap: 3px; }
@@ -3012,11 +2912,11 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
 #tab-skills #skill-tab-equip #ui-skills-list .gem-tile > .split-card-cd-badge {
     box-sizing: border-box;
     padding: 1px 4px;
-    border: 1px solid #536072;
+    border: 1px solid #84643b;
     border-radius: 3px;
-    background: #232a34;
-    color: #dce4ef;
-    font: 650 10px/14px system-ui, sans-serif;
+    background: #261e18;
+    color: #edd8ad;
+    font: 650 10px/14px var(--board-label);
     font-variant-numeric: tabular-nums;
 }
 #tab-skills #skill-tab-equip .skill-board-head > .skill-board-cd-pill { white-space: normal; }
@@ -3026,19 +2926,13 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     min-width: 0;
     padding: 1px 7px;
     flex: 0 0 auto;
-    border: 1px solid #536072;
+    border: 1px solid #84643b;
     border-radius: 3px;
-    background: #232a34;
-    color: #dce4ef;
-    font: 600 11px/15px system-ui, sans-serif;
+    background: #261e18;
+    color: #edd8ad;
+    font: 600 11px/15px var(--board-label);
 }
-#tab-skills #skill-tab-equip .skill-board-basic-tile {
-    border-color: #536072;
-    background: linear-gradient(#232a34, #161a21);
-    color: #dce4ef;
-    cursor: pointer;
-}
-#tab-skills #skill-tab-equip .skill-board-basic-tile small { color: #dce4ef; }
+#tab-skills #skill-tab-equip .skill-board-basic-tile small { color: var(--board-gold-hi); }
 #tab-skills #skill-tab-equip #ui-skills-list .gem-tile > .split-card-cd-badge {
     position: absolute;
     inset: auto 3px 3px auto;
@@ -3047,9 +2941,9 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     pointer-events: none;
 }
 #tab-skills #skill-tab-equip #ui-skills-list .is-auto-basic-card > .split-card-cd-badge {
-    border-color: #536072;
-    background: #232a34;
-    color: #dce4ef;
+    border-color: #84643b;
+    background: #261e18;
+    color: #edd8ad;
 }
 #tab-skills #skill-tab-equip #ui-skills-list .gem-tile:has(> .split-card-cd-badge) { padding-bottom: 22px; }
 #tab-skills #skill-tab-equip .support-targets { flex-wrap: wrap; justify-content: center; }
@@ -3082,19 +2976,18 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     background: linear-gradient(160deg, color-mix(in srgb, var(--basic-ele, #d9b56c) 26%, #1c1611), color-mix(in srgb, var(--main-ele, #d9b56c) 14%, #120f0c) 88%);
     box-shadow: 0 0 14px color-mix(in srgb, var(--basic-ele, #d9b56c) 28%, transparent);
 }
-#split-basic-picker-overlay button:is(:hover, :focus-visible),
 #tab-skills #skill-tab-equip .skill-board-basic-tile:is(:hover, :focus-visible) {
-    border-color: #b9c8da;
-    outline: 2px solid #d4e3f6;
+    border-color: #c7a067;
+    outline: 1px solid #ebc886;
     outline-offset: -2px;
 }
-.starter-set-head, .starter-set-row, .split-basic-meta, .split-basic-option {
+.starter-set-head, .starter-set-row {
     display: flex;
     align-items: center;
 }
 .starter-set-head { justify-content: space-between; gap: 4px; }
 .starter-set-index { color: var(--basic-ele, #e7c693); font-size: 11px; font-weight: 700; }
-.starter-set-weak, .split-equipped-pill, .split-basic-change {
+.starter-set-weak, .split-basic-change {
     padding: 1px 6px;
     border: 1px solid #7e7054;
     border-radius: 4px;
@@ -3106,7 +2999,7 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
 .starter-set-row { gap: 8px; min-width: 0; }
 .starter-set-row.is-main { padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--main-ele, #d9b56c) 26%, #2b241d); }
 .starter-set-row > div { min-width: 0; }
-.starter-set-row img, .split-basic-option img {
+.starter-set-row img {
     flex: none;
     width: 36px;
     height: 36px;
@@ -3121,7 +3014,7 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     font-size: 14px;
     overflow-wrap: anywhere;
 }
-.starter-set-element, .split-basic-meta span { margin-inline-start: 4px; color: #c7d8db; font-size: 11px; }
+.starter-set-element { margin-inline-start: 4px; color: #c7d8db; font-size: 11px; }
 .starter-set-row.is-basic .starter-set-element { margin: 0; color: var(--basic-ele, #e7c693); font-weight: 700; }
 .starter-set-row.is-main .starter-set-element { margin: 0; color: var(--main-ele, #e7c693); font-weight: 700; }
 #loop-hero-select-grid .starter-set-desc {
@@ -3135,57 +3028,18 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     color: color-mix(in srgb, var(--main-ele, #d9b56c) 38%, #dfd5c2);
     opacity: 0.92;
 }
-#tab-skills #skill-tab-equip .skill-board-basic-tile .split-basic-change { justify-self: center; border-color: #536072; color: #dce4ef; }
+#tab-skills #skill-tab-equip .skill-board-basic-tile .split-basic-change { justify-self: center; border-color: #80633a; color: #ecd8ad; }
 #tab-skills #skill-tab-equip #ui-skills-list .is-equipped-basic > .split-card-cd-badge { border-color: #879b69; color: #dbefb6; background: #253024; }
-#split-basic-picker-overlay {
-    box-sizing: border-box;
-    width: min(450px, calc(100vw - 24px));
-    max-height: min(80dvh, 620px);
-    padding: 0;
-    border: 1px solid #78808d;
-    border-radius: 9px;
-    background: linear-gradient(145deg, #27292f, #171619);
-    color: #dceaff;
-    box-shadow: 0 16px 52px #0009;
-    font: 500 14px/1.45 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif;
-}
-#split-basic-picker-overlay[open] { display: flex; flex-direction: column; }
-#split-basic-picker-overlay::backdrop { background: #08090bc9; }
-#split-basic-picker-overlay header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-bottom: 1px solid #4b5059;
-}
-#split-basic-picker-overlay h2 { margin: 0; font-size: 18px; color: #d1def2; }
-#split-basic-picker-overlay button {
-    border: 1px solid #565b65;
-    border-radius: 5px;
-    background: #22242a;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-}
-#split-basic-picker-overlay [data-close] { min-height: 36px; padding: 4px 12px; }
-.split-basic-options { display: grid; gap: 7px; padding: 10px; overflow: auto; overscroll-behavior: contain; }
-.split-basic-picker-note, .split-basic-support-note {
-    color: #bdc9db;
-    font-size: 12px;
-    line-height: 1.45;
-    word-break: keep-all;
-}
-.split-basic-picker-note { margin: 8px 12px 0; }
-.split-basic-support-note { margin-top: 4px; }
+.split-basic-support-note { margin-top: 4px; color: #d1c1a8; }
 #split-attack-role-filter {
     display: flex;
     flex: 0 0 auto;
     gap: 3px;
     margin-bottom: 6px;
     padding: 3px;
-    border: 1px solid #4b5059;
-    border-radius: 16px;
-    background: #181a1f;
+    border: 1px solid #725737;
+    border-radius: 3px;
+    background: #1d1714;
 }
 #split-attack-role-filter[hidden], #ui-skills-list .split-role-hidden { display: none !important; }
 #split-attack-role-filter > button {
@@ -3194,27 +3048,21 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     min-height: 30px;
     padding: 2px 4px;
     border: 1px solid transparent;
-    border-radius: 14px;
+    border-radius: 2px;
     background: transparent;
-    color: #b9c5d7;
+    color: #cdbd9f;
     font: inherit;
     font-size: 12px;
     white-space: nowrap;
     cursor: pointer;
 }
 #split-attack-role-filter > button[aria-pressed="true"] {
-    border-color: #87909e;
-    background: linear-gradient(#4f545d, #373a41);
-    color: #e2f0ff;
+    border-color: #ae8651;
+    background: linear-gradient(#503b23, #2e2119);
+    color: #ffe1ac;
 }
 #split-attack-role-filter b { font-variant-numeric: tabular-nums; }
-#split-attack-role-filter > button:focus-visible { outline: 2px solid #c4d0e3; outline-offset: -2px; }
-.split-basic-option { gap: 10px; padding: 10px; text-align: left; }
-#split-basic-picker-overlay .split-basic-option[aria-pressed="true"] { border-color: #9fa9b9; background: #2d3037; }
-.split-basic-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
-.split-basic-copy small { color: #bbc7d9; overflow-wrap: anywhere; }
-.split-basic-meta { gap: 4px; color: #b0bbcc; font-size: 11px; }
-.split-basic-meta span { margin: 0; padding: 0 4px; border: 1px solid #56616a; border-radius: 3px; }
+#split-attack-role-filter > button:focus-visible { outline: 2px solid #e4bb7c; outline-offset: -2px; }
 @media (max-width: 560px) {
     #loop-hero-select-grid.is-starter-set-pick { grid-template-columns: minmax(0, 1fr); gap: 7px; }
     #loop-hero-select-grid .starter-set-choice { grid-template: auto auto auto / repeat(2, minmax(0, 1fr)); gap: 5px 10px; padding: 8px 10px; }

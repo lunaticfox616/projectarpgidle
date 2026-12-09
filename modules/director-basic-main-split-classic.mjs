@@ -1241,38 +1241,6 @@
         return true;
     }
 
-    function openBasicPicker() {
-        const owner = liveOwner();
-        if (!owner || document.getElementById('split-basic-picker-overlay')) return;
-        w.hideInfoTooltip?.();
-        const dialog = document.createElement('dialog'), esc = w.escapeHTML;
-        const current = resolveBasicAttackSkill(owner);
-        dialog.id = 'split-basic-picker-overlay';
-        dialog.setAttribute('aria-labelledby', 'split-basic-picker-title');
-        const rows = getOwnedUsableBasicSkills(owner).map(name => {
-            const def = w.SKILL_DB[name] || {}, active = name === current;
-            return `<button type="button" class="split-basic-option" data-basic-name="${esc(name)}" aria-pressed="${active}">
-                ${skillIcon(name)}<span class="split-basic-copy"><strong>${esc(name)}</strong>
-                <span class="split-basic-meta">Lv.${Number(owner.gemData?.[name]?.level) || 1} <span>${elementLabel(def.ele || 'phys')}</span></span>
-                <small>${esc(def.desc || '')}</small></span>${active ? '<span class="split-equipped-pill">장착 중</span>' : ''}</button>`;
-        });
-        dialog.innerHTML = `<header><h2 id="split-basic-picker-title">기본 스킬 선택</h2><button type="button" data-close>닫기</button></header>
-            <p class="split-basic-picker-note">장착한 능력치 보조 룬 효과가 기본 스킬에도 함께 적용됩니다. (쿨타임 보조 룬은 주요 스킬 전용)</p>
-            <div class="split-basic-options">${rows.join('')}</div>`;
-        dialog.addEventListener('close', () => {
-            dialog.remove();
-            document.querySelector('#ui-skill-board .skill-board-basic-tile')?.focus({ preventScroll: true });
-        }, { once: true });
-        dialog.addEventListener('click', event => {
-            const row = event.target.closest('[data-basic-name]');
-            if (row && liveOwner() === owner) {
-                if (equipBasicSkill(owner, row.dataset.basicName)) dialog.close();
-            } else if (event.target === dialog || event.target.closest('[data-close]') || liveOwner() !== owner) dialog.close();
-        });
-        document.body.append(dialog);
-        dialog.showModal();
-    }
-
     let attackRoleFilter = 'all';
     const runeLibrary = document.getElementById('rune-library');
     let roleObserver, syncingRoles = false;
@@ -1385,7 +1353,8 @@
             tile.dataset.infoTooltipAnchor = '1';
             tile.innerHTML = w.renderSkillGemArt(basicName, 'skill-board-satellite-art') + '<small>기본 스킬 / 자동</small><b></b><span class="split-basic-change">변경</span>';
             tile.querySelector('b').textContent = basicName;
-            tile.addEventListener('click', openBasicPicker);
+            tile.dataset.boardPick = 'basic';
+            tile.dataset.boardGem = basicName;
             tile.addEventListener('pointerenter', event => w.showGemTooltip(event, 'active', basicName));
             tile.addEventListener('pointerleave', () => w.hideInfoTooltip?.());
             side.prepend(tile);

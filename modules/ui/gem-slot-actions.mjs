@@ -1,3 +1,4 @@
+import { runeFitsBoardSlot } from './attack-board-view.mjs';
 import { supportSlotNames } from '../common/support-gems.mjs';
 
 /** Every tier of a support gem: its value (the worn tier's value scaled by the tier multipliers), resonance cost and state.
@@ -107,13 +108,9 @@ export function supportCandidateHtml(runtime, name, stats, state) {
 /** Owned gems that fit this slot, without the one in it and the sealed ones. */
 export function slotCandidates(runtime) {
     if (isSupportSlot(runtime)) return runtime.deps.game.supports.filter(name => name !== runtime.state.slot.name);
-    return runtime.deps.game.skills.filter(name => name !== runtime.state.slot.name && fitsSlot(runtime, name));
-}
-
-/** 칼이 된 발걸음을 신은 동안 주 공격 칸에는 이동 룬도 들어간다(js/ui.js wearMobilityRune). */
-export function fitsSlot(runtime, name) {
-    const kind = runtime.deps.skillGemBoardUi.kindOf(name);
-    return kind === runtime.state.slot.kind || (runtime.state.slot.kind === 'active' && kind === 'mobility' && (0, runtime.deps.isMobilityRuneAttackWorn)(runtime.deps.game));
+    const { kind, name: worn } = runtime.state.slot;
+    if (kind === 'basic') return runtime.deps.window.basicMainSplit.getOwnedUsableBasicSkills().filter(name => name !== worn);
+    return runtime.deps.game.skills.filter(name => name !== worn && runeFitsBoardSlot(runtime.deps, name, kind));
 }
 
 export function slotListHtml(runtime, stats) {
@@ -166,7 +163,7 @@ export function slotCurrentHtml(runtime, stats) {
             <div class="gem-slot-current-main" data-slot-gem="${(0, runtime.deps.escapeHTML)(name)}" ${runtime.state.HINT_HANDLERS}>${slotArtHtml(runtime, name, 'gem-slot-current-art', true)}
                 <div class="gem-slot-current-copy"><small>${(0, runtime.deps._t)('지금 낀 룬')}</small><strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}${info.totalLevel ? `<i>Lv.${(0, runtime.deps.formatValue)('', info.totalLevel)}</i>` : ''}</strong>
                 <span class="gem-slot-numbers">${gemNumbersHtml(runtime, name, stats)}</span><p>${runtime.deps.statToneText.html((0, runtime.deps._t)(info.desc) || '')}</p><em>${(0, runtime.deps.escapeHTML)(slotReachText(runtime, name, stats))}</em></div></div>
-            <div class="gem-slot-controls">${runtime.state.CONTROLS[runtime.state.slot.kind](name, stats)}</div>${isSupportSlot(runtime) ? runtime.deps.gemSelectionUi.targetDetails(name, stats) : runtime.deps.gemSelectionUi.skillSummary(runtime.state.slot.kind, name, stats)}</div>`;
+            <div class="gem-slot-controls">${runtime.state.CONTROLS[runtime.state.slot.kind](name, stats)}</div>${isSupportSlot(runtime) ? runtime.deps.gemSelectionUi.targetDetails(name, stats) : runtime.state.slot.kind === 'basic' ? (0, runtime.deps._t)('능력치 보조 룬 자동 적용 / 쿨타임 보조 룬은 주요 스킬 전용') : runtime.deps.gemSelectionUi.skillSummary(runtime.state.slot.kind, name, stats)}</div>`;
 }
 
 export function dpsChangeChip(runtime, now) {
@@ -212,15 +209,16 @@ export function renderSlotDialog(runtime) {
             <div class="gem-slot-list-head"><b>${runtime.state.slot.name ? (0, runtime.deps._t)('바꿔 낄 룬') : (0, runtime.deps._t)('낄 룬')}</b>
                 <input type="search" id="gem-slot-search" class="gem-slot-search" placeholder="${(0, runtime.deps._t)('이름, 효과 검색')}" aria-label="${(0, runtime.deps._t)('룬 검색')}" value="${(0, runtime.deps.escapeHTML)(runtime.state.slot.query)}"></div>
             <div class="gem-slot-grid" id="gem-slot-grid">${slotListHtml(runtime, stats)}</div>`;
-    runtime.deps.selectionDialog.show({ id: runtime.state.DIALOG_ID, title: runtime.state.TITLES[runtime.state.slot.kind], panelClass: `gem-slot-panel is-kind-${runtime.state.slot.kind}`, body });
+    runtime.deps.selectionDialog.show({ id: runtime.state.DIALOG_ID, title: runtime.deps._t(runtime.state.TITLES[runtime.state.slot.kind]), panelClass: `gem-slot-panel is-kind-${runtime.state.slot.kind}`, body });
     runtime.deps.document.getElementById('gem-slot-grid').scrollTop = scroll;
 }
 
-/** @param {'active'|'mobility'|'summon'|'support'} kind the board slot @param {string} name the gem in it, '' for an empty slot */
+/** @param {'basic'|'active'|'mobility'|'summon'|'support'} kind the board slot @param {string} name the gem in it, '' for an empty slot */
 export function openSlotDialog(runtime, kind, name, preview, index) {
     if (!runtime.active) return;
     (0, runtime.deps.normalizeSupportLoadout)(false);
     (0, runtime.deps.normalizeEquippedSummonAttackSkills)();
+    if (kind === 'active' && !runeFitsBoardSlot(runtime.deps, name, kind)) name = '';
     runtime.state.slot = { owner: runtime.deps.game, kind, name: name || '', query: '', before: null, preview: preview || '', pending: '', index };
     (0, runtime.deps.hideInfoTooltip)();
     renderSlotDialog(runtime);
@@ -248,13 +246,16 @@ export function chooseSlotGem(runtime, name) {
         if (slotSupportFailure(runtime, name, (0, runtime.deps.getUiPlayerStats)())) return;
         swapSlotSupport(runtime, name);
     }
+    else if (!slotCandidates(runtime).includes(name)) return;
+    else if (runtime.state.slot.kind === 'basic') runtime.deps.window.basicMainSplit.equipBasicSkill(name);
     else if (runtime.state.slot.kind === 'summon') swapSlotSummon(runtime, name);
     else (0, runtime.deps.changeSkill)(name, runtime.state.slot.kind);
 }
 
 /** After a change the slot shows what is really worn: the main attack always holds a gem, the others may be empty. */
 export function settleSlot(runtime) {
-    if (runtime.state.slot.kind === 'active') runtime.state.slot.name = runtime.deps.game.activeSkill || '기본 공격';
+    if (runtime.state.slot.kind === 'basic') runtime.state.slot.name = runtime.deps.window.basicMainSplit.resolveBasicAttackSkill(runtime.deps.game);
+    else if (runtime.state.slot.kind === 'active') runtime.state.slot.name = runeFitsBoardSlot(runtime.deps, runtime.deps.game.activeSkill, 'active') ? runtime.deps.game.activeSkill : '';
     else if (runtime.state.slot.kind === 'mobility') runtime.state.slot.name = runtime.deps.mobilitySkill.equipped();
     else if (!(isSupportSlot(runtime) ? runtime.deps.game.equippedSupports : runtime.deps.game.equippedSummonSkills).includes(runtime.state.slot.name)) runtime.state.slot.name = '';
 }
@@ -296,7 +297,7 @@ export function slotGemHint(runtime, event, element) {
     const holder = runtime.deps.document.createElement('div');
     (0, runtime.deps.showGemTooltip)(null, type, name, holder);
     const candidate = name !== runtime.state.slot.name && element.getAttribute('aria-disabled') !== 'true';
-    const compare = candidate ? runtime.deps.gemSelectionUi.compareHtml(type, name, runtime.state.slot.name) : '';
+    const compare = candidate && runtime.state.slot.kind !== 'basic' ? runtime.deps.gemSelectionUi.compareHtml(type, name, runtime.state.slot.name) : '';
     (0, runtime.deps.showInfoTooltipHtml)(event.clientX, event.clientY, holder.innerHTML + compare, runtime.state.BORDERS[type === 'support' ? 'support' : 'attack'], `slot:${runtime.state.slot.kind}:${name}`);
 }
 
