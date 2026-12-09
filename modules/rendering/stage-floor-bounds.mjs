@@ -534,8 +534,8 @@ export const stageFloorBounds = (() => {
     function reflectPerimeter(ctx, floor, image, source, viewport = {}) {
         const { x, y, w, h } = floor.area;
         const sx = w / source.w, sy = h / source.h;
-        const sideDots = Math.min(36, Math.floor(source.w * .45));
-        const frontDots = Math.min(36, Math.floor(source.h * .55));
+        const sideDots = Math.min(64, Math.floor(source.w * .65));
+        const frontDots = Math.min(56, Math.floor(source.h * .75));
         const alpha = ctx.globalAlpha;
         const center = { start: x, span: w, from: source.x, length: source.w };
         const inside = { start: y, span: h, from: source.y, length: source.h };
@@ -555,8 +555,8 @@ export const stageFloorBounds = (() => {
             return result;
         }
         const sides = (steps) => [true, false].flatMap(near =>
-            strips(center, sx, sideDots, steps, { near, limit: viewport.width, opacity: .94, exponent: 1.55 }));
-        const front = (steps) => strips(inside, sy, frontDots, steps, { near: false, limit: viewport.height, opacity: .92, exponent: 1.5 });
+            strips(center, sx, sideDots, steps, { near, limit: viewport.width, opacity: .82, exponent: 1.18 }));
+        const front = (steps) => strips(inside, sy, frontDots, steps, { near: false, limit: viewport.height, opacity: .80, exponent: 1.2 });
         if (visibleSpan(y, h, viewport.height)) {
             for (const col of sides(10)) {
                 ctx.globalAlpha = alpha * col.opacity;
@@ -573,7 +573,7 @@ export const stageFloorBounds = (() => {
             const columns = sides(5);
             for (const row of front(5)) {
                 for (const col of columns) {
-                    ctx.globalAlpha = alpha * col.opacity * row.opacity / .94;
+                    ctx.globalAlpha = alpha * col.opacity * row.opacity / .82;
                     reflectFloorTile(ctx, image, col, row);
                 }
             }
@@ -588,7 +588,16 @@ export const stageFloorBounds = (() => {
         if (w <= 0 || h <= 0) return;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        if (hasFloorImage(image, source)) reflectPerimeter(ctx, floor, image, source, viewport);
+        if (hasFloorImage(image, source)) {
+            ctx.save();
+            // Door thresholds keep their own material as the surrounding ground fades.
+            ctx.beginPath();
+            ctx.rect(x - w, y, w * 3, h * 2);
+            for (const { side, pad } of floor.passages) if (side !== 'north') ctx.rect(pad.x, pad.y, pad.w, pad.h);
+            ctx.clip('evenodd');
+            reflectPerimeter(ctx, floor, image, source, viewport);
+            ctx.restore();
+        }
 
         const inset = Math.round(dotX * 5), outer = Math.round(dotX * 36);
         const insetY = Math.round(dotY * 4), outerY = Math.round(dotY * 32);
@@ -665,7 +674,7 @@ export const stageFloorBounds = (() => {
                 end: body + Math.round((target.h - body) * (i + 1) / 3) });
         }
     }
-    return Object.freeze({ softPerimeter, room, roomDoors, backdrop, rim, rimRevision, contact, contactRevision, wallCorners, wallCornerFile, wallCornerRevision,
+    return Object.freeze({ softPerimeter, reflectPerimeter, room, roomDoors, backdrop, rim, rimRevision, contact, contactRevision, wallCorners, wallCornerFile, wallCornerRevision,
         foundation, grid, paintFloorAtlas, paintFloorPatch, floorAtlasFile, floorAtlasReady, floorAtlasRevision, floorAtlasSuffix,
         paintWholeFloor, wholeFloorFile, wholeFloorReady, wholeFloorRevision, wholeFloorSuffix, arenaPerimeter, southTaper, lateralBlend, rearBlend,
         passageCaps, passageFile, passageRevision, passageArch, passageThreshold, rearFenceFile, rearFenceReady, rearFenceRevision });

@@ -191,6 +191,13 @@ class StageSceneAssets {
         const top = at.fadeTop || 0, bottom = at.fadeBottom || 0, height = image.naturalHeight;
         ctx.save();
         for (let x = Math.floor((left - at.shift) / at.width) * at.width + at.shift; x < right; x += at.width) {
+            if (at.apron) {
+                // This strip is baked once per room. Carry its own stone grain beyond the front ledge.
+                for (let i = 0; i < 12; i++) {
+                    ctx.globalAlpha = .52 * (1 - i / 12) ** 1.4;
+                    ctx.drawImage(image, 0, height - bottom - (i + 1) * 8, at.width, 8, x, at.y + height - bottom + i * 8, at.width, 8);
+                }
+            }
             ctx.globalAlpha = 1;
             ctx.drawImage(image, 0, top, at.width, height - top - bottom, x, at.y + top, at.width, height - top - bottom);
             for (let y = 0; y < top; y += 2) {
@@ -223,7 +230,7 @@ class StageSceneAssets {
     }
 
     drawRoomFloor(ctx, { kit, box, floor, floorShift, top }, mobileRoot) {
-        this.strip(ctx, box, this.picture(kit, floor, mobileRoot), { width: kit.floor.width, shift: floorShift, y: top + kit.floor.top, fadeTop: 28, fadeBottom: 16 });
+        this.strip(ctx, box, this.picture(kit, floor, mobileRoot), { width: kit.floor.width, shift: floorShift, y: top + kit.floor.top, fadeTop: 28, fadeBottom: 16, apron: !mobileRoot });
     }
 
     drawRearStrip(ctx, { kit, box, top }) {
@@ -278,7 +285,7 @@ class StageSceneAssets {
     shadeBeyond(ctx, kit, room, box) {
         const top = room.y0 * this.DEEP + kit.floor.top, left = room.x0 * this.WIDE, right = (room.x1 + 1) * this.WIDE;
         for (let step = 0; step < (box.x + box.columns) * this.WIDE - right; step += 4) {
-            ctx.fillStyle = `rgba(20,14,8,${(kit.beyond * Math.min(1, step / this.WIDE)).toFixed(3)})`;
+            ctx.fillStyle = `rgba(20,14,8,${(kit.beyond * Math.min(1, step / (this.WIDE * 1.75))).toFixed(3)})`;
             ctx.fillRect(right + step, top, 4, kit.floor.height);
             ctx.fillRect(left - step - 4, top, 4, kit.floor.height);
         }

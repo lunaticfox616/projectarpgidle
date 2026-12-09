@@ -21,7 +21,7 @@ export function createGemSlotView(deps) {
 
 function initialize(runtime) {
     runtime.state.DIALOG_ID = 'gem-slot-dialog';
-    runtime.state.TITLES = Object.freeze({ active: '주 공격 칸', mobility: '이동 칸', summon: '소환 칸', support: '보조스킬룬 칸' });
+    runtime.state.TITLES = Object.freeze({ basic: '기본 스킬 선택', active: '주요 스킬 선택', mobility: '이동 칸', summon: '소환 칸', support: '보조스킬룬 칸' });
     runtime.state.BORDERS = Object.freeze({ support: '#2bcbba', attack: '#ff5252' });
     runtime.state.slot = null;
     runtime.state.HINT_HANDLERS = 'data-info-tooltip-anchor="1" onpointerenter="gemSlotDialog.hint(event,this)" onpointerleave="hideInfoTooltip()"';
@@ -30,6 +30,7 @@ function initialize(runtime) {
         support: (name, stats) => `${slotTierButtons(runtime, name, stats)}<div class="gem-slot-buttons">${runtime.state.OFF_BUTTON}</div>`,
         summon: name => `<div class="gem-slot-buttons">${slotCountButtons(runtime, name)}${slotEnhanceButton(runtime, name)}${runtime.state.OFF_BUTTON}</div>`,
         mobility: name => `<div class="gem-slot-buttons">${slotEnhanceButton(runtime, name)}${runtime.state.OFF_BUTTON}</div>`,
+        basic: name => slotEnhanceButton(runtime, name),
         active: name => `<div class="gem-slot-buttons">${slotEnhanceButton(runtime, name)}</div>`
     });
     runtime.state.ACTIONS = Object.freeze({

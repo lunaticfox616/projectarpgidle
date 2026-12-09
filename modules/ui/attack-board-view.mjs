@@ -14,7 +14,9 @@ const attackSelection = runtime => {
     return runtime.state.attackBoard;
 };
 
-const fits = (deps, name, kind) => {
+export const runeFitsBoardSlot = (deps, name, kind) => {
+    if (kind === 'basic') return deps.window.basicMainSplit.isBasicRune(name);
+    if (kind === 'active' && !deps.SKILL_DB[name]?.mainCooldownMs) return false;
     const natural = deps.skillGemBoardUi.kindOf(name);
     return natural === kind || (natural === 'mobility' && kind === 'active' && deps.isMobilityRuneAttackWorn(deps.game));
 };
@@ -58,15 +60,16 @@ const chooseName = (runtime, name) => {
 };
 
 const alreadyIn = (deps, name, kind) => {
+    if (kind === 'basic') return deps.window.basicMainSplit.resolveBasicAttackSkill(deps.game) === name;
     if (kind === 'active') return deps.game.activeSkill === name;
     if (kind === 'mobility') return deps.game.mobilitySkill === name;
     return deps.game.equippedSummonSkills.includes(name);
 };
 
-const acceptsRune = (deps, name, slot) => fits(deps, name, slot.dataset.boardPick) && !alreadyIn(deps, name, slot.dataset.boardPick);
+const acceptsRune = (deps, name, slot) => runeFitsBoardSlot(deps, name, slot.dataset.boardPick) && !alreadyIn(deps, name, slot.dataset.boardPick);
 
 const slotMismatch = (deps, name, kind, old) => {
-    if (!fits(deps, name, kind)) return deps._t('룬 종류와 맞지 않는 칸입니다.');
+    if (!runeFitsBoardSlot(deps, name, kind)) return deps._t('룬 종류와 맞지 않는 칸입니다.');
     if (kind === 'summon' && old !== name && alreadyIn(deps, name, kind)) return deps._t('다른 칸에 장착 중');
     return '';
 };
@@ -76,7 +79,8 @@ const equip = (runtime, name, kind, old = '') => {
     if (!eligible(deps, name)) return false;
     state.message = slotMismatch(deps, name, kind, old);
     if (state.message) return false;
-    if (!alreadyIn(deps, name, kind)) deps.changeSkill(name, kind, kind === 'summon' ? old : '');
+    if (kind === 'basic') deps.window.basicMainSplit.equipBasicSkill(name);
+    else if (!alreadyIn(deps, name, kind)) deps.changeSkill(name, kind, kind === 'summon' ? old : '');
     if (!alreadyIn(deps, name, kind)) return false;
     Object.assign(state, { name: '', drag: '', tap: null, message: '' });
     return true;
@@ -84,7 +88,7 @@ const equip = (runtime, name, kind, old = '') => {
 
 const quickEquip = (runtime, name) => {
     const { deps } = runtime, state = attackSelection(runtime);
-    const kind = deps.skillGemBoardUi.kindOf(name);
+    const kind = deps.window.basicMainSplit.isBasicRune(name) ? 'basic' : deps.skillGemBoardUi.kindOf(name);
     // Leave the default routing to the existing mobility action when the boots are active.
     const dest = kind === 'mobility' && deps.isMobilityRuneAttackWorn(deps.game)
         && !deps.mobilitySkill.isMobilityGem(deps.game.activeSkill) ? 'active' : kind;

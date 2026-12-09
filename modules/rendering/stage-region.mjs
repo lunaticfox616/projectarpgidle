@@ -148,7 +148,7 @@ class StageRegion {
         this.sceneries = new Map();
         this.SCENERY_KEEP = 2;
         this.DOOR = Object.freeze({ north: [0, 12], south: [0, 19], west: [8, 0], east: [-8, 0] });
-        this.SHADE = Object.freeze({ alpha: 0.3, reach: 96 });
+        this.SHADE = Object.freeze({ alpha: 0.38, reach: 144 });
         this.BLEND_DOTS = 56;
         this.OBJECTS = Object.freeze({ chest: 'prop-4', chestOpen: 'prop-5', pot: 'prop-6', potBroken: 'prop-7', crate: 'prop-6', crateBroken: 'prop-7' });
         this.GRADE = Object.freeze({ gold: 'rgba(255,204,72,0.22)' });
@@ -308,14 +308,22 @@ class StageRegion {
         let shadedFront = false;
         if (mobile) this.drawMobileLayers(ctx, view, p, fit, { x, y, w, h, area });
         else if (native) shadedFront = this.drawNativeTerrain(ctx, view, p, fit, { x, y, w, area, native });
-        else ctx.drawImage(this.roomPictureSource(fit), x, y, w, h);
+        else this.drawClassicTerrain(ctx, fit, { x, y, w, h }, area);
         if (typeof this.deps.stageOcean === 'object') this.deps.stageOcean.light(ctx, view.map.region, { x, y, w, h }); // 심해 띠의 빛줄기, 같은 뒤집기
         if (room.mirror) ctx.restore();
         this.deps.woodsmanView.body(ctx, view, p, { x, y, w, h });
-        const split = mobile || Boolean(native);
-        this.blendPictureEdges(ctx, region, { x, y, w, h: split ? Math.round(region.ground * scale) : h,
-            reach: Math.round(this.BLEND_DOTS * dot), mobile: split }, area);
+        this.blendPictureEdges(ctx, region, { x, y, w, h: Math.round(region.ground * scale), reach: Math.round(this.BLEND_DOTS * dot) }, area);
         return shadedFront;
+    }
+
+    drawClassicTerrain(ctx, fit, { x, y, w, h }, viewport) {
+        const image = this.roomPictureSource(fit);
+        const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
+        const horizon = fit.region.ground / fit.region.height;
+        const cut = Math.round(horizon * height), top = Math.round(horizon * h);
+        const area = { x, y: y + top, w, h: h - top };
+        stageFloorBounds.reflectPerimeter(ctx, { area }, image, { x: 0, y: cut, w: width, h: height - cut }, viewport);
+        ctx.drawImage(image, x, y, w, h);
     }
 
     /** 그림은 실제 권역이 맞고 원경·바닥이 함께 준비됐을 때만 바꾼다. */
@@ -472,7 +480,10 @@ class StageRegion {
         stageFloorBounds.backdrop(ctx, bounds.area.y, p.tileH, area, region.earth);
         const source = this.paintNativeFloor(ctx, bounds, view.room, native, { area, earth: region.earth, nearEdge });
         if (nearEdge?.sideDots && source) stageFloorBounds.arenaPerimeter(ctx, bounds, native.floor, area, { ...nearEdge, source });
-        else if (nearEdge) this.drawNativeNearEdge(ctx, bounds, area, nearEdge);
+        else {
+            if (nearEdge) this.drawNativeNearEdge(ctx, bounds, area, nearEdge);
+            stageFloorBounds.softPerimeter(ctx, bounds, native.floor, source, { earth: region.earth, viewport: area });
+        }
         if (native.southTaper && source) stageFloorBounds.southTaper(ctx, bounds, native.floor, source);
         ctx.restore();
         return Boolean(nearEdge);
@@ -617,7 +628,6 @@ class StageRegion {
         if (picture.x > 0) fade(picture.x, picture.x + picture.reach, region.earth, true);
         if (picture.x + picture.w < area.width) fade(picture.x + picture.w, picture.x + picture.w - picture.reach, region.earth, true);
         if (picture.y > 0) fade(picture.y, picture.y + picture.reach, region.sky);
-        if (!picture.mobile && picture.y + picture.h < area.height) fade(picture.y + picture.h, picture.y + picture.h - picture.reach, region.earth);
     }
 
     /** 바닥의 양옆(뒤쪽 끝에서 앞쪽 끝까지): 옆으로 멀어질수록 어둡다. */

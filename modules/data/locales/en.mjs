@@ -13,6 +13,9 @@ const LANGUAGE_PACK_EN = Object.freeze({
     name: 'English',
     locale: 'en-US',
     strings: Object.freeze({
+        '능력치 보조 룬 자동 적용 / 쿨타임 보조 룬은 주요 스킬 전용': 'Stat supports also apply to basic skills. Cooldown supports apply only to main skills.',
+        '주요 스킬 선택': 'Choose a main skill',
+        '기본 스킬 선택': 'Choose a basic skill',
         '점화는 {seconds}초 동안 매초 원천 타격의 {pct}%를 화염 피해로 줍니다. 더 약한 점화는 불길을 갱신하지 않습니다.': 'Ignite deals {pct}% of its source hit as fire damage each second for {seconds}s. A weaker ignite cannot refresh the flame.',
         '중독은 {seconds}초 동안 매초 원천 타격의 {pct}%를 카오스 피해로 줍니다. 기본 {cap}중첩이며 각각 만료됩니다. 한도에서는 먼저 끝날 독을 교체합니다.': 'Each poison deals {pct}% of its source hit as chaos damage each second for {seconds}s and expires independently. Base limit: {cap}. At the limit, a new dose replaces the one expiring first.',
         '{count}중첩 / 초당 피해 약 {dps} / 남은 피해 약 {total}': '{count} stacks / about {dps} damage per second / about {total} damage remaining',
