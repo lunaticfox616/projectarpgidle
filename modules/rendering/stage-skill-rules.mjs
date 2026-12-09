@@ -1,4 +1,6 @@
 import { createStageSkillAreas } from './stage-skill-areas.mjs';
+import { StageSkillPackEffects } from './stage-skill-pack-effects.mjs';
+import { usesHeldWeaponTrail } from './stage-weapon-trail-owner.mjs';
 
 const castElement = (gem, effect) => effect.element || gem.meta.el;
 
@@ -6,15 +8,16 @@ class StageSkillRules {
     constructor(deps, areas) {
         this.deps = deps;
         this.areas = areas;
+        this.pack = new StageSkillPackEffects(deps);
         this.K = this.deps.stageSkillKit;
         this.WIDE = this.K.WIDE;
         this.DEEP = this.K.DEEP;
         this.BODY = this.K.BODY;
-        this.REACH = 80;
+        this.REACH = this.BODY > -35 ? 48 : 80;
         this.ROT_MS = 2000;
         this.WAVE_FRONT = 10;
         this.WAVE_DRIFT = 0.35;
-        this.WAVE_BASE = -51;
+        this.WAVE_BASE = this.BODY;
         this.handled = new WeakSet();
         this.swung = new Map();
         this.struck = new Map();
@@ -60,7 +63,7 @@ class StageSkillRules {
         const reach = look.face * Math.max(this.REACH * 0.6, 50);
         [].concat(gem.map.impact || []).forEach((impact, index) => {
             const nudge = index === 1 && chop.ground ? look.face * 14 : 0;
-            this.deps.stageSkillVfx.play(impact, this.K.at(hero, reach + nudge, this.K.onGround(impact) ? 1 : -30),
+            this.deps.stageSkillVfx.play(impact, this.K.at(hero, reach + nudge, this.K.onGround(impact) ? 1 : this.BODY),
                 { face: look.face, ramp: look.ramp, delay: ms + index * 30, layer: index ? 'top' : 'ground', rot: impact.startsWith('lavaw') ? -1.15 : 0 });
         });
     }
@@ -94,13 +97,15 @@ class StageSkillRules {
     rulePlayNeedles(look, rows) {
         for (let lane = -rows; lane <= rows; lane++) {
             const pierce = this.deps.stageSkillDraws.pierce(look.face, look.ramp), alpha = lane ? 0.8 : 1;
-            this.deps.stageSkillVfx.paint(this.K.at(this.K.heroSpot(), look.face * 14, -42 + lane * this.DEEP), { life: pierce.life, delay: Math.abs(lane) * 40 },
+            this.deps.stageSkillVfx.paint(this.K.at(this.K.heroSpot(), look.face * 14, this.BODY + lane * this.DEEP), { life: pierce.life, delay: Math.abs(lane) * 40 },
                 (ctx, t, dot) => { ctx.globalAlpha = alpha; pierce.paint(ctx, t, dot); });
         }
     }
 
     /** 한 번의 공격에 한 번: 코드로 그리는 v32의 휘두름(js/canvas-stage-skill-runes.js)이 아니면 그 룬의 휘두름 클립. */
     rulePlaySwing(owner, gem, fx, look) {
+        const name = gem.meta.name;
+        if (this.deps.stageActors?.mobileArt && fx.stageKind !== 'supportRepeat' && usesHeldWeaponTrail(name, this.deps.SKILL_DB[name])) return;
         if (!this.deps.stageSkillRunes.swing(gem, fx, look)) this.ruleSwingClip(owner, gem, fx, look);
     }
 
@@ -108,7 +113,7 @@ class StageSkillRules {
     ruleSwingClip(owner, gem, fx, look) {
         const hero = this.K.heroSpot(), repeat = Number(fx.repeatIndex) || 0;
         if (this.rulePlayDrawn(owner, gem, fx, look)) return;
-        if (gem.map.spin) { this.deps.stageSkillVfx.play(gem.map.spin, this.K.at(hero, 0, -42), { face: look.face, ramp: look.ramp, life: 420 }); return; }
+        if (gem.map.spin) { this.deps.stageSkillVfx.play(gem.map.spin, this.K.at(hero, 0, this.BODY), { face: look.face, ramp: look.ramp, life: 420 }); return; }
         const ref = gem.map.swing ? this.K.ref(gem.map.swing, repeat) : this.PLAIN_SWING;
         if (gem.map.chop) { this.rulePlayChop(gem, ref, look); return; }
         const [dx, dy] = this.ruleSwingOffset(ref);
@@ -411,7 +416,8 @@ class StageSkillRules {
     ruleClaimEvent(event, view) {
         const gem = this.deps.stageSkillVfx.ready() ? this.K.gemOf(event.skillName) : null;
         if (!gem) return false;
-        const cast = this.deps.stageSkillCasts.claim(gem, event, view);   // 투사체의 몸, 따로 시전하는 룬, 이동기
+        if (this.pack.claim(gem, event, view.now)) return true;
+        const cast = this.deps.stageSkillCasts.claim(gem, event, view, this.pack);   // 투사체의 몸, 따로 시전하는 룬, 이동기
         if (cast !== null) return cast;
         const rune = this.deps.stageSkillRunes.claim(gem, event, view, this.RUNE_HOOKS);   // v32의 새 룬
         if (rune !== null) return rune;
@@ -466,10 +472,17 @@ class StageSkillRules {
         }
         return refs;
     }
+
+    ruleWarmPack(names) {
+        this.pack.warm(names.map(name => this.K.gemOf(name)?.id));
+    }
 }
 
 export function createStageSkillRules(deps) {
     const areas = createStageSkillAreas(deps);
     const instance = new StageSkillRules(deps, areas);
-    return Object.freeze({ claim: instance.ruleClaimEvent.bind(instance), hit: instance.ruleNoteHit.bind(instance), windup: instance.ruleNoteWindup.bind(instance), repeat: instance.ruleNoteRepeat.bind(instance), clipsOf: instance.ruleClipsOf.bind(instance), owns: instance.ruleOwns });
+    return Object.freeze({ claim: instance.ruleClaimEvent.bind(instance), hit: instance.ruleNoteHit.bind(instance),
+        windup: instance.ruleNoteWindup.bind(instance), repeat: instance.ruleNoteRepeat.bind(instance),
+        clipsOf: instance.ruleClipsOf.bind(instance), owns: instance.ruleOwns, warmPack: instance.ruleWarmPack.bind(instance),
+        configurePackPreview: instance.pack.configurePreview.bind(instance.pack), packPreviewStats: instance.pack.previewStats.bind(instance.pack) });
 }

@@ -111,7 +111,7 @@ export function finish(runtime, run) {
     runtime.state.autoHint = run && runtime.deps.game.gridPlayer ? { owner: runtime.deps.game, run, gx: runtime.deps.game.gridPlayer.gx, gy: runtime.deps.game.gridPlayer.gy } : null;
     (0, runtime.deps.switchTab)('tab-battle');
     const key = coarse(runtime) ? '' : runtime.deps.hotkeyBindings.label(runtime.deps.hotkeyBindings.codeFor(runtime.deps.game.settings.hotkeyOverrides, 'combat:autoMove'));
-    (0, runtime.deps.queueTutorialNotice)('opening_auto', (0, runtime.deps._t)('자동 사냥'), `이제 자동 사냥을 쓸 수 있습니다.\n오른쪽 위 자동 단추${key ? (0, runtime.deps._t)('나 {key} 키', { key }) : ''}로 켜면 캐릭터가 알아서 걷고 싸웁니다.\n지금 할 일은 ‘목표’에 나옵니다.`);
+    (0, runtime.deps.queueTutorialNotice)('opening_auto', (0, runtime.deps._t)('자동 사냥'), `이제 자동 사냥을 쓸 수 있습니다.\n아래의 ‘자동’ 단추${key ? (0, runtime.deps._t)('나 {key} 키', { key }) : ''}로 켜면 캐릭터가 알아서 걷고 싸웁니다.\n지금 할 일은 ‘목표’에 나옵니다.`);
     if (runtime.deps.contentProgression.opening.applies(runtime.deps.game)) {
         runtime.deps.window.GameModules.state.tutorials.archivePending(runtime.deps.game, 'opening_auto');
         (0, runtime.deps.updateStaticUI)();

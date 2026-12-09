@@ -1,6 +1,6 @@
 import { stripBossPatternRuntime } from './saved-woodsman.mjs';
 import { stripRemovedGrowthBoard, stripRemovedFlasks, stripRemovedStarWedges, stripRetiredSpores, stripRemovedAuxSystems, normalizeContentProgressionSave } from './saved-retired-systems.mjs';
-import { migrateRetiredWoodMonsters, migrateRetiredRealmMonsters } from './saved-monster-identity.mjs';
+import { migrateRetiredWoodMonsters, migrateRetiredRealmMonsters, migrateRetiredWispMonsters, migrateRetiredForestMonsters } from './saved-monster-identity.mjs';
 import { reconcileUniqueEquipmentSave, normalizeStoredEquipmentSave, normalizeEquipmentCraftChoiceSave } from './saved-equipment.mjs';
 import { normalizeSavedCombatRuntime } from './saved-combat-runtime.mjs';
 
@@ -18,6 +18,8 @@ export function restoreRetiredSystems(deps, context) {
     stripRemovedAuxSystems(deps, context.merged);
     migrateRetiredWoodMonsters(deps, context.merged);
     migrateRetiredRealmMonsters(deps, context.merged);
+    migrateRetiredWispMonsters(context.merged);
+    migrateRetiredForestMonsters(deps, context.merged);
     // Removed battlefield shrines: discard pending encounters and temporary blessings on every load.
     delete context.merged.shrineState;
     delete context.merged.shrineBuff;

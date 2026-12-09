@@ -40,11 +40,12 @@ export function hitGetHitAilmentDamageMorePct(hit, type, appliedType) {
 /** The ailment again on a row: the longer time and the stronger power (as rolled, before talents decorate the payload); a damage
  * ailment keeps the stronger hit and gains a stack. */
 export function hitRefreshAilmentRow(env, row, payload, at) {
+    const rowScore = Math.max(0, Number(row.ailmentDotScore) || hitGetStoredAilmentHitDamage(row));
+    if (at.type === 'ignite') row.time = at.dur;
     row.time = Math.max(row.time || 0, at.dur);
     row.duration = row.time;
     row.power = Math.max(row.power || 0, at.power);
     if (!at.damageAilment) return;
-    let rowScore = Math.max(0, Number(row.ailmentDotScore) || hitGetStoredAilmentHitDamage(row));
     let incomingScore = payload.ailmentDotScore;
     if (incomingScore >= rowScore) {
         row.sourceHitDamage = payload.sourceHitDamage;

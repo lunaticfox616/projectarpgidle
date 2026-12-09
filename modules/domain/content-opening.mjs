@@ -11,7 +11,8 @@ export function createOpeningProgression(deps) {
     env.inlineKeys = new Set(['unlock_items', 'tutorial_first_gear',
         'tutorial_starter_gem_equip', 'unlock_map']);
     env.gates = {
-        'tab-skills': owner => !!env.deps.SKILL_DB[owner.activeSkill]?.isGem || openingEquipped(owner) || owner.maxZoneId >= 1,
+        'tab-skills': owner => openingEquipped(owner) || owner.maxZoneId >= 1 ||
+            (owner.activeSkill !== owner.starterMainSkill && !!env.deps.SKILL_DB[owner.activeSkill]?.isGem),
         'tab-items': owner => openingSeen(owner, env.GEAR),
         'tab-character': owner => openingSeen(owner, env.PROFILE),
         'tab-trade': owner => openingSeen(owner, env.TRADE),

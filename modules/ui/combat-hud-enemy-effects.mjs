@@ -1,8 +1,9 @@
 import { renderCombatEffectIcon, renderUiRuntimeEffectIcon, renderUiNamedEffectIcon } from './combat-hud-effect-icons.mjs';
 import { getConditionEffectTitle } from './combat-hud-effect-details.mjs';
+import { groupAilmentIcons } from './ailment-description.mjs';
 
 export function buildEnemyCombatEffectIcons(runtime, activeAilments, enemyDebuffs, now, enemy) {
-    let ailmentIcons = (activeAilments || []).filter(ail => ail && (ail.time || 0) > 0).map(ail => {
+    let ailmentIcons = groupAilmentIcons(activeAilments).map(ail => {
         let remain = Math.ceil(Math.max(0, ail.time || 0));
         let type = String(ail.type || 'unknown');
         let stacks = type === 'assassinWeakness'
@@ -75,7 +76,10 @@ function appendEnemySkillDotIcon(runtime, enemy, now, icons) {
 
 function enemyAilmentPayload(runtime, ail, display) { return {
         type: display.type,
-        timeLeft: display.remain,
+        timeLeft: ail.time,
+        ...(ail.doses ? { doses: ail.doses.map(({sourceHitDamage, critDotBonusPct, talentDamageMorePct, time}) =>
+            ({sourceHitDamage, critDotBonusPct, talentDamageMorePct, time})) } : {}),
+        talentDamageMorePct: ail.talentDamageMorePct,
         power: Number(ail.power || 0),
         sourceHitDamage: Math.floor((0, runtime.deps.getUiStoredAilmentHitDamage)(ail)),
         specialDps: Math.floor(ail.flameDecayDps || 0),

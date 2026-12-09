@@ -609,9 +609,9 @@ test('first system visits coach real transactions without stacking notices', asy
         game.contentProgression.inherited.push('support', 'craft', 'gemForge', 'engraving');
         game.equipment['무기'] = createClassStarterWeapon('warrior');
         game.equipment['투구'] = createItemFromBase(chooseItemBase('투구', 1, getZone(0)), 'normal', 1);
-        game.skills.push('화염 참격');
-        game.activeSkill = '화염 참격';
-        game.gemData['화염 참격'] = normalizeGemRecord(null);
+        game.skills.push('강타');
+        game.activeSkill = '강타';
+        game.gemData['강타'] = normalizeGemRecord(null);
         gemDropRewards.grant(game, { kind: 'support', name: '가속', tier: 1 });
         game.currencies.magicBud = game.currencies.skyEssence = 1;
         contentProgression.sync();
@@ -625,8 +625,9 @@ test('first system visits coach real transactions without stacking notices', asy
     await expect(target).toHaveAttribute('data-board-pick', 'support');
     await target.click();
     await expect(target).toHaveAttribute('data-slot-action', 'choose');
+    const support = await target.getAttribute('data-name');
     await target.click();
-    await expect.poll(() => page.evaluate(() => game.equippedSupports.includes('가속'))).toBe(true);
+    await expect.poll(() => page.evaluate(name => game.equippedSupports.includes(name), support)).toBe(true);
     await expect(coach).toBeHidden();
     await page.locator('#gem-slot-dialog [data-selection-close]').click();
 
@@ -718,9 +719,11 @@ test('the live rune and seed tutorials wait for the real equip and placement', a
     await page.locator('[data-attack-rune="화염 참격"].tutorial-action-target').click();
     await expect(card.locator('[data-step]')).toHaveText('2 / 2단계');
     await expect(card).toBeVisible();
-    expect(await page.evaluate(() => game.activeSkill)).not.toBe('화염 참격');
+    const primary = await page.evaluate(() => game.activeSkill);
+    expect(await page.evaluate(() => game.equippedBasicSkill)).not.toBe('화염 참격');
     await page.locator('#gem-selection .gem-equip-primary.tutorial-action-target').click();
-    await expect.poll(() => page.evaluate(() => game.activeSkill)).toBe('화염 참격');
+    await expect.poll(() => page.evaluate(() => game.equippedBasicSkill)).toBe('화염 참격');
+    expect(await page.evaluate(() => game.activeSkill)).toBe(primary);
     await expect(card).toBeHidden();
     await page.evaluate(() => tutorialActionUi.start({ key: 'unlock_stump_box', tabId: 'tab-stump' }));
     const seed = page.locator('#stump-box-storage .stump-item.tutorial-action-target');

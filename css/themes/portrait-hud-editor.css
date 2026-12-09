@@ -1,0 +1,179 @@
+@layer overrides {
+#tab-settings .battle-layout-setting { display: none; }
+
+@media (max-width: 1080px) and (orientation: portrait) {
+  body.mobile-battle-split:not(.startup-settings-open) #tab-settings .battle-layout-setting:not([hidden]) { display: flex; }
+
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {
+    grid-template-areas: var(--battle-layout-areas, "field" "zone" "status" "feed" "actions");
+    grid-template-rows: var(--battle-layout-tracks, 40% auto auto minmax(0, 1fr) auto);
+    reading-flow: grid-rows;
+  }
+
+  :root body[data-ui-skin] #tab-battle #battle-column .player-hud-shell[data-custom-hud-layout] {
+    grid-template-columns: var(--battle-layout-columns);
+    grid-template-rows: auto;
+    align-items: center;
+    reading-flow: grid-rows;
+  }
+  :root body[data-ui-skin] #tab-battle #battle-column .player-hud-shell[data-custom-hud-layout]:has(#act-exploration-panel[hidden]) {
+    --battle-layout-map-track: 0px;
+  }
+  :root body[data-ui-skin] #tab-battle #battle-column .player-hud-shell[data-custom-hud-layout] :is(#act-exploration-panel, .player-hud-skill-rack) {
+    grid-area: 1 / var(--battle-layout-column);
+  }
+
+  #tab-battle #battle-column .mobile-battle-vitals[data-custom-profile-layout] {
+    reading-flow: flex-visual;
+  }
+  #tab-battle #battle-column .mobile-battle-vitals[data-custom-profile-layout] > :is(.mobile-hero-portrait, .player-hud-identity-row, .player-health-frame) {
+    order: var(--battle-layout-profile-order, 0);
+  }
+
+  body:has(#battle-hud-layout-dialog[open][data-battle-layout-view="gauges"]) {
+    --battle-layout-gauge-rows: 44px 44px;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-custom-gauges-layout] {
+    display: grid;
+    grid-template-columns: var(--battle-layout-gauge-columns);
+    grid-template-rows: var(--battle-layout-gauge-rows, auto auto);
+    align-items: center;
+    reading-flow: grid-rows;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-custom-gauges-layout] .player-hud-exp {
+    display: contents;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-custom-gauges-layout] .player-hud-vitals {
+    grid-area: var(--battle-layout-life-row) / var(--battle-layout-bar-column);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-custom-gauges-layout] .combat-exp-bar {
+    grid-area: var(--battle-layout-exp-row) / var(--battle-layout-bar-column);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-custom-gauges-layout] :is(#ui-exp-level-label, #ui-exp-note) {
+    grid-column: var(--battle-layout-text-column);
+    justify-self: var(--battle-layout-text-align);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-custom-gauges-layout] #ui-exp-level-label {
+    grid-row: var(--battle-layout-life-row);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-custom-gauges-layout] #ui-exp-note {
+    grid-row: var(--battle-layout-exp-row);
+  }
+}
+
+/* A full-screen top layer keeps play controls inert as the handles track their live bounds. */
+#battle-hud-layout-dialog[open] {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--px-copy, var(--color-text));
+}
+#battle-hud-layout-dialog::backdrop { background: transparent; }
+
+#battle-hud-layout-dialog .battle-layout-tools {
+  position: absolute;
+  z-index: 2;
+  inset: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) auto max(6px, env(safe-area-inset-left));
+  display: grid;
+  gap: 5px;
+  max-width: 400px;
+  max-height: 43%;
+  margin-inline: auto;
+  padding: 9px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--px-bronze, var(--color-accent-gold));
+  border-image: var(--px-celtic-frame, none);
+  background: var(--px-wood-dark) var(--px-stone);
+  background-color: var(--px-stone, #1e1c22);
+  box-shadow: var(--px-drop);
+  font: var(--font-size-ui)/1.35 var(--font-pixel);
+}
+#battle-hud-layout-dialog .battle-layout-tools :is(h2, p) { margin: 0; }
+#battle-hud-layout-dialog .battle-layout-tools h2 {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--px-gold-bright, var(--color-accent-gold));
+  font: var(--font-weight-emphasis) var(--font-size-heading)/1.2 var(--font-pixel);
+}
+#battle-hud-layout-dialog .battle-layout-modes,
+#battle-hud-layout-dialog .battle-layout-details:not([hidden]),
+#battle-hud-layout-dialog .battle-layout-actions {
+  display: flex;
+  gap: 4px;
+}
+#battle-hud-layout-dialog .battle-layout-details[hidden] { display: none; }
+@media (max-width: 380px) {
+  #battle-hud-layout-dialog .battle-layout-tools:has(.battle-layout-details:not([hidden])) {
+    box-sizing: border-box;
+    /* Even a taller translated toolbar should stay above a profile moved up to the first HUD row. */
+    max-height: min(43%, calc(40% - 46px));
+  }
+}
+#battle-hud-layout-dialog .battle-layout-tools button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--px-bronze, var(--color-accent-gold));
+  border-radius: 0;
+  background: var(--px-stone-control, #2c2831);
+  box-shadow: var(--px-bevel);
+  color: var(--px-copy, var(--color-text));
+  font: inherit;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+#battle-hud-layout-dialog .battle-layout-tools button[aria-pressed="true"] {
+  border-color: var(--px-gold-bright, var(--color-accent-gold));
+  background: var(--px-stone-raised, #25222a);
+  box-shadow: var(--px-gold-rim);
+  color: var(--px-gold-bright, var(--color-accent-gold));
+}
+
+#battle-hud-layout-dialog .battle-layout-handle:not([hidden]) {
+  position: absolute;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  border: 1px dashed var(--px-bronze-hi, var(--color-accent-gold));
+  border-radius: 0;
+  background: rgb(35 22 15 / 52%);
+  box-shadow: none;
+  color: var(--px-gold-bright, var(--color-accent-gold));
+  font: var(--font-weight-emphasis) var(--font-size-ui)/1.25 var(--font-pixel);
+  text-align: center;
+  text-shadow: var(--px-text-outline, 1px 1px #080508);
+  overflow-wrap: anywhere;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#battle-hud-layout-dialog .battle-layout-handle[hidden] { display: none; }
+#battle-hud-layout-dialog .battle-layout-handle:is([aria-pressed="true"], .is-drop-target, .is-dragging) {
+  border-style: solid;
+  border-color: var(--px-gold-bright, var(--color-accent-gold));
+  box-shadow: inset 0 0 0 1px var(--px-gold-bright, var(--color-accent-gold));
+}
+#battle-hud-layout-dialog .battle-layout-handle.is-dragging { cursor: grabbing; }
+#battle-hud-layout-dialog .battle-layout-handle.is-drop-target { background: rgb(96 66 29 / 75%); }
+#battle-hud-layout-dialog button:focus-visible { outline: 2px solid var(--px-gold-bright, var(--color-accent-gold)); outline-offset: -3px; }
+}

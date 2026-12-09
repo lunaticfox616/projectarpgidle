@@ -14,7 +14,6 @@ const equipmentInventoryInteraction = createEquipmentInventoryView({
     get equipmentTriage() { return typeof equipmentTriage === 'undefined' ? undefined : equipmentTriage; },
     get EQUIPMENT_INVENTORY_MAX_PAGES() { return typeof EQUIPMENT_INVENTORY_MAX_PAGES === 'undefined' ? undefined : EQUIPMENT_INVENTORY_MAX_PAGES; },
     get writeHtmlIfChanged() { return writeHtmlIfChanged; },
-    get getEquipmentInventoryFootprint() { return getEquipmentInventoryFootprint; },
     get itemInfluencesUi() { return itemInfluencesUi; },
     get escapeHTML() { return escapeHTML; },
     get getEquipmentGridVisualAsset() { return getEquipmentGridVisualAsset; },

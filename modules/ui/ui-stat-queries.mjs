@@ -80,6 +80,8 @@ export function isUiDamageAilmentType(runtime, type) {
     return type === 'ignite' || type === 'poison' || type === 'bleed';
 }
 
+import { HIT_AILMENT_RULES } from '../data/skill-combat-values.mjs';
+
 export function getUiStoredAilmentHitDamage(runtime, ail) {
     let provider = runtime.handlers.getUiGlobalFunction('getStoredAilmentHitDamage');
     if (provider) return Math.max(0, Number(runtime.handlers.callUiProvider('getStoredAilmentHitDamage', provider, [ail])) || 0);
@@ -91,13 +93,13 @@ export function getUiPlayerDamageAilmentDps(runtime, ail, stats) {
     if (provider) return Math.max(0, Math.floor(Number(runtime.handlers.callUiProvider('getPlayerDamageAilmentDps', provider, [ail, stats])) || 0));
     let source = runtime.handlers.getUiStoredAilmentHitDamage(ail);
     if (source <= 0 && stats && stats.maxHp) source = Math.max(1, Math.floor((stats.maxHp || 1) * 0.08));
-    return Math.max(0, Math.floor(source * 0.9));
+    return Math.max(0, Math.floor(source * (HIT_AILMENT_RULES[ail?.type]?.share ?? 0)));
 }
 
 export function getUiEnemyDamageAilmentDps(runtime, ail, stats) {
     let provider = runtime.handlers.getUiGlobalFunction('getEnemyDamageAilmentDps');
     if (provider) return Math.max(0, Math.floor(Number(runtime.handlers.callUiProvider('getEnemyDamageAilmentDps', provider, [ail, stats])) || 0));
-    return Math.max(0, Math.floor(runtime.handlers.getUiStoredAilmentHitDamage(ail) * 0.9));
+    return Math.max(0, Math.floor(runtime.handlers.getUiStoredAilmentHitDamage(ail) * (HIT_AILMENT_RULES[ail?.type]?.share ?? 0)));
 }
 
 export function getUiPlayerShockTakenDamageIncreasePct(runtime, power, stats) {

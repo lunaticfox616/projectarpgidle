@@ -1,6 +1,7 @@
 import { hitGetEnemyDamageAilmentDps, hitIsDamageAilmentType } from '../domain/ailment-dot-damage.mjs';
 import { effectGetFlameDecayIgniteTakenMultiplier } from '../domain/skill-effect-values.mjs';
 import { hitTickEnemySkillPeriodicEffects } from './skill-periodics.mjs';
+import { takeWholeDotDamage } from '../common/poison-doses.mjs';
 
 export function* hitTickEnemyAilments(env, pStats, dt) {
     const zone = env.deps.getZone(env.owner.currentZoneId);
@@ -37,10 +38,12 @@ function* tickEnemyAilments(env, enemy, pStats, tick) {
 
 function* tickAilment(env, enemy, ail, pStats, tick) {
     const previousTime = Math.max(0, Number(ail.time) || 0);
-    ail.time = Math.max(0, (ail.time || 0) - env.deps.ascendancyNodeRules.ailmentStep(ail, tick.poisonHeld, tick.dt));
+    const elapsed = env.deps.ascendancyNodeRules.ailmentStep(ail, tick.poisonHeld, tick.dt);
+    ail.time = Math.max(0, previousTime - elapsed);
     const type = ail.type;
-    if (ail.time > 0 && hitIsDamageAilmentType(type)) {
-        const { ele, dealt } = applyAilmentTickDamage(env, enemy, ail, pStats, tick);
+    const seconds = elapsed > previousTime ? tick.dt * previousTime / elapsed : tick.dt;
+    if (previousTime > 0 && hitIsDamageAilmentType(type) && (type !== 'bleed' || ail.time > 0)) {
+        const { ele, dealt } = applyAilmentTickDamage(env, enemy, ail, pStats, { ...tick, dt: seconds });
         yield* ailmentHitEffect(env, enemy, type, ele, dealt);
     }
     storeExpiredAilment(env, enemy, ail, pStats, previousTime);
@@ -55,8 +58,10 @@ function applyAilmentTickDamage(env, enemy, ail, pStats, tick) {
     const igniteMul = (type === 'ignite' && (enemy.ailments || []).some(row => row && row.type === 'flameDecay' && (row.time || 0) > 0))
         ? effectGetFlameDecayIgniteTakenMultiplier(pStats) : 1;
     const stackMul = Math.max(1, Math.floor(ail.stacks || 1));
-    const damage = dps > 0 ? Math.floor(Math.max(1, Math.floor(dps * stackMul * tick.dt * (1 - enemyRes / 100) * tick.abyssPlayerMul * igniteMul * tick.dotMul))
-        * env.deps.loopMutation.takenMul(enemy, ele)) : 0;
+    const raw = dps * stackMul * tick.dt * (1 - enemyRes / 100) * tick.abyssPlayerMul * igniteMul * tick.dotMul;
+    const taken = env.deps.loopMutation.takenMul(enemy, ele);
+    const damage = type === 'bleed' ? (dps > 0 ? Math.floor(Math.max(1, Math.floor(raw)) * taken) : 0)
+        : takeWholeDotDamage(ail, raw * taken);
     return { ele, dealt: env.deps.applyDamageToEnemyResource(enemy, damage) };
 }
 

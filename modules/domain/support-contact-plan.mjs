@@ -59,7 +59,7 @@ class SupportContactPlanner {
         if (!repeat || command.ownRepeat) return null;
         const rows = [{ kind: 'supportRepeat', label: this.inputs.translate('반복'), delayMs: REPEAT_GAP_MS,
             damageMultiplier: (command.damagePct ?? 100) / 100 * repeat.damagePct / 100,
-            targets: targets.map(enemy => ({ enemy, mult: 1 })), singleRepeat: true }];
+            targets: targets.map(enemy => ({ enemy, mult: command.targetMultipliers?.get(enemy.id) ?? 1 })), singleRepeat: true }];
         return { rows, stats, options: { ...command.attackOptions, skillName: command.name, baseDelayMs: 0,
             forcedElement: stats.sSkill.ele, damageTextGroupId: command.key } };
     }

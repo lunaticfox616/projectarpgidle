@@ -1,8 +1,12 @@
+import { getEquipmentBagSlot } from './item-footprints.mjs';
+
 // Coordinates use absolute rows across unlocked pages. Restored placements and overflow keep item identity.
 const GRID_MAX_SAVED_ROW = 199;
 // Missing stamp denotes the legacy 12-row pages; buildLayout writes the current stamp once.
 const ROWS_STAMP_KEY = '#rowsPerPage';
 const LEGACY_ROWS_PER_PAGE = 12;
+const FOOTPRINT_STAMP_KEY = '#footprintVersion';
+const FOOTPRINT_VERSION = 1; // Body armor changed from 2×1 to 1×2.
 const ARRANGE_ORDERS = Object.freeze(['recent', 'rarity', 'slot', 'size']);
 const ARRANGE_SLOT_ORDER = Object.freeze(['무기', '방패', '투구', '갑옷', '장갑', '신발', '허리띠', '목걸이', '반지']);
 const overlapsSpot = (other, placement, size) => other.column < placement.column + size.columns && placement.column < other.column + other.columns
@@ -105,6 +109,7 @@ class EquipmentInventoryGrid {
         }
         let normalized = Object.fromEntries(entries.map(entry => [entry.key, { column: entry.column, row: entry.row }]));
         normalized[ROWS_STAMP_KEY] = this.rowsPerPage;
+        normalized[FOOTPRINT_STAMP_KEY] = FOOTPRINT_VERSION;
         return {
             columns: this.columns,
             rows: rowCount,
@@ -138,9 +143,13 @@ class EquipmentInventoryGrid {
     adoptPageRows(state, placements) {
         const stamped = Math.floor(Number(placements[ROWS_STAMP_KEY]));
         const saved = stamped > 0 ? stamped : LEGACY_ROWS_PER_PAGE;
-        if (saved === this.rowsPerPage) return { items: state.inventory, placements };
+        const oldFootprints = placements[FOOTPRINT_STAMP_KEY] !== FOOTPRINT_VERSION;
+        if (saved === this.rowsPerPage && !oldFootprints) return { items: state.inventory, placements };
         const rowCount = this.getUnlockedRowCount(state), occupied = new Set(), adopted = {}, displaced = [];
-        state.inventory.forEach(item => {
+        const isArmor = item => getEquipmentBagSlot(item) === '갑옷';
+        // Reserve unaffected items before a rotated armor can claim the cell below its old anchor.
+        const items = oldFootprints ? state.inventory.slice().sort((a, b) => Number(isArmor(a)) - Number(isArmor(b))) : state.inventory;
+        items.forEach(item => {
             const key = this.getItemKey(item), footprint = this.getFootprint(item), placement = this.convertPageRow(placements[key], saved);
             if (!this.canFit(occupied, placement, footprint, rowCount)) {
                 const old = this.normalizePlacement(placements[key]);

@@ -5,6 +5,7 @@ const cp = require('child_process');
 const {Linter} = require('eslint');
 const espree = require('espree');
 const browserGlobals = require('globals').browser;
+const { isDirectorOverlay, verifyDirectorOverlay } = require('./lib/director-overlays');
 const baselinePath = 'scripts/runtime-analysis-baseline.json';
 
 function walk(node, visit, parent = null) {
@@ -25,8 +26,10 @@ function readSources(head) {
         // js/ and data/ are build output and not in HEAD: with --baseline-from-head they are read as built (build from a clean tree).
         const tracked = head && cp.spawnSync('git',['cat-file','-e',`HEAD:${file}`]).status === 0;
         const source = tracked ? cp.execFileSync('git',['show',`HEAD:${file}`],{encoding:'utf8',maxBuffer:16*1024*1024}) : fs.readFileSync(file,'utf8');
-        return {file,source,ast:espree.parse(source,{ecmaVersion:'latest',sourceType:'script',loc:true,range:true})};
-    });
+        const ast = espree.parse(source,{ecmaVersion:'latest',sourceType:'script',loc:true,range:true});
+        if (isDirectorOverlay(file)) verifyDirectorOverlay(file, source);
+        return {file,source,ast};
+    }).filter(row => !isDirectorOverlay(row.file));
 }
 
 function declaredNames(row) {

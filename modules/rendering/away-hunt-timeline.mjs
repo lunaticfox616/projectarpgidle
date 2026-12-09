@@ -40,17 +40,18 @@ export class AwayHuntTimeline {
 
     /** 주인공의 동작과 장: 외침(결과가 뜬 때), 걷기, 휘두르기, 그 사이는 서 있기. */
     heroPose(hero, run, now) {
-        if (run.phase === 'cheer') {
-            const t = now - run.cheerAt;
-            return t < this.lengthOf(hero.cheer) ? { clip: hero.cheer, frame: this.frameAt(hero.cheer, t, false) } : this.standing(hero, now);
+        if (run.phase === "cheer") {
+            const t = now - run.cheerAt, len = hero.mobile ? AWAY_HUNT.mobileCheerMs : this.lengthOf(hero.cheer);
+            return t < len ? { clip: hero.cheer, frame: this.frameAt(hero.cheer, t, false), cheerT: t / Math.max(1, len), kind: "cheer" } : this.standing(hero, now);
         }
-        if (run.phase === 'walk') return { clip: hero.walk, frame: this.frameAt(hero.walk, now, true) };
+        if (run.phase === "walk") return { clip: hero.walk, frame: this.frameAt(hero.walk, now, true), kind: "walk" };
         const plan = run.encounter.plan;
-        if (now >= plan.swing && now < plan.heroEnd) return { clip: hero.strike, frame: this.frameAt(hero.strike, now - plan.swing, false) };
-        return this.standing(hero, now);
+        return now >= plan.swing && now < plan.heroEnd ? { clip: hero.strike, frame: this.frameAt(hero.strike, now - plan.swing, false), kind: "strike", swingT: (now - plan.swing) / Math.max(1, plan.heroEnd - plan.swing) } : this.standing(hero, now);
     }
 
-    standing(hero, now) { return { clip: hero.idle, frame: this.frameAt(hero.idle, now, true) }; }
+    standing(hero, now) {
+        return { clip: hero.idle, frame: this.frameAt(hero.idle, now, true), kind: "idle" };
+    }
 
     /** 몬스터의 공격이 닿은 뒤의 피격 모습(data/stage-characters.js hit: 붉은 테와 뒤로 밀린 도트), 아니면 null. */
     hurtOf(rules, plan, now) {
@@ -116,16 +117,30 @@ export class AwayHuntTimeline {
     }
 
     /** 주인공 발의 가로 자리. */
-    heroX(width) { return Math.max(AWAY_HUNT.heroMinX, Math.round(width * AWAY_HUNT.heroAt)); }
+    heroX(width, mobile) {
+        return mobile ? Math.max(AWAY_HUNT.mobileHeroMinX, Math.round(width * AWAY_HUNT.mobileHeroAt)) : Math.max(AWAY_HUNT.heroMinX, Math.round(width * AWAY_HUNT.heroAt));
+    }
 
     /** 몬스터가 멈춰 맞붙는 발 자리: 주인공 앞으로 무기 거리만큼, 몬스터의 등이 캔버스를 넘지 않게. 몬스터는 왼쪽을 보므로 앞끝은
      * 그림의 오른쪽 품(reach[1])이다. */
-    contactX(hero, actor, width) {
-        const front = this.heroX(width) + (hero.ranged ? AWAY_HUNT.reachGap.ranged : AWAY_HUNT.reachGap.melee) + actor.reach[1];
-        const back = width - AWAY_HUNT.edgeFade / 2 - actor.reach[0];
-        return Math.round(Math.max(this.heroX(width) + actor.reach[1] + 12, Math.min(front, back)));
+    contactX(hero, actor, width, scale) {
+        const hx = this.heroX(width, hero.mobile);
+        if (hero.mobile) {
+            const half = this.actorHalf(actor, scale), gap = hero.ranged ? AWAY_HUNT.mobileReachGap.ranged : AWAY_HUNT.mobileReachGap.melee, front2 = hx + gap + half, back2 = width - AWAY_HUNT.edgeFade / 2 - half;
+            return Math.round(Math.max(hx + half + 10, Math.min(front2, back2)));
+        }
+        const front = hx + (hero.ranged ? AWAY_HUNT.reachGap.ranged : AWAY_HUNT.reachGap.melee) + actor.reach[1], back = width - AWAY_HUNT.edgeFade / 2 - actor.reach[0];
+        return Math.round(Math.max(hx + actor.reach[1] + 12, Math.min(front, back)));
     }
 
     /** 몬스터가 들어오는 발 자리: 앞끝이 캔버스 오른쪽 끝에 막 걸친 곳. */
-    spawnX(actor, width) { return width + actor.reach[1] - AWAY_HUNT.edgeFade / 2; }
+    spawnX(actor, width, scale) {
+        if (actor.dotScale && actor.dotScale > 1) return width + this.actorHalf(actor, scale) + 4;
+        return width + actor.reach[1] - AWAY_HUNT.edgeFade / 2;
+    }
+
+    actorHalf(actor, scale) {
+        if (actor.dotScale && actor.dotScale > 1) return Math.max(10, Math.round(actor.width * (scale || actor.dotScale) / 2));
+        return Math.max(10, Math.round((actor.reach ? actor.reach[1] : actor.width / 2) * (scale || 1)));
+    }
 }

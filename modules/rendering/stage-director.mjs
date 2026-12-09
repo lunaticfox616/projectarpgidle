@@ -314,14 +314,14 @@ class StageDirector {
         return isIdentity(this.output) ? null : { enter, project: point => this.project(point) };
     }
 
-    /** DOM layers placed from the projection (floor loot, flying loot, object buttons) follow the camera with one CSS transform. */
+    /** Exploration object buttons follow the director. Loot uses the full actor canvas transform. */
     syncDom() {
         const cam = this.output, on = !isIdentity(cam);
         if (!on && !this.domShown) return;
         const wrap = this.deps.document.getElementById('battlefield-wrap');
         if (!wrap) return;
         const transform = on ? `matrix(${cam.zoom},0,0,${cam.zoom},${cam.x},${cam.y})` : '';
-        for (const node of wrap.querySelectorAll('.battle-loot-air, #exploration-object-actions')) {
+        for (const node of wrap.querySelectorAll('#exploration-object-actions')) {
             if (node.style.transform !== transform) { node.style.transform = transform; node.style.transformOrigin = on ? '0 0' : ''; }
         }
         this.domShown = on;

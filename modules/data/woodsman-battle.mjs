@@ -9,7 +9,7 @@ const WOODSMAN_BATTLE = Object.freeze({
             { look: 'root-scimitar', name: '한손검 뿌리촉수' },
             { look: 'underworld-hound', name: '균사 사냥개' },
             { look: 'underworld-beetle', name: '흑요석 갑충' },
-            { look: 'wisp-b05', name: '혼돈균열 위습' }
+            { look: 'wisp-s04', name: '장막접힘 위습' }
         ] },
     elements: ['phys', 'fire', 'cold', 'light', 'chaos'],
     colours: { phys: '#dac69e', fire: '#ff8b4e', cold: '#8bdff0', light: '#e6d778', chaos: '#cd86d7' },

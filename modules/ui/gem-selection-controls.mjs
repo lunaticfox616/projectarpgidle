@@ -24,7 +24,7 @@ export function kindControls(runtime, type, name, worn) {
 
 export function actions(runtime, type, name, anchor) {
     const support = type === 'support';
-    const worn = anchor.classList.contains('active');
+    const worn = anchor.matches('.active,.is-equipped-basic');
     const canUnequip = support || runtime.deps.skillGemBoardUi.kindOf(name) === 'summon' || runtime.deps.mobilitySkill.isMobilityGem(name);
     const refusal = (0, runtime.deps.getSkillGemSealRefusal)(name, support);
     const seal = !worn && name !== '기본 공격' ? `<button type="button" data-gem-action="seal" class="gem-selection-seal" ${refusal ? `disabled data-tip="${(0, runtime.deps.escapeHTML)(refusal)}"` : ''}>${(0, runtime.deps._t)('봉인')}</button>` : '';
@@ -32,7 +32,7 @@ export function actions(runtime, type, name, anchor) {
 }
 
 export function equipButton(runtime, anchor, canUnequip) {
-    const equipped = anchor.classList.contains('active');
+    const equipped = anchor.matches('.active,.is-equipped-basic');
     const blocked = anchor.classList.contains('equipment-blocked') && !equipped;
     const label = equipped ? (canUnequip ? (0, runtime.deps._t)('장착 해제') : (0, runtime.deps._t)('장착 중')) : (0, runtime.deps._t)('장착');
     const disabled = blocked || (equipped && !canUnequip);

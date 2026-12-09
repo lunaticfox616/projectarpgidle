@@ -1,10 +1,20 @@
+import { ailmentRuleText } from './ailment-description.mjs';
+
 export function getUiEnemyDamageAilmentTooltipDetail(runtime, state) {
     let tooltipStats = runtime.deps.cachedTooltipStats || (0, runtime.deps.getUiPlayerStats)(null);
+    if (state.doses?.length) {
+        let dps = 0, total = 0;
+        for (const dose of state.doses) {
+            const rate = runtime.deps.getUiEnemyDamageAilmentDps({ ...dose, type: 'poison' }, tooltipStats);
+            dps += rate; total += rate * dose.time;
+        }
+        return runtime.deps._t('{count}중첩 / 초당 피해 약 {dps} / 남은 피해 약 {total}', {count: state.doses.length, dps, total: Math.floor(total)});
+    }
     let ailmentDps = (0, runtime.deps.getUiEnemyDamageAilmentDps)({
         type: state.type,
         power: state.power,
         sourceHitDamage: state.sourceHitDamage,
-        critDotBonusPct: state.critDotBonusPct
+        critDotBonusPct: state.critDotBonusPct, talentDamageMorePct: state.talentDamageMorePct
         }, tooltipStats);
     let totalDamage = Math.max(0, Math.floor(ailmentDps * state.stacks * state.timeLeft));
     let stackText = state.stacks > 1 ? (0, runtime.deps._t)(', {stacks}중첩', { stacks: state.stacks }) : '';
@@ -35,19 +45,24 @@ export function getUiEnemyAilmentTooltipDetail(runtime, state) {
 }
 
 export function showEnemyAilmentTooltip(runtime, event, payload) {
-    let source = payload && typeof payload === 'object' ? payload : {};
-    let state = {
-        type: String(source.type || 'unknown'),
-        ...enemyAilmentDamageValues(source),
-        enemyRes: Number.isFinite(Number(source.enemyRes)) ? Number(source.enemyRes) : NaN,
-        abyssPlayerMul: Number.isFinite(Number(source.abyssPlayerMul)) ? Number(source.abyssPlayerMul) : 1,
-        igniteTakenMultiplier: Math.max(1, Number(source.igniteTakenMultiplier) || 1)
-    };
+    const state = tooltipAilmentState(payload ?? {});
     let visual = (0, runtime.deps.getUiCombatEffectPresentation)(state.type);
     let powerLine = (0, runtime.deps.isUiDamageAilmentType)(state.type) || state.type === 'hunterExpose'
         ? '' : `<div class="tooltip-line">${(0, runtime.deps._t)('위력: {power}', { power: state.power.toFixed(2) })}</div>`;
     let html = `<div class="tooltip-title">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(visual.label))}</div><div class="tooltip-line">${(0, runtime.deps._t)('남은 시간: {ceil}초', { ceil: Math.ceil(state.timeLeft) })}</div>${powerLine}<div class="tooltip-line">${getUiEnemyAilmentTooltipDetail(runtime, state)}</div>`;
-    runtime.handlers.showInfoTooltipHtml(event.clientX, event.clientY, html, '#ffcf88');
+    const rule = ailmentRuleText(runtime.deps._t, state.type);
+    runtime.handlers.showInfoTooltipHtml(event.clientX, event.clientY, rule ? html + '<div class="tooltip-line">' + rule + '</div>' : html, '#ffcf88');
+}
+
+function tooltipAilmentState(source) {
+    return {
+        type: String(source.type || 'unknown'),
+        ...enemyAilmentDamageValues(source), doses: Array.isArray(source.doses) ? source.doses : null,
+        talentDamageMorePct: Number(source.talentDamageMorePct) || 0,
+        enemyRes: Number.isFinite(Number(source.enemyRes)) ? Number(source.enemyRes) : NaN,
+        abyssPlayerMul: Number.isFinite(Number(source.abyssPlayerMul)) ? Number(source.abyssPlayerMul) : 1,
+        igniteTakenMultiplier: Math.max(1, Number(source.igniteTakenMultiplier) || 1)
+    };
 }
 
 function enemyAilmentDamageValues(source) {

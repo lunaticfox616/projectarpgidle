@@ -65,7 +65,7 @@ export function practiceWorn(runtime) { return !!runtime.deps.equipmentInventory
 
 export function practiceGearCards(runtime, keys) { return practiceSelectors(runtime, '#ui-inventory-list .equipment-grid-item', 'data-equipment-grid-key', keys); }
 
-export function practiceEquippedRunes(runtime) { return [runtime.deps.game.activeSkill, runtime.deps.game.mobilitySkill, ...runtime.deps.game.equippedSummonSkills]; }
+export function practiceEquippedRunes(runtime) { return [runtime.deps.game.activeSkill, runtime.deps.game.equippedBasicSkill, runtime.deps.game.mobilitySkill, ...runtime.deps.game.equippedSummonSkills]; }
 
 export function practiceRuneChoices(runtime) {
     const worn = practiceEquippedRunes(runtime);

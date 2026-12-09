@@ -34,7 +34,9 @@ function* consumedAilmentMultiplier(env, skill, ailments, onCue) {
         if (index < 0) continue;
         const pct = Math.max(0, Number(config.pct) || 0);
         multiplier *= 1 + pct / 100;
-        ailments.splice(index, 1);
+        for (let slot = ailments.length - 1; slot >= 0; slot--) {
+            if (ailments[slot]?.type === config.type) ailments.splice(slot, 1);
+        }
         consumed = true;
         yield* consumedAilmentCue(env, skill, { type: config.type, pct }, onCue);
     }

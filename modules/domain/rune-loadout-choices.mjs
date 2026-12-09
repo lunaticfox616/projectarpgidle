@@ -8,7 +8,7 @@ export function runePresetSavedSupportTier(env, name, state) {
 
 export function runePresetCaptureRuneLoadout(env, state) {
     const summons = (state.equippedSummonSkills || []).slice(), supports = (state.equippedSupports || []).slice();
-    return { version: 1, activeSkill: state.activeSkill, mobilitySkill: state.mobilitySkill || '',
+    return { version: 1, equippedBasicSkill: state.equippedBasicSkill || '', activeSkill: state.activeSkill, mobilitySkill: state.mobilitySkill || '',
         equippedSummonSkills: summons,
         summonSkillCounts: Object.fromEntries(summons.map(name => [name, state.summonSkillCounts?.[name] ?? 1])),
         equippedSupports: supports, supportSlotByName: keepSupportSlotAssignments(state),
@@ -17,6 +17,7 @@ export function runePresetCaptureRuneLoadout(env, state) {
 
 export function runePresetApplyRuneLoadout(config, state) {
     if (!config) return;
+    if (config.equippedBasicSkill !== undefined) state.equippedBasicSkill = config.equippedBasicSkill;
     state.activeSkill = config.activeSkill;
     state.weaponBlockedSkill = '';
     state.mobilitySkill = config.mobilitySkill;
@@ -35,6 +36,7 @@ export function runePresetSameRuneLoadout(env, config, state) {
     if (!config) return true;
     if (config.invalidReason || runePresetLoadoutShapeReason(config)) return false;
     const current = runePresetCaptureRuneLoadout(env, state);
+    if (config.equippedBasicSkill !== undefined && config.equippedBasicSkill !== current.equippedBasicSkill) return false;
     return config.activeSkill === current.activeSkill && config.mobilitySkill === current.mobilitySkill
         && runePresetSameRuneRows(config.equippedSummonSkills, current.equippedSummonSkills, config.summonSkillCounts, current.summonSkillCounts)
         && runePresetSameRuneRows(config.equippedSupports, current.equippedSupports, config.supportTiers, current.supportTiers)

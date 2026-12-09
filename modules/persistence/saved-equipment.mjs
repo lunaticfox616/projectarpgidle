@@ -28,11 +28,22 @@ export function normalizeCarriedEquipmentSave(deps, state) {
 /** Run after exploration restoration: retained floor loot and settled rewards now have their final owners. Preset references
  * are not equipment; only actual gear is normalized. The woodsman snapshot must agree before its next locked-build tick. */
 export function normalizeStoredEquipmentSave(deps, state) {
+    keepRecoveredGearOutOfLockedBag(state);
     const snapshots = [state, state.woodsmanBuildSnapshot].filter(row => row && typeof row === 'object');
     const items = snapshots.flatMap(savedItemsOf).concat(deps.actExplorationLoot.reservedItems(state), deps.actExplorationState.groundLoot.reservedItems(state));
     for (const item of new Set(items)) {
         if (item && typeof item.slot === 'string' && Array.isArray(item.baseStats)) (0, deps.normalizeItem)(item);
     }
+}
+
+// 나무꾼 전투가 가방을 전투 시작 상태로 되돌릴 때, 축소된 가방에서 임시 보관함으로 옮긴 장비까지 다시 넣지 않는다.
+function keepRecoveredGearOutOfLockedBag(state) {
+    const snapshot = state.woodsmanBuildSnapshot;
+    if (!state.woodsmanBuildLock || !Array.isArray(snapshot?.inventory) || !state.equipmentTemporaryStorage.length) return;
+    const recovered = state.equipmentTemporaryStorage;
+    const instanceIds = new Set(recovered.map(item => item.instanceId));
+    const itemIds = new Set(recovered.map(item => item.id).filter(Number.isSafeInteger));
+    snapshot.inventory = snapshot.inventory.filter(item => !item || (item.instanceId ? !instanceIds.has(item.instanceId) : !itemIds.has(item.id)));
 }
 
 /** 성화 choices contain craft fields, not complete gear. Rename them with their owning base without rolling or replacing any

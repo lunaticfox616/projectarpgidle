@@ -18,6 +18,8 @@ Android는 [android-testing.md](docs/android-testing.md), PC 실행 파일은 [d
 
 ## ES module 원본과 생성 규칙
 
+디렉터에서 옮긴 전투와 화면 어댑터는 `modules/director-*-classic.mjs`가 원본이다. `npm run build:modules`가 다른 어댑터와 함께 생성한다. 기본기와 주요기, 전투 피드백, 공용 조작은 `main.js` 다음에 화풍과 관계없이 한 번씩 로드한다. 수정 시 `scripts/lib/director-overlays.js`의 해당 원본 지문도 검토한다.
+
 - 게임 원본은 `modules/`의 ES module입니다. 계층 폴더는 `data`, `common`, `browser`, `state`, `persistence`, `domain`, `combat`, `rendering`, `ui`, `application`이고, 왼쪽 계층만 import합니다.
 - 개발 페이지는 `index.html`의 classic script를 순서대로 읽습니다. `modules/*-classic.mjs` 어댑터가 원본을 기존 전역 이름에 연결합니다. 소비자가 모두 import로 바뀐 어댑터는 `scripts/build-modules.js`의 항목과 함께 지웁니다.
 - `js/`와 `data/`의 파일은 `npm run build:modules`가 만드는 출력이고 저장소에 없습니다. 손으로 관리하는 파일은 `js/bootstrap.js`, `data/pixel-icons.js`, `data/boss-fx-links.json` 셋뿐입니다. 생성 파일은 고치거나 커밋하지 않습니다.

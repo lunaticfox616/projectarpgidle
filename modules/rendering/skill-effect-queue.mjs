@@ -59,6 +59,8 @@ function hitAlpha(family, crowded) {
     return crowded ? 0.58 : 0.82;
 }
 
+function projectileLead(source, target) { return (Math.sign(target.x - source.x) || 1) * 10; }
+
 function hitGeometry(fx, layout, offset) {
     const { family, connector, source, target, seed } = layout;
     const baseRotation = Math.atan2(target.y - source.y, target.x - source.x);
@@ -67,8 +69,8 @@ function hitGeometry(fx, layout, offset) {
     return {
         x: family === 'whirlwind' ? source.x : target.x + (connector ? 0 : offset * 5),
         y: family === 'whirlwind' ? source.y - 3 : target.y - (connector ? 8 : 5) + Math.abs(offset) * 2,
-        fromX: source.x + (family === 'projectile' ? 15 : 0),
-        fromY: source.y - (family === 'projectile' ? 18 : 7),
+        fromX: source.x + (family === 'projectile' ? projectileLead(source, target) : 0),
+        fromY: source.y - (family === 'projectile' ? 16 : 10),
         toX: target.x, toY: target.y - 8, connector, rotation
     };
 }

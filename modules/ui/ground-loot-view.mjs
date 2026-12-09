@@ -122,6 +122,7 @@ class GroundLootView {
         this.ground = this.deps.document.createElement('div'); this.ground.className = 'battle-loot-layer';
         this.namesShown = true; // a new layer starts with its names shown (syncNames)
         this.air = this.deps.document.createElement('div'); this.air.className = 'battle-loot-air';
+        this.air.style.transformOrigin = '0 0';
         this.foreground = this.deps.document.createElement('canvas'); this.foreground.className = 'battle-loot-foreground';
         // The edge glint hugs the screen's edges: its layer is never moved by the stage camera (the air layer is, 2026-11-19).
         this.edge = this.deps.document.createElement('div'); this.edge.className = 'battle-loot-edge';
@@ -157,12 +158,12 @@ class GroundLootView {
     }
 
     /** The hero's drawn body on screen (overhead bar to feet), which names keep off (2026-11-26). Null while the hero is not drawn. */
-    heroBox(now, projection) {
+    heroBox(now, projection, camera) {
         const feet = this.deps.battleVisualState.playerPos, head = this.deps.heroHeadY(now);
         if (!feet) return null;
         const half = Math.max(14, projection.tileW * 0.32);
-        const top = this.deps.director.project({ x: feet.x - half, y: head === null ? feet.y - 96 : head - 16 });
-        const bottom = this.deps.director.project({ x: feet.x + half, y: feet.y });
+        const top = camera.transformPoint({ x: feet.x - half, y: head === null ? feet.y - 96 : head - 16 });
+        const bottom = camera.transformPoint({ x: feet.x + half, y: feet.y });
         return { x: top.x, y: top.y, w: bottom.x - top.x, h: bottom.y - top.y };
     }
 
@@ -231,7 +232,7 @@ class GroundLootView {
 
     absorb(entry) {
         const marker = entry.marker;
-        const from = this.deps.director.unproject({ x: parseFloat(marker.style.left), y: parseFloat(marker.style.top) });
+        const from = originFor(entry.cell, this.worldProjection);
         const to = { x: this.deps.battleVisualState.playerPos.x, y: this.deps.battleVisualState.playerPos.y - 24 };
         marker.classList.add('collected');
         if (!this.reduced()) {
@@ -430,7 +431,7 @@ class GroundLootView {
         return this.deps.battleFx.some(fx => fx.loot) || !!(run && run.groundLoot && run.groundLoot.length);
     }
 
-    prepare(source, now, projection) {
+    prepare(source, frame) {
         if (!this.active) return false;
         if (!this.visible(source)) { this.clear(); return false; }
         const run = this.deps.viewRun();
@@ -438,17 +439,24 @@ class GroundLootView {
         if (this.canvas && this.canvas !== source) this.unmount();
         if (!this.canvas && !this.hasIncomingDrops(run)) return false;
         if (!this.canvas) this.mount(source);
-        this.projectLoot(now, projection);
+        frame.transform = frame.ctx.getTransform();
+        this.projectLoot(frame);
         return this.hasPresentation();
     }
 
-    projectLoot(now, projection) {
-        // Project the anchors instead of transforming the whole DOM layer. A layer transform traps even
-        // the highest priority name behind the actor canvas and scales mobile text during the kill shot.
-        const projected = this.deps.director.projection(projection);
-        const floor = projected === projection ? projection : { ...projected, actorGroundOffsetY: projection.actorGroundOffsetY * this.deps.director.camera().zoom };
-        this.resize(); this.noteCell(floor); this.syncNames();
-        const view = this.canvasBox(this.canvas), hero = this.heroBox(now, floor);
+    projectLoot({ now, projection, transform }) {
+        this.resize(); this.syncNames();
+        const view = this.canvasBox(this.canvas);
+        // The actor canvas already includes shake, the observer close-up and the director shot.
+        // Convert that same frame from backing pixels to CSS pixels. Only the names' anchors move.
+        const camera = new this.deps.document.defaultView.DOMMatrix().scaleSelf(view.width / this.canvas.width, view.height / this.canvas.height).multiplySelf(transform);
+        this.worldProjection = projection;
+        const floor = camera.isIdentity ? projection : { ...projection, actorGroundOffsetY: 0,
+            cellToScreen: (gx, gy) => camera.transformPoint(originFor({ gx, gy }, projection)) };
+        const airTransform = camera.isIdentity ? '' : camera.toString();
+        if (this.air.style.transform !== airTransform) this.air.style.transform = airTransform;
+        this.noteCell(floor);
+        const hero = this.heroBox(now, projection, camera);
         // Names step aside again once the hero's feet have moved a few pixels: not every frame of a step or of a swing's head bob.
         const heroKey = hero ? [hero.x, hero.y + hero.h].map(value => Math.round(value / 8)).join(':') : '';
         const heroMoved = heroKey !== this.heroKey;
@@ -471,9 +479,9 @@ class GroundLootView {
         return false;
     }
 
-    prepared(source, now, projection) {
+    prepared(source, frame) {
         try {
-            return this.prepare(source, now, projection);
+            return this.prepare(source, frame);
         } catch (error) {
             const message = String(error && error.message);
             if (!this.reported.has(message)) { this.reported.add(message); this.deps.console.error('ground loot layer failed:', error); }
@@ -483,14 +491,15 @@ class GroundLootView {
     }
 
     actorContext(source, ctx, now, projection) {
-        if (!this.prepared(source, now, projection)) return ctx;
+        const frame = { ctx, now, projection, transform: null };
+        if (!this.prepared(source, frame)) return ctx;
         this.foreground.hidden = false;
         if (this.foreground.width !== this.canvas.width || this.foreground.height !== this.canvas.height) {
             this.foreground.width = this.canvas.width; this.foreground.height = this.canvas.height;
         }
         const next = this.foreground.getContext('2d');
         next.resetTransform(); next.clearRect(0, 0, this.foreground.width, this.foreground.height);
-        next.setTransform(ctx.getTransform()); next.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+        next.setTransform(frame.transform); next.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
         next.imageSmoothingQuality = ctx.imageSmoothingQuality;
         return next;
     }

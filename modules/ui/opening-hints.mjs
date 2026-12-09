@@ -120,12 +120,14 @@ export function cardTop(runtime, canvas, fresh) {
     return runtime.state.hintTop;
 }
 
-/** The card's highest top in canvas pixels: on a tall screen the zone row and its buttons lie over the battlefield's top
- * (css/themes/rift-stage.css, stageView.stacked), so the card starts under them; elsewhere a gap from the edge. */
+/** 지역 줄이 전장 위에 겹칠 때만 안내 카드를 줄 아래에 놓는다. */
 export function topClear(runtime, canvas) {
     const row = runtime.deps.stageView.stacked() && runtime.deps.document.querySelector('#tab-battle .combat-zone-row');
-    if (!row) return runtime.state.CARD_GAP;
-    return Math.max(runtime.state.CARD_GAP, Math.round(row.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top) + runtime.state.CARD_GAP);
+    const gap = runtime.state.CARD_GAP;
+    if (!row) return gap;
+    const bounds = row.getBoundingClientRect(), field = canvas.getBoundingClientRect();
+    if (bounds.top >= field.bottom || bounds.bottom <= field.top) return gap;
+    return Math.max(gap, Math.round(bounds.bottom - field.top) + gap);
 }
 
 /** Canvas pixels above the standing hero's head the card may reach (js/canvas-stage-actors.js headY; Infinity before it is drawn). */

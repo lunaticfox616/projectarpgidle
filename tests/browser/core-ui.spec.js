@@ -99,7 +99,14 @@ test('login preloads bounded battle assets without frame polling and resumes aft
     await expect(page.locator('#loading-overlay')).not.toHaveClass(/active/);
     await pickClass(page);
     await dismissVisibleTutorials(page);
-    expect(battleRequests.length).toBe(preparedRequests);
+    // Class selection equips a real primary rune. Only its own effect sheets may be opened on entry.
+    const permitted = await page.evaluate(() => {
+        const name = game.activeSkill;
+        const signature = SKILL_SIGNATURE_SPRITES[SKILL_GEM_VFX_PROFILES[name]?.signature];
+        return [signature && SKILL_AREA_VFX_ASSETS[signature.asset], SKILL_FX_ATLAS[name] && SKILL_AREA_VFX_ASSETS.skillFxWorldTree]
+            .filter(Boolean).map(path => path.split('/').pop().replace(/\.png$/, '.webp'));
+    });
+    expect(battleRequests.slice(preparedRequests).map(url => new URL(url).pathname.split('/').pop()).filter(file => !permitted.includes(file))).toEqual([]);
     const playingFrames = await page.evaluate(() => observedFrames);
     await expect.poll(() => page.evaluate(() => observedFrames)).toBeGreaterThan(playingFrames + 3);
     for (let repeat = 0; repeat < 2; repeat++) {

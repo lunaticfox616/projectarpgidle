@@ -49,7 +49,7 @@ export function* incidentEscape(env, run, enemy, rainbow) {
     enemy.hp = 0;
     env.owner.enemies = env.owner.enemies.filter(entry => entry.id !== enemy.id);
     if (env.deps.actExplorationState.recordDeath(env.owner, enemy)) env.deps.actExplorationProgress.objects.afterDeath(run);
-    (yield { kind: 'addBattleFx', args: ['enemyDeath', { enemyId: enemy.id, name: enemy.name, color: '#fff0a8', duration: 420 }] });
+    (yield { kind: 'addBattleFx', args: ['enemyDeath', { enemyId: enemy.id, name: enemy.name, color: '#fff0a8', duration: 420, escaped: true }] });
     if (rainbow || !enemy.feast) (yield* incidentTell(rainbow ? '무지갯빛 수액 슬라임이 달아났습니다.' : '금빛 수액 슬라임이 달아났습니다.', 'warning'));
     return true;
 }

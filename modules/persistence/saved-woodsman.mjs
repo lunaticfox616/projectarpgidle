@@ -1,3 +1,5 @@
+import { retiredWispReplacement } from '../data/wisp-monster-visuals.mjs';
+
 /** 없어진 창(7단계 2026-10-01: 가지치기 · 아르카나 · 전문가)의 메뉴 단추. 저장된 순서 · 배치에서 버린다. */
 /** 보스 특수 공격의 예고 상태는 저장에 싣지 않는다(다음 틱에 다시 계산한다). 예전 저장은 예고 영역의 중심에 보스 전체 사본이
  * 겹겹이 들어가 특수 공격마다 커졌다(검토 5차: 20분 보스전에서 저장 1MB · 직렬화 실패) — 중심은 칸 좌표로 줄인다. 두 번 불러와도 같다. */
@@ -54,9 +56,10 @@ export function normalizeWoodsmanLanding(cell) {
 
 export function normalizeWoodsmanEchoes(deps, value) {
     const looks = new Set(deps.WOODSMAN_BATTLE.stumps.summons.map(row => row.look));
-    return (Array.isArray(value) ? value : []).filter(e => normalizeWoodsmanLanding(e) && looks.has(e.spriteVariantId))
+    const echoLook = echo => retiredWispReplacement(echo.spriteVariantId)?.id ?? echo.spriteVariantId;
+    return (Array.isArray(value) ? value : []).filter(e => normalizeWoodsmanLanding(e) && looks.has(echoLook(e)))
         .slice(0, deps.WOODSMAN_BATTLE.stumps.maxAdds).map((e, index) => ({
             ...normalizeWoodsmanLanding(e), id: Number.isFinite(e.id) ? e.id : -3000 - index,
-            spriteVariantId: e.spriteVariantId, hp: 1, maxHp: 1, isBoss: false,
+            spriteVariantId: echoLook(e), hp: 1, maxHp: 1, isBoss: false,
             ele: deps.WOODSMAN_BATTLE.elements.includes(e.ele) ? e.ele : 'chaos' }));
 }

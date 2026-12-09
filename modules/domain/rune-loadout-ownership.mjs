@@ -7,6 +7,13 @@ export function runePresetSkillOwnershipReason(env, name, state) {
     return (state.skills || []).includes(name) ? '' : env.deps._t('보유하지 않은 스킬룬입니다: {name}', { name });
 }
 
+export function runePresetBasicSlotReason(env, name, state) {
+    if (!name) return '';
+    if (!env.deps.splitRoles?.isBasicRune(name)) return env.deps._t('존재하지 않는 스킬룬: {name}', { name });
+    if (name === env.deps.splitRoles.defaultWeaponBasicSkill(state, env.deps.weaponStance(state))) return '';
+    return runePresetSkillOwnershipReason(env, name, state);
+}
+
 export function runePresetAttackSlotReason(env, config, state) {
     const ownership = runePresetSkillOwnershipReason(env, config.activeSkill, state);
     if (ownership) return ownership;

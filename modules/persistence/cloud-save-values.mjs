@@ -41,7 +41,7 @@ function hasProgressSkills(save, defaults) {
 
 export function isUnplayedSave(snapshot, defaults) {
     const save = snapshot || {};
-    return !hasProgressCounters(save) && !hasProgressItems(save) && !hasProgressSkills(save, defaults);
+    return save.hiddenSlimeUnlocked !== true && save.hiddenBeeUnlocked !== true && !hasProgressCounters(save) && !hasProgressItems(save) && !hasProgressSkills(save, defaults);
 }
 
 export function revisionConflictError() {

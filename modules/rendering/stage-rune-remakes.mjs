@@ -48,6 +48,7 @@ class StageRuneRemakes {
 
     /** 향로 머리의 자리(발에서 도트): 왼쪽을 보면 시뮬레이터처럼 1-x. 향로가 보이지 않는 장이면 null. */
     censerHead(heads, frame) {
+        if (this.deps.stageActors.mobileArt) return this.deps.stageActors.pose()?.weaponHead || null;
         const row = heads[frame], left = this.deps.stageActors.facing() < 0;
         return row ? { x: left ? 1 - row[0] : row[0], y: row[1], rear: !!row[2] } : null;
     }
@@ -120,12 +121,14 @@ class StageRuneRemakes {
         if (!c.first) return true;
         const classId = this.deps.getHeroAppearanceId(), heads = this.deps.STAGE_SKILL_VFX.censerHeads[classId], motion = this.deps.stageActors.motionFor(c.gem.meta.name, classId, this.deps.getStageHeroStance());
         const clip = this.deps.stageActors.clipOf(classId, this.deps.getStageHeroStance(), motion);
-        if (!heads || !clip) return true;
+        if (!clip || (!heads && !this.deps.stageActors.mobileArt)) return true;
         const m = { map: c.gem.map, heads, clip, rate: Number(c.event.holyRate) || 1, started: this.deps.stageSkillVfx.now(), emitted: -1e9, seen: false, swept: false,
             gothic: this.deps.stageGothicRemakes.ready(), head: null, field: false };
         // 향로는 그리는 때의 장을 읽는다(연기 감시는 주인공을 그리기 전에 돌아 장이 바뀌는 순간 한 장 늦다).
-        const drawnHead = () => { const frame = this.heroFrame(clip); return frame < 0 ? null : this.censerHead(heads, frame); };
-        if (m.gothic) this.deps.stageGothicRemakes.dressCenser(drawnHead, this.framesLength(clip, 0, clip.ms.length - 1) / m.rate + 200);
+        if (m.gothic && !this.deps.stageActors.mobileArt) {
+            const drawnHead = () => { const frame = this.heroFrame(clip); return frame < 0 ? null : this.censerHead(heads, frame); };
+            this.deps.stageGothicRemakes.dressCenser(drawnHead, this.framesLength(clip, 0, clip.ms.length - 1) / m.rate + 200);
+        }
         this.deps.stageSkillVfx.watch(time => this.mistWatch(m, time));
         return true;
     }

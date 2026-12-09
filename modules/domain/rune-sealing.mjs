@@ -3,7 +3,7 @@
 export function runeFlowGetSkillGemSealRefusal(owner, name, support) {
     if (owner.woodsmanBuildLock) return '☠️ 나무꾼 전투 중에는 세팅을 변경할 수 없습니다.';
     if (support) return owner.equippedSupports.includes(name) ? '장착 중 보조스킬룬은 봉인할 수 없습니다.' : '';
-    if (!name || [owner.activeSkill, owner.mobilitySkill].includes(name)) return '활성 스킬은 봉인할 수 없습니다.';
+    if (!name || [owner.activeSkill, owner.equippedBasicSkill, owner.mobilitySkill].includes(name)) return '활성 스킬은 봉인할 수 없습니다.';
     if (name === '기본 공격') return '기본 공격은 봉인할 수 없습니다.';
     return (owner.equippedSummonSkills || []).includes(name) ? '장착 중 소환수 룬은 봉인할 수 없습니다.' : '';
 }

@@ -15,7 +15,7 @@ class StageRuneAir {
      * (data/stage-characters.js lift)만큼 포물선을 낮추고 코드로 돌리지 않는다. 포물선으로 뛰던 도약 강타는 2026-11-27 강림(descendPose)이 이었다. */
     runeAir(gem) {
         const ms = Number(((this.deps.SKILL_DB[gem.meta.name] || {}).mobilityPattern || {}).airMs) || 0;
-        return ms && gem.map.flip ? this.flipAir(ms, this.heroMotionClip(gem.meta.name)) : null;
+        return ms && gem.map.flip ? this.flipAir(ms, this.deps.stageActors.mobileArt ? null : this.heroMotionClip(gem.meta.name)) : null;
     }
 
     flipAir(ms, drawn) {

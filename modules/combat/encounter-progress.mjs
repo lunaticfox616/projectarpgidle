@@ -1,6 +1,7 @@
 import { flowTickGrandBreachRun } from './encounter-breach.mjs';
 import { flowTickWoodsmanEchoRun } from './encounter-echo.mjs';
 import { flowEnsureEncounterRun } from './encounter-session.mjs';
+import { dressFieldBee } from '../domain/field-bee-spawn.mjs';
 
 // Explicit current owner and combat services; yielded presentation commands are applied by the entry adapter.
 export function* flowSpawnEncounterMarker(env, marker) {
@@ -25,13 +26,16 @@ export function* flowSpawnEncounterMarker(env, marker) {
             (yield {kind:'addLog',args:[env.deps._t("👑 '{replace}' 등장.", { replace: bossEnemy.name.replace(/^👿\s*/, '') }), "loot-unique"]});
         }
     } else {
+        const spawned = [];
         for (let i = 0; i < count; i++) {
             let enemy = env.deps.createEnemy(zone, marker, i);
             env.deps.assignEnemyGridSpawn(enemy, blockedCells);
             enemy.spawnStamp = env.deps.getBattleSpawnStamp();
             env.owner.enemies.push(enemy);
+            spawned.push(enemy);
             (yield {kind:'addBattleFx',args:['enemySpawn', { enemyId: enemy.id, color: env.deps.getElementColor(enemy.ele), duration: 320, boss: false }]});
         }
+        if (!marker.elite) dressFieldBee(zone, `marker:${marker.at}`, spawned, env.deps);
         if (env.owner.settings.showSpawnLog !== false) (yield {kind:'addLog',args:[env.deps._t('⚠️ 적 {count}마리 참전', { count }), marker.elite ? "loot-rare" : "attack-monster"]});
     }
 }

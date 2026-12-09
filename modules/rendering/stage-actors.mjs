@@ -501,12 +501,17 @@ class StageActors {
         const glow = shape === 'orb' ? stageOrbGlow(attack, now) : 0;
         const stringPull = shape === 'bow' ? stageBowStringPull(attack, now) : 0;
         const pose = { ...motion, x: gripX + motion.x * dot, y: gripY + bob * bodyDot + motion.y * dot, glow, stringPull };
-        const trail = stageWeaponTrail(state.stance, attack, now, shape, view);
+        const trail = this.mobileWeaponTrail(state, now, shape, { attack, view });
         if (trail) {
             trail.x = gripX + trail.x * dot;
             trail.y = gripY + trail.y * dot;
         }
         return { appearance, pose, dot, sprite, trail };
+    }
+
+    mobileWeaponTrail(state, now, shape, { attack, view }) {
+        if (state.heldWeaponTrail === false) return null;
+        return stageWeaponTrail(state.stance, attack, now, shape, view);
     }
 
     mobileBodyPose(set, pose, state, now) {

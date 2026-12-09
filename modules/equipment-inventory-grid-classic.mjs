@@ -1,7 +1,8 @@
 import { createEquipmentInventoryGrid } from './domain/equipment-inventory-grid.mjs';
+import { getEquipmentBagFootprint } from './domain/item-footprints.mjs';
 const grid = createEquipmentInventoryGrid({ columns: EQUIPMENT_INVENTORY_COLUMNS, rowsPerPage: EQUIPMENT_INVENTORY_ROWS_PER_PAGE },
     equipmentLoadoutRuntime.itemState, {
-        translate: (...args) => _t(...args), footprint: item => getEquipmentInventoryFootprint(item),
+        translate: (...args) => _t(...args), footprint: getEquipmentBagFootprint,
         pageCount: state => getEquipmentInventoryPageCount(state), rarityRank: rarity => getRarityRank(rarity),
         repacked: (state, count) => { if (state === game) dispatchRuntimeEvent('bag-repacked', { count }); }
     });

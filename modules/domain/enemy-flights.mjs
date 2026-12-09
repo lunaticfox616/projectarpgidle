@@ -76,6 +76,7 @@ function announceBossRelease(c, enemy, bossPattern, delivery) {
     const slam = delivery === 'patternArea' && !['line', 'fan'].includes(bossPattern.area.kind);
     const woodsman = c.deps.woodsmanAttackFxElement(enemy);
     c.deps.addBattleFx('bossRelease', { enemyId: enemy.id, slam, special: !!bossPattern?.isSpecial, duration: 560,
+        shapeIndex: bossPattern?.shapeIndex, attackNumber: bossPattern?.attackNumber,
         cerberusHead: bossPattern?.cerberusHead, woodsman: !!woodsman, element: woodsman || c.deps.enemyAttackRules.element(enemy, bossPattern) });
 }
 

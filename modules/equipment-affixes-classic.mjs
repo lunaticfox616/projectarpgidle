@@ -345,6 +345,7 @@ const uiDeps = {
     get getStyledOrbName() { return getStyledOrbName; },
     get getTierClassName() { return rules.getTierClassName; },
     get getTierDisplayLevel() { return rules.getTierDisplayLevel; },
+    get hasEquipmentInventoryItemTags() { return hasEquipmentInventoryItemTags; },
     get isBulkSalvageProtectedItem() { return acquisition.isBulkSalvageProtectedItem; },
     get isCraftSelectionEquip() { return isCraftSelectionEquip; },
     get mergeSalvageRewards() { return acquisition.mergeSalvageRewards; },

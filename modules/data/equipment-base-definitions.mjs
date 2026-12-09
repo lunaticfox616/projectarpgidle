@@ -30,7 +30,7 @@ const BASE_ITEM_DB = [
     { id: 'tempestlord_lance', slot: '무기', name: '태풍군주 대검', reqTier: 20, requirementWeights: { strength: 0.6, dexterity: 0.6 }, baseStats: [{ id: 'flatDmg', base: 158, legacyDamageBase: 66 }, { id: 'aspd', base: 16 }, { id: 'baseBlockChance', base: 5, baseMin: 5, baseMax: 5 }] },
     { id: 'meteor_repeater', slot: '무기', name: '유성 연사 단궁', reqTier: 20, requirementWeights: { dexterity: 1 }, baseStats: [{ id: 'flatDmg', base: 132, legacyDamageBase: 55 }, { id: 'projectilePctDmg', base: 34 }, { id: 'projectileExtraChance', base: 150 }] },
     { id: 'genesis_void_staff', slot: '무기', name: '창세 공허 오브', reqTier: 20, requirementWeights: { intelligence: 1 }, baseStats: [{ id: 'flatDmg', base: 82, legacyDamageBase: 34 }, { id: 'spellFlatDmg', base: 187, legacyDamageBase: 78 }, { id: 'spellFlatPct', base: 30 }] },
-    // 플라스크(연금술사가 던지는 병): 포션 스킬 · 범위 피해. 향로(사제가 휘두르는 사슬 향로): 번개(신성) 피해 · 초당 재생.
+    // 플라스크(연금술사가 던지는 병): 포션 스킬 · 범위 피해. 향로(사제가 휘두르는 향로 메이스): 번개(신성) 피해 · 초당 재생.
     { id: 'cracked_flask', slot: '무기', name: '금 간 플라스크', reqTier: 1, requirementWeights: { dexterity: 0.6, intelligence: 0.6 }, baseStats: [{ id: 'flatDmg', base: 6, legacyDamageBase: 5 }, { id: 'potionPctDmg', base: 10 }] },
     { id: 'catalyst_flask', slot: '무기', name: '촉매 플라스크', reqTier: 5, requirementWeights: { dexterity: 0.6, intelligence: 0.6 }, baseStats: [{ id: 'flatDmg', base: 14, legacyDamageBase: 11 }, { id: 'potionPctDmg', base: 14 }, { id: 'poisonChance', base: 5 }] },
     { id: 'volatile_flask', slot: '무기', name: '휘발 플라스크', reqTier: 10, requirementWeights: { dexterity: 0.6, intelligence: 0.6 }, baseStats: [{ id: 'flatDmg', base: 35, legacyDamageBase: 22 }, { id: 'potionPctDmg', base: 20 }, { id: 'aoePctDmg', base: 10 }] },

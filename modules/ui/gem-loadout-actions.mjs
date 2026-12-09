@@ -44,6 +44,8 @@ function replaceSummonRune(runtime, name, replacedName) {
 
 function selectAttackRune(runtime, name) {
     const { deps } = runtime;
+    const split = deps.window.BasicMainSplit;
+    if (split?.isBasicRune(name)) return split.equipBasicSkill(name);
     deps.playUiFeedbackSound('gemSocket');
     deps.game.activeSkill = name;
     if (deps.SKILL_DB[name]?.isGem) deps.game.gemEnhanceTargetSkill = name;

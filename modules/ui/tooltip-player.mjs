@@ -23,15 +23,29 @@ export function showStatTooltip(runtime, event, key) {
     runtime.handlers.showInfoTooltipHtml(event.clientX ?? rect.left, event.clientY ?? rect.bottom, renderBreakdownHtml(runtime, data), '#f39c12');
 }
 
+import { ailmentRuleText } from './ailment-description.mjs';
+
 export function createShowPlayerAilmentTooltip(runtime) {
     return function showPlayerAilmentTooltip(event, type, timeLeft, power, sourceHitDamage) {
         let visual = (0, runtime.deps.getUiCombatEffectPresentation)(type);
         let p = Math.max(0.1, Number(power || 0.1));
         let source = Math.max(0, Number(sourceHitDamage || 0));
-        const detail = playerAilmentDetail(runtime, type, p, source);
+        const detail = type === 'poison' ? playerPoisonDetail(runtime) : playerAilmentDetail(runtime, type, p, source);
         let html = `<div class="tooltip-title">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(visual.label))}</div><div class="tooltip-line">${(0, runtime.deps._t)('남은 시간: {ceil}초', { ceil: Math.ceil(Math.max(0, Number(timeLeft||0))) })}</div><div class="tooltip-line">${(0, runtime.deps._t)('위력: {p}', { p: p.toFixed(2) })}</div><div class="tooltip-line">${detail}</div>`;
-        runtime.handlers.showInfoTooltipHtml(event.clientX, event.clientY, html, '#ff7f7f');
+        const rule = ailmentRuleText(runtime.deps._t, type);
+        runtime.handlers.showInfoTooltipHtml(event.clientX, event.clientY, rule ? html + '<div class="tooltip-line">' + rule + '</div>' : html, '#ff7f7f');
     };
+}
+
+function playerPoisonDetail(runtime) {
+    const stats = runtime.deps.cachedTooltipStats || runtime.deps.getUiPlayerStats(null);
+    const doses = (runtime.deps.game.playerAilments || []).filter(row => row.type === 'poison' && row.time > 0);
+    let dps = 0, total = 0;
+    for (const row of doses) {
+        const rate = runtime.deps.getUiPlayerDamageAilmentDps(row, stats);
+        dps += rate; total += rate * row.time;
+    }
+    return runtime.deps._t('{count}중첩 / 초당 피해 약 {dps} / 남은 피해 약 {total}', {count: doses.length, dps, total: Math.floor(total)});
 }
 
 export function showPlayerEhpTooltip(runtime, event) {

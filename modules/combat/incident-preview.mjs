@@ -15,7 +15,9 @@ export function incidentTestSpawn(env, rainbow = false) {
     const cell = [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, 1]].map(([dx, dy]) => ({ gx: hero.gx + dx, gy: hero.gy + dy }))
         .find(c => !taken.has(env.deps.gridCellKey(c.gx, c.gy)) && env.deps.canPlaceGridFootprint(taken, c.gx, c.gy, { columns: 1, rows: 1 }));
     if (!host || !cell) return false;
-    incidentJoinFight(env, host, incidentMakeCritter(env, zone, cell, rainbow));
+    const critter = incidentMakeCritter(env, zone, cell, rainbow);
+    critter.critterPreview = true;
+    incidentJoinFight(env, host, critter);
     return true;
 }
 
@@ -35,8 +37,12 @@ export function incidentTestSleep(env) {
 
 /** 시험 패널: 지금 방에 황금 수액 잔치. 열렸는지. */
 export function* incidentTestFeast(env) {
-    const run = env.deps.actExplorationState.current(env.owner), here = (env.owner.enemies || []).filter(enemy => enemy && enemy.hp > 0 && !enemy.isBoss);
-    return !!run && (yield* incidentFeast(env, run, here, `test:${env.deps.getCombatTime()}`));
+    const run = env.deps.actExplorationState.current(env.owner);
+    if (!run) return false;
+    const here = (env.owner.enemies || []).filter(enemy => enemy && enemy.hp > 0 && !enemy.isBoss && !enemy.critter);
+    const opened = yield* incidentFeast(env, run, here, `test:${env.deps.getCombatTime()}`);
+    for (const enemy of here) if (enemy.critter) enemy.critterPreview = true;
+    return opened;
 }
 
 /** 시험 패널: 지금 싸우는 몬스터에게 하품. */

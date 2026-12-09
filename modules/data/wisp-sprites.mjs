@@ -16,11 +16,11 @@ const WISP_SPRITE_SHEETS = Object.freeze({
     void: Object.freeze({ name: '공허 위습', idle: 'assets/enemies/wisps/elemental/void-idle.png', attack: 'assets/enemies/wisps/elemental/void-attack.png' })
 });
 
-// 게임의 위습 외형 18종(data/bosses.js WISP_MONSTER_VISUALS) → 시트 6종. 물리 계열은 청동·옅은 금빛의 성광,
+// 게임의 위습 외형(data/bosses.js WISP_MONSTER_VISUALS) → 시트 6종. 물리 계열은 청동·옅은 금빛의 성광,
 // 독·괴저 계열 카오스는 독안개, 나머지 카오스는 공허. 혼합형은 이름이 가리키는 쪽을 따른다.
 const WISP_SPRITE_BY_VISUAL = Object.freeze({
-    'wisp-b01': 'holy', 'wisp-b02': 'fire', 'wisp-b03': 'ice', 'wisp-b04': 'lightning', 'wisp-b05': 'void', 'wisp-b06': 'poison',
-    'wisp-h01': 'fire', 'wisp-h02': 'lightning', 'wisp-h03': 'ice', 'wisp-h04': 'fire', 'wisp-h05': 'ice', 'wisp-h06': 'lightning', 'wisp-h07': 'poison',
+    'wisp-b01': 'holy', 'wisp-b02': 'fire', 'wisp-b04': 'lightning', 'wisp-b06': 'poison',
+    'wisp-h04': 'fire', 'wisp-h06': 'lightning', 'wisp-h07': 'poison',
     'wisp-s01': 'holy', 'wisp-s02': 'poison', 'wisp-s03': 'void', 'wisp-s04': 'void', 'wisp-s05': 'holy'
 });
 // 외형 id가 없을 때(예전 저장의 적) 원소로 고른다.

@@ -20,8 +20,10 @@ export class BattleEffectQueue {
     hitFeedback(data) { return getBattleHitFeedback(this.deps.game.enemies, data); }
 
     enemyGhostKeepMs(ghost) {
-        return ghost && ghost.enemy && ghost.enemy.isBoss
-            ? (this.deps.STAGE_STORY_ART.revives[ghost.enemy.bossAssetKey]?.total || 1600) + 400 : 1200;
+        const enemy = ghost?.enemy;
+        if (!enemy?.isBoss) return 1200;
+        const storyRevive = enemy.chaosActRuler ? null : this.deps.STAGE_STORY_ART.revives[enemy.bossAssetKey];
+        return (storyRevive?.total || 1600) + 400;
     }
 
     getBattleFxStart(type, data, now) {

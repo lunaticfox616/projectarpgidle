@@ -109,7 +109,7 @@ test('the phone dock keeps its cells when the map unlocks', async ({ page }, inf
     // The locked cell is aria-disabled for assistive tech, yet a tap still explains when it opens.
     await map.tap({ force: true });
     await expect(page.locator('#tab-map')).toBeHidden();
-    await expect(page.locator('#game-toast-region .game-toast', { hasText: '액트 1을 마치면 지도가 열립니다.' })).toBeVisible();
+    await expect(page.locator('#game-toast-region .game-toast', { hasText: '액트 1 완료 후 지도 해금' })).toBeVisible();
     await page.evaluate(() => { game.maxZoneId = 1; checkUnlocks(); updateStaticUI(); });
     await page.waitForFunction(() => {
         if (window.GameModules.uiRuntime.status().running || window.GameModules.uiRuntime.status().queued) return false;

@@ -50,17 +50,17 @@ assert.strictEqual(salvageContext.formatSalvageRewardSummary({ alteration: 1, tr
     // 제작 연구(js/crafting-goal-options.js rehearse): practice rolls a copy only. Nothing in the save changes and no item id is taken,
     // so a practice result can never become a second item or cost anything (2026-10-18 check).
     const { run: runGame } = require('./lib/replay-fixture')(41);
-    // The production search action must recheck protection after an asynchronous confirmation.
+    // Bulk salvage of visible grades must recheck protection after an asynchronous confirmation.
     const salvagePending = runGame(`(() => {
-        game.inventory=[]; getSearchFilterState().equip='';
+        game.inventory=[];
         const base=BASE_ITEM_DB.find(row=>row.slot==='투구' && !row.dropOnly);
         globalThis.salvageFixtureItems=Array.from({length:4},()=>createItemFromBase(base,'normal',1));
         game.inventory.push(...salvageFixtureItems.slice(0,3));
         globalThis.salvageFixtureConfirm=requestGameConfirmation;
         requestGameConfirmation=()=>new Promise(resolve=>{globalThis.answerSalvageFixture=resolve;});
-        return bulkSalvageEquipBySearch(false);
+        return bulkSalvageSelected();
     })()`);
-    assert.strictEqual(runGame('typeof answerSalvageFixture'), 'function', 'search salvage asks before removing equipment');
+    assert.strictEqual(runGame('typeof answerSalvageFixture'), 'function', 'visible-grade salvage asks before removing equipment');
     runGame(`salvageFixtureItems[0].locked=true; game.inventory.splice(1,1);
         game.inventory.push(salvageFixtureItems[3]); answerSalvageFixture(true);`);
     await salvagePending;

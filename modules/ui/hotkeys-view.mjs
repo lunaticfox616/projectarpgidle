@@ -73,8 +73,8 @@ class HotkeysView {
     }
 
     keepsOwnTab(event) {
-        const body = this.deps.document.body.classList;
-        if (body.contains('startup-active') || body.contains('mobile-tab-drawer-open')) return true;
+        const body = this.deps.document.body;
+        if (body.dataset?.playPreview === 'pc-simple' || body.classList.contains('startup-active') || body.classList.contains('mobile-tab-drawer-open')) return true;
         return !!(this.deps.document.querySelector('dialog:modal, .selection-overlay') || event.target.closest?.('form, dialog, #ui-atlas, #crafting-workspace'));
     }
 
@@ -119,12 +119,23 @@ class HotkeysView {
         const action = this.deps.hotkeyBindings.actionForCode(this.overrides(), event.code);
         if (!action) return;
         if (action.kind === 'window') {
-            if (this.deps.toggleWindowFromHotkey(action.target)) event.preventDefault();
+            if (this.toggleWindowShortcut(action.target)) event.preventDefault();
             return;
         }
         event.preventDefault();
         if (action.kind === 'view') this.flipView(action);
         else this.useCombatAction(action.target);
+    }
+
+    toggleWindowShortcut(tabId) {
+        const { document, window } = this.deps;
+        const body = document.body;
+        if (body.dataset?.playPreview !== 'pc-simple' || body.classList.contains('desktop-windowed-ui')) {
+            return this.deps.toggleWindowFromHotkey(tabId);
+        }
+        if (!window.isTabSurfaceAvailable(tabId)) return false;
+        window.openTabPane(window.getActiveUiTabId() === tabId ? 'tab-battle' : tabId);
+        return true;
     }
 
     /** A view switch (the floor item names): the settings screen flips and saves it, a short notice says which way. */

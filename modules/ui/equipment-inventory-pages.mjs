@@ -1,5 +1,6 @@
 import { cancelCarry } from './equipment-inventory-carry.mjs';
 import { setFocusedKey, getPageIndex, notify } from './equipment-inventory-model.mjs';
+import { getEquipmentBagFootprint } from '../domain/item-footprints.mjs';
 
 export function setPage(runtime, pageIndex) {
     let layout = runtime.deps.equipmentInventoryGridRuntime.ensureState(runtime.deps.game);
@@ -12,18 +13,12 @@ export function setPage(runtime, pageIndex) {
     return true;
 }
 
-/** Page badges count what the bag shows: the search word and also the 필터 panel's grades and kind (2026-10-19; before, only a
-* search word lit the pages, so a kind picked in a 12-page bag had to be found page by page). */
-export function getPageSearchSummary(runtime, layout, rows, query) {
-    let normalizedQuery = String(query || '').trim();
+/** Page badges count matches without changing which squares each item occupies. */
+export function getPageFilterSummary(runtime, layout, rows, filterKey) {
     let counts = Array.from({ length: layout.pageCount }, () => 0);
-    rows = Array.isArray(rows) ? rows : [];
-    if (!normalizedQuery && !rows.some(row => row && row.filterActive)) return { active: false, query: '', key: '', counts, totalMatches: 0, matchingPages: 0 };
-    let settings = runtime.deps.game.settings || {};
-    let judged = typeof runtime.deps.equipmentTriage === 'object' ? runtime.deps.equipmentTriage.currentFilter() : 'all';
-    let key = JSON.stringify([normalizedQuery, settings.equipmentSlotFilter || 'all', settings.inventoryViewRarities || {}, judged]);
-    let matchedKeys = new Set(rows
-            .filter(row => row && row.filterMatched)
+    if (!filterKey) return { active: false, key: '', counts, totalMatches: 0, matchingPages: 0 };
+    const matchedKeys = new Set(rows
+            .filter(row => row.filterMatched)
             .map(row => runtime.deps.equipmentInventoryGridRuntime.getItemKey(row.item)));
     layout.entries.forEach(entry => {
         if (!matchedKeys.has(entry.key)) return;
@@ -32,28 +27,27 @@ export function getPageSearchSummary(runtime, layout, rows, query) {
     });
     return {
         active: true,
-        query: normalizedQuery,
-        key,
+        key: filterKey,
         counts,
         totalMatches: counts.reduce((sum, count) => sum + count, 0),
         matchingPages: counts.filter(count => count > 0).length
     };
 }
 
-export function selectFirstSearchPage(runtime, search) {
-    if (!search.active || search.key === runtime.state.lastPageSearchQuery) return;
-    runtime.state.lastPageSearchQuery = search.key;
-    let firstMatchPage = search.counts.findIndex(count => count > 0);
+export function selectFirstFilterPage(runtime, filter) {
+    if (filter.key === runtime.state.lastPageFilterKey) return;
+    runtime.state.lastPageFilterKey = filter.key;
+    let firstMatchPage = filter.counts.findIndex(count => count > 0);
     if (firstMatchPage < 0 || firstMatchPage === runtime.state.activePage) return;
     cancelCarry(runtime);
     runtime.state.activePage = firstMatchPage;
     setFocusedKey(runtime, null);
 }
 
-export function renderPageControls(runtime, layout, rows, query) {
-    let search = getPageSearchSummary(runtime, layout, rows, query);
-    if (!search.active) runtime.state.lastPageSearchQuery = '';
-    else selectFirstSearchPage(runtime, search);
+export function renderPageControls(runtime, layout, rows, filterKey) {
+    let search = getPageFilterSummary(runtime, layout, rows, filterKey);
+    if (!search.active) runtime.state.lastPageFilterKey = '';
+    else selectFirstFilterPage(runtime, search);
     let page = getPageIndex(runtime, layout.pageCount);
     let root = runtime.deps.document.getElementById('ui-equipment-inventory-pages');
     let label = runtime.deps.document.getElementById('ui-inventory-page-label');
@@ -61,7 +55,7 @@ export function renderPageControls(runtime, layout, rows, query) {
     let pageLabel = layout.unlockedPageCount >= maxPages
         ? (0, runtime.deps._t)('{unlockedPageCount}페이지, 최대 확장', { unlockedPageCount: layout.unlockedPageCount })
         : (0, runtime.deps._t)('{unlockedPageCount}페이지, 루프 진행으로 확장', { unlockedPageCount: layout.unlockedPageCount });
-    let found = search.query ? '검색 결과' : '필터에 맞는 장비';
+    const found = (0, runtime.deps._t)('필터에 맞는 장비');
     if (search.active) pageLabel = (0, runtime.deps._t)('{found} {totalMatches}개, {matchingPages}페이지', { found, totalMatches: search.totalMatches, matchingPages: search.matchingPages });
     if (label) {
         label.textContent = pageLabel;
@@ -131,7 +125,7 @@ export function renderTemporaryStorage(runtime) {
     }
     let cards = items.map(item => {
         let key = runtime.deps.equipmentInventoryGridRuntime.getItemKey(item);
-        let footprint = (0, runtime.deps.getEquipmentInventoryFootprint)(item);
+        let footprint = getEquipmentBagFootprint(item);
         return `<button type="button" class="equipment-temporary-item rarity-${item.rarity || 'normal'}${runtime.deps.itemInfluencesUi.influenceClasses(item)}" style="${runtime.deps.itemInfluencesUi.influenceStyle(item)}" data-temporary-key="${(0, runtime.deps.escapeHTML)(key)}" onclick="equipmentInventoryInteraction.restoreTemporaryItem(this.dataset.temporaryKey)"><img src="${(0, runtime.deps.getEquipmentGridVisualAsset)(item)}" alt="" draggable="false"><span>${(0, runtime.deps.escapeHTML)(item.name || item.baseName || '장비')}</span><small>${(0, runtime.deps._t)('{columns}×{rows}, 회수', { columns: footprint.columns, rows: footprint.rows })}</small></button>`;
     }).join('');
     (0, runtime.deps.writeHtmlIfChanged)(root, `<header><strong>${(0, runtime.deps._t)('임시 보관함')}</strong><span>${(0, runtime.deps._t)('{length}개', { length: items.length })}</span></header><p>${(0, runtime.deps._t)('이전 배치에서 복구된 장비입니다. 빈칸을 확보한 뒤 눌러서 회수하세요. 루프가 끝나면 비워집니다.')}</p><div>${cards}</div>`);

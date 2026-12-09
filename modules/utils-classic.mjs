@@ -92,7 +92,6 @@ const inventory = new EquipmentInventoryCapacity({
     get CONTENT_UNLOCK_CATALOG() { return CONTENT_UNLOCK_CATALOG; },
     get EQUIPMENT_INVENTORY_MAX_PAGES() { return EQUIPMENT_INVENTORY_MAX_PAGES; },
     get EQUIPMENT_INVENTORY_CELLS_PER_PAGE() { return EQUIPMENT_INVENTORY_CELLS_PER_PAGE; },
-    get getEquipmentInventoryFootprint() { return typeof getEquipmentInventoryFootprint === 'undefined' ? undefined : getEquipmentInventoryFootprint; },
     get equipmentInventoryGridRuntime() { return typeof equipmentInventoryGridRuntime === 'undefined' ? undefined : equipmentInventoryGridRuntime; }
 });
 const text = new StatText({

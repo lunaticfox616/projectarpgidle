@@ -1,6 +1,7 @@
 import { clampFiniteNumber } from './saved-number.mjs';
 import { normalizeTabLayoutSettings, normalizeAutomationSettings } from './saved-settings.mjs';
 import { normalizeLoopMutationState } from './saved-combat-values.mjs';
+import { HERO_SKIN_UNLOCKS, isHeroSkinUnlocked } from '../data/hero-skin-unlocks.mjs';
 
 export function restorePassiveEvolution(context) {
     context.merged.passiveStarEvolution = !!context.merged.passiveStarEvolution;
@@ -91,6 +92,9 @@ export function restoreHeroAppearance(deps, context) {
     restoreFixedAppearanceClass(deps, context);
     restoreDiscoveredClasses(deps, context);
     restoreAppearanceMode(deps, context);
+    for (const flag of Object.values(HERO_SKIN_UNLOCKS)) context.merged[flag] = context.save?.[flag] === true;
+    const skin = context.save?.heroSkinId;
+    context.merged.heroSkinId = isHeroSkinUnlocked(context.merged, skin) ? skin : null;
 }
 
 function restoreFixedAppearanceClass(deps, context) {

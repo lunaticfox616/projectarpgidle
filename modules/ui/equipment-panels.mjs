@@ -1,3 +1,5 @@
+import { getEquipmentBagFootprint } from '../domain/item-footprints.mjs';
+
 export function isCraftSelectionEquipAvailableLocal(runtime) {
     return typeof runtime.deps.isCraftSelectionEquip === 'function' && (0, runtime.deps.isCraftSelectionEquip)();
 }
@@ -36,56 +38,6 @@ export function getDropOnlyItemSourceMeta(runtime, item) {
     return sourceKey ? (map[sourceKey] || null) : null;
 }
 
-export function getEquipSearchQueryLocal(runtime) {
-    try {
-        if (typeof runtime.deps.getSearchFilterState === 'function') {
-            let sf = (0, runtime.deps.getSearchFilterState)();
-            if (sf && typeof sf.equip === 'string') return sf.equip;
-        }
-        let d = runtime.deps.game && runtime.deps.game.settings && runtime.deps.game.settings.searchFilters;
-        return d && typeof d.equip === 'string' ? d.equip : '';
-    } catch (error) {
-        runtime.deps.console.error('equipment search query failed:', error);
-        return '';
-    }
-}
-
-export function highlightEquipTextLocal(runtime, text, query) {
-    let raw = String(text || '');
-    let q = String(query || '').trim().toLowerCase();
-    if (!q) return (0, runtime.deps.escapeHTML)(raw);
-    let tokens = q.split(/\s+/).filter(Boolean).sort((a,b)=>b.length-a.length);
-    if (tokens.length <= 0) return (0, runtime.deps.escapeHTML)(raw);
-    let lower = raw.toLowerCase();
-    let ranges = [];
-    tokens.forEach(tok => {
-        let from = 0;
-        while (from < lower.length) {
-            let idx = lower.indexOf(tok, from);
-            if (idx < 0) break;
-            ranges.push([idx, idx + tok.length]);
-            from = idx + Math.max(1, tok.length);
-        }
-    });
-    if (ranges.length <= 0) return (0, runtime.deps.escapeHTML)(raw);
-    ranges.sort((a,b)=>a[0]-b[0] || a[1]-b[1]);
-    let merged = [];
-    ranges.forEach(([s,e]) => {
-        let last = merged[merged.length - 1];
-        if (!last || s > last[1]) merged.push([s,e]);
-        else last[1] = Math.max(last[1], e);
-    });
-    let out = '';
-    let cur = 0;
-    merged.forEach(([s,e]) => {
-        if (s > cur) out += (0, runtime.deps.escapeHTML)(raw.slice(cur, s));
-        out += `<mark style="background:#5a4a1a;color:#ffe8a3;padding:0 1px;border-radius:2px;">${(0, runtime.deps.escapeHTML)(raw.slice(s, e))}</mark>`;
-        cur = e;
-    });
-    if (cur < raw.length) out += (0, runtime.deps.escapeHTML)(raw.slice(cur));
-    return out;
-}
-
 /** 장착 칸 이름: 칸이 좁아(약 68px) "마법의 녹…"처럼 등급 수식어만 남았다 — 등급은 글자색이 말해 주니 바탕 이름을 쓴다.
 * 고유 · 특수 이름 장비는 그 이름이 곧 정체라 그대로(전체 이름은 title과 툴팁). */
 export function paperdollItemLabel(runtime, item) {
@@ -99,6 +51,8 @@ export function getPaperdollSlots(runtime, equipment = runtime.deps.game.equipme
     return isThirdRingOpen(runtime) || (equipment || {})['반지3'] ? [...slots, '반지3'] : slots;
 }
 
+const EQUIPPED_SLOT_ORDER = ['무기', '방패', '투구', '갑옷', '장갑1', '장갑2', '허리띠', '신발', '목걸이', '반지1', '반지2', '반지3'];
+
 /** 장착 칸을 그리고 배치를 고른다(css/equipment-window.css): 세 번째 반지는 코어 칸이 없으면 그 자리, 코어가 있으면 신발 아래 줄. */
 export function setPaperdollHtml(runtime, targetId, html) {
     const list = runtime.deps.document.getElementById(targetId);
@@ -109,16 +63,9 @@ export function setPaperdollHtml(runtime, targetId, html) {
 
 export function renderPaperdoll(runtime, targetId) {
     let html = '';
-    let query = getEquipSearchQueryLocal(runtime);
-    let hi = (text) => {
-        try {
-            if (typeof runtime.deps.highlightSearchText === 'function') return (0, runtime.deps.highlightSearchText)(text, query);
-        } catch (error) {
-            runtime.deps.console.error('equipment search highlight failed:', error);
-        }
-        return highlightEquipTextLocal(runtime, text, query);
-    };
-    getPaperdollSlots(runtime).forEach(slot => {
+    const slots = getPaperdollSlots(runtime);
+    const displaySlots = targetId === 'ui-equip-list' ? EQUIPPED_SLOT_ORDER.filter(slot => slots.includes(slot)) : slots;
+    displaySlots.forEach(slot => {
         let item = runtime.deps.game.equipment[slot];
         let displaySlot = (0, runtime.deps.getItemSlotDisplayLabel)(null, slot.replace(/[123]$/, ''));
         let selected = isCraftSelectionEquipAvailableLocal(runtime) && getCraftSelectionRefLocal(runtime) === slot;
@@ -131,7 +78,7 @@ export function renderPaperdoll(runtime, targetId) {
             let preview = `if(window.matchMedia('(hover: hover)').matches) showItemTooltip(event, '${slot}', true)`;
             html += `<div class="slot-box equipment-slot slot-${slot} rarity-${item.rarity || 'normal'} ${selected ? 'selected' : ''} ${sourceTone}${runtime.deps.itemInfluencesUi.influenceClasses(item)}" style="${runtime.deps.itemInfluencesUi.influenceStyle(item)}" data-slot="${slot}" data-item-tooltip-anchor="1" onclick="${click}" ondblclick="${doubleClick}" onmouseenter="${preview}" onmousemove="${preview}" onmouseleave="hideItemTooltip(event)">
                 <div class="equipment-slot-head"><span>${displaySlot}</span></div><div class="equipment-slot-visual"><img src="${(0, runtime.deps.getEquipmentGridVisualAsset)(item)}" alt="" aria-hidden="true" draggable="false">${runtime.deps.equipmentSocketsUi.badgesHtml(item, `slot:${slot}`)}${runtime.deps.equipmentWindowUi.tierHtml(item)}${runtime.deps.equipmentWindowUi.baseStepHtml(item)}</div>
-                <div class="item-title equipment-slot-name ${item.rarity}">${hi(paperdollItemLabel(runtime, item))}</div>
+                <div class="item-title equipment-slot-name ${item.rarity}">${runtime.deps.escapeHTML(paperdollItemLabel(runtime, item))}</div>
             </div>`;
         } else {
             let emptyClick = ` onclick="equipmentInventoryInteraction.handleEquippedItemClick(event,'${slot}')"`;
@@ -150,8 +97,7 @@ export function renderPaperdoll(runtime, targetId) {
 /** Keep the existing five arguments without a new object allocation for each slot. */
 export function createEquipmentGridItemRenderer(runtime) {
     return function renderEquipmentGridItem(item, idx, triageResult, placement, filterState) {
-        let size = (0, runtime.deps.getEquipmentInventoryFootprint)(item);
-        let footprint = placement || { column: 0, row: 0, columns: size.columns, rows: size.rows };
+        let footprint = placement || { column: 0, row: 0, ...getEquipmentBagFootprint(item) };
         let asset = (0, runtime.deps.getEquipmentGridVisualAsset)(item);
         let sourceMeta = getDropOnlyItemSourceMeta(runtime, item);
         let presetProtected = equipmentPresetProtected(runtime, item);

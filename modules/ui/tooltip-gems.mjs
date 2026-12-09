@@ -1,4 +1,5 @@
 import { reuseInfoTooltip } from './tooltip-core.mjs';
+import { ailmentRuleText } from './ailment-description.mjs';
 import { keepKoreanUnitParticles } from '../common/text.mjs';
 import { areaSkillKind, effectAreaTargetLimit } from '../domain/skill-effect-expansion.mjs';
 
@@ -154,6 +155,8 @@ function appendRuneHitDetails(runtime, html, context) {
 
 function appendRuneAilmentDetails(runtime, html, context) {
     const { skill } = context;
+    const type = ({ fire: 'ignite', chaos: 'poison' })[skill.ele];
+    if (type && skill.baseDmg > 0) html += '<div class="tooltip-line">' + ailmentRuleText(runtime.deps._t, type) + '</div>';
     if (skill.activeAilmentDamageMore) html += `<div class="tooltip-line">${(0, runtime.deps._t)('{type} 상태인 적에게 적중 피해 {pct}% 증폭', { type: (0, runtime.deps.getAilmentDisplayLabel)(skill.activeAilmentDamageMore.type), pct: skill.activeAilmentDamageMore.pct })}</div>`;
     if (skill.consumeAilmentDamageMore) {
         let consumeText = skill.consumeAilmentDamageMore.map(row => (0, runtime.deps._t)('{type} 소모 시 {pct}%', { type: (0, runtime.deps.getAilmentDisplayLabel)(row.type), pct: row.pct })).join(' / ');

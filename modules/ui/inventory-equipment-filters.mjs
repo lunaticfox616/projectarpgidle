@@ -1,5 +1,7 @@
-import { matchSearchQuery } from '../common/text.mjs';
 import { equipmentInventorySlot, setEquipmentSlotFilter, equipmentMobilePane } from '../state/search-filters.mjs';
+import { getInventoryRarityFilterKeys, getInventoryRarityFilter } from './static-inventory-filters.mjs';
+
+const ITEM_TAG_GROUPS = ['option', 'unique'];
 
 function equipmentSearchStatText(deps, stat, resolveName) {
     const value = stat || {};
@@ -15,37 +17,133 @@ export function getEquipmentSearchText(runtime, item) {
     return `${item.name || ''} ${item.baseName || ''} ${deps.getItemSlotDisplayLabel(item)} ${deps.getWeaponCategoryName(item)} ${item.rarity || ''} ${deps.ITEM_RARITY_LABELS[item.rarity] || ''} ${base} ${stats} ${under}`;
 }
 
-function syncSlotFilterOptions(runtime, select, slots) {
-    if (!select) return;
-    const signature = JSON.stringify(slots);
-    if (select.dataset.optionSignature === signature) return;
+function renderTagSelect(runtime, id, allLabel, tags, value) {
     const deps = runtime.deps;
-    select.innerHTML = `<option value="all">${deps._t('모든 칸')}</option>${slots.map(slot => `<option value="${deps.escapeHTML(slot)}">${deps.escapeHTML(deps.getItemSlotDisplayLabel(null, slot))}</option>`).join('')}`;
-    select.dataset.optionSignature = signature;
+    const select = deps.document.getElementById(id);
+    if (!select) return;
+    const choices = Array.from(tags).sort((a, b) => a[1].localeCompare(b[1], deps.i18n.locale));
+    const signature = JSON.stringify([allLabel, choices]);
+    if (select.dataset.optionSignature !== signature) {
+        // Keep the native picker intact while the rest of the bag refreshes.
+        if (select === deps.document.activeElement && select.dataset.optionSignature) {
+            select.dataset.optionUpdatePending = 'true';
+            return;
+        }
+        const options = choices.map(([key, label]) => `<option value="${deps.escapeHTML(key)}">#${deps.escapeHTML(label)}</option>`).join('');
+        select.innerHTML = `<option value="">${deps.escapeHTML(allLabel)}</option>${options}`;
+        select.dataset.optionSignature = signature;
+    }
+    delete select.dataset.optionUpdatePending;
+    if (select.value !== value) select.value = value;
 }
 
-export function getSortedEquipmentInventoryRows(runtime, query, isItemRarityVisible) {
+function getItemTagSelection(runtime) {
+    const owner = runtime.deps.game;
+    if (runtime.state.tagOwner !== owner) {
+        runtime.state.tagOwner = owner;
+        runtime.state.itemTags = { option: '', unique: '' };
+    }
+    return runtime.state.itemTags;
+}
+
+export function hasEquipmentInventoryItemTags(runtime) {
+    return Object.values(getItemTagSelection(runtime)).some(Boolean);
+}
+
+function getItemOptions(item) {
+    const baseStats = Array.isArray(item.baseStats) ? item.baseStats : [];
+    const stats = Array.isArray(item.stats) ? item.stats : [];
+    return [...baseStats, ...stats, item.underEnchant, item.stat].filter(Boolean);
+}
+
+function collectItemOption(deps, tags, stat) {
+    const id = String(stat.id || '').trim();
+    const name = String(stat.statName || '').trim();
+    if (!id && !name) return '';
+    const key = id ? `id:${id}` : `name:${name}`;
+    if (tags.has(key)) return key;
+    const localized = deps.getStatName(id) || id;
+    tags.set(key, localized !== id ? localized : deps._t(name || id));
+    return key;
+}
+
+function describeBagRows(runtime) {
     const { deps } = runtime;
-    const owner = deps.game;
-    let slotValue = equipmentInventorySlot(owner);
-    const slots = Array.from(new Set(owner.inventory.map(item => item && item.slot).filter(Boolean))).sort((a, b) => a.localeCompare(b, deps.i18n.locale));
-    if (!slots.includes(slotValue)) slotValue = 'all';
-    const slotSelect = deps.document.getElementById('ui-equipment-slot-filter');
-    syncSlotFilterOptions(runtime, slotSelect, slots);
-    if (slotSelect) slotSelect.value = slotValue;
-    const visualFilterActive = [slotValue !== 'all', String(query || '').trim().length > 0,
-        owner.inventory.some(item => item && !isItemRarityVisible(item))].some(Boolean);
-    const rows = owner.inventory.map((item, idx) => ({ item, idx })).map(row => {
-        const item = row.item || {};
-        const searchMatched = matchSearchQuery(getEquipmentSearchText(runtime, item), query);
-        return { ...row, filterActive: visualFilterActive,
-            filterMatched: ['all', item.slot].includes(slotValue) && isItemRarityVisible(item) && searchMatched };
-    }).sort((a, b) => b.idx - a.idx);
-    return deps.equipmentTriage ? deps.equipmentTriage.filterRows(rows) : rows;
+    const tags = { slot: new Map(), option: new Map(), unique: new Map() };
+    const rows = deps.game.inventory.flatMap((item, idx) => {
+        if (!item) return [];
+        if (item.slot && !tags.slot.has(item.slot)) tags.slot.set(item.slot, deps.getItemSlotDisplayLabel(null, item.slot));
+        const uniqueName = item.rarity === 'unique' ? String(item.name || item.baseName || '') : '';
+        const unique = uniqueName && `name:${uniqueName}`;
+        if (unique && !tags.unique.has(unique)) tags.unique.set(unique, deps._t(uniqueName));
+        const options = getItemOptions(item).map(stat => collectItemOption(deps, tags.option, stat));
+        return [{ item, idx, options, unique }];
+    });
+    return { tags, rows };
+}
+
+function getBagTagFilters(runtime, tags, includeItemTags) {
+    const itemTags = includeItemTags ? getItemTagSelection(runtime) : { option: '', unique: '' };
+    for (const group of ITEM_TAG_GROUPS) {
+        if (!tags[group].has(itemTags[group])) itemTags[group] = '';
+    }
+    const slot = equipmentInventorySlot(runtime.deps.game);
+    const rarities = getInventoryRarityFilter(runtime);
+    const hiddenRarities = getInventoryRarityFilterKeys().filter(rarity => !rarities[rarity]);
+    return { ...itemTags, slot: tags.slot.has(slot) ? slot : '', hiddenRarities };
+}
+
+function itemMatchesTags(row, filters, isItemRarityVisible) {
+    const { option, unique, slot } = filters;
+    return (!slot || row.item.slot === slot) && isItemRarityVisible(row.item)
+        && (!option || row.options.includes(option)) && (!unique || row.unique === unique);
+}
+
+function syncBagTagControls(runtime, tags, filters, active) {
+    const { deps } = runtime;
+    renderTagSelect(runtime, 'ui-equipment-slot-filter', deps._t('모든 칸'), tags.slot, filters.slot);
+    renderTagSelect(runtime, 'ui-equipment-option-filter', deps._t('모든 옵션'), tags.option, filters.option);
+    renderTagSelect(runtime, 'ui-equipment-unique-filter', deps._t('모든 고유 장비'), tags.unique, filters.unique);
+    const reset = deps.document.getElementById('ui-equipment-tag-reset');
+    if (reset) reset.disabled = !active;
+    const summary = deps.document.getElementById('ui-equipment-tag-summary');
+    if (!summary) return;
+    const labels = Object.keys(tags).map(group => tags[group].get(filters[group])).filter(Boolean);
+    if (filters.hiddenRarities.length) {
+        const selected = getInventoryRarityFilterKeys().filter(rarity => !filters.hiddenRarities.includes(rarity));
+        labels.unshift(...selected.map(rarity => deps._t(deps.ITEM_RARITY_LABELS[rarity])));
+    }
+    const text = labels.map(label => `#${label}`).join(' · ') || (active ? deps._t('표시할 장비가 없습니다.') : '');
+    if (summary.textContent !== text) summary.textContent = text;
+    summary.hidden = !active;
+}
+
+export function getEquipmentInventoryBagView(runtime, isItemRarityVisible, includeItemTags = true) {
+    const { tags, rows } = describeBagRows(runtime);
+    const filters = getBagTagFilters(runtime, tags, includeItemTags);
+    const filterActive = Boolean(filters.slot || filters.option || filters.unique || filters.hiddenRarities.length);
+    syncBagTagControls(runtime, tags, filters, filterActive);
+    const matchedRows = rows.reverse().map(row => {
+        const tagMatched = itemMatchesTags(row, filters, isItemRarityVisible);
+        return { item: row.item, idx: row.idx, filterActive, tagMatched, filterMatched: tagMatched };
+    });
+    const triage = runtime.deps.equipmentTriage;
+    const triageFilter = triage?.currentFilter() || 'all';
+    const filterKey = filterActive || triageFilter !== 'all' ? JSON.stringify([filters, triageFilter]) : '';
+    return { rows: triage ? triage.filterRows(matchedRows) : matchedRows, filterKey };
+}
+
+function resetBagTags(runtime) {
+    for (const group of ITEM_TAG_GROUPS) getItemTagSelection(runtime)[group] = '';
+    setEquipmentSlotFilter(runtime.deps.game, 'slot', 'all');
+    const rarities = getInventoryRarityFilter(runtime);
+    for (const rarity of getInventoryRarityFilterKeys()) rarities[rarity] = true;
 }
 
 export function setEquipmentInventoryView(runtime, key, value) {
-    setEquipmentSlotFilter(runtime.deps.game, key, value);
+    if (key === 'reset') resetBagTags(runtime);
+    else if (ITEM_TAG_GROUPS.includes(key)) getItemTagSelection(runtime)[key] = String(value || '');
+    else setEquipmentSlotFilter(runtime.deps.game, key, value);
     runtime.deps.updateStaticUI();
 }
 

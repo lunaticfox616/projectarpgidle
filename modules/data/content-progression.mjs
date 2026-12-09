@@ -41,7 +41,7 @@ const CONTENT_UNLOCK_SERIES = Object.freeze([
         description: '방치 중 전투 효율이 늘어납니다.',
         ranks: [[3, 1], [5, 1], [8, 1], [12, 2], [16, 2]] },
     { series: 'bagPage', rail: 'store', name: '가방 확장', nameTemplate: '가방 확장 {n}단계', art: 'ui/pixel/buttons/bag.png',
-        description: '장비 가방이 1페이지(100칸) 늘어납니다.',
+        description: '장비 가방이 1페이지(60칸) 늘어납니다.',
         ranks: [[5, 1], [10, 1], [15, 1], [20, 1], [25, 1], [30, 1], [40, 1], [50, 1], [60, 1], [70, 1], [80, 1]] },
     { series: 'stumpStorage', rail: 'store', name: '그루터기 보관함', nameTemplate: '그루터기 보관함 {n}단계', art: 'ui/pixel/buttons/stump.png', storage: 25,
         description: '그루터기 함 보관함이 25칸 늘어납니다.',

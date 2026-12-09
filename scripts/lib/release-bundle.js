@@ -19,6 +19,7 @@ const espree = require('espree');
 const RELEASE_EXCLUDED_SCRIPTS = Object.freeze(['js/dev-test-panel-ui.js']);
 const DEV_ONLY_START = '/* @dev-only */';
 const DEV_ONLY_END = '/* @end-dev-only */';
+const STUDIO_MARKUP = /[ \t]*<!-- @studio-only -->[\s\S]*?<!-- @end-studio-only -->\r?\n?/g;
 const FORBIDDEN_IDENTIFIERS = Object.freeze(['devTestPanel', 'setTestCombatSpeed', 'testCombatSpeed', 'setCombatTestImmortal',
     'combatTestImmortal', 'setTestLevel', 'setTestPresentation', 'setTestFullCutscenes']);
 const PARSE_OPTIONS = Object.freeze({ ecmaVersion: 'latest', sourceType: 'script', loc: true });
@@ -96,8 +97,32 @@ async function assertReleaseClean(destination, html) {
 
 /** Applies the release rules to the copied files in destination and returns the release index.html built from html. */
 async function prepareRelease(destination, html) {
+    // Local mobile builds can include the separately supplied VFX sheets.
+    const output = path.join(destination, 'assets');
+    for (const name of ['vfx.png', 'vfx2.png', 'vfx3.png', 'pack-atlas.png']) {
+        const file = path.join('stage-vfx', name);
+        const target = path.join(output, file);
+        const source = path.resolve(__dirname, '../../assets', file);
+        if (!(await fs.stat(target).catch(() => null)) && await fs.stat(source).catch(() => null)) {
+            await fs.copyFile(source, target);
+        }
+    }
+    if (!(await fs.stat(path.join(output, 'stage-vfx/pack-atlas.png')).catch(() => null))) {
+        html = html.replace('<html ', '<html data-skill-pack="absent" ');
+    }
+    for (const [dir, prefix, minimum] of [
+        ['items/pixel-32', '', 525],
+        ['enemies/gothic-pixel', '', 261],
+        ['ui/pixel/nav-clean', '', 24],
+        ['ui/pixel', 'unlock-wood-ash-', 4]
+    ]) {
+        const names = await fs.readdir(path.join(output, dir), { recursive: true });
+        const count = names.filter(name => name.startsWith(prefix) && name.endsWith('.png')).length;
+        if (count < minimum) throw new Error(dir + ': found ' + count + ' PNGs, expected at least ' + minimum);
+    }
     await stripReleasedScripts(destination);
-    const released = removeExcludedScriptTags(html);
+    const released = removeExcludedScriptTags(html).replace(STUDIO_MARKUP, '');
+    if (/<!-- @(?:end-)?studio-only -->/.test(released)) throw new Error('Unclosed studio-only markup in release index.html');
     await assertReleaseClean(destination, released);
     return released;
 }

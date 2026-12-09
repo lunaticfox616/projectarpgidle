@@ -1,13 +1,32 @@
 import { cancelCarry } from './equipment-inventory-carry.mjs';
 import { setFocusedKey } from './equipment-inventory-model.mjs';
 
-export function toggleTouchArrange(runtime, button) {
+export function setManualArrange(runtime, enabled, moveFocus = true) {
+    if (runtime.state.touchArrange === enabled) return;
+    runtime.deps.clearTimeout(runtime.state.manualArrangeTapTimer);
+    runtime.state.manualArrangeTapTimer = null;
     cancelCarry(runtime);
-    runtime.state.touchArrange = !runtime.state.touchArrange;
-    ['item-tab-equip', 'stump-equip-host'].forEach(id => runtime.deps.document.getElementById(id)?.classList.toggle('touch-arrange', runtime.state.touchArrange));
-    button.setAttribute('aria-pressed', String(runtime.state.touchArrange));
-    button.setAttribute('aria-label', runtime.state.touchArrange ? '배치 완료' : '배치 모드');
-    button.querySelector('span').textContent = runtime.state.touchArrange ? (0, runtime.deps._t)('완료') : (0, runtime.deps._t)('배치');
+    const { document } = runtime.deps;
+    runtime.state.touchArrange = enabled;
+    for (const id of ['item-tab-equip', 'stump-equip-host']) document.getElementById(id)?.classList.toggle('touch-arrange', enabled);
+    const menu = document.getElementById('eqw-arrange-menu');
+    const done = document.getElementById('eqw-arrange-done');
+    if (!menu || !done) return;
+    menu.open = false;
+    menu.hidden = enabled;
+    done.hidden = !enabled;
+    if (!moveFocus) return;
+    focus(runtime, null);
+    (enabled ? done : menu.querySelector('summary'))?.focus({ preventScroll: true });
+}
+
+export function finishManualArrangeTap(runtime, event) {
+    if (event.pointerType !== 'touch' || !event.isPrimary || !runtime.state.touchArrange) return;
+    const hit = runtime.deps.document.elementFromPoint(event.clientX, event.clientY);
+    if (!event.currentTarget.contains(hit)) return;
+    runtime.deps.clearTimeout(runtime.state.manualArrangeTapTimer);
+    // Chromium may omit the click on the first tap after a drag. Let the native click run first.
+    runtime.state.manualArrangeTapTimer = runtime.deps.setTimeout(() => setManualArrange(runtime, false), 80);
 }
 
 export function positionInspector(runtime) {

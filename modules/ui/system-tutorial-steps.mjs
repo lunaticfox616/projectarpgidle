@@ -109,9 +109,9 @@ export function salvageStep(runtime, before) {
 }
 
 export function sampleAttackRune(runtime) {
-    runtime.deps.game.skills.push('화염 참격');
-    runtime.deps.game.activeSkill = '화염 참격';
-    runtime.deps.game.gemData['화염 참격'] = (0, runtime.deps.normalizeGemRecord)(null);
+    if (!runtime.deps.game.skills.includes('강타')) runtime.deps.game.skills.push('강타');
+    runtime.deps.game.activeSkill = '강타';
+    runtime.deps.game.gemData['강타'] = (0, runtime.deps.normalizeGemRecord)(null);
 }
 
 export function createStep() {

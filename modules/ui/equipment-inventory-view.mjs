@@ -1,7 +1,7 @@
 import { setPage, renderPageControls, renderTemporaryStorage, restoreTemporaryItem, createPageButtonHtml } from './equipment-inventory-pages.mjs';
 import { dropOnChat, dropOnSocket, dropOnStumpCube, cancelCarry, createInitializeCarry } from './equipment-inventory-carry.mjs';
 import { hoverEquipment, leaveEquipment, startPointer, updatePointer, finishPointer, cancelPointer, handleKeydown, dropOnEquipmentSlot, moveFocusedTo, handleItemClick, handleItemDoubleClick, handleEquippedItemClick, autoArrange, notifyBagRepacked, bindPointerEvents } from './equipment-inventory-input.mjs';
-import { positionInspector, focus, toggleTouchArrange } from './equipment-inventory-inspector.mjs';
+import { positionInspector, focus, setManualArrange, finishManualArrangeTap } from './equipment-inventory-inspector.mjs';
 import { getFocusedKey, getFocusedEquipmentSlot, setFocusedKey, isCarrying, isCarryingKey, getPageIndex } from './equipment-inventory-model.mjs';
 import { listenView, releaseViewEvents } from './view-events.mjs';
 import { releaseInspectorGuard } from './equipment-inventory-inspector.mjs';
@@ -9,7 +9,7 @@ import { releaseInspectorGuard } from './equipment-inventory-inspector.mjs';
 /** Owns this screen's transient state. deps reads the current game after save replacement. */
 export function createEquipmentInventoryView(deps) {
     const runtime = { deps, state: {}, handlers: {}, api: null, active: true, listeners: [], bound: false };
-    const handlers = { hoverEquipment, leaveEquipment, startPointer, updatePointer, finishPointer, cancelPointer, handleKeydown, positionInspector, dropOnChat, dropOnSocket, dropOnEquipmentSlot, dropOnStumpCube, getFocusedKey, getFocusedEquipmentSlot, setFocusedKey, isCarrying, isCarryingKey, getPageIndex, setPage, renderPageControls, renderTemporaryStorage, restoreTemporaryItem, focus, moveFocusedTo, handleItemClick, handleItemDoubleClick, handleEquippedItemClick, cancelCarry, autoArrange, toggleTouchArrange, notifyBagRepacked, bindPointerEvents };
+    const handlers = { hoverEquipment, leaveEquipment, startPointer, updatePointer, finishPointer, cancelPointer, handleKeydown, positionInspector, dropOnChat, dropOnSocket, dropOnEquipmentSlot, dropOnStumpCube, getFocusedKey, getFocusedEquipmentSlot, setFocusedKey, isCarrying, isCarryingKey, getPageIndex, setPage, renderPageControls, renderTemporaryStorage, restoreTemporaryItem, focus, moveFocusedTo, handleItemClick, handleItemDoubleClick, handleEquippedItemClick, cancelCarry, autoArrange, setManualArrange, finishManualArrangeTap, notifyBagRepacked, bindPointerEvents };
     for (const [name, handler] of Object.entries(handlers)) runtime.handlers[name] = handler.bind(undefined, runtime);
     initialize(runtime);
     runtime.handlers.pageButtonHtml = createPageButtonHtml(runtime);
@@ -33,7 +33,8 @@ export function createEquipmentInventoryView(deps) {
         handleEquippedItemClick: runtime.handlers.handleEquippedItemClick,
         cancelCarry: runtime.handlers.cancelCarry,
         autoArrange: runtime.handlers.autoArrange,
-        toggleTouchArrange: runtime.handlers.toggleTouchArrange,
+        setManualArrange: runtime.handlers.setManualArrange,
+        finishManualArrangeTap: runtime.handlers.finishManualArrangeTap,
         dispose: () => disposeEquipmentInventory(runtime)
     });
     listenView(runtime, runtime.deps.window, 'project-idle:bag-repacked', runtime.handlers.notifyBagRepacked);
@@ -56,8 +57,9 @@ function initialize(runtime) {
     runtime.state.pendingPointer = null;
     runtime.state.activePage = 0;
     runtime.state.doubleClickCandidateKey = null;
-    runtime.state.lastPageSearchQuery = '';
+    runtime.state.lastPageFilterKey = '';
     runtime.state.touchArrange = false;
+    runtime.state.manualArrangeTapTimer = null;
     runtime.state.pageInView = 0;
     runtime.state.CARRY_DROPS = [runtime.handlers.dropOnChat, runtime.handlers.dropOnSocket, runtime.handlers.dropOnEquipmentSlot, runtime.handlers.dropOnStumpCube];
     runtime.state.ARRANGE_LABELS = Object.freeze({ recent: '최근 획득순', rarity: '등급순', slot: '부위순', size: '크기순' });
@@ -67,7 +69,8 @@ function disposeEquipmentInventory(runtime) {
     releaseViewEvents(runtime);
     const pointer = runtime.state.pointerState;
     if (pointer?.source.hasPointerCapture?.(pointer.pointerId)) pointer.source.releasePointerCapture(pointer.pointerId);
-    cancelCarry(runtime);
+    if (runtime.state.touchArrange) setManualArrange(runtime, false, false);
+    else cancelCarry(runtime);
     runtime.deps.cancelAnimationFrame(runtime.state.carryFrame);
     runtime.deps.clearTimeout(runtime.state.swallowTimer);
     releaseInspectorGuard(runtime);

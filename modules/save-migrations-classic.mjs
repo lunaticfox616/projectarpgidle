@@ -8,6 +8,7 @@ import { restoreSavedGame } from './persistence/restore-saved-game.mjs';
 const deps = {
     get ABYSS_START_ZONE_ID() { return ABYSS_START_ZONE_ID; },
     get ACT_BOSS_ASSET_KEYS() { return ACT_BOSS_ASSET_KEYS; },
+    get STORY_ACTS() { return STORY_ACTS; },
     get ACT_MONSTER_VISUAL_BY_ID() { return ACT_MONSTER_VISUAL_BY_ID; },
     get ACT_ZONE_COUNT() { return ACT_ZONE_COUNT; },
     get ATLAS() { return ATLAS; },

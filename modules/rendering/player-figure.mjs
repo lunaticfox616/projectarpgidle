@@ -1,4 +1,5 @@
 import { clampNumber } from '../common/numbers.mjs';
+import { usesHeldWeaponTrail } from './stage-weapon-trail-owner.mjs';
 import { MOBILE_HERO_ART_DOT } from '../common/stage-art-scale.mjs';
 import { getBattleActorDrawAlpha } from './battle-sprite-alpha.mjs';
 import { notePlayerMotionFx, getHanaSwingTiming, getHeroRunRate, HERO_RUN_SPEED_PERCENT } from './player-figure-timing.mjs';
@@ -39,7 +40,7 @@ class PlayerFigureRenderer {
      * 휘두름에 적힌 룬을 따른다(이동 칸의 룬을 쓰는 동안에는 주 룬이 아니다). */
     getStageHeroSwingLook(timing, stance) {
         const name = (timing.attack && timing.attack.skillName) || this.deps.activeSkill(), skill = this.deps.skills[name] || {};
-        return { spell: (skill.tags || []).includes('spell'),
+        return { spell: (skill.tags || []).includes('spell'), heldWeaponTrail: usesHeldWeaponTrail(name, skill),
             throwsWeapon: stance === 'flask' && HANA_THROWN_FLASK_GEMS.has(this.deps.atlas[name]?.id),
             motion: this.deps.stageView.poseMotions[timing.attack && timing.attack.pose] || this.deps.actors.motionFor(name, this.deps.appearance(), stance) };
     }

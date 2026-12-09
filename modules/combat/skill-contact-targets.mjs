@@ -20,7 +20,9 @@ export function tickPickWhirlSpinTargets(env, row) {
     if (!pick) return [];
     struck.push(pick.enemy.id);
     row.options.sourceCell = tickCopyCombatGridCell(env, env.owner.gridPlayer);
-    return [{ enemy: pick.enemy, mult: env.deps.getGridSkillTargetMult('whirl', struck.length - 1) }];
+    const order = struck.length - 1;
+    const opening = order === 0 ? (row.pStats.sSkill.openingStrikePct ?? 100) / 100 : 1;
+    return [{ enemy: pick.enemy, mult: opening * env.deps.getGridSkillTargetMult('whirl', order) }];
 }
 
 /** 대지의 함성 · 서리바람 내지르기 (js/combat-grid.js buildRadialBurstHitSequence): the monsters the drawn ring has touched since the last

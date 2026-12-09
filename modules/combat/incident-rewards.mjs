@@ -1,6 +1,14 @@
 import { incidentQuiet, incidentReceipt, incidentRule, incidentNote, incidentTell, incidentWorn, incidentOften } from '../combat/incident-common.mjs';
 import { incidentJoinFight, incidentMakeCritter } from '../combat/incident-critters.mjs';
 
+const incidentUnlockHiddenSlime = function* (env, enemy) {
+    if (enemy.critter !== 'gold' || enemy.critterPreview || env.owner.isGuideReplay || env.owner.hiddenSlimeUnlocked === true) return;
+    if (!(Math.random() < incidentRule(env).critter.hiddenSlimeChance)) return;
+    env.owner.hiddenSlimeUnlocked = true;
+    yield { kind: 'queueImportantSave', args: [200] };
+    yield* incidentTell(env.deps._t('히든 슬라임 스킨을 해금했습니다.'), 'chase', true);
+};
+
 /** 처치(js/combat-kill-rewards.js countKillForContent): 길 잃은 몬스터의 장비, 잡은 슬라임의 보상과 알림. 슬라임이 아니면 황금을 빚는 손(rise).
      * 방치 정산에서는 아무것도 하지 않는다(그동안 슬라임은 달아나지도 못한다). */
 export function* incidentOnKill(env, enemy, zone) {
@@ -14,6 +22,7 @@ export function* incidentOnKill(env, enemy, zone) {
     incidentReceipt(env, () => { incidentGrantCritterRewards(env, enemy, zone); if (rainbow) incidentGrantRainbowRewards(env, enemy, zone); });
     (yield* incidentNote(env, rainbow ? 'rainbow' : 'critter'));
     if (rainbow || !enemy.feast) (yield* incidentTell(rainbow ? '무지갯빛 수액 슬라임을 잡았습니다.' : '금빛 수액 슬라임을 잡았습니다.', rainbow ? 'chase' : 'reward', rainbow));
+    yield* incidentUnlockHiddenSlime(env, enemy);
 }
 
 /** 쓰러뜨린 몬스터(방 단위 무대의 보통 무리, 보스와 보스 단계의 호위, 오브젝트 웨이브 말고)가 그 자리에서 수액 슬라임으로 일어난다:

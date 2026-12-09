@@ -12,6 +12,8 @@ import { hitRecordKillProgress } from './kill-progression.mjs';
 import { playerGrantEliteTraitOnKill } from './player-stat-events.mjs';
 import { onHuntDeath } from '../domain/hunt-fields.mjs';
 
+const HIDDEN_BEE_DROP_CHANCE = 0.000001;
+
 /** A monster's death, once: it leaves the field, the kill is counted, rewards are given, kill effects and content runs advance, and
  * monsters a kill effect brought to 0 die in turn. 2026-10-18 split into the steps below (it was one function of complexity 151);
  * the order of every random roll is kept. */
@@ -44,7 +46,7 @@ export function* killHandleEnemyDeath(env, enemy, pStats) {
     killApplyUniqueKillEffects(env, pStats);
     yield* splashOverkill(env, enemy, pStats);
     clearKilledEnemyRuntime(env, enemy);
-    advanceBeehiveAfterKill(env, zone);
+    yield* advanceBeehiveAfterKill(env, zone, enemy);
     (yield* killAdvanceColonyWaveOnKill(env, zone, enemy));
     (yield* killFinishGrandBreachOnBossKill(env, enemy, zone));
     // 시체폭발/연쇄 피해 등으로 동시에 0 이하가 된 적은
@@ -67,10 +69,11 @@ function retireKilledEnemy(env, enemy, pStats) {
 
 function* announceKilledEnemy(env, enemy) {
     if (enemy.atlasPhase+1<enemy.atlasPhaseCount) return;
+    const storyRevive = enemy.isBoss && !enemy.chaosActRuler ? env.deps.STAGE_STORY_ART.revives[enemy.bossAssetKey] : null;
     yield { kind: 'addBattleFx', args: ['enemyDeath', {
         enemyId: enemy.id, name: enemy.name, color: env.deps.getElementColor(enemy.ele),
         // Reviving bosses keep their standing fade until the story animation ends.
-        duration: enemy.isBoss ? (env.deps.STAGE_STORY_ART.revives[enemy.bossAssetKey]?.total || 1600) : (enemy.isElite ? 500 : 340),
+        duration: enemy.isBoss ? (storyRevive?.total || 1600) : (enemy.isElite ? 500 : 340),
         boss: !!enemy.isBoss, elite: !!enemy.isElite, finisher: !!enemy.isBoss && isBossFinisher(env, enemy)
     }] };
 }
@@ -101,10 +104,26 @@ function clearKilledEnemyRuntime(env, enemy) {
     killClearDotFxThrottleForEnemy(env, enemy.id);
 }
 
-function advanceBeehiveAfterKill(env, zone) {
-    if (zone && zone.id === 'beehive_run' && env.owner.beehive && env.owner.beehive.inRun && env.deps.countBeehiveWaveAlive() === 0) {
-        if (typeof env.deps.onBeehiveWaveCleared === 'function') env.deps.onBeehiveWaveCleared();
-    }
+function* advanceBeehiveAfterKill(env, zone, enemy) {
+    const hive = env.owner.beehive;
+    if (zone?.id !== 'beehive_run' || !hive?.inRun || env.deps.countBeehiveWaveAlive() !== 0) return;
+    const queenDefeated = isFinalBeehiveQueen(hive, enemy);
+    if (typeof env.deps.onBeehiveWaveCleared === 'function') env.deps.onBeehiveWaveCleared();
+    if (queenDefeated) yield* killUnlockHiddenBee(env);
+}
+
+function isFinalBeehiveQueen(hive, enemy) {
+    return hive.queenActive && hive.awaitingClear && hive.branchStep >= 10
+        && enemy.isBoss && enemy.monsterVisualId === 'hive-queen';
+}
+
+function* killUnlockHiddenBee(env) {
+    const { owner } = env;
+    if (owner.hiddenBeeUnlocked === true || owner.isBackgroundCalculation || owner.isGuideReplay) return;
+    if (!(Math.random() < HIDDEN_BEE_DROP_CHANCE)) return;
+    owner.hiddenBeeUnlocked = true;
+    yield { kind: 'queueImportantSave', args: [200] };
+    yield { kind: 'killSay', args: [env.deps._t('호박벌 스킨을 해금했습니다.'), 'loot-unique'] };
 }
 
 function* settleRemainingDeaths(env, pStats) {

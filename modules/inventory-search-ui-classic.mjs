@@ -17,7 +17,8 @@ const inventorySearchView = createInventorySearchView({
 safeExposeGlobals({
     getSearchTokens, matchSearchQuery,
     getEquipmentSearchText: inventorySearchView.getEquipmentSearchText,
-    getSortedEquipmentInventoryRows: inventorySearchView.getSortedEquipmentInventoryRows,
+    getEquipmentInventoryBagView: inventorySearchView.getEquipmentInventoryBagView,
+    hasEquipmentInventoryItemTags: inventorySearchView.hasEquipmentInventoryItemTags,
     setEquipmentInventoryView: inventorySearchView.setEquipmentInventoryView,
     syncEquipmentMobilePane: inventorySearchView.syncEquipmentMobilePane,
     setEquipmentMobilePane: inventorySearchView.setEquipmentMobilePane,

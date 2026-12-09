@@ -1,6 +1,7 @@
-import { packMarkExplorationPackShape, packMarkExplorationAlertPack } from './exploration-pack-rules.mjs';
+import { packExplorationPackKey, packMarkExplorationPackShape, packMarkExplorationAlertPack } from './exploration-pack-rules.mjs';
 import { atlasChallenges } from '../data/atlas-challenges.mjs';
 import { dressHuntPack } from './hunt-traits.mjs';
+import { dressFieldBee } from './field-bee-spawn.mjs';
 
 // c.owner is the current game state, supplied for each call; deps are legacy domain services.
 /** 무리의 한 자리에 설 적. 그 자리에 따로 정한 배역(role: 케르베로스의 머리와 몸통)이 있으면 그 표식으로 만들고, 만든 뒤 꾸민다. */
@@ -36,6 +37,7 @@ export function packCreateActExplorationPack(c, zone, room, stage, {encounter = 
         Object.assign(enemy,cell,{gridMoveTimer:0,regenBank:0,spawnStamp:0,explorationPack:key});
         waiting.push(enemy);
     });
+    dressOrdinaryFieldPackBee(c, zone, room, { key, elite, encounter, formation }, waiting);
     c.deps.formation.placeRanks(waiting,formation);
     dressHuntPack(waiting,formation?.huntRule,formation?.originalCount);
     const pack={key,roomId:room.id,stage,waiting,aliveIds:waiting.map(enemy=>enemy.id),eliteIds:waiting.filter(enemy=>enemy.isElite).map(enemy=>enemy.id)};
@@ -43,4 +45,12 @@ export function packCreateActExplorationPack(c, zone, room, stage, {encounter = 
     packMarkExplorationAlertPack(c, pack);
     c.deps.atlasFinds.dressTreasurePack(zone,pack);
     return pack;
+}
+
+const ordinaryRoomRoles = new Set(['battle', 'optional']);
+
+function dressOrdinaryFieldPackBee(c, zone, room, { key, elite, encounter, formation }, waiting) {
+    if (elite || encounter || room.host || formation?.rescue || formation?.cast) return;
+    if (!ordinaryRoomRoles.has(room.role) || key !== packExplorationPackKey(room, null)) return;
+    dressFieldBee(zone, key, waiting, c.deps);
 }

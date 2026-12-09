@@ -1,3 +1,5 @@
+import { getEquipmentBagFootprint } from './item-footprints.mjs';
+
 /** Inventory capacity policy. Definitions and the current save are supplied lazily during boot.
  * Pre-ledger saves retain their loop-earned pages until the existing migration restores the ledger. */
 export class EquipmentInventoryCapacity {
@@ -27,9 +29,8 @@ export class EquipmentInventoryCapacity {
     }
 
     itemCells(item) {
-        const measure = this.deps.getEquipmentInventoryFootprint;
-        const footprint = typeof measure === 'function' ? measure(item) : { columns: 1, rows: 1 };
-        return Math.max(1, Math.floor(Number(footprint.columns) || 1)) * Math.max(1, Math.floor(Number(footprint.rows) || 1));
+        const { columns, rows } = getEquipmentBagFootprint(item);
+        return columns * rows;
     }
 
     getInventoryUsedCellCount(targetGame) {

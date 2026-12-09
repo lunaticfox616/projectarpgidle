@@ -1,3 +1,5 @@
+import { formatDamageNumberForDisplay } from '../common/damage-number-format.mjs';
+
 export function fillEmptySlots(runtime) {
     const { deps } = runtime;
     const equipped = deps.equipIntoEmptySlots(deps.game.inventory.slice());
@@ -19,6 +21,11 @@ export function updateFullWarnings(runtime) {
     const changed = element.style.display !== display;
     element.style.display = display;
     element.dataset.tip = full ? `${deps._t('{label} {used}/{limit}칸', { label: '장비', used, limit })}, ${deps._t('공간을 확보하세요')}` : '';
+    const gear = deps.document.getElementById('inventory-full-combat-gear');
+    if (gear) {
+        gear.style.display = display;
+        gear.dataset.tip = element.dataset.tip;
+    }
     if (changed && deps.document.body.classList.contains('desktop-windowed-ui') && typeof deps.syncDesktopRailGroups === 'function') {
         deps.syncDesktopRailGroups();
     }
@@ -28,30 +35,29 @@ export function setHtml(runtime, node, html) {
     if (node && node.__eqwHtml !== html) { node.innerHTML = html; node.__eqwHtml = html; }
 }
 
-export function ehpItems(runtime, stats) {
-    const profile = typeof runtime.deps.calculatePlayerEhpProfile === 'function' ? (0, runtime.deps.calculatePlayerEhpProfile)(stats) : null;
-    if (!profile) return '';
-    return runtime.state.EHP.map(([name, key]) => `<span style="--c:${runtime.state.COLOR[key]}" data-tip="${(0, runtime.deps._t)('직격 {value}', { value: fmt(runtime, profile.elements[key].direct) })}">${(0, runtime.deps._t)(name)} <b>${fmt(runtime, profile.elements[key].entropy)}</b></span>`).join('');
+function metricText(runtime, value) {
+    return value.toLocaleString(runtime.deps.i18n.locale, { maximumFractionDigits: 1 });
 }
 
-/** The phone's one-line summary: 유효 생명력 and the five values in one wrapping row. */
-export function ehpHtml(runtime, stats) {
-    const items = ehpItems(runtime, stats);
-    return items ? `<div class="eqw-ehp"><span class="eqw-ehp-label">${(0, runtime.deps._t)('유효 생명력')}</span>${items}</div>` : '';
+function compactMetric(runtime, value) {
+    if (value < 10_000) return metricText(runtime, value);
+    const locale = runtime.deps.i18n.locale;
+    return /^ko(?:-|$)/i.test(locale) ? formatDamageNumberForDisplay(value, 'korean_short')
+        : value.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 });
 }
 
-/** DPS and 유효 생명력 only (2026-10-21 사용자: "DPS/EHP 만 보이게 하고 나머지는 삭제해"; 저항, 생명력, 보호막, 방어도, 회피는 캐릭터 창에).
-* Names in the left column, values in the right one (2026-10-24 사용자: the five values stay one group when they wrap). */
-export function fullHtml(runtime, stats, dps) {
-    const ehp = ehpItems(runtime, stats);
-    return `<div class="eqw-summary-full"><span class="eqw-sum-label"><span class="px-center">DPS</span></span><div class="eqw-sum-value eqw-dps" style="--c:${runtime.state.COLOR.dps}"><b>${dps}</b></div>`
-        + (ehp ? `<span class="eqw-sum-label"><span class="px-center">${(0, runtime.deps._t)('유효 생명력')}</span></span><div class="eqw-sum-value eqw-ehp">${ehp}</div>` : '') + '</div>';
+function metricHtml(runtime, { label, value, color }) {
+    const { escapeHTML } = runtime.deps;
+    const exact = escapeHTML(metricText(runtime, value));
+    return `<span class="eqw-summary-metric" style="--c:${color}"><span>${escapeHTML(label)}</span>` +
+        `<b data-tip="${exact}" aria-label="${exact}">${escapeHTML(compactMetric(runtime, value))}</b></span>`;
 }
 
-/** The status values can refresh independently of the phone's persistent pane controls. */
-export function miniHtml(runtime, stats, dps) {
-    return `<div class="eqw-summary-mini">
-            <div class="eqw-mini-dps" style="--c:${runtime.state.COLOR.dps}"><small>DPS</small><b>${dps}</b></div><div class="eqw-mini-line">${ehpHtml(runtime, stats)}</div></div>`;
+function breakdownHtml(runtime, { label, value, color, direct }) {
+    const { _t, escapeHTML } = runtime.deps;
+    const tip = direct === undefined ? '' : ` data-tip="${escapeHTML(_t('직격 {value}', { value: metricText(runtime, direct) }))}"`;
+    return `<div class="eqw-summary-breakdown-row" style="--c:${color}"><dt>${escapeHTML(label)}</dt>` +
+        `<dd${tip}>${escapeHTML(metricText(runtime, value))}</dd></div>`;
 }
 
 export function toggleLoadout(runtime, pane) {
@@ -61,16 +67,13 @@ export function toggleLoadout(runtime, pane) {
     (0, runtime.deps.updateStaticUI)();
 }
 
-export function renderHead(runtime) {
+function renderBagCapacity(runtime) {
     const cap = runtime.deps.document.getElementById('ui-equipment-bag-capacity');
     if (cap) {
         const used = (0, runtime.deps.getInventoryUsedCellCount)(runtime.deps.game), limit = Math.max(1, (0, runtime.deps.getInventoryLimit)(runtime.deps.game));
         setHtml(runtime, cap, `<b>${(0, runtime.deps._t)('가방')}</b><small>${(0, runtime.deps._t)('{used}/{limit}칸', { used, limit })}</small><i style="--v:${Math.min(100, Math.round(100 * used / limit))}%"></i>`);
         cap.classList.toggle('is-full', used >= limit);
     }
-    const input = runtime.deps.document.getElementById('ui-equipment-bag-search');
-    const query = String((0, runtime.deps.getSearchFilterState)().equip || '');
-    if (input && runtime.deps.document.activeElement !== input && input.value !== query) input.value = query;
 }
 
 /** ⋯ and the rail's panels close when the pointer goes down anywhere outside them. */
@@ -87,31 +90,38 @@ export function fillRailIcons(runtime) {
     });
 }
 
-/** 필터 has a dot while a grade is hidden or one kind of slot is picked (a picked slot the bag no longer holds shows everything);
+/** 필터 has a dot while a grade, slot or item tag filters the bag (a picked slot the bag no longer holds shows everything);
 * 분석 has one while its filter dims the bag, so a closed panel still says why items are dimmed. */
 export function markFilter(runtime) {
-    const summary = runtime.deps.document.querySelector('#eqw-filter-menu > summary');
+    const { document, game, hasEquipmentInventoryItemTags, equipmentTriage } = runtime.deps;
+    const tagPicked = hasEquipmentInventoryItemTags();
+    updateVisibleRaritySalvage(runtime, tagPicked);
+    const summary = document.querySelector('#eqw-filter-menu > summary');
     if (!summary) return;
-    const settings = runtime.deps.game.settings || {};
+    const settings = game.settings || {};
     const slot = String(settings.equipmentSlotFilter || 'all');
-    const slotPicked = slot !== 'all' && (runtime.deps.game.inventory || []).some(item => item && item.slot === slot);
+    const slotPicked = slot !== 'all' && (game.inventory || []).some(item => item && item.slot === slot);
     const gradeHidden = Object.values(settings.inventoryViewRarities || {}).some(shown => shown === false);
-    summary.dataset.active = String(slotPicked || gradeHidden);
-    const judge = runtime.deps.document.querySelector('#eqw-judge-menu > summary');
-    if (judge) judge.dataset.active = String(runtime.deps.equipmentTriage.currentFilter() !== 'all');
-    const order = settings.bagArrangeOrder || 'recent';
-    runtime.deps.document.querySelectorAll('#eqw-arrange-menu [data-arrange-order]').forEach(button => {
+    summary.dataset.active = String(slotPicked || gradeHidden || tagPicked);
+    const judge = document.querySelector('#eqw-judge-menu > summary');
+    if (judge) judge.dataset.active = String(equipmentTriage.currentFilter() !== 'all');
+    markArrangeOrder(document, settings.bagArrangeOrder);
+}
+
+function markArrangeOrder(document, savedOrder) {
+    const order = savedOrder || 'recent';
+    document.querySelectorAll('#eqw-arrange-menu [data-arrange-order]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.arrangeOrder === order));
     });
 }
 
-/** 검색 항목 해체 and 미검색 항목 해체 wait for a search word: with none, the first took the whole bag and the second nothing. */
-export function markSearchSalvage(runtime) {
-    const empty = !(0, runtime.deps.getSearchFilterState)().equip.trim();
-    runtime.deps.document.querySelectorAll(':is(#item-tab-equip, #stump-equip-host, #craft-equip-host) [data-search-salvage]').forEach(button => {
-        button.disabled = empty;
-        button.dataset.tip = empty ? (0, runtime.deps._t)('가방 검색어를 먼저 입력하세요.') : '';
-    });
+function updateVisibleRaritySalvage(runtime, tagPicked) {
+    const { document, _t } = runtime.deps;
+    const button = document.getElementById('btn-bulk-salvage-visible-rarity');
+    if (!button) return;
+    button.disabled = tagPicked;
+    button.dataset.tip = tagPicked ? _t('옵션과 고유 장비 필터를 해제하세요.')
+        : _t('필터에서 켠 등급의 장비를 해체합니다. 칸을 골랐으면 그 칸만 해체합니다.');
 }
 
 /** Opening one panel closes the others (the toggle event does not bubble, so the document listens in the capture phase). */
@@ -202,19 +212,31 @@ export function watchBag(runtime) {
     observer.observe(target);
 }
 
-/** Items-tab refresh (js/ui.js renderEquipmentLoadoutSummary): the summary. */
+/** Keep the disclosure and its focus while the combat stats update. */
 export function render(runtime, stats) {
-    const dps = fmt(runtime, stats.totalDps || stats.dps);
-    setHtml(runtime, runtime.deps.document.getElementById('ui-equipment-loadout-summary'), fullHtml(runtime, stats, dps) + miniHtml(runtime, stats, dps));
+    const { document, _t, calculatePlayerEhpProfile } = runtime.deps;
+    const summary = document.getElementById('ui-equipment-summary-metrics');
+    if (!summary) return;
+    const { COLOR, EHP } = runtime.state;
+    const elements = calculatePlayerEhpProfile?.(stats)?.elements;
+    const elementRows = elements ? EHP.map(([name, key]) => ({ label: _t(name), color: COLOR[key],
+        value: elements[key].entropy, direct: elements[key].direct })) : [];
+    const metrics = [{ label: 'DPS', color: COLOR.dps, value: Math.floor(Number(stats.totalDps ?? stats.dps) || 0) }];
+    if (elementRows.length) {
+        const average = elementRows.reduce((sum, row) => sum + row.value, 0) / elementRows.length;
+        metrics.push({ label: _t('평균 유효 생명력'), color: COLOR.phys, value: average });
+    }
+    setHtml(runtime, summary, metrics.map(row => metricHtml(runtime, row)).join(''));
+    const breakdown = document.getElementById('ui-equipment-summary-breakdown');
+    setHtml(runtime, breakdown, [...metrics, ...elementRows].map(row => breakdownHtml(runtime, row)).join(''));
 }
 
 /** Bag refresh (js/ui.js renderEquipmentBagPanel: the equipment window, or the stump tab's left gem): the bag head, the rail and the
 * new-item watch. */
 export function renderBag(runtime) {
-    renderHead(runtime);
+    renderBagCapacity(runtime);
     fillRailIcons(runtime);
     markFilter(runtime);
-    markSearchSalvage(runtime);
     watchBag(runtime);
 }
 

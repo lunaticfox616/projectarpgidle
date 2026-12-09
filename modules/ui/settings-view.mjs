@@ -1,4 +1,5 @@
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
+import { PortraitHudLayout } from './portrait-hud-layout.mjs';
 
 /** Owns screen state and subscriptions. Saves and domain rules are supplied by the application. */
 class SettingsView {
@@ -356,6 +357,7 @@ class SettingsView {
     }
 
     bindRoot(root) {
+        if (!this.portraitHud) this.portraitHud = new PortraitHudLayout(this.deps);
         const art = root.querySelector('#sel-stage-art');
         if (art) art.value = this.deps.document.documentElement.dataset.stageArt;
         listenView(this, root, 'change', event => this.onChange(event));
@@ -363,6 +365,7 @@ class SettingsView {
             const category = event.target.closest('[data-settings-section]');
             if (category && root.contains(category)) this.select(category.dataset.settingsSection);
             else if (event.target.closest('[data-settings-startup-close]')) this.closeStartupSettings();
+            else if (event.target.closest('#btn-edit-battle-layout')) this.portraitHud.open();
             else if (event.target.closest('#btn-apply-stage-art')) this.applyStageArt();
         });
     }
@@ -430,6 +433,7 @@ class SettingsView {
 
     dispose() {
         this.completionChoice = null;
+        this.portraitHud?.dispose();
         this.releaseLanguage(this.languageRequest);
         this.releaseDisplayMode();
         this.releaseStartupSettings();

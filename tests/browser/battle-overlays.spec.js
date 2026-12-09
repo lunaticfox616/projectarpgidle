@@ -45,6 +45,9 @@ test('the monster count shows only when a few regular monsters are left on the m
 test('the battle log window and the HUD plate are see-through; high contrast keeps the zone row boxless', async ({ page }, info) => {
     test.skip(info.project.use.isMobile, 'PC message window');
     const errors = await openGame(page, info);
+    const frame = page.locator('#message-frame-main');
+    await expect(frame).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await frame.hover();
     const look = await page.evaluate(() => {
         const alpha = color => {
             const slash = color.match(/\/\s*([\d.]+)\s*\)$/);

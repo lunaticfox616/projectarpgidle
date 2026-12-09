@@ -15,6 +15,30 @@ assert.strictEqual(typeof ctx.mergeDefaults, 'function', 'mergeDefaults를 불�
 
 const merge = save => ctx.mergeDefaults(JSON.parse(JSON.stringify(save)));
 
+// 은퇴한 위습이 앞서 은퇴한 적의 대체 외형이어도 현재 외형으로 한 번에 복원한다.
+{
+    const retired = [
+        ['wisp-b03', '서리핵', 'wisp-s03', '고갈역류'], ['wisp-b05', '혼돈균열', 'wisp-s04', '장막접힘'],
+        ['wisp-h01', '열충격', 'wisp-h04', '탄화핵'], ['wisp-h02', '뇌화', 'wisp-b04', '뇌전'],
+        ['wisp-h03', '빙뢰', 'wisp-s03', '고갈역류'], ['wisp-h05', '동결침전', 'wisp-s03', '고갈역류']
+    ];
+    const enemies = retired.map(([id, name], index) => ({ id: index + 1, spriteVariantId: id,
+        baseMonsterName: `${name} 위습`, name: `강철 피부 ${name} 위습`, hp: 41, maxHp: 70, ele: 'cold', isElite: true }));
+    const migrated = merge({ currentZoneId: 0, enemies,
+        unlockedMonsterSkins: Object.fromEntries(retired.map(([id]) => [id, true])) });
+    for (const save of [migrated, merge(migrated)]) {
+        retired.forEach(([old, , next, name], index) => {
+            const enemy = save.enemies[index];
+            assert.strictEqual(enemy.spriteVariantId, next);
+            assert.strictEqual(enemy.baseMonsterName, `${name} 위습`);
+            assert.strictEqual(enemy.name, `강철 피부 ${name} 위습`);
+            assert.strictEqual(enemy.hp, 41);
+            assert.strictEqual(enemy.ele, 'cold');
+            assert(!save.unlockedMonsterSkins[old] && save.unlockedMonsterSkins[next]);
+        });
+    }
+}
+
 // A retired mobility rune keeps its slot, investments and spare copies across repeated loads.
 {
     const old = '도약 강타', next = '강림';
@@ -72,6 +96,26 @@ const merge = save => ctx.mergeDefaults(JSON.parse(JSON.stringify(save)));
     });
     assert.strictEqual(g.season, 3, '진행도를 잃으면 안 된다');
     assert.strictEqual(g.settings.pauseGameOnOverlay, true, '설정값이 없던 옛 저장도 새 기본값을 받아야 한다');
+}
+
+// A saved horizontal armor must yield to the item below it when loaded with a vertical footprint.
+{
+    const { armor, ring, armorKey, ringKey } = vm.runInContext(`(() => {
+        const make = slot => createItemFromBase(BASE_ITEM_DB.find(base => base.slot === slot && !base.dropOnly), 'normal', 1);
+        const armor = make('갑옷'), ring = make('반지');
+        return { armor, ring, armorKey: equipmentLoadoutRuntime.ensureItemIdentity(armor), ringKey: equipmentLoadoutRuntime.ensureItemIdentity(ring) };
+    })()`, ctx);
+    const loaded = merge({ inventory: [armor, ring], equipmentInventoryPlacements: {
+        '#rowsPerPage': 6, [armorKey]: { column: 0, row: 0, columns: 2, rows: 1 }, [ringKey]: { column: 0, row: 1 }
+    } });
+    const layout = ctx.equipmentInventoryGridRuntime.ensureState(loaded);
+    const armorEntry = layout.entries.find(entry => entry.key === armorKey);
+    assert.deepStrictEqual([armorEntry.columns, armorEntry.rows], [1, 2]);
+    assert.notDeepStrictEqual([armorEntry.column, armorEntry.row], [0, 0]);
+    assert.deepStrictEqual({ ...layout.placements[ringKey] }, { column: 0, row: 1 });
+    assert.deepStrictEqual(Array.from(loaded.inventory, item => item.id), [armor.id, ring.id]);
+    assert.strictEqual(loaded.equipmentTemporaryStorage.length, 0);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(merge(loaded).equipmentInventoryPlacements)), JSON.parse(JSON.stringify(layout.placements)));
 }
 
 // ── 사용자가 명시적으로 꺼 둔 창 일시 정지는 보존한다 ──────────────────

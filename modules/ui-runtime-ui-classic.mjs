@@ -1,5 +1,6 @@
 import { windowCancelAnimationFrame, windowClearTimeout, windowRequestAnimationFrame, windowSetTimeout } from './browser/window-methods.mjs';
 import { createHeroSelectionRules } from './domain/hero-selection.mjs';
+import { stageArtMode } from './common/stage-art-scale.mjs';
 import { createHeroSelectionView } from './ui/hero-selection-view.mjs';
 import { createTacticsView } from './ui/tactics-view.mjs';
 import { createUiRuntime } from './ui/ui-runtime.mjs';
@@ -21,12 +22,11 @@ const staticUiView = createStaticUiView({
     get equipmentWindowUi() { return equipmentWindowUi; },
     get writeHtmlIfChanged() { return writeHtmlIfChanged; },
     get window() { return typeof window === 'undefined' ? undefined : window; },
-    get getSortedEquipmentInventoryRows() { return getSortedEquipmentInventoryRows; },
+    get getEquipmentInventoryBagView() { return getEquipmentInventoryBagView; },
     get equipmentInventoryGridRuntime() { return equipmentInventoryGridRuntime; },
     get game() { return window.GameModules.state.game; },
     get equipmentInventoryInteraction() { return equipmentInventoryInteraction; },
     get renderEquipmentInventoryInspector() { return renderEquipmentInventoryInspector; },
-    get renderSearchSection() { return renderSearchSection; },
     get renderEquipmentInventoryGrid() { return renderEquipmentInventoryGrid; },
     get getSearchTokens() { return getSearchTokens; },
     get escapeHTML() { return escapeHTML; },
@@ -39,15 +39,8 @@ const staticUiView = createStaticUiView({
     get matchSearchQuery() { return matchSearchQuery; },
     get translateSkillTag() { return translateSkillTag; },
     get getStatName() { return getStatName; },
-    get assertBuildEditable() { return uiRuntime.canEditBuild; },
-    get addLog() { return addLog; },
     get bagItems() { return bagItems; },
-    get requestGameConfirmation() { return requestGameConfirmation; },
-    get confirmedSalvageTargets() { return confirmedSalvageTargets; },
-    get salvageBagItems() { return salvageBagItems; },
-    get formatSalvageRewardSummary() { return formatSalvageRewardSummary; },
     get getEquipmentSearchText() { return getEquipmentSearchText; },
-    get isBulkSalvageProtectedItem() { return isBulkSalvageProtectedItem; },
     get ORB_DB() { return ORB_DB; },
     get getAscendKeystoneName() { return typeof getAscendKeystoneName === 'undefined' ? undefined : getAscendKeystoneName; },
     get getAscendKeystoneOwnerClass() { return typeof getAscendKeystoneOwnerClass === 'undefined' ? undefined : getAscendKeystoneOwnerClass; },
@@ -107,7 +100,6 @@ const staticUiView = createStaticUiView({
     get isMobilePrimaryNavigationEnabled() { return isMobilePrimaryNavigationEnabled; },
     get syncMergedTabLauncherVisibility() { return syncMergedTabLauncherVisibility; },
     get hideOutOfGroupTabButtons() { return typeof hideOutOfGroupTabButtons === 'undefined' ? undefined : hideOutOfGroupTabButtons; },
-    get isNotiEnabled() { return isNotiEnabled; },
     get getActiveUiTabId() { return getActiveUiTabId; },
     get getActiveTopLevelTabElement() { return getActiveTopLevelTabElement; },
     get closeRelockedTabSurfaces() { return closeRelockedTabSurfaces; },
@@ -202,7 +194,6 @@ safeExposeGlobals({
     renderRarityFilterChips: staticUiView.renderRarityFilterChips,
     refreshAutoSalvagePanel: staticUiView.refreshAutoSalvagePanel,
     toggleAutoSalvageRarity: staticUiView.toggleAutoSalvageRarity,
-    bulkSalvageEquipBySearch: staticUiView.bulkSalvageEquipBySearch,
     openCraftItemPickerOverlay: staticUiView.openCraftItemPickerOverlay,
     closeCraftItemPickerOverlay: staticUiView.closeCraftItemPickerOverlay,
     selectCraftPickerEquipment: staticUiView.selectCraftPickerEquipment,
@@ -316,6 +307,7 @@ safeExposeGlobals({
 const heroSelectionView = createHeroSelectionView({
     rules: createHeroSelectionRules({ classes: PLAYER_CLASS_DEFS, talents: HERO_SELECTION_DEFS, order: PLAYER_CLASS_ORDER }),
     get game() { return window.GameModules.state.game; },
+    get mobileSkin() { return stageArtMode(window.location, window.URLSearchParams, document.documentElement.dataset.stageArt) !== 'original'; },
     get session() { return window.GameModules.state.session; },
     get loopCinematic() { return window.GameModules.loopCinematic; },
     get PLAYER_CLASS_DEFS() { return PLAYER_CLASS_DEFS; },

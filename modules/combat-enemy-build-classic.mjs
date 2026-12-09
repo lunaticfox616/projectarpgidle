@@ -85,6 +85,8 @@ const deps = {
     get hashSeed() { return hashSeed; },
     get ENEMY_TRAIT_POOL() { return ENEMY_TRAIT_POOL; },
     get getBossAssetKeyForZone() { return typeof getBossAssetKeyForZone === 'undefined' ? undefined : getBossAssetKeyForZone; },
+    get STORY_ACTS() { return STORY_ACTS; },
+    get ACT_BOSS_ASSET_KEYS() { return ACT_BOSS_ASSET_KEYS; },
     get WISP_ENEMY_RULES() { return WISP_ENEMY_RULES; },
     get WISP_NEUTRAL_RULES() { return WISP_NEUTRAL_RULES; },
     get getRealmMonsterVisualSet() { return typeof getRealmMonsterVisualSet === 'undefined' ? undefined : getRealmMonsterVisualSet; },

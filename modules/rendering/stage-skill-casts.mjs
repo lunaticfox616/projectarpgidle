@@ -74,10 +74,13 @@ class StageSkillCasts {
 
     /** 클립을 그 칸에 세운다: 바닥 기준 클립은 발 자리, 가운데 기준 클립은 몸 높이. */
     castStand(ref, spot, o) {
-        return this.deps.stageSkillVfx.play(ref, this.K.at(spot, o.dx || 0, this.K.onGround(ref) ? 1 : -46), o);
+        return this.deps.stageSkillVfx.play(ref, this.K.at(spot, o.dx || 0, this.K.onGround(ref) ? 1 : this.K.BODY), o);
     }
 
     /** 던진 플라스크: 손에서 포물선으로 날아 땅에 닿는다. 바닥에 그림자가 따라간다. 빈 플라스크(emptyFlask)는 그림자가 크고 뒤로 유리 반짝임 꼬리가 남는다. */
+    bowReach() { return this.K.HAND > -35 ? 18 : 30; }
+    castReach() { return this.K.HAND > -35 ? 16 : 26; }
+
     castDrawLob(c, look) {
         const event = c.event, elapsed = c.view.now - event.at, ctx = c.view.ctx, empty = look === 'emptyFlask';
         const from = event.sourceCell, to = event.landingCell || event.targetCells[0], far = Math.hypot((to.gx - from.gx) * this.WIDE, (to.gy - from.gy) * this.DEEP * 2);
@@ -85,7 +88,7 @@ class StageSkillCasts {
         const peak = far < 8 ? 44 : 24 + far * 0.12;
         const spot = t => {
             const k = Math.max(0, Math.min(1, t / Math.max(1, event.duration))), at = this.K.screen(c.view.projection, { gx: from.gx + (to.gx - from.gx) * k, gy: from.gy + (to.gy - from.gy) * k });
-            return { ...at, top: at.y - ((1 - k) * 55 + Math.sin(k * Math.PI) * peak) * at.dot };
+            return { ...at, top: at.y - ((1 - k) * Math.abs(this.K.HAND) + Math.sin(k * Math.PI) * peak) * at.dot };
         };
         const at = spot(elapsed);
         ctx.save();
@@ -148,8 +151,10 @@ class StageSkillCasts {
     /** 발사 섬광(활이면 활의 섬광). 기공파는 손바닥 앞의 충격 고리(나아가는 쪽을 본다). */
     castMuzzle(c, look, bow) {
         const flash = bow ? this.deps.stageSkillRunes.bowFlash(c.gem, c.element) : c.gem.map.muzzle;
-        if (flash) this.deps.stageSkillVfx.play(flash, this.K.at(this.K.heroSpot(), c.look.face * (bow ? 30 : 26), bow ? -54 : -52), c.look);
-        if (look === 'ki') this.deps.stageSkillDraws.kiMuzzle(this.K.at(this.K.heroSpot(), c.look.face * 30, -50), c.look.face < 0 ? Math.PI : 0, c.element);
+        if (flash) this.deps.stageSkillVfx.play(flash, this.K.at(this.K.heroSpot(), c.look.face * (bow ? this.bowReach() : this.castReach()), this.K.HAND), c.look);
+        if (look !== 'ki') return;
+        const point = this.K.at(this.K.heroSpot(), c.look.face * this.bowReach(), this.K.BODY);
+        if (!c.pack?.kiMuzzle(point, c.look.face)) this.deps.stageSkillDraws.kiMuzzle(point, c.look.face < 0 ? Math.PI : 0, c.element);
     }
 
     castHop(c) {
@@ -176,7 +181,7 @@ class StageSkillCasts {
 
     /** 탄성 플라스크가 떨어진 자리: 연기와, 튕길 때마다 터지는 작은 중독 폭발. */
     castSplash(c) {
-        if (c.first && c.gem.map.pop) this.deps.stageSkillVfx.play(c.gem.map.pop, this.K.at(c.event.landingCell, 0, -46), { face: Math.random() < 0.5 ? 1 : -1, ramp: c.look.ramp, delay: 30 });
+        if (c.first && c.gem.map.pop) this.deps.stageSkillVfx.play(c.gem.map.pop, this.K.at(c.event.landingCell, 0, this.K.BODY), { face: Math.random() < 0.5 ? 1 : -1, ramp: c.look.ramp, delay: 30 });
         return this.castLand(c);
     }
 
@@ -185,7 +190,7 @@ class StageSkillCasts {
     castLances(c) {
         if (!c.first) return true;
         const map = c.gem.map, event = c.event;
-        if (map.cast && !event.lanceIndex) this.deps.stageSkillVfx.play(map.cast, this.K.at(this.K.heroSpot(), c.look.face * 22, -62), c.look);
+        if (map.cast && !event.lanceIndex) this.deps.stageSkillVfx.play(map.cast, this.K.at(this.K.heroSpot(), c.look.face * (this.K.HAND > -35 ? 14 : 22), this.K.HAND - 4), c.look);
         this.deps.stageSkillSpells.fallSpear({ at: this.K.at(event.landingCell), delay: 0, element: c.element, hit: map.spearHit, ramp: c.look.ramp,
             tilt: event.lanceTilt, height: event.lanceHeight, fall: event.duration });
         return true;
@@ -226,7 +231,7 @@ class StageSkillCasts {
     castSlash(c) {
         if (!c.first) return true;
         const ref = c.gem.map.swing, from = c.event.sourceCell, face = Math.sign(c.event.landingCell.gx - from.gx) || this.K.heroFace();
-        this.deps.stageSkillVfx.play(ref, this.K.at(from, face * Math.max(34, this.deps.stageSkillVfx.clipWidth(ref) / 2 - 26), this.K.BODY), { ramp: c.look.ramp, face });
+        this.deps.stageSkillVfx.play(ref, this.K.at(from, face * Math.max(this.K.BODY > -35 ? 22 : 34, this.deps.stageSkillVfx.clipWidth(ref) / 2 - 26), this.K.BODY), { ramp: c.look.ramp, face });
         return true;
     }
 
@@ -457,8 +462,9 @@ class StageSkillCasts {
         return play(c);
     }
 
-    castClaim(gem, event, view) {
+    castClaim(gem, event, view, pack) {
         const phase = this.castPhase(event), c = this.castContext(gem, event, view);
+        c.pack = pack;
         if (event.chainHop) { c.first = this.castFirst(c); return this.castHop(c); }
         if (phase) return this.castNativePhase(c, phase);
         const moving = event.kind === 'mobility';

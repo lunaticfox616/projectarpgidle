@@ -22,6 +22,7 @@ export function normalizePlayerAilmentRow(row, clampFiniteNumber) { // clampFini
         power: Math.max(0, clampFiniteNumber(row.power, 0.1, 0, 1.5)), sourceHitDamage: Math.max(0, Math.floor(clampFiniteNumber(row.sourceHitDamage || row.hitDamage, 0, 0))) };
     if (Number.isFinite(Number(row.critDotBonusPct))) out.critDotBonusPct = Math.max(0, Number(row.critDotBonusPct));
     if (Number.isFinite(Number(row.ailmentDotScore))) out.ailmentDotScore = Math.max(0, Number(row.ailmentDotScore));
+    if (row.dotRemainder > 0 && row.dotRemainder < 1) out.dotRemainder = Number(row.dotRemainder);
     if (row.sourceEnemyName) Object.assign(out, { sourceEnemyId: row.sourceEnemyId === undefined ? null : row.sourceEnemyId, sourceEnemyName: String(row.sourceEnemyName) });
     return out;
 }

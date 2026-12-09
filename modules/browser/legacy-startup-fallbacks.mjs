@@ -1,6 +1,8 @@
 /** Temporary handlers for callers that run before their owner scripts.
  * Remove each fallback with its last pre-owner caller; real exports replace the marked functions.
  * These never become the authoritative combat or presentation implementation. */
+import { HIT_AILMENT_RULES } from '../data/skill-combat-values.mjs';
+
 export function installStartupFallbacks(bridge, deps) {
     const target = bridge.target;
     bridge.install('getPlayerStats', fallbackStats);
@@ -33,18 +35,21 @@ function storedHitDamage(ail) {
 }
 
 function ailmentBaseDps(hitDamage, _power, scale, critDotBonusPct, critDotBonusScale) {
+    return scaledDps('bleed', hitDamage, scale, critDotBonusPct, critDotBonusScale);
+}
+
+function scaledDps(type, hitDamage, scale, critDotBonusPct, critDotBonusScale) {
     const source = Math.max(0, Number(hitDamage) || 0);
     if (source <= 0) return 0;
     const baseScale = Math.max(0.01, Number(scale) || 1);
     const bonusPct = Math.max(0, Number(critDotBonusPct) || 0);
     const bonusScale = Math.max(0.01, Number(critDotBonusScale) || 1);
-    return Math.max(1, Math.floor(source * 0.90 * (baseScale + (bonusPct / 100) * bonusScale)));
+    return Math.max(1, Math.floor(source * (HIT_AILMENT_RULES[type]?.share ?? 0) * (baseScale + (bonusPct / 100) * bonusScale)));
 }
 
 function enemyAilmentDps(target, ail, stats) {
     const scale = Math.max(0.01, (stats && Number.isFinite(stats.dotDamageScale)) ? stats.dotDamageScale : 1);
-    const dps = target.getDamageAilmentBaseDpsFromHit(target.getStoredAilmentHitDamage(ail),
-        ail ? ail.power : 0, scale, ail ? ail.critDotBonusPct : 0, stats ? stats.dotCritBonusScale : 1);
+    const dps = scaledDps(ail?.type, target.getStoredAilmentHitDamage(ail), scale, ail?.critDotBonusPct, stats?.dotCritBonusScale);
     return applyEnemyAilmentBonus(dps, ail, stats);
 }
 
@@ -57,7 +62,7 @@ function applyEnemyAilmentBonus(dps, ail, stats) {
 function playerAilmentDps(target, ail, stats) {
     let source = target.getStoredAilmentHitDamage(ail);
     if (source <= 0 && stats && stats.maxHp) source = Math.max(1, Math.floor((stats.maxHp || 1) * 0.08));
-    return target.getDamageAilmentBaseDpsFromHit(source, ail ? ail.power : 0, 1, ail ? ail.critDotBonusPct : 0, stats ? stats.dotCritBonusScale : 1);
+    return scaledDps(ail?.type, source, 1, ail?.critDotBonusPct, stats?.dotCritBonusScale);
 }
 
 function installStartupActions(bridge, deps) {

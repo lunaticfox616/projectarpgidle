@@ -38,7 +38,7 @@ const WEAPON_BASE_CATEGORIES = Object.freeze({
     thundercloud_censer: 'censer', thunder_censer: 'censer', kindling_censer: 'censer', bonfire_censer: 'censer', beacon_censer: 'censer', stone_censer: 'censer', bronze_censer: 'censer', iron_censer: 'censer', steel_censer: 'censer', flail_censer: 'censer', bellringer_censer: 'censer', candle_censer: 'censer', chandelier_censer: 'censer', relic_censer: 'censer', rod_censer: 'censer', ironbolt_censer: 'censer', thunderiron_censer: 'censer', firebolt_censer: 'censer', firestorm_censer: 'censer', skyfire_censer: 'censer'
 });
 
-// 날이 가는 대검(2026-10-26 새 그림, 창 · 장창 · 글레이브 · 랜스 바탕): 가방 1×4, 나머지 대검은 2×4(js/items.js getWeaponInventoryFootprint).
+// 날이 가는 대검(2026-10-26 새 그림, 창 · 장창 · 글레이브 · 랜스 바탕): 진열대에서 1×4, 나머지 대검은 2×4.
 const SLENDER_GREATSWORD_BASES = Object.freeze(['gale_fang_spear', 'echo_lance', 'tempest_pike', 'cyclone_glaive', 'tempestlord_lance', 'cosmos_prism_lance']);
 
 

@@ -69,3 +69,6 @@ artifacts/i18n/
 !/data/pixel-icons.js
 /data/locales/*.js
 /.modules-build.json
+
+/assets/stage-vfx/pack-atlas.png
+/assets/enemies/forest-dwellers/

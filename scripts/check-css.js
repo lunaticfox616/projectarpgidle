@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const postcss = require('postcss');
 const files = fs.readdirSync('css', { recursive: true }).filter(file => file.endsWith('.css'));
+const { verifyDirectorOverlay } = require('./lib/director-overlays');
 const counts = { files: files.length, roots: 0, tokens: 0, important: 0, byFile: {} };
 
 /** The compounds after a selector's last ':has(...)': Chrome merges them from every such rule into one invalidation set that runs
@@ -23,6 +24,12 @@ function bareTagAfterHas(selector) {
 
 for (const file of files) {
     const ast = postcss.parse(fs.readFileSync(path.join('css', file), 'utf8'), { from: file });
+    // This release overlay has an intentional unlayered cascade. Freeze the imported
+    // revision so new rules cannot silently inherit its existing exceptions.
+    if (file === 'polish-overrides.css') {
+        verifyDirectorOverlay('css/' + file, ast.source.input.css);
+        continue;
+    }
     ast.walkRules(rule => {
         if (rule.selector === ':root') {
             if (file !== 'tokens.css') throw rule.error('Global defaults belong in tokens.css');

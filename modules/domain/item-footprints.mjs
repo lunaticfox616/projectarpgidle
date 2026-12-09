@@ -4,6 +4,17 @@ export function itemFlowGetCodexSlotOrder() {
     return ['무기', '방패', '투구', '갑옷', '장갑', '신발', '목걸이', '반지', '허리띠'];
 }
 
+export function getEquipmentBagSlot(item) {
+    return String(item?.slot || '').replace(/[123]$/, '');
+}
+
+export function getEquipmentBagFootprint(item) {
+    const slot = getEquipmentBagSlot(item);
+    if (slot === '무기' || slot === '갑옷') return { columns: 1, rows: 2 };
+    return { columns: ['투구', '신발', '장갑'].includes(slot) ? 2 : 1, rows: 1 };
+}
+
+// 진열대와 그루터기 큐브는 각자의 격자에서 기존 장비 크기를 사용한다.
 export function itemFlowGetEquipmentInventoryFootprint(env, item) {
     let slot = String((item && item.slot) || '').replace(/[123]$/, '');
     if (slot === '반지' || slot === '목걸이') return { columns: 1, rows: 1 };
