@@ -1,4 +1,5 @@
 import { awayProgressLimits } from '../domain/away-progress.mjs';
+import { highlightStrip } from '../rendering/loot-highlights.mjs';
 
 /** Presentation only; the application commits replay results before showing this view. */
 export class AwaySettlementView {
@@ -109,10 +110,14 @@ export class AwaySettlementView {
             + this.renderBackgroundResultCurrencies(summary.currencies) + this.renderBackgroundResultGrowth(summary) + this.renderBackgroundResultNotes(result, summary, limits);
         const close = "hideItemTooltip();document.getElementById('background-combat-result-overlay').remove()";
         overlay.innerHTML = `<div class="background-combat-result-card" role="dialog" aria-modal="true" aria-labelledby="background-result-title">${this.renderBackgroundResultHeader(result, limits)}`
-            + `<div class="background-result-body">${body}</div><footer><button type="button" onclick="${close};switchTab('tab-items', {keepWindowOpen:true})">${this.deps._t('장비 확인')}</button>`
+            + `<div class="background-result-body">${highlightStrip(this.deps.game.sessionHighlights,this.deps,true)}${body}</div><footer><button type="button" onclick="${close};switchTab('tab-items', {keepWindowOpen:true})">${this.deps._t('장비 확인')}</button>`
             + `<button type="button" class="background-result-continue" onclick="${close}">${this.deps._t('계속하기')}</button></footer></div>`;
         this.deps.document.body.appendChild(overlay);
         this.playHunt(overlay, 'cheer');
+        const seen=new Set(this.deps.game.sessionHighlights);
+        overlay.querySelector('footer').addEventListener('click',()=>{
+            this.deps.game.sessionHighlights=this.deps.game.sessionHighlights.filter(row=>!seen.has(row));
+        },{once:true});
     }
     renderBackgroundResultHeader(result, limits) {
         const away = this.formatBackgroundResultTime(result.actualElapsedMs);

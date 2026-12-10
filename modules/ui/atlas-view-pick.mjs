@@ -220,5 +220,12 @@ export function goHtml(runtime) {
     }
     if (kind === 'fight') return `<div class="as-go">${goButtonHtml(runtime, { label: '탐사 입장', action: 'atlasUi.open()', reason: fightReason(runtime, id), extra: depart })}</div>`;
     if (kind === 'gate') return `<div class="as-go">${goButtonHtml(runtime, { label: '보스 도전', action: `atlasUi.openGate('${id}')`, reason: runtime.deps.atlas.gateReason(runtime.deps.game, id) || runtime.deps.atlasRun.blockReason(), extra: depart })}</div>`;
-    return `<div class="as-go">${goButtonHtml(runtime, { label: '탐사 입장', action: 'atlasUi.open()', reason: mapReason(runtime, runtime.deps.atlas.node(id)), extra: depart })}</div>`;
+    return mapGoHtml(runtime,id,depart);
+}
+
+function mapGoHtml(runtime,id,depart) {
+    const reason = mapReason(runtime,runtime.deps.atlas.node(id));
+    const gap = !reason && runtime.deps.atlas.dangerPreview(runtime.deps.game,selectedMap(runtime),id);
+    const badge = gap ? `<small class="as-plate is-key">${esc(runtime,runtime.deps._t('위험 강행 (+{gap}): 클리어 시 보상 승격',{gap}))}</small>` : '';
+    return `<div class="as-go">${badge}${goButtonHtml(runtime,{label:'탐사 입장',action:'atlasUi.open()',reason,extra:depart+(gap?' data-overdrive':'')})}</div>`;
 }

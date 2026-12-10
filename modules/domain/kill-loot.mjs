@@ -98,7 +98,8 @@ class KillLoot {
             yield { event: 'core-item-received', detail: core };
             return;
         }
-        const result = yield* this.keepCurrency(state, enemy, drop[0], drop[1]);
+        const stacks = (enemy.huntCorrosion && Object.hasOwn(this.deps.orbKeys,drop[0])) ? enemy.huntCorrosion : 0;
+        const result = yield* this.keepCurrency(state, enemy, drop[0], drop[1]*(1+stacks));
         if (result.gain > 0 && !result.floor && state.settings.showLootLog)
             yield { action: 'currencyLog', key: drop[0], amount: result.gain, deferred: context.deferred };
     }

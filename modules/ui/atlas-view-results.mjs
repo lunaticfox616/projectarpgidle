@@ -27,7 +27,8 @@ export function findsHtml(runtime, receipt) {
 }
 
 export function resultNotes(runtime, result) {
-    return [result.first && (0, runtime.deps._t)('첫 완료'), result.drops && (0, runtime.deps._t)('지침 {count}개', { count: result.drops }),
+    const risk = result.overdrive;
+    return [risk && runtime.deps._t('위험 강행 +{gap} 완료 / T{tier} 지침 / 실타래 {n}개',{gap:risk.gap,tier:risk.tier,n:risk.yarns.length}),result.first && (0, runtime.deps._t)('첫 완료'), result.drops && (0, runtime.deps._t)('지침 {count}개', { count: result.drops }),
         result.fragments && (0, runtime.deps._t)('각인 {fragments}개', { fragments: result.fragments }), result.seed && (0, runtime.deps._t)('세계수 씨앗 +1 ({seeds}/{max})', { seeds: result.seeds, max: runtime.deps.ATLAS.seeds.max }),
         result.endgame?.awakened && (0, runtime.deps._t)('아틀라스 후반부 개방')].filter(Boolean).join(', ');
 }

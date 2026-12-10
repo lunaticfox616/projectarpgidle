@@ -146,4 +146,24 @@ body.reduced-effects .game-toast-chase.active, body.reduced-effects .game-toast-
     45% { outline-color: #fff4cf; outline-width: 4px; outline-offset: -5px; }
 }
 /* 도트 스킨은 모서리를 모두 각지게 한다(themes/pixel.css) — 둥근 노드를 감싸는 안내 고리는 호버 고리처럼 둥글게 */
-#tree-container .passive-guide-ring, #tree-container .passive-guide-ring::after { border-radius: 50%; } }
+#tree-container .passive-guide-ring, #tree-container .passive-guide-ring::after { border-radius: 50%; }
+.game-toast[data-compact-receipt] {
+    position: fixed; inset: auto auto calc(5rem + env(safe-area-inset-bottom)) 50%;
+    translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem); pointer-events: none;
+}
+.game-toast[data-compact-receipt] .game-toast-mark {
+    font-size: 0; width: 1.5rem; height: 1.5rem; flex: none;
+    background: url('../assets/ui/currency/yarn.png') center / contain no-repeat;
+    position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .game-toast[data-compact-receipt] .game-toast-mark::before,
+    .game-toast[data-compact-receipt] .game-toast-mark::after {
+        content: ''; position: absolute; inset: 50% 0 auto; height: 1px;
+        background: var(--color-accent-gold); rotate: 30deg;
+        animation: receipt-thread 460ms ease-out both;
+    }
+    .game-toast[data-compact-receipt] .game-toast-mark::after { rotate: -30deg; animation-direction: reverse; }
+    @keyframes receipt-thread { from { scale: 0 1; } to { scale: 1 1; } }
+}
+}

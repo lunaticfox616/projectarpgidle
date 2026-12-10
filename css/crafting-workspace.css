@@ -228,3 +228,18 @@ body .cl-goal-dialog:focus-visible{outline:none}.cl-goal-dialog::backdrop{backgr
     .cl-catalog .cl-resource-detail:not([hidden]) { grid-area: 3 / 2; max-height: none; }
   }
 }
+@layer features {
+@keyframes craft-tempering {
+    0% { background-position: 0 -4em; }
+    62.5% { background-position: 0 6em; filter: brightness(1); }
+    78% { transform: translateY(-1px); filter: brightness(1.15); }
+    100% { transform: none; filter: brightness(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .cl-item.is-tempering {
+        background-image: linear-gradient(transparent 45%, var(--color-highlight-gold-soft) 50%, transparent 55%);
+        background-size: 100% 6em;
+        animation: craft-tempering .4s ease-out both;
+    }
+}
+}

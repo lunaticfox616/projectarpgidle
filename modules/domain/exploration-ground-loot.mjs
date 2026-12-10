@@ -129,20 +129,82 @@ class ExplorationGroundLoot {
     /** @returns {boolean} whether the boss fight holds the row instead of the floor. source: the dropping enemy, if any. */
     lay(state, run, row, source) {
         this.recordDrop(state, row);
-        return this.storeRow(run,row,source);
+        return this.storeRow(run,row,source,state);
     }
     /** A drop enters the map's receipt when it is produced, held or not: every held row is paid at the release or the departure. */
     recordDrop(state, row) {
         if (row.currency) this.deps.receipts.currency(state, row.currency, row.count);
         else this.deps.receipts.floorRow(state, row);
     }
-    storeRow(run,row,source) {
+    storeRow(run,row,source,state) {
         if (heldByBossFight(run,source)) { run.bossLoot.pendingLoot.push(row); return true; }
         Object.assign(row,this.clearOfDoors(run,row));
         row.dropAt=this.dropTurn(run);
+        if (row.kind === 'yarn' && !state.isBackgroundCalculation) this.threadDropEvent(state,run,row);
         if (row.currency) this.addCurrencyLot(run,row);
         else floor(run).push(row);
         return false;
+    }
+    /** Foreground drops in arenas without an exploration map use the same floor and pickup clock. */
+    viewFloor(state) {
+        const run = this.deps.exploration.current(state);
+        if (run && !run.arrival && !run.completionApplied && run.status !== 'failed') return run;
+        const field = state.knitting?.fieldDrops;
+        return field && field.zoneId === state.currentZoneId ? field : run;
+    }
+    dropCollectible(state, source, reward) {
+        const cell = validEncounterCell(source) ? source : (state.gridPlayer ?? this.deps.playerSpawn);
+        const row = {...reward, gx:cell.gx, gy:cell.gy};
+        if (this.reserve(state,row,source)) return true;
+        if (state.isBackgroundCalculation) return false;
+        const active = this.deps.exploration.current(state);
+        if (active && !active.arrival && !active.completionApplied && active.status !== 'failed') {
+            this.lay(state,active,row,source);
+            return true;
+        }
+        this.placeOnField(state,row);
+        return true;
+    }
+    placeOnField(state,row) {
+        const field = state.knitting.fieldDrops ??= {zoneId:state.currentZoneId,groundLoot:[]};
+        this.anchorField(state,field);
+        row.dropAt = this.dropTurn(field);
+        if (row.kind === 'yarn') this.threadDropEvent(state,field,row);
+        field.groundLoot.push(row);
+    }
+    anchorField(state,field) {
+        if (field.zoneId === state.currentZoneId) return;
+        const at = state.gridPlayer ?? this.deps.playerSpawn;
+        for (const row of field.groundLoot) Object.assign(row,{gx:at.gx,gy:at.gy});
+        field.zoneId = state.currentZoneId;
+        if (field.lootEvents) field.lootEvents.length = 0;
+    }
+    advanceField(state) {
+        const field = state.knitting.fieldDrops;
+        if (!validEncounterCell(state.gridPlayer)) return [];
+        if (!this.queueEnds.has(field)) this.restoreClock(field,this.deps.now());
+        this.anchorField(state,field);
+        const active = this.viewFloor(state);
+        if (active && active !== field && !active.arrival && !active.completionApplied && active.status !== 'failed') {
+            for (const row of field.groundLoot) this.lay(state,active,{...row,gx:state.gridPlayer.gx,gy:state.gridPlayer.gy});
+            delete state.knitting.fieldDrops;
+            return [];
+        }
+        const taken = this.takeNear(field,state.gridPlayer,this.deps.now(),0);
+        if (!field.groundLoot.length) delete state.knitting.fieldDrops;
+        return taken;
+    }
+    hasThreadBeam(row) {
+        return row.kind === 'yarn' && (!!row.home || this.deps.knitting.row(row.yarn)?.grade >= 4);
+    }
+    threadDropEvent(state,run,row) {
+        const thread = this.deps.knitting.row(row.yarn);
+        if (!thread) return;
+        const lying = floor(run).filter(other => other.yarn === row.yarn).length;
+        if (!run.lootEvents) Object.defineProperty(run,'lootEvents',{value:[], configurable:true});
+        if (run.lootEvents.length >= 24) run.lootEvents.shift();
+        run.lootEvents.push({kind:'thread',landAt:row.dropAt+this.deps.timing.flightMs+this.deps.timing.flightSpreadMs,threadId:row.yarn,tier:thread.grade,beam:this.hasThreadBeam(row),
+            gx:row.gx,gy:row.gy,isSetCompleting:(state.knitting.counts[row.yarn] || 0) + lying + 1 === thread.set});
     }
     addCurrencyLot(run,row) {
         const target=floor(run),now=this.deps.now();
@@ -162,7 +224,7 @@ class ExplorationGroundLoot {
         return this.lay(state, run, kind === 'talisman' ? { gx: cell.gx, gy: cell.gy, kind, item, overflow } : { gx: cell.gx, gy: cell.gy, kind, item }, cell);
     }
     placeLeaf(state, run, cell, leaf) { return this.lay(state, run, { gx: cell.gx, gy: cell.gy, kind: 'leaf', leaf }, cell); }
-    placeYarn(state, run, cell, yarn) { return this.lay(state, run, { gx: cell.gx, gy: cell.gy, kind: 'yarn', yarn }, cell); }
+    placeYarn(state, run, cell, yarn, home=false) { return this.lay(state, run, { gx: cell.gx, gy: cell.gy, kind: 'yarn', yarn, home }, cell); }
     placeRune(state, run, cell, gem) { return this.lay(state, run, { gx: cell.gx, gy: cell.gy, kind: 'rune', gem }, cell); }
     placeCurrency(state, run, at, currency, count) {
         return this.lay(state, run, {gx:at.gx,gy:at.gy,currency,count}, at);
@@ -252,7 +314,7 @@ class ExplorationGroundLoot {
         if (!cache.pendingLoot.length) return;
         const cells=state.isBackgroundCalculation ? [] : this.encounterDropCells(state,run,cell,Math.min(cache.pendingLoot.length,8));
         if (!cells.length) cells.push(this.clearOfDoors(run,state.gridPlayer));
-        cache.pendingLoot.forEach((row,i)=>this.storeRow(run,{...row,...cells[i%cells.length]}));
+        cache.pendingLoot.forEach((row,i)=>this.storeRow(run,{...row,...cells[i%cells.length]},undefined,state));
     }
     /** Empty the buffer first. The returned rows need immediate live pickup, or burst requests only a visual.
      * The caller must finish that work before the next settlement; the domain never calls UI or replays rewards. */
@@ -265,14 +327,25 @@ class ExplorationGroundLoot {
         const zoneId = ENCOUNTER_ZONES.find(id => encounterRecord(state, id) === owner);
         if (zoneId !== state.currentZoneId) return result;
         const run = this.deps.exploration.current(state), cells = this.releaseCells(state, zoneId, run, cell);
-        if (!cells.length) result.collect = pending;
+        if (!cells.length) result.collect = this.carryCollectibles(state,pending,cell);
         else { this.layEncounterRows(state, run, pending, cells); result.burst = true; }
         result.count = pending.length;
         return result;
     }
+    carryCollectibles(state,pending,cell) {
+        if (state.isBackgroundCalculation) return pending;
+        const collect = [], at = validEncounterCell(cell) ? cell : (state.gridPlayer ?? this.deps.playerSpawn);
+        for (const row of pending) {
+            if (row.kind === 'yarn' || row.kind === 'leaf') this.placeOnField(state,{...row,gx:at.gx,gy:at.gy});
+            else collect.push(row);
+        }
+        return collect;
+    }
     releaseCells(state, zoneId, run, cell) {
         if (state.isBackgroundCalculation || run?.zoneId !== zoneId) return [];
-        return this.encounterDropCells(state, run, validEncounterCell(cell) ? cell : state.gridPlayer);
+        const at = validEncounterCell(cell) ? cell : (state.gridPlayer ?? this.deps.playerSpawn);
+        const cells = this.encounterDropCells(state,run,at);
+        return cells.length ? cells : [this.clearOfDoors(run,state.gridPlayer ?? at)];
     }
     layEncounterRows(state, run, pending, cells) {
         pending.forEach((row, index) => {
@@ -291,7 +364,7 @@ class ExplorationGroundLoot {
         const run = state.actExploration;
         if (run?.zoneId !== zoneId) return [];
         const won = this.takeOnExit(run);
-        if (live) return won;
+        if (live) return this.carryCollectibles(state,won,state.gridPlayer);
         won.forEach(row => this.settleRow[groundLootKind(row)](state, row));
         return [];
     }
@@ -328,6 +401,9 @@ class ExplorationGroundLoot {
     settleOnLoad(state, run) {
         if (ENCOUNTER_ZONES.includes(run.zoneId)) this.dropEncounterBuffer(state, run.zoneId);
         for (const row of this.takeOnExit(run)) this.settleRow[groundLootKind(row)](state, row);
+    }
+    leaveFloor(state,run) {
+        return this.carryCollectibles(state,this.takeOnExit(run),state.gridPlayer);
     }
     takeOnExit(run) {
         const all=rows(run).concat(run.bossLoot?.pendingLoot || []);

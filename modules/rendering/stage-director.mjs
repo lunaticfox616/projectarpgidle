@@ -3,7 +3,7 @@
 // { zoom, x, y }(옮기고 키우기, 관측자 장면의 카메라처럼 평소 화면 밖이 보이지 않게 묶는다)와 그림 시계의 배율(0..1)을 답한다.
 // 그리기만 바꾼다: 싸움, 보상, 이동의 시간은 그대로 간다. 효과 줄이기나 시험 패널의 연출 보강 끔에서는 아무것도 하지 않는다.
 // 장면(값은 결정된 값이다, 벽시계 ms): A 보스를 처음 볼 때와 다시 볼 때, B 보스 마무리(전체판과 가벼운 판), C 액트 도착,
-// D 주인공이 멈춰 선 이야기 줄, E 체이싱 등급 드랍 착지. 겹치면 B > A > E > D > C가 이기고, 넘겨받을 때는 부드럽게 옮겨 간다.
+// D 주인공이 멈춰 선 이야기 줄. 겹치면 B > A > D > C가 이기고, 넘겨받을 때는 부드럽게 옮겨 간다.
 import { ImpactFrame } from './impact-frame.mjs';
 
 const EASE = Object.freeze({
@@ -21,7 +21,7 @@ const key = (at, value, ease = 'linear') => ({ at, value, ease });
 const SHOTS = Object.freeze({
     focus: Object.freeze({ x: 0.51, y: 0.45 }),
     narrow: Object.freeze({ below: 600, share: 0.6 }),
-    rank: Object.freeze({ finisher: 5, sighting: 4, drop: 3, story: 2, arrival: 1 }),
+    rank: Object.freeze({ finisher: 5, sighting: 4, story: 2, arrival: 1 }),
     handoverMs: 300,
     sighting: Object.freeze({ firstHoldMs: 2600, pushMs: 350, push: 1.35, creep: 1.45, punchMs: 90, punch: 1.6, drift: 1.5, backMs: 500, impactMs: 70,
         repeatPunch: 1.12, repeatBackMs: 230 }),
@@ -29,7 +29,6 @@ const SHOTS = Object.freeze({
         minFightMs: 6000, light: 1.2, lightInMs: 200, lightBackMs: 500 }),
     arrival: Object.freeze({ zoom: 1.35, backMs: 3000 }),
     story: Object.freeze({ speaker: 1.22, plain: 1.12, panMs: 450, releaseMs: 500, liveMs: 300 }),
-    drop: Object.freeze({ slow: 0.35, slowMs: 450, zoom: 1.18, inMs: 200, backMs: 400 }),
     staleMs: 400
 });
 
@@ -164,16 +163,6 @@ class StageDirector {
             zoom: [key(0, rule.zoom), key(rule.backMs, 1, 'smooth')], time: null, impact: null });
     }
 
-    /** E: a chase-tier drop has just landed on cell (skipped while a boss shot plays). */
-    drop(cell) {
-        const wallNow = this.deps.now(), rule = SHOTS.drop;
-        if (this.live(wallNow).some(shot => shot.kind === 'sighting' || shot.kind === 'finisher')) return;
-        const back = rule.inMs + rule.backMs;
-        this.add({ kind: 'drop', rank: SHOTS.rank.drop, start: wallNow, end: wallNow + Math.max(back, rule.slowMs), focus: { cell },
-            zoom: [key(0, 1), key(rule.inMs, rule.zoom, 'out'), key(back, 1, 'inOut')],
-            time: [key(0, rule.slow), key(rule.slowMs, rule.slow), key(rule.slowMs, 1)], impact: null });
-    }
-
     /** D, every frame from the story: target = { who, focus } while the hero stands for a spoken line, else null. */
     speak(target) {
         if (!target || !this.shown()) { this.story = null; return; }
@@ -190,7 +179,7 @@ class StageDirector {
         return shot && shot.time ? clamp01(keyValue(shot.time, wallNow - shot.start)) : 1;
     }
 
-    /** True while a timed shot (A, B, C or E) plays: the act reward window waits for it. */
+    /** True while a timed shot (A, B or C) plays: the act reward window waits for it. */
     running(wallNow = this.deps.now()) { return this.shown() && this.live(wallNow).length > 0; }
 
     /** Zoom of a shot at wallNow, with the narrow-screen share. */
@@ -335,7 +324,7 @@ export function createStageDirector(deps) {
     return Object.freeze({
         frame: director.frame.bind(director), watch: director.watch.bind(director), apply: director.apply.bind(director),
         timeScale: director.timeScale.bind(director), running: director.running.bind(director), arrival: director.arrival.bind(director),
-        drop: director.drop.bind(director), speak: director.speak.bind(director), project: director.project.bind(director),
+        speak: director.speak.bind(director), project: director.project.bind(director),
         unproject: director.unproject.bind(director), projection: director.projection.bind(director), screen: director.screen.bind(director),
         syncDom: director.syncDom.bind(director), camera: director.camera.bind(director),
         silhouette: director.impact.capture.bind(director.impact), finishImpact: director.impact.finish.bind(director.impact),

@@ -1,4 +1,6 @@
 import { finishBooks, finishRules, finishHeld, finishWalletKey, finishIngredients } from '../data/equipment-finishes.mjs';
+import { masterwork } from '../common/masterwork.mjs';
+import { highlights } from '../state/session-highlights.mjs';
 import { craftAffixRoom, craftBuildLockReason, craftGetBlockReason, craftKeepsKind, craftKeptOnReroll, ordinaryFinishMod } from './equipment-craft-rules.mjs';
 
 function exchangeReason(env, owner, key, variant) {
@@ -112,6 +114,13 @@ export function finishApplyToItem(env, owner, item, key, choice) {
     if (!donor || (plan.highs && !penalty)) return {ok:false,reason:'대상 옵션을 선택하세요.'};
     const stats = item.stats.slice();
     stats[low] = replacement(env, key, variant, donor, plan.tier);
+    if (key === 'wardCord') {
+        const next = plan.lows.find(row => row.index !== low && masterwork.eligible(row.stat));
+        if (next) {
+            stats[next.index] = masterwork.roll(next.stat);
+            highlights.craft(owner,{name:item.name,stats:[stats[next.index]]},item.stats);
+        }
+    }
     if (penalty) stats[high] = env.deps.rollAffixValueInTierRange(penalty.mod, penalty.stat.tier - 1, penalty.stat.tier - 1);
     const draft = {...item, stats};
     env.deps.updateItemName(draft);

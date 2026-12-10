@@ -1,4 +1,5 @@
 import { NO_RUNE_BONUS_LEVELS } from './data/rune-runtime-settings.mjs';
+import { activeAtlasRun, atlasCombatStats } from './common/atlas-hunt.mjs';
 import { playerGrantStoneShieldOnBlock, playerGrantEliteTraitOnKill } from './combat/player-stat-events.mjs';
 import { createPlayerUniqueEffects } from './domain/player-unique-effects.mjs';
 import { createPlayerPassiveStats } from './domain/player-passive-stats.mjs';
@@ -260,7 +261,10 @@ function getAscendancyNodeStatMultipliers(tick, maxLife) {
 }
 
 function getPlayerStats(includeBreakdowns = !game.isBackgroundCalculation, attributesOnly = false, equipmentView = false, tick = null) {
-    if (!equipmentView) return combatEquipmentStats.read(includeBreakdowns);
+    if (!equipmentView) {
+        const stats = combatEquipmentStats.read(includeBreakdowns);
+        return activeAtlasRun(game) ? atlasCombatStats(game,stats,getCombatTime()) : stats;
+    }
     const keepCore = tick !== null;
     tick = tick || playerStatTick.create();
     const result = pipeline.calculate(game, { includeBreakdowns, attributesOnly, tick });

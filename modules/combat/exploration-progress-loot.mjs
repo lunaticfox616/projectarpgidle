@@ -47,7 +47,7 @@ export function progressCanMove(env, run) {
 
 /** A click on a floor pile (js/battle-ground-loot-ui.js) picks it up at once, wherever the hero stands. */
 export function* progressCollectPile(env, cell) {
-    const run=env.deps.actExplorationState.current(env.owner);
+    const run=env.deps.ground.viewFloor(env.owner);
     const rows=run?env.deps.ground.takeAt(run,cell):[];
     if(rows.length){(yield {kind:'collectExplorationFloorLoot',args:[rows]});(yield {kind:'queueImportantSave',args:[220]});}
     return rows.length;

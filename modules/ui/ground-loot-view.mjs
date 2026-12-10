@@ -33,8 +33,6 @@ class GroundLootView {
         this.stateIdentity = undefined;
         this.runIdentity = undefined;
         this.namesShown = true;
-        this.hero = null;
-        this.heroKey = '';
         for (const name of ["reduced","narrow","displayLimit","later","remove","clear","mount","canvasBox","resize","room","spawn","launch","land","absorb","absorbMote","receive","pendingDrops","consume","revealUnique","floorRowKey","pickFloor","drawPile","floorMarker","launchFlyer","syncFlyers","addFloorPile","syncFloor","visible","prepare","hasPresentation","prepared","actorContext","onIncident","onAtlasFind","onFloorCollected","landingMarks","glint","noteCell"]) this[name] = this[name].bind(this);
     }
 
@@ -144,6 +142,7 @@ class GroundLootView {
         const rect = { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' };
         [this.ground, this.foreground, this.air, this.edge].forEach(node => Object.assign(node.style, rect));
         this.ground.style.setProperty('--loot-width', box.width + 'px');
+        this.ground.style.setProperty('--loot-beam-reach', (box.height + 24) + 'px');
     }
 
     /** The floor item name switch (settings.showFloorLootNames, its hotkey Z): off hides every name and keeps the piles, which a walk
@@ -157,21 +156,12 @@ class GroundLootView {
         this.floorChanged = true;
     }
 
-    /** The hero's drawn body on screen (overhead bar to feet), which names keep off (2026-11-26). Null while the hero is not drawn. */
-    heroBox(now, projection, camera) {
-        const feet = this.deps.battleVisualState.playerPos, head = this.deps.heroHeadY(now);
-        if (!feet) return null;
-        const half = Math.max(14, projection.tileW * 0.32);
-        const top = camera.transformPoint({ x: feet.x - half, y: head === null ? feet.y - 96 : head - 16 });
-        const bottom = camera.transformPoint({ x: feet.x + half, y: feet.y });
-        return { x: top.x, y: top.y, w: bottom.x - top.x, h: bottom.y - top.y };
-    }
-
     room(important) {
         if (this.entries.size < this.displayLimit()) return true;
         const oldest = [...this.entries.values()].find(entry => !entry.floor && entry.marker.dataset.beam !== 'true');
-        if (!oldest && !important) return false;
-        this.remove(oldest || this.entries.values().next().value);
+        const evict = oldest || (important && [...this.entries.values()].find(entry => !entry.floor));
+        if (!evict) return false;
+        this.remove(evict);
         return true;
     }
 
@@ -183,7 +173,7 @@ class GroundLootView {
         const point = originFor(cell, projection);
         marker.dataset.gx = String(cell.gx); marker.dataset.gy = String(cell.gy);
         marker.style.setProperty('--rest-angle', (receipts[0].item?.slot === '무기' ? 54 : -16) + 'deg');
-        const flight = this.presentation.appearance(marker, receipts, this.narrow()); this.presentation.beam(marker, receipts[0], this.canvasBox(this.canvas).height); this.ground.append(marker); place(marker, point, this.canvasBox(this.canvas), this.entries, this.hero);
+        const flight = this.presentation.appearance(marker, receipts, this.narrow()); this.presentation.beam(marker, receipts[0]); this.ground.append(marker); place(marker, point, this.canvasBox(this.canvas), this.entries);
         const entry = { marker, cell: { gx: cell.gx, gy: cell.gy }, timers: new Set() }; this.entries.set(marker, entry);
         this.launch(entry, flight, point);
         this.later(entry, () => this.absorb(entry), important ? 3300 : 2400);
@@ -210,7 +200,6 @@ class GroundLootView {
         const ring = this.deps.document.createElement('span'); ring.className = 'battle-loot-ring'; marker.append(ring);
         ring.addEventListener('animationend', () => ring.remove(), { once: true });
         if (tier !== 'jackpot') return;
-        this.deps.director.drop(entry.cell);
         const cell = parseFloat(this.ground.style.getPropertyValue('--loot-cell')) || 48;
         for (let index = 0; index < 8; index++) {
             const spark = this.deps.document.createElement('span'), angle = index / 8 * Math.PI * 2 + 0.2;
@@ -238,7 +227,9 @@ class GroundLootView {
         if (!this.reduced()) {
             for (let trail = 0; trail < 3; trail++) this.absorbMote(from, to, marker.style.getPropertyValue('--loot-color'), trail);
         }
-        this.later(entry, () => this.remove(entry), 200);
+        // The picture and label leave immediately. A beam tapped on landing finishes its rise and fades.
+        const tail = marker.dataset.beam === 'true' && !this.reduced() ? 480 : 200;
+        this.later(entry, () => this.remove(entry), tail);
     }
 
     absorbMote(from, to, color, trail) {
@@ -332,7 +323,7 @@ class GroundLootView {
         entry.lead = lead;
         marker.replaceChildren();
         marker.style.setProperty('--rest-angle', this.presentation.restAngle(receipts[0]));
-        this.presentation.appearance(marker, receipts, this.narrow()); this.presentation.beam(marker, receipts[0], this.canvasBox(this.canvas).height);
+        this.presentation.appearance(marker, receipts, this.narrow()); this.presentation.beam(marker, receipts[0]);
     }
 
     floorMarker(entry, pile, projection, fresh) {
@@ -340,13 +331,14 @@ class GroundLootView {
         this.floorChanged = true;
         marker.classList.toggle('in-cleared-room', entry.run.status === 'cleared');
         delete marker.dataset.labelRow; // Changed contents need their new width, even on the same floor cell.
+        this.presentation.threadLight(marker, pile.rows);
         this.drawPile(entry, receipts);
         const names = receipts.map(receipt => (receipt.currency ? `${this.deps.getCurrencyInfo(receipt.currency).name} ×${receipt.count}` : this.presentation.leadName(receipt)));
         const pickup = marker.querySelector('.battle-loot-flight');
         pickup.setAttribute('role', 'button'); pickup.tabIndex = 0;
         const rest = names.length > 3 ? this.deps._t(' 외 {value}개', { value: names.length - 3 }) : '';
         pickup.setAttribute('aria-label', this.deps._t('이 칸 줍기') + ' · ' + names.slice(0, 3).join(', ') + rest);
-        place(marker, originFor(entry.cell, projection), this.canvasBox(this.canvas), this.entries, this.hero);
+        place(marker, originFor(entry.cell, projection), this.canvasBox(this.canvas), this.entries);
         // The permanent marker shows the best item in the pile, but only newly landed rows choose the landing sound/pop.
         if (fresh.length) {
             const lead = this.presentation.floorReceipts({ rows: fresh }, fresh)[0];
@@ -365,10 +357,10 @@ class GroundLootView {
         marker.dataset.labelRow = '0'; // no names to measure (needsPlacement)
         this.ground.append(marker);
         const point = originFor(row, projection);
-        place(marker, point, this.canvasBox(this.canvas), this.entries, this.hero);
+        place(marker, point, this.canvasBox(this.canvas), this.entries);
         const entry = { marker, cell: { gx: row.gx, gy: row.gy }, timers: new Set(), floor: true };
         this.entries.set(marker, entry); this.flyers.set(key, entry);
-        fly(flight, marker, point, { reduced: this.reduced(), drop: this.deps.GROUND_LOOT_DROP, getComputedStyle: this.deps.getComputedStyle });
+        fly(flight, marker, point, { ageMs: Math.max(0,this.deps.getCombatTime()-row.dropAt), reduced: this.reduced(), drop: this.deps.GROUND_LOOT_DROP, getComputedStyle: this.deps.getComputedStyle });
     }
 
     syncFlyers(run, now, projection) {
@@ -456,14 +448,9 @@ class GroundLootView {
         const airTransform = camera.isIdentity ? '' : camera.toString();
         if (this.air.style.transform !== airTransform) this.air.style.transform = airTransform;
         this.noteCell(floor);
-        const hero = this.heroBox(now, projection, camera);
-        // Names step aside again once the hero's feet have moved a few pixels: not every frame of a step or of a swing's head bob.
-        const heroKey = hero ? [hero.x, hero.y + hero.h].map(value => Math.round(value / 8)).join(':') : '';
-        const heroMoved = heroKey !== this.heroKey;
-        this.hero = hero; this.heroKey = heroKey;
-        const moved = projectEntries(this.entries, floor, view, hero, heroMoved);
+        const moved = projectEntries(this.entries, floor, view);
         this.consume(now, floor); this.syncFloor(floor);
-        if (moved || this.floorChanged) packClearedPiles(this.floorPiles, view, hero);
+        if (moved || this.floorChanged) packClearedPiles(this.floorPiles, view);
         this.floorChanged = false;
     }
 

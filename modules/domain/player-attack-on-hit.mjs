@@ -1,10 +1,23 @@
 // Ordered combat stages. c is cast-local; h is contact-local; dependencies are explicit at the classic boundary.
+import { activeAtlasRun } from '../common/atlas-hunt.mjs';
+
+function atlasContactDamage(c,h) {
+    const run=activeAtlasRun(c.owner);
+    if (!run) return 0;
+    const corrosion=Math.floor(h.normalDamage*(h.targetEnemy.huntCorrosion || 0)*.05);
+    if (!(run.reflectedHit>0)) return corrosion;
+    const resistance=c.deps.getEffectiveEnemyMitigation('phys',c.zoneTier,h.targetEnemy,c.pStats);
+    const extra=Math.floor(run.reflectedHit*(1-resistance/100));
+    run.reflectedHit=0;
+    return corrosion + Math.max(0,extra);
+}
 
 function dealContactDamage(c, h) {
     h.targetEnemy.lastHitElement = h.hitElement;
     h.moonShadowRatio = h.hitCrit && typeof c.deps.getPreciseTalentRatio === 'function'
         ? 0.20 * c.deps.getPreciseTalentRatio('hero3__assassin') : 0;
     h.normalDamage = h.moonShadowRatio > 0 ? Math.floor(h.dmg * (1 - h.moonShadowRatio)) : h.dmg;
+    h.normalDamage += atlasContactDamage(c,h);
     h.dealtToEnemy = c.deps.supports.dealHit(h.targetEnemy, c.pStats, h.normalDamage);
 }
 

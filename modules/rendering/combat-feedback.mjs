@@ -1,6 +1,10 @@
 import { clampNumber } from '../common/numbers.mjs';
 import { drawBossVictoryCaption } from './boss-victory-caption.mjs';
 
+// Authored pixel trajectories. The same launch vectors are reused for every corpse.
+const SHARDS = [[-31,21], [21,34], [-15,43], [38,18], [-44,10], [8,42], [-25,29], [30,26], [-8,36], [43,12]];
+const SHARDS_PER_FRAME = 48;
+
 /** Render-local cache and read-only scene ports; no combat rules or saved state. */
 class CombatFeedbackRenderer {
     constructor(deps) {
@@ -13,6 +17,7 @@ class CombatFeedbackRenderer {
         this.notice = null;
         this.contacts = 0;
         this.fragments = 0;
+        this.shardsLeft = SHARDS_PER_FRAME;
         this.reduced = () => this.deps.reducedEffects();
         this.elementSounds = {fire: this.fireSound, cold: this.coldSound, light: this.lightSound, chaos: this.chaosSound};
         this.flaskGlass = name => this.deps.SKILL_RUNE_FAMILY[name] === 'flask' && name !== '빈 플라스크';
@@ -60,7 +65,7 @@ class CombatFeedbackRenderer {
             this.epoch = this.deps.battleVisualState.lootEpoch;
             this.notice = null;
         }
-        this.lastNow = now; this.contacts = 0; this.fragments = 0;
+        this.lastNow = now; this.contacts = 0; this.fragments = 0; this.shardsLeft = SHARDS_PER_FRAME;
         if (this.notice && now >= this.notice.start + this.notice.duration) this.notice = null;
     }
 
@@ -197,12 +202,28 @@ class CombatFeedbackRenderer {
     chipCount(spec) { return spec.count || (spec.large ? 10 : 6); }
 
     death(ctx, fx, t, point) {
-        // 2026-11-19 연출 보강: 보스 18, 정예 14 조각(끄면 예전처럼 10).
-        const count = this.deps.rich() && (fx.boss || fx.elite) ? (fx.boss ? 18 : 14) : 0;
-        this.chips(ctx, { x: point.x, y: point.y - 12 }, t, {
-            large: fx.boss || fx.elite, count, seed: Number(fx.enemyId) || 1,
-            color: fx.boss ? '#c99b57' : fx.color || '#b2aaa0', light: '#e8d9b2'
-        });
+        if (fx.escaped || this.reduced() || !this.shardsLeft || t >= 1) return;
+        const count = Math.min(this.shardsLeft, fx.boss ? 10 : fx.elite ? 8 : 6);
+        this.shardsLeft -= count;
+        this.drawShards(ctx,fx,t,point,count);
+    }
+
+    drawShards(ctx,fx,t,point,count) {
+        const offset = Math.abs(fx.enemyId || 0) % SHARDS.length;
+        const reach = t * (2 - t), fall = 44 * t * t;
+        const y = point.y - (fx.boss ? 31 : fx.elite ? 23 : 15);
+        ctx.save();
+        ctx.globalAlpha *= Math.min(1,(1-t)*2.4);
+        const tone = fx.color || '#b2aaa0';
+        for (let i = 0; i < count; i++) {
+            const [vx, lift] = SHARDS[(offset+i) % SHARDS.length];
+            const x = Math.round(point.x + vx * reach);
+            const sy = Math.round(y - lift * reach + fall);
+            ctx.fillStyle = i % 3 ? tone : '#e8d9b2';
+            ctx.fillRect(x, sy, i % 2 ? 4 : 3, 2);
+            if (i % 2 === 0) ctx.fillRect(x + (vx < 0 ? 2 : -1), sy + 2, 2, 2);
+        }
+        ctx.restore();
     }
 
     object(ctx, fx, t, projection) {

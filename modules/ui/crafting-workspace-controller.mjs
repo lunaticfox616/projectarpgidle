@@ -123,6 +123,7 @@ export async function workspaceCraft(ctx, opener=null) {
     if(ctx.state.busy||!selected(ctx)||held(ctx)||!workspaceUseState(ctx).enabled)return false;
     ctx.state.busy=true;workspaceRender(ctx);const item=selected(ctx), recipe=ctx.state.recipe, before={...ctx.deps.game.currencies};
     const token=ctx.deps.craftingResultLedger.begin(item,{currencyKey:recipe.key});
+    const priorGold = new Set(item.stats.filter(stat => stat.isMasterwork));
     let completed=false, cancelled=false;
     try {
         const result=await workspaceExecuteCraft(ctx);
@@ -131,7 +132,7 @@ export async function workspaceCraft(ctx, opener=null) {
         if(!completed){ctx.state.notice='제작 조건을 확인하세요.';return false;}
         ctx.state.fossilRetained=null;
         ctx.state.last=ctx.deps.craftingResultLedger.commit(token,item);ctx.state.count++;ctx.state.notice='';ctx.state.acknowledged='';
-        if(!ctx.deps.equipmentCrafting.pendingChoice(ctx.deps.game))(0, ctx.deps.playUiFeedbackSound)('craftSuccess');
+        craftSound(ctx,item,recipe,priorGold);
         recordSpent(ctx,before);
         (0, ctx.deps.queueImportantSave)(180);return true;
     } finally {
@@ -160,10 +161,40 @@ function recordSpent(ctx,before) {
     }
 }
 
+const temperedRecipes = new Set(['wardCord','transferStone','fossilOld']);
+
+function craftSound(ctx,item,recipe,priorGold) {
+    if(ctx.deps.equipmentCrafting.pendingChoice(ctx.deps.game)) return;
+    const gold = ['wardCord','fossilOld'].includes(recipe.key) && item.stats.some(stat => stat.isMasterwork && !priorGold.has(stat));
+    if (gold) ctx.state.notice = ctx.deps._t('❖ 황금 세공');
+    ctx.deps.playUiFeedbackSound(gold ? 'goldenKnot' : temperedRecipes.has(recipe.key) ? 'temperStrike' : 'craftSuccess');
+}
+
+function temperCraft(ctx,item,recipe) {
+    if (!temperedRecipes.has(recipe.key)) return () => true;
+    const owner = ctx.deps.game, snapshot = JSON.stringify(item), choice = JSON.stringify(ctx.state.finishChoice);
+    const retained = ctx.state.fossilRetained;
+    return async () => {
+        const panel = ctx.state.root.querySelector('.cl-item');
+        panel?.classList.add('is-tempering');
+        try {
+            await new Promise(resolve => ctx.deps.setTimeout(resolve,400));
+            return owner === ctx.deps.game && selected(ctx) === item && ctx.state.recipe === recipe && workspaceShown(ctx)
+                && JSON.stringify(item) === snapshot && JSON.stringify(ctx.state.finishChoice) === choice && retained === ctx.state.fossilRetained;
+        } finally { panel?.classList.remove('is-tempering'); }
+    };
+}
+
+async function executePaidCraft(ctx) {
+    const temper = temperCraft(ctx,selected(ctx),ctx.state.recipe);
+    if(ctx.state.recipe.kind==='finish')return confirmFinish(ctx, temper);
+    if(ctx.state.recipe.key==='fossilOld'&&ctx.state.fossilRetained)return confirmFossilRetention(ctx, temper);
+    if(!await temper())return false;
+    return ctx.deps.applyFossilChaosCraft(ctx.state.recipe.key);
+}
+
 export function workspaceExecuteCraft(ctx) {
-    if(ctx.state.recipe.kind==='finish')return confirmFinish(ctx);
-    if(ctx.state.recipe.key==='fossilOld'&&ctx.state.fossilRetained)return confirmFossilRetention(ctx);
-    if(ctx.state.recipe.kind==='fossil')return (0, ctx.deps.applyFossilChaosCraft)(ctx.state.recipe.key);
+    if(['finish','fossil'].includes(ctx.state.recipe.kind))return executePaidCraft(ctx);
     const actions={enchantedHoney:ctx.deps.applyEnchantedHoneyToSelectedItem,venomStinger:ctx.deps.applyVenomStingerToSelectedItem,voidChisel:ctx.deps.applyVoidChiselToSelectedItem,ouroboros:ctx.deps.applyWoodsmanTouchToSelectedItem,burningEmberBranch:ctx.deps.emberCorruptionUi.use};
     if(actions[ctx.state.recipe.key])return actions[ctx.state.recipe.key]();
     if(ctx.deps.itemInfluences.isAltarCurrency(ctx.state.recipe.key))return ctx.deps.itemInfluencesUi.use(ctx.state.recipe.key);
@@ -172,7 +203,7 @@ export function workspaceExecuteCraft(ctx) {
     return (0, ctx.deps.useCurrency)(ctx.state.recipe.key);
 }
 
-async function confirmFossilRetention(ctx) {
+async function confirmFossilRetention(ctx, temper) {
     const {game, _t} = ctx.deps, item = selected(ctx), retained = ctx.state.fossilRetained;
     const snapshot = JSON.stringify(item);
     const preview = [
@@ -185,6 +216,7 @@ async function confirmFossilRetention(ctx) {
     if (!await ctx.deps.requestGameConfirmation(preview, {title:_t('오래된 화석'), confirmLabel:_t('적용'), cancelLabel:_t('취소')})) return null;
     if (game!==ctx.deps.game || !workspaceShown(ctx) || selected(ctx)!==item || ctx.state.recipe.key!=='fossilOld'
         || ctx.state.fossilRetained!==retained || JSON.stringify(item)!==snapshot) return false;
+    if (temper && !await temper()) return null;
     return (0, ctx.deps.applyFossilChaosCraft)('fossilOld', retained);
 }
 

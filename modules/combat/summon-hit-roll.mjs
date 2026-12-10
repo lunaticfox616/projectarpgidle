@@ -1,4 +1,5 @@
 import { summonGetSummonSharedDamageIncreasePct } from './summon-damage-rules.mjs';
+import { huntMatch } from '../common/atlas-hunt.mjs';
 
 /** One summon hit on target (none for an estimate): the base hit, its crit, then the target's scales. options.expected averages the
  * roll and the crit; rollOverridePct and forceCrit fix them. Split into its stages on 2026-10-18; the damage and the ailment source
@@ -10,7 +11,9 @@ export function summonGetSummonHitDamageInfo(env, s, pStats, target, options) {
     let zone = env.deps.getZone(env.owner.currentZoneId) || env.deps.getZone(0);
     let zoneTier = (zone && zone.tier) || 1;
     const hit = summonGetSummonBaseHit(env, s, pStats, options, expected);
+    hit.critMul += .4*Number(huntMatch(env.owner,target,'huntColossus','colossus'));
     summonApplySummonHitCrit(hit, pStats, options, expected);
+    if (target?.huntCorrosion) hit.dmg *= 1+.05*target.huntCorrosion;
     env.deps.summonSupports.scaleHit(hit, { s, pStats, target, ele, zone, zoneTier, expected });
     const converted = pStats.summonSupportEffects.conversion;
     return { damage: Math.max(0, Math.floor(hit.dmg)), ailmentSourceDamage: Math.max(0, Math.floor(hit.ailmentSourceDmg)), crit: hit.crit, critChance: hit.critChance, element: converted?.pct === 100 ? converted.element : ele, parts: hit.parts };

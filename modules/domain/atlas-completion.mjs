@@ -3,7 +3,7 @@ import { atlasCoreCompleted, atlasCoreChartRun, atlasCoreReachable, atlasCoreCle
 import { atlasCoreBossSpoils } from './atlas-boss-rewards.mjs';
 import { atlasCoreGrantStone } from './atlas-map-drops.mjs';
 import { atlasCoreNormalizeResultEndgame, atlasCoreCompletedMemoryResult, atlasCoreNormalizeLoot, atlasCoreNormalizeResultMaterials, atlasCoreNormalizeResultMemory, atlasCoreNormalizeBoxes, atlasCoreNormalizeStarGains } from './atlas-receipts.mjs';
-import { atlasStarBoxes, atlasStarClearGains } from './atlas-star-rewards.mjs';
+import { atlasStarBoxes, atlasStarClearGains, atlasOverdriveReward } from './atlas-star-rewards.mjs';
 
 /** Travel failed right after opening: the untouched map (or the pinnacle's tickets) and its fragments go back, and so does a dew
  * entry's 형체 없는 이슬 unless a star kept it (nothing was fought yet). A free first fight of a chart boss (run.free) paid nothing. */
@@ -74,11 +74,13 @@ export function atlasCoreComplete(env, state) {
     if (!run) return null;
     if (run.board) return atlasCoreCompleteBoard(env, state, run);
     const id = run.map.node, recalled = !!run.map.memory, { first, bonus, locked } = atlasCoreRecordClear(env, state, run);
+    const overdrive = atlasOverdriveReward(env,state,run);
     const stored = atlasCoreStore(env, state, run.drops), fragments = atlasCoreAddFragments(env, state, run.found);
     const granted = atlasCoreGrantOpened(env, state, locked), boxes = atlasStarBoxes(env, run, first), stars = atlasStarClearGains(env, state, run);
     state.atlas.run = null;
     state.atlas.tally.maps += 1;
     state.atlas.lastResult = atlasCoreClearReceipt(env, run, { first, bonus, stored, fragments, granted, boxes, stars });
+    if (overdrive) state.atlas.lastResult.overdrive = overdrive;
     // 기억 싸움은 그 보스의 기억 보상만(입장권, 씨앗, 후반부 보상과 처치 수는 원래 싸움의 몫), 다른 싸움은 기억을 남길 수 있다.
     const node = env.BY_ID.get(id), memory = env.deps.memoryDungeon.settle(state, node, run.map, Math.random, run.bonus);
     const endgame = recalled ? null : env.deps.atlasEndgame.onComplete(state, node, run);

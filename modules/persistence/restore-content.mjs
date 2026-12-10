@@ -1,10 +1,12 @@
 import { normalizeSavedTacticRules } from './saved-settings.mjs';
+import { highlights } from '../state/session-highlights.mjs';
 import { clampFiniteNumber } from './saved-number.mjs';
 import { normalizeUniqueHuntSave } from './saved-equipment.mjs';
 import { normalizeColonyRunSave, normalizeVoidRiftSave } from './saved-content-runs.mjs';
 import { removeDropOnlyShopWares, normalizeStarterWeaponSave } from './saved-gems.mjs';
 
 export function restoreCraftAndMapTabs(deps, context) {
+    context.merged.sessionHighlights = highlights.restore(context.merged.sessionHighlights);
     context.merged.completedTrials = Array.isArray(context.merged.completedTrials) ? context.merged.completedTrials.filter(id => typeof id === 'string') : [];
     context.merged.unlockedTrials = Array.isArray(context.merged.unlockedTrials) ? context.merged.unlockedTrials.filter(id => typeof id === 'string') : [];
     Object.assign(context.merged, deps.craftingWorkspaceState.restore(context.merged));

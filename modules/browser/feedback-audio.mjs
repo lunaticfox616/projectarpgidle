@@ -169,9 +169,29 @@ class FeedbackAudio {
         return !this.disposed && this.inputs.permitted() && this.context?.state === 'running';
     }
 
+    synthReward(kind, notes) {
+        const spec = {group:kind, cooldown:90};
+        if (this.inputs.hidden() || this.throttled(spec)) return;
+        const start = this.context.currentTime;
+        for (const [index, hz] of notes.entries()) {
+            if (!this.makeRoom(2)) break;
+            const node = this.context.createOscillator(), gain = this.context.createGain();
+            const at = start + .024 * index, duration = kind === 'temperStrike' ? .16 : .34;
+            node.type = kind === 'threadPluck' || kind === 'temperStrike' ? 'triangle' : 'sine';
+            node.frequency.setValueAtTime(hz, at);
+            gain.gain.setValueAtTime(.0001, start);
+            gain.gain.exponentialRampToValueAtTime(.12 / notes.length, at + .004);
+            gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
+            this.attach(node,gain,2); node.start(at); node.stop(at + duration + .01);
+        }
+        this.lastPlayed.set(spec.group,this.environment.performance.now());
+    }
+
     playUiFeedbackSound(kind) {
         if (!this.readyToPlay()) return;
         try {
+            const notes = REWARD_NOTES[kind];
+            if (notes) return this.synthReward(kind,notes);
             const spec = this.bank?.[this.uiKinds[kind] || kind];
             if (!spec || spec.enabled === false) return;
             this.playSample(spec);
@@ -190,6 +210,9 @@ class FeedbackAudio {
         catch (error) { this.failure('close failed', error); }
     }
 }
+
+const REWARD_NOTES = {threadPluck:[392,784],threadRing:[880,2240],threadChord:[523,659,784],
+    temperStrike:[176,717],goldenKnot:[523,1047,1568]};
 
 export function createFeedbackAudio(environment, inputs) {
     const core = new FeedbackAudio(environment, inputs);

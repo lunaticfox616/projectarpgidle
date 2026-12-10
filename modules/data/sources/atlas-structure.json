@@ -2987,6 +2987,30 @@
               "gradeChance": 10
             },
             "effect": "태양 지도 상급 상자 승급 확률 +10%p. T8 이상에서 장비 상자 추가 획득 확률 +12%p."
+          },
+          {
+            "id": "starBrood",
+            "name": "풍요의 군집",
+            "point": [
+              9,
+              46.5
+            ],
+            "bonuses": {
+              "huntBrood": 1
+            },
+            "effect": "대군의 실타래 드랍률 35% 증가. 처치 시 5% 확률로 인접한 적에게 죽은 적 최대 생명력의 15%만큼 폭발 피해"
+          },
+          {
+            "id": "starAsh",
+            "name": "재와 불씨",
+            "point": [
+              25,
+              68
+            ],
+            "bonuses": {
+              "huntLava": 1
+            },
+            "effect": "용암 발자국 위에서 공격 속도 25% 증가, 최대 화염 저항 +3%"
           }
         ]
       },
@@ -3101,6 +3125,30 @@
               "dewChestChance": 12
             },
             "effect": "달 지도 이슬 획득 확률 +10%p. 이슬로 강화하면 장비 상자 추가 획득 확률 +12%p."
+          },
+          {
+            "id": "starThorns",
+            "name": "반사경의 가시",
+            "point": [
+              91,
+              46.5
+            ],
+            "bonuses": {
+              "huntThorns": 1
+            },
+            "effect": "가시 갑주에 잃은 생명력과 보호막의 150%를 다음 명중에 추가 물리 피해로 방출"
+          },
+          {
+            "id": "starBlood",
+            "name": "역류하는 혈관",
+            "point": [
+              76,
+              68
+            ],
+            "bonuses": {
+              "huntLeech": 1
+            },
+            "effect": "흡혈로 회복한 적은 3회까지 부식되고 출혈한다. 중첩마다 받는 타격 피해 5% 증가, 구슬 수량 1배 추가"
           }
         ]
       },
@@ -3215,6 +3263,30 @@
               "tierChance": 10
             },
             "effect": "완료한 세계수 지침의 추가 획득 확률 +12%p. 연결된 상위 티어 지침의 획득 확률 +10%p."
+          },
+          {
+            "id": "starGiant",
+            "name": "거인 사냥꾼",
+            "point": [
+              42,
+              15.5
+            ],
+            "bonuses": {
+              "huntColossus": 1
+            },
+            "effect": "거체 대상 치명타 피해 +40%. 장비 드랍 시 희귀도를 두 번 굴려 높은 결과 선택"
+          },
+          {
+            "id": "starEdge",
+            "name": "경계 침식",
+            "point": [
+              52,
+              57.5
+            ],
+            "bonuses": {
+              "huntRing": 1
+            },
+            "effect": "침식 고리 접촉 시 전술 재사용 대기시간 1.5초 단축. 3초마다 한 번 발동"
           }
         ]
       }
@@ -3367,6 +3439,30 @@
       [
         "treeCrown",
         "moonCrown"
+      ],
+      [
+        "sunGreed",
+        "starBrood"
+      ],
+      [
+        "sunRefine",
+        "starAsh"
+      ],
+      [
+        "moonReservoir",
+        "starThorns"
+      ],
+      [
+        "moonWeave",
+        "starBlood"
+      ],
+      [
+        "treeTier",
+        "starGiant"
+      ],
+      [
+        "treeDeepRoot",
+        "starEdge"
       ]
     ],
     "stars": {
@@ -3427,7 +3523,8 @@
         "neighbors": [
           "sunGold",
           "sunEmber",
-          "sunWard"
+          "sunWard",
+          "starBrood"
         ]
       },
       "sunWard": {
@@ -3486,7 +3583,8 @@
         "branchName": "태양",
         "neighbors": [
           "sunWard",
-          "sunGild"
+          "sunGild",
+          "starAsh"
         ]
       },
       "sunGild": {
@@ -3609,7 +3707,8 @@
         "neighbors": [
           "moonKeep",
           "moonCycle",
-          "moonPortal"
+          "moonPortal",
+          "starThorns"
         ]
       },
       "moonWeave": {
@@ -3628,7 +3727,8 @@
         "branchName": "달",
         "neighbors": [
           "moonPortal",
-          "moonTide"
+          "moonTide",
+          "starBlood"
         ]
       },
       "moonCycle": {
@@ -3731,7 +3831,8 @@
           "treePortal",
           "treeDeepRoot",
           "sunGold",
-          "moonKeep"
+          "moonKeep",
+          "starGiant"
         ]
       },
       "treePortal": {
@@ -3773,7 +3874,8 @@
           "treeTier",
           "treeCanopy",
           "moonPortal",
-          "treePortal"
+          "treePortal",
+          "starEdge"
         ]
       },
       "treeShelter": {
@@ -3856,6 +3958,108 @@
           "treeSap",
           "sunCrown",
           "moonCrown"
+        ]
+      },
+      "starBrood": {
+        "id": "starBrood",
+        "name": "풍요의 군집",
+        "point": [
+          9,
+          46.5
+        ],
+        "bonuses": {
+          "huntBrood": 1
+        },
+        "effect": "대군의 실타래 드랍률 35% 증가. 처치 시 5% 확률로 인접한 적에게 죽은 적 최대 생명력의 15%만큼 폭발 피해",
+        "side": "solar",
+        "branchName": "태양",
+        "neighbors": [
+          "sunGreed"
+        ]
+      },
+      "starAsh": {
+        "id": "starAsh",
+        "name": "재와 불씨",
+        "point": [
+          25,
+          68
+        ],
+        "bonuses": {
+          "huntLava": 1
+        },
+        "effect": "용암 발자국 위에서 공격 속도 25% 증가, 최대 화염 저항 +3%",
+        "side": "solar",
+        "branchName": "태양",
+        "neighbors": [
+          "sunRefine"
+        ]
+      },
+      "starThorns": {
+        "id": "starThorns",
+        "name": "반사경의 가시",
+        "point": [
+          91,
+          46.5
+        ],
+        "bonuses": {
+          "huntThorns": 1
+        },
+        "effect": "가시 갑주에 잃은 생명력과 보호막의 150%를 다음 명중에 추가 물리 피해로 방출",
+        "side": "lunar",
+        "branchName": "달",
+        "neighbors": [
+          "moonReservoir"
+        ]
+      },
+      "starBlood": {
+        "id": "starBlood",
+        "name": "역류하는 혈관",
+        "point": [
+          76,
+          68
+        ],
+        "bonuses": {
+          "huntLeech": 1
+        },
+        "effect": "흡혈로 회복한 적은 3회까지 부식되고 출혈한다. 중첩마다 받는 타격 피해 5% 증가, 구슬 수량 1배 추가",
+        "side": "lunar",
+        "branchName": "달",
+        "neighbors": [
+          "moonWeave"
+        ]
+      },
+      "starGiant": {
+        "id": "starGiant",
+        "name": "거인 사냥꾼",
+        "point": [
+          42,
+          15.5
+        ],
+        "bonuses": {
+          "huntColossus": 1
+        },
+        "effect": "거체 대상 치명타 피해 +40%. 장비 드랍 시 희귀도를 두 번 굴려 높은 결과 선택",
+        "side": "interior",
+        "branchName": "세계수",
+        "neighbors": [
+          "treeTier"
+        ]
+      },
+      "starEdge": {
+        "id": "starEdge",
+        "name": "경계 침식",
+        "point": [
+          52,
+          57.5
+        ],
+        "bonuses": {
+          "huntRing": 1
+        },
+        "effect": "침식 고리 접촉 시 전술 재사용 대기시간 1.5초 단축. 3초마다 한 번 발동",
+        "side": "interior",
+        "branchName": "세계수",
+        "neighbors": [
+          "treeDeepRoot"
         ]
       }
     },

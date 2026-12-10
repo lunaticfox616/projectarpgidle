@@ -17,7 +17,9 @@ class KnittingView {
         if (this.deps.game.isBackgroundCalculation) return;
         if (detail.first || detail.complete) {
             this.deps.game.noti.items = true;
-            this.deps.showGameToast(detail.complete ? this.deps._t('「{name}」 뜨개질 가능', { name: detail.name }) : this.deps._t('새 실타래 「{name}」', { name: detail.name }), { tone: 'leaf', duration: 2800 });
+            if (detail.complete) this.deps.playUiFeedbackSound('threadChord');
+            const name = this.deps._t(detail.name);
+            this.deps.showGameToast(detail.complete ? this.deps._t('실타래 완성: {name}', {name}) : this.deps._t('새 실타래 「{name}」', {name}), {tone:'leaf',compactReceipt:detail.complete,duration:detail.complete ? 1400 : 2800});
         }
         if (detail.first || detail.complete || this.deps.game.settings.showLootLog) this.deps.addLog(this.deps._t('실타래 「{name}」 {count}/{set}', { name: this.esc(this.deps._t(detail.name)), count: detail.count, set: detail.set }), 'loot-rare');
         this.render();
