@@ -219,7 +219,7 @@ function ensureCombatEnemyCard(runtime, enemyListEl, focusedEnemy) {
         let effectMarkup = '<div class="enemy-tags muted enemy-ailments combat-effect-strip enemy-combat-effect-strip" aria-label="활성 상태이상 및 효과"></div>';
         let metaMarkup = `<div class="enemy-hud-meta">${traitMarkup}</div>`;
         enemyListEl.innerHTML = `
-                <div class="enemy-card targeted enemy-${enemyHudTier}">
+                <div class="enemy-card targeted enemy-${enemyHudTier}${runtime.deps.woodsmanBattle.owns(focusedEnemy) ? ' enemy-woodsman' : ''}">
                     <div class="enemy-nameplate"><div class="enemy-name"></div></div>
                     <div class="enemy-health-frame">
                         <img class="health-skin-frame" src="assets/ui/health-${enemyHudTier}-v2.png" alt="" aria-hidden="true">

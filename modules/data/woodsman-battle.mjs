@@ -1,5 +1,5 @@
 /** Approved giant Woodsman, outsideChaos only. Times are combat milliseconds. */
-const WOODSMAN_BATTLE = Object.freeze({
+const WOODSMAN_BATTLE = /* @__PURE__ */ Object.freeze({
     path: 'assets/enemies/woodsman-giant/',
     intro: { revealMs: 1200, speechMs: 6500 },
     stumpPattern: { id: 'stump', name: '묘목의 함', motion: 'command' },

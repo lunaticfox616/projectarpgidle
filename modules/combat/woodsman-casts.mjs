@@ -1,15 +1,21 @@
-import { woodContains, woodPoint, woodBounds, woodCellsIn } from './woodsman-geometry.mjs';
+import { woodContactTest, woodPoint, woodBounds, woodCellsIn } from './woodsman-geometry.mjs';
+import { woodTravels } from '../common/woodsman-effect-layout.mjs';
 import { stumpPatternCells } from './stump-occupancy.mjs';
 import { stumpWarning } from './stump-installation.mjs';
 import { woodShelter } from './woodsman-shelter.mjs';
 import { woodCoverEvents, woodEvents, woodMirrorEvent } from './woodsman-events.mjs';
 import { woodElement } from './woodsman-state.mjs';
 
-export function woodStagesFor(event, box, all, id) {
-        const moving = ['annulus', 'front', 'sidefront'].includes(event.kind);
+export function woodStagesFor(event, box, all, id, floorDepth) {
+        const moving = woodTravels(event);
         const samples = moving ? Array.from({ length: Math.ceil((event.duration - 120) / 100) }, (_, i) => 120 + i * 100) : [160];
-        return samples.map(age => ({ ms: event.at + age, eventId: id,
-            cells: all.filter(c => woodContains(event, woodPoint(c, box), age)).map(c => ({ ...c, lane: id })) })).filter(s => s.cells.length);
+        const aspect = floorDepth * (1232 / 360) * Math.max(1, box.y1 - box.y0) / Math.max(1, box.x1 - box.x0);
+        const points = all.map(cell => ({ cell, p: woodPoint(cell, box) }));
+        return samples.map(age => {
+            const touches = woodContactTest(event, age, aspect);
+            return { ms: event.at + age, eventId: id,
+                cells: points.filter(row => touches(row.p)).map(({ cell }) => ({ ...cell, lane: id })) };
+        });
     }
 
 export function woodWarning(env, enemy, state, target, now) {
@@ -23,13 +29,19 @@ export function woodWarning(env, enemy, state, target, now) {
             all = all.filter(c => !safe.has(env.deps.gridCellKey(c.gx, c.gy)));
         }
         const rows = cover ? woodCoverEvents(state.woodsmanType, cover) : woodEvents(state.woodsmanType, woodPoint(target, box), variant);
+        const columns = Math.max(1, box.x1 - box.x0);
+        rows.filter(row => row.kind === 'lane').forEach(row => {
+            row.x = 220 + Math.round((row.x - 220) / 1232 * columns) * 1232 / columns;
+        });
         if (variant % 2 && ['spire', 'nova', 'cleave'].includes(state.woodsmanType)) rows.forEach(woodMirrorEvent);
         const groups = new Map();
-        for (const row of rows.flatMap((e, id) => woodStagesFor(e, box, all, id))) {
+        for (const row of rows.flatMap((e, id) => woodStagesFor(e, box, all, id, env.deps.STAGE_VIEW.depth))) {
             if (!groups.has(row.ms)) groups.set(row.ms, { ms: row.ms, cells: [] });
             groups.get(row.ms).cells.push(...row.cells);
         }
-        const stages = [...groups.values()].sort((a, b) => a.ms - b.ms);
+        const stages = [...groups.values()].filter(row => row.cells.length).sort((a, b) => a.ms - b.ms);
+        // A fully sheltered cast still plays to completion without scheduling any damage.
+        if (!stages.length) stages.push({ ms: Math.max(...rows.map(e => e.at + e.duration)), cells: [] });
         const keys = new Map(stages.flatMap(s => s.cells).map(c => [env.deps.gridCellKey(c.gx, c.gy), c]));
         const cast = { type: state.woodsmanType, motion: state.motion, element: woodElement(env, enemy),
             startedAt: now, warningMs: state.warningMs, attackNumber: state.attackNumber, box, events: rows, stages, variant, excluded, cover };
@@ -65,8 +77,6 @@ export function woodPlan(state) {
 
 export function woodWarningCells(cast, now, release) {
         const elapsed = now - (release ?? cast.startedAt + cast.warningMs);
-        const next = cast.stages.find(row => row.ms >= elapsed);
-        if (!next) return [];
-        return cast.stages.filter(row => row.ms >= elapsed && row.ms <= Math.max(0, elapsed) + 500)
+        return cast.stages.filter(row => row.resolvedAt == null && row.ms <= Math.max(0, elapsed) + 500)
             .flatMap(row => row.cells);
     }

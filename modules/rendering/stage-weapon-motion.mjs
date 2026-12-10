@@ -1,6 +1,10 @@
 import { clampNumber, lerpNumber } from '../common/numbers.mjs';
+import { COMBAT_STEP_MS } from '../common/combat-clock.mjs';
 
 const DEGREE = Math.PI / 180;
+const BOW_RECOIL_MS = 28;
+const VOLLEY_DRAW_MS = 185;
+const PLANT_HOLD_MS = 28;
 const greatswordSwing = { ready: [0.5, -0.5, -69], contact: [4.5, 2.75, 0], raisedContact: [5.5, -4, -90], slamContact: [4.5, 2.75, 18], recoverMs: 190, trail: 'sweep' };
 const uprightGreatsword = { ...greatswordSwing, ready: [4.5, -6, -90] };
 const bowShot = { ready: [2.5, -0.5, 0], wind: [2, 0, -7], contact: [2.5, 0, 0], recoverMs: 150 };
@@ -19,7 +23,8 @@ const profiles = {
     staff: { ready: [0.5, -0.5, -72], wind: [0, 0, -104], contact: [0, 0, -12], recoverMs: 180 },
     flask: { ...bottleThrow, ready: [-16, -12.5, 0], wind: [-18.5, -13.5, -58], contact: [-10.5, 0, 67] },
     retort: bottleThrow,
-    censer: { ready: [4, -2.75, -90], contact: [3.5, 3.75, 0], raisedContact: [4, -2.75, -90], slamContact: [3.5, 3.75, 10], recoverMs: 220, trail: 'sweep', reach: 0.92, slamReach: 0.84 }
+    censer: { ready: [4, -2.75, -90], contact: [3.5, 3.75, 0], raisedContact: [4, -2.75, -90], slamContact: [3.5, 3.75, 10], recoverMs: 220, trail: 'sweep', reach: 0.64, slamReach: 0.60 },
+    censerPlant: { ready: [4, -2.75, -90], wind: [4, -6.75, -90], contact: [4.5, 0, -90], recoverMs: 180, trail: 'plant' }
 };
 
 // 좌우 반전 뒤에도 병이 화면 왼쪽에 오도록 보정한다. 플라스크는 투척할 때도 얼굴 바깥에 둔다.
@@ -47,6 +52,21 @@ const attackClock = attack => {
     return { impact, recoverAt: Math.max(impact, attack.channelUntil || 0) };
 };
 
+/** 외형별 타격 프레임을 판정 시점에 배치한다. 회전 톱은 대기와 공격 사이에도 회전이 이어진다.
+ * @param {?{start:number, impactAt:number, channelUntil?:number}} attack @param {number} now
+ * @param {{hitFrame:?number,idleMs:number}} art @returns {{clip:'idle'|'attack',frame:number}} */
+export const stageCenserFrame = (attack, now, { hitFrame, idleMs }) => {
+    const idleFrame = idleMs ? Math.floor(Math.max(0, now) / idleMs) % 8 : 0;
+    if (hitFrame === null || !attack || now < attack.start) return { clip: 'idle', frame: idleFrame };
+    const { impact } = attackClock(attack);
+    if (now < impact) {
+        const progress = (now - attack.start) / (impact - attack.start);
+        return { clip: 'attack', frame: Math.min(hitFrame - 1, Math.floor(progress * hitFrame)) };
+    }
+    const frame = hitFrame + Math.floor((now - impact) * (8 - hitFrame) / profiles.censer.recoverMs);
+    return frame < 8 ? { clip: 'attack', frame } : { clip: 'idle', frame: idleFrame };
+};
+
 /** @param {?{start:number, impactAt:number, channelUntil?:number}} attack @param {number} now */
 export const stageOrbGlow = (attack, now) => {
     if (!attack || now < attack.start) return 0;
@@ -63,7 +83,22 @@ export const stageBowStringPull = (attack, now) => {
         const draw = clampNumber((now - attack.start) / ((impact - attack.start) * 0.83), 0, 1);
         return draw * draw * (3 - 2 * draw);
     }
-    return Math.min(0, (now - impact) / 28 - 1);
+    return Math.min(0, (now - impact) / BOW_RECOIL_MS - 1);
+};
+
+/** @typedef {{previous:?number, next:?{start:number, at:number}}} VolleyLaunches */
+
+/** @param {VolleyLaunches} launches @param {number} now @param {number} [previousFrame] */
+export const stageVolleyStringPull = ({ previous, next }, now, previousFrame = now) => {
+    if (previous === null) return next ? stageBowStringPull({ start: next.start, impactAt: next.at }, now) : 0;
+    const recoil = Math.min(BOW_RECOIL_MS, next ? (next.at - previous) / 3 : Infinity);
+    const age = now - previous;
+    // A launch between draws still shows the release on the first frame that can display it.
+    if (previous > previousFrame && age < COMBAT_STEP_MS) return -1;
+    if (age < recoil) return age / recoil - 1;
+    if (!next) return 0;
+    const start = Math.max(previous + recoil, next.at - VOLLEY_DRAW_MS, next.start);
+    return stageBowStringPull({ start, impactAt: next.at }, now);
 };
 
 /** @param {number[]} position @param {boolean} carried */
@@ -86,6 +121,7 @@ export const stageWeaponTrail = (stance, attack, now, glyph, selection = 0) => {
     const { impact } = attackClock(attack);
     const lead = Math.min(105, (impact - attack.start) * 0.8);
     const age = now - impact;
+    if (profile.trail === 'plant' && age < 0) return null;
     const strength = trailStrength(profile.trail, age, lead);
     if (strength <= 0) return null;
     return { shape: profile.trail, strength, age, ...trailLook(profile, selection) };
@@ -107,7 +143,13 @@ const rangedWeaponPose = (profile, start, now, { impact, recoverAt }) => {
     };
 };
 
-/** @typedef {{facingLeft?:boolean, strikeIndex?:number, followThrough?:boolean, holdFinish?:boolean, fixedSlam?:boolean}} WeaponPoseView */
+/** @typedef {{facingLeft?:boolean, strikeIndex?:number, followThrough?:boolean, holdFinish?:boolean, fixedSlam?:boolean, groundY?:number}} WeaponPoseView */
+
+const groundedProfile = (profile, groundY, windup) => ({
+    ...profile,
+    contact: [profile.contact[0], groundY, profile.contact[2]],
+    recoverMs: Math.min(profile.recoverMs, windup * 0.65)
+});
 
 /** @param {WeaponPoseView} view */
 const weaponWindup = (profile, view) => view.followThrough && alternatingSweep(profile)
@@ -141,6 +183,10 @@ export const stageWeaponPose = (stance, attack, now, glyph, view = {}) => {
     if (!attack && view.holdFinish && alternatingSweep(profile)) return holdingWeaponPose(profile, view);
     if (!attack || now < attack.start) return weaponWindup(profile, view);
     const clock = attackClock(attack);
-    if (!profile.trail) return rangedWeaponPose(profile, attack.start, now, clock);
+    if (view.groundY !== undefined) {
+        const grounded = groundedProfile(profile, view.groundY, clock.impact - attack.start);
+        return rangedWeaponPose(grounded, attack.start, now, { ...clock, recoverAt: clock.recoverAt + PLANT_HOLD_MS });
+    }
+    if (profile.wind) return rangedWeaponPose(profile, attack.start, now, clock);
     return meleeWeaponPose(profile, now, clock, view);
 };

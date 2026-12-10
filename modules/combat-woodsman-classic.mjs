@@ -8,6 +8,7 @@ const deps = {
     get OUTSIDE_CHAOS_ZONE_ID() { return OUTSIDE_CHAOS_ZONE_ID; },
     get getWoodsmanPhaseProgress() { return getWoodsmanPhaseProgress; },
     get WOODSMAN_BATTLE() { return WOODSMAN_BATTLE; },
+    get STAGE_VIEW() { return STAGE_VIEW; },
     get actExplorationState() { return actExplorationState; },
     get getCombatGridSize() { return getCombatGridSize; },
     get actExplorationRooms() { return actExplorationRooms; },
@@ -61,7 +62,7 @@ const woodsmanBattle = Object.freeze({
     point(cell, box) { return part3.woodPoint(cell, box); },
     cell(p, box) { return part3.woodCell(p, box); },
     geometry(event, age) { return part3.woodGeometry(event, age); },
-    contains(event, p, age) { return part3.woodContains(event, p, age); },
+    contains(event, p, age, aspect = 1) { return part3.woodContactTest(event, age, aspect)(p); },
     warningCells(cast, now, release) { return part2.woodWarningCells(cast, now, release); },
     cellsIn(box) { return part3.woodCellsIn(env, box); }
 });

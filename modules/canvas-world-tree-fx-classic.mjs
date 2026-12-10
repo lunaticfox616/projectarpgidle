@@ -24,6 +24,7 @@ const worldTreeSkillFx = {
     beginFrame: native.beginFrame,
     renderEvent: native.renderEvent,
     travel: native.travel,
+    projectileLaunchAt: native.projectileLaunchAt,
     impact: native.impact,
     mobility: native.mobility,
     queueHit: native.queueHit,

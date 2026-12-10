@@ -1,8 +1,11 @@
 /** @typedef {{stance:string, baseKey?:string, rarity?:string, tier?:number, element?:string}} WeaponAppearance */
 /** @typedef {{x:number, y:number, angle:number, glow?:number, stringPull?:number}} WeaponPose 오른쪽을 보는 손 위치, 시계 방향 회전(라디안), 발광량(0~1), 활시위 당김(-1~1) */
-/** @typedef {{file:string, grip:number[], angle?:number, head?:number[], trim?:number[], accent?:number[], outline?:number, halo?:string, bowstring?:{x:number, top:number, bottom:number}}} SpriteSpec */
+/** @typedef {{file:string, grip:number[], angle?:number, head?:number[], trim?:number[], accent?:number[], outline?:number, halo?:string, bowstring?:{x:number, top:number, bottom:number, preserveOutline?:boolean}}} SpriteSpec */
 /** @typedef {{rgb:number[], role:string}} SpriteInk */
 /** @typedef {SpriteSpec & {rows:string[][], inks:Map<string, SpriteInk>, palettes:Map<string, Map<string,string>>}} WeaponSprite */
+
+/** @typedef {SpriteSpec & {source:CanvasImageSource, frame:number, scale:number}} CenserSprite */
+/** @typedef {{idle:string, attack:string, head:number[], hitFrame:?number, idleMs:number, shaftEnd?:number}} CenserArt */
 
 /** 무기 한 도트는 16px 몸체의 한 도트와 같다. 원점은 손잡이, x는 앞쪽, y는 아래쪽이다.
  * K는 어두운 윤곽, W는 가죽·나무, M/L은 금속·유리, R은 장식, E/H는 속성색, T는 활시위다.
@@ -70,8 +73,8 @@ const DELIVERY_BLADES = {
     executioner: { file: deliveryFile('sword-04'), grip: [15, 27], angle: QUARTER, trim: [12, 22, 19, 23], accent: [14, 0, 17, 21] },
     dagger: { file: deliveryFile('dagger-01'), grip: [15, 20], angle: QUARTER, trim: [12, 16, 19, 18], accent: [14, 8, 17, 15] },
     longDagger: { file: deliveryFile('dagger-02'), grip: [15, 22], angle: QUARTER, trim: [13, 18, 18, 19], accent: [14, 6, 16, 17] },
-    bow: { file: deliveryFile('bow-01'), grip: [21, 16], trim: [19, 15, 22, 17], accent: [18, 0, 22, 31] },
-    shortBow: { file: deliveryFile('bow-02'), grip: [18, 15], trim: [17, 13, 19, 17], accent: [16, 4, 19, 26] },
+    bow: { file: deliveryFile('bow-01'), grip: [21, 16], trim: [19, 15, 22, 17], accent: [18, 0, 22, 31], bowstring: { x: 12, top: 5, bottom: 26, preserveOutline: true } },
+    shortBow: { file: deliveryFile('bow-02'), grip: [18, 15], trim: [17, 13, 19, 17], accent: [16, 4, 19, 26], bowstring: { x: 13, top: 7, bottom: 22, preserveOutline: true } },
     narrowBow: { file: deliveryFile('bow-02-16'), grip: [9, 8], trim: [8, 7, 9, 9], accent: [7, 0, 9, 15], bowstring: { x: 5, top: 2, bottom: 13 } }
 };
 /** @type {Record<string, SpriteSpec>} */
@@ -139,6 +142,32 @@ const RASTERS = new WeakMap();
 /** @type {WeakMap<object, WeaponSprite>} */
 const DECODED_SPRITES = new WeakMap();
 export const STAGE_WEAPON_SPRITE_DIR = 'weapons-32/';
+const CENSER_CELL = 64;
+const CENSER_GRIP = [32, 48];
+const CENSER_SCALE = 0.5;
+/** @type {CenserArt} */
+const DEFAULT_CENSER_ART = {
+    idle: 'censer-rework/idle.png', attack: 'censer-rework/attack.png', head: [32, 23], hitFrame: 3, idleMs: 110
+};
+/** @returns {CenserArt} */
+const censerStrip = (file, headY, hitFrame, idleMs = 0) => {
+    const path = `censer-rework/${file}.png`;
+    return { idle: path, attack: path, head: [32, headY], hitFrame, idleMs };
+};
+const CUP_CENSER_ART = censerStrip('bell-04', 18, 3);
+// The bottom edge of the last opaque row, measured from the grip in equipped dots.
+const BELL_CENSER_ART = { ...censerStrip('bell-06', 19, 5), shaftEnd: (55.5 - CENSER_GRIP[1]) * CENSER_SCALE };
+const SAW_CENSER_ART = censerStrip('saw', 18, null, 80);
+const CENSER_ART_BY_BASE = new Map([
+    ['rod_censer', CUP_CENSER_ART], ['ironbolt_censer', CUP_CENSER_ART], ['thunderiron_censer', CUP_CENSER_ART],
+    ['stone_censer', BELL_CENSER_ART], ['bronze_censer', BELL_CENSER_ART], ['iron_censer', BELL_CENSER_ART],
+    ['steel_censer', BELL_CENSER_ART], ['bellringer_censer', BELL_CENSER_ART], ['flail_censer', SAW_CENSER_ART]
+]);
+
+/** @param {?WeaponAppearance} appearance */
+export const stageCenserArt = appearance => appearance?.stance === 'censer'
+    ? CENSER_ART_BY_BASE.get(appearance.baseKey) ?? DEFAULT_CENSER_ART : null;
+
 
 /** @param {?WeaponAppearance} appearance */
 export const stageWeaponShape = (appearance) => {
@@ -171,6 +200,8 @@ export const stageWeaponSpriteSpec = (appearance, orbCastElapsed = -1) => {
 export const stageWeaponSpriteFiles = appearance => {
     const spec = stageWeaponSpriteSpec(appearance);
     if (!spec) return [];
+    const censer = stageCenserArt(appearance);
+    if (censer) return [...new Set([censer.idle, censer.attack, spec.file])];
     if (stageWeaponShape(appearance) !== 'orb') return [spec.file];
     return [spec.file, ...orbArt(appearance).cast.map(frame => frame.file)];
 };
@@ -209,6 +240,26 @@ const weaponRotation = (angle) => {
     const step = ((Math.round(angle * ANGLE_STEPS / (Math.PI * 2)) % ANGLE_STEPS) + ANGLE_STEPS) % ANGLE_STEPS;
     const radians = step * Math.PI * 2 / ANGLE_STEPS;
     return { step, c: Math.cos(radians), s: Math.sin(radians) };
+};
+
+/** @param {CanvasRenderingContext2D} ctx @param {WeaponPose} pose @param {number} dot @param {CenserSprite} sprite */
+export const drawStageCenser = (ctx, pose, dot, sprite) => {
+    const { c, s } = weaponRotation(pose.angle + sprite.angle);
+    const [x, y] = sprite.grip;
+    const scaledDot = dot * sprite.scale;
+    ctx.save();
+    ctx.transform(c, s, -s, c, Math.round(pose.x), Math.round(pose.y));
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sprite.source, sprite.frame * CENSER_CELL, 0, CENSER_CELL, CENSER_CELL,
+        (-x - 0.5) * scaledDot, (-y - 0.5) * scaledDot, CENSER_CELL * scaledDot, CENSER_CELL * scaledDot);
+    ctx.restore();
+};
+
+/** @param {{ready:boolean, width:number, height:number, source:?CanvasImageSource}} picture
+ * @param {CenserArt} art @param {'idle'|'attack'} clip @param {number} frame @returns {?CenserSprite} */
+export const stageCenserSprite = (picture, art, clip, frame) => {
+    if (!picture.ready || !picture.source || picture.width !== 8 * CENSER_CELL || picture.height !== CENSER_CELL) return null;
+    return { file: art[clip], frame, source: picture.source, grip: CENSER_GRIP, head: art.head, angle: QUARTER, scale: CENSER_SCALE };
 };
 
 const weaponPalette = (appearance) => {
@@ -279,16 +330,19 @@ const rasterize = (shape, rotation) => {
 
 /** 활끝 두 곳은 고정하고, 그 사이의 원화 시위만 가운데에서 뒤로 당긴다. */
 const pullBowstring = (shape, pull) => {
-    const { x, top, bottom } = shape.bowstring;
+    const { x, top, bottom, preserveOutline } = shape.bowstring;
     const rows = shape.rows.map(row => row.slice());
     const half = (bottom - top) / 2, centre = top + half;
+    const width = preserveOutline ? 1 : 0;
     let previousX = x;
     for (let y = top + 1; y < bottom; y++) {
-        const row = rows[y], ink = row[x];
+        const row = rows[y], ink = row.slice(x - width, x + width + 1);
         const knotX = x - Math.round(pull * (1 - Math.abs(y - centre) / half));
         row.fill('.', x - 1, x + 2);
-        row[knotX] = ink;
-        row[previousX] = ink;
+        ink.forEach((pixel, index) => {
+            row[knotX + index - width] = pixel;
+            row[previousX + index - width] = pixel;
+        });
         previousX = knotX;
     }
     return { ...shape, rows };
@@ -300,12 +354,13 @@ const weaponRaster = (shape, angle, stringPull = 0) => {
     const key = rotation.step + pull * ANGLE_STEPS;
     if (!RASTERS.has(shape)) RASTERS.set(shape, new Map());
     const cached = RASTERS.get(shape);
-    if (!cached.has(key)) cached.set(key, rasterize(shape.bowstring ? pullBowstring(shape, pull) : shape, rotation));
+    const animateString = shape.bowstring && (pull !== 0 || !shape.bowstring.preserveOutline);
+    if (!cached.has(key)) cached.set(key, rasterize(animateString ? pullBowstring(shape, pull) : shape, rotation));
     return cached.get(key);
 };
 
 /** 오른쪽을 보는 캔버스 좌표에서 계산한 향로 몸통 중심. 연기 연출이 같은 도트를 따라간다.
- * @param {?WeaponAppearance} appearance @param {?WeaponPose} pose @param {number} dot @param {?WeaponSprite} [sprite] */
+ * @param {?WeaponAppearance} appearance @param {?WeaponPose} pose @param {number} dot @param {?WeaponSprite|CenserSprite} [sprite] */
 export const stageWeaponHead = (appearance, pose, dot, sprite = null) => {
     if (appearance?.stance !== 'censer') return null;
     const shape = sprite || WEAPONS[stageWeaponShape(appearance)];

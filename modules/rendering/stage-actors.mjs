@@ -5,9 +5,9 @@
  * 그림은 지금 쓰는 직업 × 무기 묶음만 들고 있는다. 그리기만 하고 전투 상태는 바꾸지 않는다.
  */
 import { MOBILE_HERO_ART_DOT, scaleForStageArt } from '../common/stage-art-scale.mjs';
-import { drawStageWeapon, drawStageWeaponGlow, stageWeaponHead, stageWeaponShape, stageWeaponSprite, stageWeaponSpriteFiles, stageWeaponSpriteSpec, STAGE_WEAPON_SPRITE_DIR } from './stage-weapon-art.mjs';
+import { drawStageCenser, stageCenserArt, stageCenserSprite, drawStageWeapon, drawStageWeaponGlow, stageWeaponHead, stageWeaponShape, stageWeaponSprite, stageWeaponSpriteFiles, stageWeaponSpriteSpec, STAGE_WEAPON_SPRITE_DIR } from './stage-weapon-art.mjs';
 import { stageWeaponAppearance } from './stage-weapon-appearance.mjs';
-import { stageBowStringPull, stageOrbGlow, stageWeaponAlternates, stageWeaponPose, stageWeaponTrail } from './stage-weapon-motion.mjs';
+import { stageBowStringPull, stageCenserFrame, stageOrbGlow, stageVolleyStringPull, stageWeaponAlternates, stageWeaponPose, stageWeaponTrail } from './stage-weapon-motion.mjs';
 import { drawStageWeaponTrail, STAGE_SWEEP_SPRITE_FILE } from './stage-weapon-trail.mjs';
 import { HERO_SKIN_ART } from '../data/stage-hero-skins.mjs';
 
@@ -54,6 +54,7 @@ class StageActors {
         this.poseTrail = [];
         this.chain = { start: -1, index: -1 };
         this.weaponChain = null;
+        this.volleyRenderFrame = null;
         this.hits = { at: -Infinity, chained: false };
         this.table = () => (typeof this.deps.STAGE_CHARACTERS === 'object' ? this.deps.STAGE_CHARACTERS : null);
         this.sheetUrl = file => this.table().path + file + (this.table().version ? `?v=${this.table().version}` : '');
@@ -435,6 +436,20 @@ class StageActors {
         return stageWeaponSprite(this.deps.document, this.image(STAGE_WEAPON_SPRITE_DIR + frame.file), frame) || still;
     }
 
+    mobileCenser(art, attack, now) {
+        if (!art) return null;
+        const idle = this.image(STAGE_WEAPON_SPRITE_DIR + art.idle);
+        const swing = this.image(STAGE_WEAPON_SPRITE_DIR + art.attack);
+        const { clip, frame } = stageCenserFrame(attack, now, art);
+        return stageCenserSprite(clip === 'idle' ? idle : swing, art, clip, frame);
+    }
+
+    mobileWeaponArtwork(appearance, shape, art, attack, now) {
+        const censer = this.mobileCenser(art, attack, now);
+        const sprite = censer ? null : this.mobileWeaponSprite(appearance, shape, attack, now);
+        return { censer, sprite, file: (censer ?? sprite)?.file ?? null };
+    }
+
     /** 함성의 타이밍은 몸과 룬에만 전달한다. 무기는 대기 자세로 돌아온다. */
     mobileWeaponAction(state, now, shape, baseKey) {
         if (state.motion === 'shout') {
@@ -482,6 +497,35 @@ class StageActors {
         return this.weaponChain;
     }
 
+    mobileWeaponStringPull({ volleyLaunches, shape, sprite, attack, now }) {
+        if (volleyLaunches && sprite?.bowstring) return this.volleyStringPull(volleyLaunches, now);
+        this.volleyRenderFrame = null;
+        return shape === 'bow' && !sprite?.bowstring?.preserveOutline ? stageBowStringPull(attack, now) : 0;
+    }
+
+    volleyStringPull(launches, now) {
+        // Tint and occlusion may draw the figure again at the same visual time.
+        if (this.volleyRenderFrame?.now !== now) this.volleyRenderFrame = { now, before: this.body?.now };
+        return stageVolleyStringPull(launches, now, this.volleyRenderFrame.before);
+    }
+
+    mobileWeaponPose({ figure, y, stance, bodyPose, shaftEnd }, attack, now, shape, view) {
+        const dot = figure.scale * MOBILE_WEAPON_DOT;
+        const grip = mobileWeaponGrip(figure, y, bodyPose.clip);
+        const bob = bodyPose.clip.weaponBob[bodyPose.frame] * grip.dot;
+        const groundY = shaftEnd === undefined ? undefined : (y - grip.y - bob) / dot - shaftEnd;
+        const motion = stageWeaponPose(stance, attack, now, shape, { ...view, facingLeft: figure.left, groundY });
+        if (!motion) return null;
+        const anchorY = motion.carried || groundY !== undefined ? grip.y + bob : grip.y;
+        return { pose: { ...motion, x: grip.x + motion.x * dot, y: anchorY + motion.y * dot }, grip, dot };
+    }
+
+    mobileWeaponTrail({ stance, y, grip, dot }, attack, now, shape, view) {
+        const trail = stageWeaponTrail(stance, attack, now, shape, view);
+        if (!trail) return null;
+        return { ...trail, x: grip.x + trail.x * dot, y: trail.shape === 'plant' ? y : grip.y + trail.y * dot };
+    }
+
     /** 손은 발 기준 16px 좌표에 둔다. 무기 앞뒤 순서는 몸의 좌우 반전과 함께 적용된다. */
     mobileWeapon(figure, y, state, now, bodyPose) {
         if (!this.deps.mobileArt || state.stance === 'unarmed' || this.rise || Number.isFinite(state.downProgress)) {
@@ -491,27 +535,18 @@ class StageActors {
         const item = this.deps.equippedWeapon;
         const appearance = stageWeaponAppearance(item, state.stance, this.deps.getWeaponBaseId(item));
         const shape = stageWeaponShape(appearance);
-        const { attack, view } = this.mobileWeaponAction(state, now, shape, appearance.baseKey);
-        const motion = stageWeaponPose(state.stance, attack, now, shape, { ...view, facingLeft: figure.left });
-        if (!motion) return null;
-        const sprite = this.mobileWeaponSprite(appearance, shape, attack, now);
-        const dot = figure.scale * MOBILE_WEAPON_DOT;
-        const { x: gripX, y: gripY, dot: bodyDot } = mobileWeaponGrip(figure, y, bodyPose.clip);
-        const bob = motion.carried ? bodyPose.clip.weaponBob[bodyPose.frame] : 0;
+        const art = stageCenserArt(appearance);
+        const shaftEnd = art?.shaftEnd, stance = state.stance;
+        const motionShape = shaftEnd === undefined ? shape : 'censerPlant';
+        const { attack, view } = this.mobileWeaponAction(state, now, motionShape, appearance.baseKey);
+        const position = this.mobileWeaponPose({ figure, y, stance, bodyPose, shaftEnd }, attack, now, motionShape, view);
+        if (!position) return null;
+        const { pose, grip, dot } = position;
+        const artwork = this.mobileWeaponArtwork(appearance, shape, art, attack, now);
         const glow = shape === 'orb' ? stageOrbGlow(attack, now) : 0;
-        const stringPull = shape === 'bow' ? stageBowStringPull(attack, now) : 0;
-        const pose = { ...motion, x: gripX + motion.x * dot, y: gripY + bob * bodyDot + motion.y * dot, glow, stringPull };
-        const trail = this.mobileWeaponTrail(state, now, shape, { attack, view });
-        if (trail) {
-            trail.x = gripX + trail.x * dot;
-            trail.y = gripY + trail.y * dot;
-        }
-        return { appearance, pose, dot, sprite, trail };
-    }
-
-    mobileWeaponTrail(state, now, shape, { attack, view }) {
-        if (state.heldWeaponTrail === false) return null;
-        return stageWeaponTrail(state.stance, attack, now, shape, view);
+        const stringPull = this.mobileWeaponStringPull({ volleyLaunches: state.volleyLaunches, shape, sprite: artwork.sprite, attack, now });
+        const trail = state.heldWeaponTrail === false ? null : this.mobileWeaponTrail({ stance, y, grip, dot }, attack, now, motionShape, view);
+        return { appearance, pose: { ...pose, glow, stringPull }, dot, ...artwork, trail };
     }
 
     mobileBodyPose(set, pose, state, now) {
@@ -557,6 +592,11 @@ class StageActors {
         drawStageWeaponTrail(ctx, trail, dot, sheet);
     }
 
+    drawHeldWeapon(ctx, weapon) {
+        if (weapon.censer) drawStageCenser(ctx, weapon.pose, weapon.dot, weapon.censer);
+        else drawStageWeapon(ctx, weapon.appearance, weapon.pose, weapon.dot, weapon.sprite);
+    }
+
     drawFigureLayers(ctx, view) {
         const { bodyPose, sheet, tilt, figure, y, look, weapon } = view;
         ctx.save();
@@ -567,13 +607,14 @@ class StageActors {
         if (tilt) { ctx.translate(figure.axis, y); ctx.rotate(-tilt); ctx.translate(-figure.axis, -y); }
         const bodyX = figure.axis + (bodyPose.shift || 0) * (bodyPose.clip.dot || MOBILE_HERO_ART_DOT) * figure.scale;
         this.drawBody(ctx, sheet, { pose: bodyPose, look, dest: this.cellCorner(bodyPose.clip, bodyX, y, figure.scale) });
-        if (weapon) drawStageWeapon(ctx, weapon.appearance, weapon.pose, weapon.dot, weapon.sprite);
+        if (weapon) this.drawHeldWeapon(ctx, weapon);
         ctx.restore();
     }
 
     weaponHead(weapon, figure, y) {
         if (!weapon) return null;
-        const head = stageWeaponHead(weapon.appearance, weapon.pose, weapon.dot, weapon.sprite);
+        const dot = weapon.dot * (weapon.censer?.scale ?? 1);
+        const head = stageWeaponHead(weapon.appearance, weapon.pose, dot, weapon.censer ?? weapon.sprite);
         return head && {
             x: (head.x - figure.axis) * (figure.left ? -1 : 1) / figure.scale,
             y: (head.y - y) / figure.scale, rear: weapon.pose.behind
@@ -595,7 +636,7 @@ class StageActors {
      * @param {{classId:string, skinId?:string, stance:string, tile:number, facing:string, moving?:boolean, moveRate?:number, moveDirection?:string,
      *   attack?:?object, spell?:boolean, throwsWeapon?:boolean, motion?:?string, hurtAt?:?number, downProgress?:?number,
      *   alpha?:number, running?:boolean, weaponCombat?:boolean, weaponStrikeIndex?:number,
-     *   weaponFollowThrough?:boolean, weaponHoldFinish?:boolean}} state (motion: 그 룬의 동작 이름, motionFor)
+     *   weaponFollowThrough?:boolean, weaponHoldFinish?:boolean, volleyLaunches?:?import('./stage-weapon-motion.mjs').VolleyLaunches}} state (motion: 그 룬의 동작 이름, motionFor)
      * @param {number} now visual clock
      * @returns {boolean} false when the set is not ready (the caller falls back to the other sprite sets)
      */
@@ -613,7 +654,7 @@ class StageActors {
         ctx.restore();
         this.body = { now, pose, bodyPose, sheet, left: figure.left, classId: state.classId, stance: state.stance, skinId: bodyPose.skinId,
             headY: y - this.heightOfStanding(bodyPose.standingClip ?? set.idle, figure.scale) * Math.cos(tilt),
-            weaponHead: this.weaponHead(weapon, figure, y), weaponFile: weapon?.sprite?.file || null };
+            weaponHead: this.weaponHead(weapon, figure, y), weaponFile: weapon?.file ?? null };
         this.keepPose(this.body);
         return true;
     }

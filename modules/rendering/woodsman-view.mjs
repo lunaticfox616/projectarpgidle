@@ -1,3 +1,8 @@
+import { woodEffectLayout, woodGroundRegions, woodTravels } from '../common/woodsman-effect-layout.mjs';
+
+const CASKET_IMAGE = 'stump-hypercube-loop-v10.png?v=07f8ce21';
+const CELL_SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
 /** Read-only giant boss drawing. Fixed-canvas sheets work without video codecs/autoplay and follow combat time.
  * Three 7.9 MiB motion sheets plus only the current six 1.5 MiB FX sheets; released on leaving the encounter. */
 class WoodsmanView {
@@ -49,7 +54,7 @@ class WoodsmanView {
         this.warmElement = element;
         // All three recur within one rotation. Evicting between warning/recovery repeatedly decoded the same large PNG.
         const keep = new Set(['idle.png', 'cast.png', 'command.png', 'weapon.png',
-            'stump-hypercube-loop-v10.png', 'stump-cosmic-flow-v10.png']);
+            CASKET_IMAGE, 'stump-cosmic-flow-v10.png']);
         for (const row of this.deps.WOODSMAN_BATTLE.patterns) keep.add('fx/' + row.id + '-' + element + '.png');
         for (const key of this.images.keys()) if (!keep.has(key)) this.images.delete(key);
         for (const key of keep) this.image(key);
@@ -116,42 +121,57 @@ class WoodsmanView {
         for (const cell of cells) {
             const c = p.cellToScreen(cell.gx, cell.gy);
             const x = snap(c.x - p.tileW / 2 + inset), y = snap(c.y - p.tileH / 2 + (p.actorGroundOffsetY || 0) + inset);
-            path.rect(x, y, snap(p.tileW - inset * 2), snap(p.tileH - inset * 2));
+            const right = snap(c.x + p.tileW / 2 - inset), bottom = snap(c.y + p.tileH / 2 + (p.actorGroundOffsetY || 0) - inset);
+            path.rect(x, y, right - x, bottom - y);
         }
         return path;
     }
 
-    /** Scheduled hit cells, not decorative circles. Read the simulation tick so a hit cannot vanish before it resolves. */
     markedCells(cast) {
         const tick = this.deps.getCombatTime(), release = cast.releasedAt ?? cast.startedAt + cast.warningMs;
-        if (this.marks?.stages === cast.stages && this.marks.tick === tick && this.marks.release === release) return this.marks;
-        this.marks = { stages: cast.stages, tick, release, ...this.gatherMarks(cast, tick - release) };
+        if (this.marks?.stages === cast.stages && this.marks.tick === tick && this.marks.release === release && this.marks.next === cast.nextStage) return this.marks;
+        this.marks = { stages: cast.stages, tick, release, next:cast.nextStage, ...this.gatherMarks(cast, tick) };
         return this.marks;
     }
 
-    gatherMarks(cast, elapsed) {
-        const soon = new Map(), hit = new Map();
-        for (const stage of cast.stages) {
-            if (stage.ms < elapsed - 100 || stage.ms > Math.max(0, elapsed) + 650) continue;
-            const target = stage.ms <= elapsed && cast.releasedAt != null ? hit : soon;
-            for (const cell of stage.cells) target.set(this.deps.gridCellKey(cell.gx, cell.gy), cell);
-        }
-        for (const key of hit.keys()) soon.delete(key);
-        return { soon: [...soon.values()], hit: [...hit.values()] };
+    protectedCells(cast, key) {
+        const cells = [...this.deps.woodsmanStumps.patternCells(), ...(cast.excluded || []), ...(cast.cover?.cells || [])];
+        return new Map(cells.map(cell => [key(cell), cell]));
     }
 
-    drawCells(ctx, p, cells, hit, outline) {
+    gatherMarks(cast, tick) {
+        const key = c => this.deps.gridCellKey(c.gx, c.gy);
+        const protectedCells = this.protectedCells(cast, key);
+        const landing = cast.type === 'stump' ? this.deps.woodsmanBattle.warningCells(cast, tick, cast.releasedAt) : [];
+        const soon = new Map(landing.filter(cell => !protectedCells.has(key(cell))).map(cell => [key(cell), cell]));
+        return { soon: this.markedRegion(soon), protectedCells: [...protectedCells.values()] };
+    }
+
+    markedRegion(marked) {
+        const cells = [...marked.values()], edges = [];
+        for (const { gx, gy } of cells) {
+            for (const [dx, dy] of CELL_SIDES) {
+                if (!marked.has(this.deps.gridCellKey(gx + dx, gy + dy))) edges.push({ gx, gy, dx, dy });
+            }
+        }
+        return { cells, edges };
+    }
+
+    drawCells(ctx, p, { cells, edges }) {
         if (!cells.length) return;
-        const path = this.cellPath(p, cells, 2);
-        if (!outline) {
-            ctx.fillStyle = hit ? 'rgba(244,70,46,.38)' : 'rgba(210,109,38,.26)';
-            ctx.fill(path);
+        ctx.fillStyle = 'rgba(210,109,38,.22)';
+        ctx.fill(this.cellPath(p, cells, 0));
+        // Adjoining danger cells share a contour. The ordinary floor grid still shows individual steps.
+        const w = p.tileW / 2, h = p.tileH / 2, ground = p.actorGroundOffsetY || 0;
+        ctx.beginPath();
+        for (const { gx, gy, dx, dy } of edges) {
+            const c = p.cellToScreen(gx, gy), x = c.x + dx * (w - .5), y = c.y + ground + dy * (h - .5);
+            ctx.moveTo(x - dy * w, y - dx * h);
+            ctx.lineTo(x + dy * w, y + dx * h);
         }
-        if (outline) {
-            ctx.strokeStyle = hit ? '#ff9b72' : 'rgba(243,204,141,.8)';
-            ctx.lineWidth = hit ? 2 : 1;
-            ctx.stroke(path);
-        }
+        ctx.strokeStyle = 'rgba(243,204,141,.8)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
     }
 
     drawFloor(ctx, p, enemy) {
@@ -159,46 +179,32 @@ class WoodsmanView {
         ctx.strokeStyle = 'rgba(207,211,210,.25)'; ctx.lineWidth = 1; ctx.stroke(path);
     }
 
-    stamp(ctx, e, element, frame, box) {
-        const art = this.image('fx/' + e.fx + '-' + element + '.png');
-        if (!art) return;
-        const anchors = this.deps.WOODSMAN_BATTLE.anchors[e.fx], anchor = anchors[Math.min(frame, anchors.length - 1)];
-        const scale = this.deps.uiDisplay.battleRenderScale, snap = v => Math.round(v * scale) / scale;
-        const flip = e.kind === 'segment' && e.mirrored;
-        if (flip) { ctx.save(); ctx.translate(snap(box.x * 2), 0); ctx.scale(-1, 1); }
-        ctx.drawImage(art, frame % 3 * 256, Math.floor(frame / 3) * 256, 256, 256,
-            snap(box.x - box.w * anchor[0]), snap(box.y - box.h * anchor[1]), snap(box.w), snap(box.h));
-        if (flip) ctx.restore();
-    }
-
-    effectFrame(event, age) {
-        const moving = ['annulus', 'front'].includes(event.kind);
-        const thresholds = moving ? [.08, .25, .75, .9] : [.09, .19, .34, .57, .82];
-        return Math.min(5, thresholds.filter(v => age / event.duration >= v).length + (moving ? 1 : 0));
-    }
-
     drawWoodsmanEffect(ctx, event, age, element, space) {
-        const e = this.deps.woodsmanBattle.geometry(event, age);
-        const frame = this.effectFrame(event, age);
-        // Project ground anchors, not the upright art. Only the expanding floor ring follows floor perspective.
-        const put = box => this.stamp(ctx, e, element, frame, { x: space.x + box.x * space.sx, y: space.y + box.y * space.sy,
-            w: box.w * space.sx, h: box.h * (e.kind === 'annulus' ? space.sy : space.sx) });
-        if (e.kind === 'ellipse') put({ ...e, w: e.fx === 'nova' ? 300 : 230, h: e.fx === 'nova' ? 300 : 230 });
-        if (e.kind === 'lane' || e.kind === 'sidefront') for (const y of [540, 690, 840]) put({ x: e.x, y, w: 220, h: 220 });
-        if (e.kind === 'annulus') put({ ...e, w: e.radius * 2 / .82, h: e.radius * 2 / .82 * .95 });
-        if (e.kind === 'segment') put({ ...e, w: 620, h: 620 * space.sy / space.sx });
-        if (e.kind === 'front') this.drawWave(ctx, e, space, put);
-    }
-
-    drawWave(ctx, e, space, put) {
-        const spans = e.gapWidth ? [[220, e.gap - e.gapWidth / 2], [e.gap + e.gapWidth / 2, 1452]] : [[220,1452]];
-        for (const [a, b] of spans) {
-            const count = Math.ceil((b - a) / 320), span = (b - a) / count;
+        const art = this.image('fx/' + event.fx + '-' + element + '.png');
+        if (!art) return;
+        const { frame, anchor, mirrored, stamps } = woodEffectLayout(event, age, space.sy / space.sx);
+        const scale = this.deps.uiDisplay.battleRenderScale, snap = v => Math.round(v * scale) / scale;
+        for (const box of stamps) {
             ctx.save();
-            ctx.beginPath(); ctx.rect(space.x + a * space.sx, 0, (b - a) * space.sx, ctx.canvas.height); ctx.clip();
-            for (let i = 0; i < count; i++) put({ x: a + (i + .5) * span, y: e.y, w: span / .84, h: span / .84 });
+            if (box.left !== undefined) {
+                ctx.beginPath();
+                ctx.rect(space.x + box.left * space.sx, 0, (box.right - box.left) * space.sx, ctx.canvas.height);
+                ctx.clip();
+            }
+            const x = space.x + box.x * space.sx, y = space.y + box.y * space.sy;
+            const w = box.w * space.sx, h = box.h * space.sy;
+            if (mirrored) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
+            ctx.drawImage(art, frame % 3 * 256, Math.floor(frame / 3) * 256, 256, 256,
+                snap(x - w * anchor[0]), snap(y - h * anchor[1]), snap(w), snap(h));
             ctx.restore();
         }
+    }
+
+    // Interpolate between combat steps. On the impact tick use the same pose and position as the hit test.
+    castElapsed(cast, now) {
+        const next = cast.nextStage || 0, previous = cast.stages[next - 1];
+        const elapsed = previous ? previous.ms + Math.max(0, now - previous.resolvedAt) : now - cast.releasedAt;
+        return next < cast.stages.length ? Math.min(elapsed, cast.stages[next].ms - .01) : elapsed;
     }
 
     drawWoodsmanField(owner, ctx, projection) {
@@ -212,9 +218,7 @@ class WoodsmanView {
                 ctx.fillStyle = 'rgba(103,211,170,.18)'; ctx.fill(path);
                 ctx.strokeStyle = '#a2e6c3'; ctx.lineWidth = 1.5; ctx.stroke(path);
             }
-            const cells = this.markedCells(cast);
-            this.drawCells(ctx, projection, cells.soon, false, false);
-            this.drawCells(ctx, projection, cells.hit, true, false);
+            this.paintField(ctx, projection, cast, this.viewTime(owner));
         }
         for (const row of this.deps.woodsmanStumps.rows()) if (row.target) {
             const cells = this.deps.getGridFootprintCells(row.target.gx, row.target.gy, row.footprint);
@@ -226,51 +230,93 @@ class WoodsmanView {
     }
 
     foreground(owner, ctx, projection) {
-        const enemy = this.currentEnemy(owner), cast = enemy && this.deps.woodsmanBattle.current(enemy);
+        const enemy = this.currentEnemy(owner);
         if (!enemy || !projection) return;
         ctx.save();
-        if (cast) this.paintField(owner, ctx, projection, enemy, cast);
         for (const row of this.deps.woodsmanStumps.rows()) this.drawCubeFlow(owner, ctx, projection, row);
         ctx.restore();
     }
 
-    paintField(owner, ctx, projection, enemy, cast) {
-        this.warm(enemy, cast);
-        const now = this.viewTime(owner), space = this.fieldSpace(projection, cast.box), cells = this.markedCells(cast);
-        ctx.imageSmoothingEnabled = false;
+    paintField(ctx, projection, cast, now) {
+        const cells = this.markedCells(cast);
+        if (cast.type === 'stump') {
+            this.drawCells(ctx, projection, cells.soon);
+            return;
+        }
+        const released = cast.releasedAt != null, elapsed = released ? this.castElapsed(cast, now) : 0;
+        const space = this.fieldSpace(projection, cast.box);
         ctx.save();
-        this.maskCube(ctx, projection, now, cast.excluded || []);
-        if (cast.cover) {
-            const safe = this.cellPath(projection, cast.cover.cells, 0);
-            safe.rect(-10000,-10000,20000,20000); ctx.clip(safe,'evenodd');
+        ctx.imageSmoothingEnabled = false;
+        this.clipProtected(ctx, projection, cells.protectedCells);
+        ctx.save();
+        this.clipFloor(ctx, projection, cast.box);
+        this.drawPatternGround(ctx, cast, space, elapsed, released);
+        ctx.restore();
+        if (released) for (const event of cast.events) {
+            const age = elapsed - event.at;
+            if (age >= 0 && age < event.duration) this.drawWoodsmanEffect(ctx, event, age, cast.element, space);
         }
-        if (cast.releasedAt != null) for (const event of cast.events) {
-            const age = now - cast.releasedAt - event.at;
-            if (age >= 0 && age <= event.duration) this.drawWoodsmanEffect(ctx, event, age, cast.element, space);
-        }
-        // Warning boundaries and upright impacts stay above scenery. Fill alone stays beneath actors.
-        this.drawCells(ctx, projection, cells.soon, false, true);
-        this.drawCells(ctx, projection, cells.hit, true, true);
         ctx.restore();
     }
 
-    // Clip each hole separately: overlapping body/floor holes must not cancel each other under even-odd fill.
-    excludeRect(ctx, box) {
-        ctx.beginPath(); ctx.rect(-10000, -10000, 20000, 20000);
-        ctx.rect(box.x, box.y, box.w, box.h); ctx.clip('evenodd');
+    clipProtected(ctx, projection, protectedCells) {
+        if (protectedCells.length) {
+            const mask = this.cellPath(projection, protectedCells, 0);
+            mask.rect(-10000, -10000, 20000, 20000);
+            ctx.clip(mask, 'evenodd');
+        }
     }
 
-    maskCube(ctx, p, now, excluded) {
-        for (const row of this.deps.woodsmanStumps.rows()) {
-            const pose = this.cubePose(row, p, now);
-            this.excludeRect(ctx, { x: pose.x - pose.size * .46, y: pose.y - pose.size * .9, w: pose.size * .92, h: pose.size * .88 });
+    clipFloor(ctx, p, box) {
+        const a = p.cellToScreen(box.x0, box.y0), b = p.cellToScreen(box.x1, box.y1);
+        ctx.beginPath();
+        ctx.rect(a.x - p.tileW / 2, a.y - p.tileH / 2 + (p.actorGroundOffsetY || 0),
+            b.x - a.x + p.tileW, b.y - a.y + p.tileH);
+        ctx.clip();
+    }
+
+    drawPatternGround(ctx, cast, space, elapsed, released) {
+        for (const event of cast.events) {
+            const age = elapsed - event.at;
+            const moving = woodTravels(event), strikeAt = moving ? 120 : 160;
+            const end = moving ? event.duration : 370;
+            if (age < -440 || age >= end) continue;
+            const regions = woodGroundRegions(event, moving ? Math.max(strikeAt, age) : strikeAt, space.sy / space.sx);
+            const hot = released && age >= strikeAt;
+            ctx.globalAlpha = hot && !moving ? 1 - (age - strikeAt) / (end - strikeAt) : 1;
+            this.drawGroundRegions(ctx, space, regions, hot);
         }
-        const protectedCells = new Map([...excluded, ...this.deps.woodsmanStumps.patternCells()].map(c => [this.deps.gridCellKey(c.gx, c.gy), c]));
-        for (const cell of protectedCells.values()) {
-            const at = p.cellToScreen(cell.gx, cell.gy);
-            this.excludeRect(ctx, { x: at.x - p.tileW / 2, y: at.y - p.tileH / 2 + (p.actorGroundOffsetY || 0),
-                w: p.tileW, h: p.tileH });
+    }
+
+    drawGroundRegions(ctx, space, regions, hot) {
+        ctx.save();
+        ctx.translate(space.x, space.y);
+        ctx.scale(space.sx, space.sy);
+        ctx.beginPath();
+        for (const r of regions) this.traceGround(ctx, r);
+        ctx.restore();
+        ctx.fillStyle = hot ? 'rgba(230,91,56,.37)' : 'rgba(117,61,24,.34)';
+        ctx.fill('evenodd');
+        ctx.strokeStyle = 'rgba(76,35,25,.55)'; ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.strokeStyle = hot ? '#ffd29c' : 'rgba(239,184,115,.86)'; ctx.lineWidth = hot ? 1.65 : 1.2;
+        ctx.stroke();
+    }
+
+    traceGround(ctx, r) {
+        if (r.kind === 'band') {
+            ctx.rect(r.left, r.y - r.halfDepth, r.right - r.left, r.halfDepth * 2);
+            return;
         }
+        if (r.kind === 'ring') {
+            for (const radius of [r.radius + r.width, r.radius - r.width]) {
+                ctx.moveTo(r.x + radius, r.y);
+                ctx.ellipse(r.x, r.y, radius, radius * r.depth, 0, 0, 2 * Math.PI);
+            }
+            return;
+        }
+        ctx.moveTo(r.x + Math.cos(r.angle) * r.rx, r.y + Math.sin(r.angle) * r.rx);
+        ctx.ellipse(r.x, r.y, r.rx, r.ry, r.angle, 0, 2 * Math.PI);
     }
 
     cubePose(row, p, now) {
@@ -341,7 +387,7 @@ class WoodsmanView {
         for (const row of this.deps.woodsmanStumps.rows()) {
             const now = this.viewTime(owner), pose = this.cubePose(row, projection, now);
             actors.push({ kind: 'woodsmanStump', id: -2000 - actors.length, y: pose.ground, draw(ctx) {
-                const art = closureView.image('stump-hypercube-loop-v10.png'); if (!art) return;
+                const art = closureView.image(CASKET_IMAGE); if (!art) return;
                 const frame = Math.floor(Math.max(0, now - row.plantedAt) / 180) % 6;
                 ctx.save(); ctx.imageSmoothingEnabled = false;
                 ctx.globalAlpha = Math.min(1, Math.max(0, now - row.plantedAt) / 90);

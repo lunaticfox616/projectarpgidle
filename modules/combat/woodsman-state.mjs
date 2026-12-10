@@ -42,5 +42,5 @@ export function woodCurrent(env, enemy) {
         if (!woodOwns(env, enemy) || enemy.hp <= 0) return null;
         if (enemy.patternTelegraphKey && enemy.patternArea?.woodsman) return enemy.patternArea.woodsman;
         const live = env.deps.bossMoves.live(env.deps.getCombatTime()).find(row => row.source === enemy && row.move.kind === 'woodsman' && !row.move.cutAt);
-        return live ? { ...live.move.cast, releasedAt: live.move.releasedAt } : null;
+        return live ? { ...live.move.cast, releasedAt: live.move.releasedAt, nextStage: live.move.next } : null;
     }

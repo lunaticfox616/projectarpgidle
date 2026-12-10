@@ -263,9 +263,19 @@ class WorldTreeSkillFx {
         // 연쇄로 건너가는 발(js/combat-tick.js addChainHopTravelFx)은 무대의 새 연출만 그린다: 모르는 룬이어도 예전 그림의 날아가는 이미지를 띄우지 않는다
         if(fx.owner!=='player' || !this.known(fx.skillName))return fx.owner==='player' && !!fx.chainHop;
         if(fx.cancelled)return true;
-        if(!this.adapters.has(fx))this.adapters.set(fx,this.travelEvents(fx));
-        for(const event of this.adapters.get(fx))this.renderEvent(ctx,event,this.contactPlaybackTime(event,now),projection,fx);
+        for(const event of this.readTravelEvents(fx))this.renderEvent(ctx,event,this.contactPlaybackTime(event,now),projection,fx);
         return true;
+    }
+
+    readTravelEvents(fx) {
+        if(!this.adapters.has(fx))this.adapters.set(fx,this.travelEvents(fx));
+        return this.adapters.get(fx);
+    }
+
+    /** The displayed launch includes the existing flight adapter's hold. */
+    projectileLaunchAt(fx) {
+        const [event] = this.readTravelEvents(fx);
+        return event?.kind === 'travel' ? event.at : undefined;
     }
 
     /** The image keeps one speed past the victims on its way (2026-10-04: it used to wait on each one until the 100ms combat step
@@ -393,5 +403,5 @@ class WorldTreeSkillFx {
 
 export function createWorldTreeSkillFx(deps) {
     const instance = new WorldTreeSkillFx(deps);
-    return {beginFrame: instance.beginFrame.bind(instance),renderEvent: instance.renderEvent.bind(instance),travel: instance.travel.bind(instance),impact: instance.impact.bind(instance),mobility: instance.mobility.bind(instance),queueHit: instance.queueHit.bind(instance),drawQueued: instance.drawQueued.bind(instance),swing: instance.swing.bind(instance),castFrame: instance.castFrame.bind(instance),actorState: instance.actorState.bind(instance),castClock: instance.castClock.bind(instance)};
+    return {beginFrame: instance.beginFrame.bind(instance),renderEvent: instance.renderEvent.bind(instance),travel: instance.travel.bind(instance),projectileLaunchAt: instance.projectileLaunchAt.bind(instance),impact: instance.impact.bind(instance),mobility: instance.mobility.bind(instance),queueHit: instance.queueHit.bind(instance),drawQueued: instance.drawQueued.bind(instance),swing: instance.swing.bind(instance),castFrame: instance.castFrame.bind(instance),actorState: instance.actorState.bind(instance),castClock: instance.castClock.bind(instance)};
 }

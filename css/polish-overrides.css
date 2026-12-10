@@ -3162,6 +3162,8 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     --health-track-top: 17.14%;
     --health-track-height: 12.6%;
 
+    &.enemy-woodsman { --health-frame-width: clamp(224px, 60vw, 288px); }
+
     & .enemy-health-frame {
         width: min(100%, var(--health-frame-width));
         height: auto !important;
