@@ -5,7 +5,7 @@ const { createHash } = require('node:crypto');
 // Imported Director revisions retain their standalone execution and cascade order.
 // Their existing lint exceptions apply only to the exact reviewed source text.
 const revisions = Object.freeze({
-    "css/polish-overrides.css": "1b7e55998a4fd2affdec90b6f402d93e9c2600f722ad5219aeac27ef7d1a8384",
+    "css/polish-overrides.css": "fe4c10c4becef89550fb0dfb13a3acf54917b9eb0d8d2f03f2751cf8114c111f",
     "js/basic-main-split.js": "21f7a8c6fb270ed072982ba2c61fceba38cef63e849333459a415f6d1b641efd",
     "js/combat-feel-polish.js": "c93ddcf4aac31ed9e2dba8504f1a05650c4d13d0fa6256c5fb1bdc5cc3b89202",
     "js/polish-ux.js": "3539521a402daea21d89491b9d8f51beab1c0432ad1c426c1602713f176d2112"

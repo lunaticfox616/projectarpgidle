@@ -23,6 +23,7 @@ const hero = createPlayerFigureRenderer({
     runMotion: () => actExplorationState.current(window.GameModules.state.game)?.motion,
     playerAir: () => battleVisualState.playerAir,
     effects: () => battleFx,
+    projectileLaunchAt: fx => worldTreeSkillFx.projectileLaunchAt(fx),
     drawLegacyHero: (ctx, pose) => window.GameModules.battlefieldPresentation.drawHero(ctx, pose)
 });
 const getHeroHitTintStrength = (now, stats) => hitStrength(battleFx, now, stats);

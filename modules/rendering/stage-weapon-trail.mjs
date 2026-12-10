@@ -91,8 +91,22 @@ const drawSweepSprite = (ctx, trail, dot, sheet) => {
     ctx.restore();
 };
 
+/** A short contact mark spreads along the ground below the planted shaft. */
+const drawPlantImpact = (ctx, trail, dot) => {
+    const spread = (1.25 + trail.age / 31) * dot;
+    const length = Math.max(1, 1.35 * dot * trail.strength);
+    const height = Math.max(1, dot * 0.32);
+    ctx.save();
+    ctx.globalAlpha *= trail.strength * 0.8;
+    ctx.fillStyle = '#e6cd99';
+    ctx.fillRect(Math.round(trail.x - spread - length), Math.round(trail.y), Math.ceil(length), Math.ceil(height));
+    ctx.fillRect(Math.round(trail.x + spread), Math.round(trail.y), Math.ceil(length), Math.ceil(height));
+    ctx.restore();
+};
+
 /** @param {CanvasRenderingContext2D} ctx @param {StageTrail} trail @param {number} dot @param {?{ready:boolean,source:?CanvasImageSource}} [sheet] */
 export const drawStageWeaponTrail = (ctx, trail, dot, sheet = null) => {
+    if (trail.shape === 'plant') return drawPlantImpact(ctx, trail, dot);
     if (trail.shape === 'sweep' && sheet?.ready && sheet.source) {
         drawSweepSprite(ctx, trail, dot, sheet.source);
         return;

@@ -148,7 +148,8 @@ function flightReady(c,attack,now) {
 
 /** The released element owns the visual even when the boss changes phase before impact. */
 function announceWoodsmanImpact(c, attack) {
-    if (!attack.woodsmanElement) return;
+    // Staged attacks already draw the element in each resolved lane.
+    if (!attack.woodsmanElement || attack.bossPattern?.move?.kind === 'woodsman') return;
     const cells = attack.delivery === 'patternArea' ? attack.bossPattern.area.cells
         : releasedAttackTargets(c, attack).map(c.deps.copyCombatGridCell).filter(Boolean);
     if (cells.length) c.deps.addBattleFx('woodsmanImpact', { cells, element: attack.woodsmanElement, duration: 460 });

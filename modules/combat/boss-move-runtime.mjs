@@ -46,14 +46,19 @@ export function moveNextStrikeHits(attack, target) {
         const pattern = attack.bossPattern, move = pattern && pattern.move;
         if (!move || move.next >= move.stages.length) return null;
         const stage = move.stages[move.next++], cells = moveUnspentStageCells(move,stage);
+        if (move.kind === 'woodsman') stage.resolvedAt = now;
         if (move.kind === 'volley') moveSpendHitLanes(env, move, cells, now, stage.ms);
         moveQueueRestOfMove(env, attack, move, queue);
-        attack.bossPattern = { ...pattern, area: { ...pattern.area, cells: cells.map(cell => ({ gx: cell.gx, gy: cell.gy })) },
-            damageMul: (Number(pattern.damageMul) || 1) * (stage.share || 1), isSpecial: pattern.isSpecial && move.next === 1 };
+        attack.bossPattern = impactPattern(pattern, stage, cells);
         if (move.observerMove === 'collapse') (yield* observerCollapse(env, attack, now));
         if (move.observerMove === 'seal') (yield* observerSeal(env, attack));
         return { cells, burst:stageBursts(move) };
     }
+
+function impactPattern(pattern, stage, cells) {
+    return { ...pattern, area: { ...pattern.area, cells: cells.map(({gx, gy}) => ({gx, gy})) },
+        damageMul: (Number(pattern.damageMul) || 1) * (stage.share || 1), isSpecial: pattern.isSpecial && pattern.move.next === 1 };
+}
 
 function stageBursts(move) {
     if (move.family==='forge') return move.next===move.stages.length;

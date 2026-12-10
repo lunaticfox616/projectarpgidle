@@ -20,6 +20,22 @@ export function getHanaSwingTiming(swing, direction) {
     return { start: swing.start, impactAt: swing.start + release, direction, channelUntil, skillName: swing.skillName, pose: swing.pose || null, kickoff: !!swing.kickoff, contactFrame: swing.contactFrame };
 }
 
+const isVolleyProjectile = fx => fx?.type === 'combatTravel' && fx.owner === 'player'
+    && fx.patternKind === 'volley' && fx.skillName === '연발 사격' && !fx.chainHop && !fx.cancelled;
+
+/** The surrounding launches may come from different casts. Multiple rays at one time share a release. */
+export const findVolleyLaunches = (effects, now, launchAt) => {
+    let previous = null, next = null;
+    for (const fx of effects) {
+        if (!isVolleyProjectile(fx)) continue;
+        const at = launchAt(fx);
+        if (!Number.isFinite(at)) continue;
+        if (at <= now) previous = Math.max(previous ?? -Infinity, at);
+        else if (at < (next?.at ?? Infinity)) next = { at, start: fx.start };
+    }
+    return { previous, next };
+};
+
 /** A hit worth at least 6% of max life tints the body harder than chip damage from archers. */
 function isHeavyPlayerHit(hit, stats) {
     if (!hit) return false;

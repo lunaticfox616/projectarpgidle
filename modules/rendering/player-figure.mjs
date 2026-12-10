@@ -2,7 +2,7 @@ import { clampNumber } from '../common/numbers.mjs';
 import { usesHeldWeaponTrail } from './stage-weapon-trail-owner.mjs';
 import { MOBILE_HERO_ART_DOT } from '../common/stage-art-scale.mjs';
 import { getBattleActorDrawAlpha } from './battle-sprite-alpha.mjs';
-import { notePlayerMotionFx, getHanaSwingTiming, getHeroRunRate, HERO_RUN_SPEED_PERCENT } from './player-figure-timing.mjs';
+import { notePlayerMotionFx, getHanaSwingTiming, findVolleyLaunches, getHeroRunRate, HERO_RUN_SPEED_PERCENT } from './player-figure-timing.mjs';
 const HANA_THROWN_FLASK_GEMS = new Set([44, 47, 48, 49]);
 
 class PlayerFigureRenderer {
@@ -77,12 +77,19 @@ class PlayerFigureRenderer {
         try {
             return this.drawStageHeroAloft(ctx, position, state.gridProj.tileW, y => this.deps.actors.drawPlayer(ctx, position.x, y, {
                 ...timing, ...this.getStageHeroSwingLook(timing, stance), classId: this.deps.appearance(), stance, tile: state.gridProj.tileW,
+                volleyLaunches: this.volleyLaunches(stance, timing.attack, state.now),
                 facing, skinId: this.deps.skin?.(),
                 moving: motion.advanceBlend > 0.08, moveDirection: motion.moveDirection,
                 weaponCombat: state.enemyCount > 0 && this.deps.combatRunning(),
                 alpha: getBattleActorDrawAlpha(ctx, 1)
             }, state.now));
         } finally { ctx.battleActorAlpha = previous; }
+    }
+
+    volleyLaunches(stance, attack, now) {
+        if (!this.deps.actors.mobileArt || stance !== 'bow') return null;
+        const skillName = attack?.skillName || this.deps.activeSkill();
+        return skillName === '연발 사격' ? findVolleyLaunches(this.deps.effects(), now, this.deps.projectileLaunchAt) : null;
     }
 
     /** Timing the hero sprites need. An attack clip outlives the swing's windup (duration): the record stays tailMs longer for that
