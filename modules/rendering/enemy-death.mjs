@@ -82,7 +82,7 @@ export class EnemyDeathRenderer {
         contactFlash(ctx, enemy, motion, look);
         if (fx.escaped || !this.hasAuthoredDeath(dead, boss) || !this.authoredDeath(ctx, fx, t, at, boss)) this.afterimage(ctx, fx, motion, at);
         this.deps.defeatMotes(ctx, fx, t, at);
-        this.deps.feedback.death(ctx, fx, legacyT, enemy);
+        this.deps.feedback.death(ctx, fx, t * fx.duration / 360, enemy);
     }
 
     /** The added elite marks show unless reduced effects or the test panel's comparison switch turned them off. */

@@ -622,13 +622,15 @@ for(const mode of ['abandon','outside-abandon','last-portal-defeat']) {
     assert.equal(chart(`atlas.begin(game, fork, 29, () => .5, 'sun3')`), '');
     chart('var forkResult = atlas.complete(game);');
     const forked = read('game.atlas.stash');
-    assert.deepEqual(forked.map(map => [map.node, map.tier, map.rarity, map.quality, map.corrupted, map.mods.length]).sort(),
+    const unlockStones = forked.slice(-2); // The optional overdrive reward is delivered before first-clear grants.
+    assert.equal(forked.length,2+Number(!!read('forkResult').overdrive));
+    assert.deepEqual(unlockStones.map(map => [map.node, map.tier, map.rarity, map.quality, map.corrupted, map.mods.length]).sort(),
         [['sun4', 6, 'normal', 0, false, 0], ['sunRootBank', 6, 'normal', 0, false, 0]], 'a fork gives one plain stone for each map it opened');
     assert.ok(forked.every(map => typeof map.omen === 'string'), 'granted stones roll an omen like drops');
     assert.deepEqual(read('forkResult.granted').map(row => row.node).sort(), ['sun4', 'sunRootBank']);
     chart("var again = give('sun3', 5);atlas.begin(game, again, 29, () => .5, 'sun3');atlas.complete(game);");
     assert.deepEqual(read('game.atlas.lastResult.granted'), [], 'clearing a map again opens nothing new and grants nothing');
-    assert.equal(chart('game.atlas.stash.length'), 2);
+    assert.equal(chart('game.atlas.stash.length'), forked.length+Number(!!read('game.atlas.lastResult').overdrive));
     // Over the cap: grants, refunds and the sextant arrive; drops stop; loading keeps every stone.
     chart(`game.atlas.stash=Array.from({ length: ATLAS.stashCap }, () => ({ ...atlasMaps.create('sunKey', 10), uid: game.atlas.nextUid++ }));
         game.atlas.completed=['sun1'];var crowded = give('sunMossBend', 2);atlas.begin(game, crowded, 29, () => .5, 'sunMossBend');

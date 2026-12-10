@@ -122,11 +122,10 @@ export class GroundLootPresentation {
         return art;
     }
 
-    beam(marker, receipt, height) {
+    beam(marker, receipt) {
         if (!this.isMajor(receipt) || !this.fxOn('beams', marker.dataset.tier === 'jackpot' ? 'jackpot' : 'great')) return;
         marker.dataset.beam = 'true';
         const pillar = this.deps.document.createElement('div'); pillar.className = 'battle-loot-beam'; marker.prepend(pillar);
-        marker.style.setProperty('--beam-height', Math.min(152, height * .36) + 'px');
         if (marker.dataset.tier === 'jackpot') {
             marker.style.setProperty('--beam-color', '#ff5e6c');
             marker.style.setProperty('--beam-core', '#ffe7a3');
@@ -140,6 +139,20 @@ export class GroundLootPresentation {
         if (receipt.currency !== 'goldenRule') return;
         marker.style.setProperty('--beam-color', '#f7d66a');
         marker.style.setProperty('--beam-core', '#fff7d1');
+    }
+
+    // One light per occupied cell. Rebuilding the pile or restoring a save must not replay its arrival.
+    threadLight(marker, rows) {
+        const thread = rows.find(this.deps.floorLoot.hasThreadBeam);
+        if (!thread) {
+            marker.removeAttribute('data-thread-light');
+            return;
+        }
+        if (marker.hasAttribute('data-thread-light')) return;
+        const timing = this.deps.GROUND_LOOT_DROP;
+        const age = this.deps.getCombatTime() - thread.dropAt - timing.flightMs - timing.flightSpreadMs;
+        marker.dataset.threadLight = Number.isFinite(age) ? 'landed' : 'resting';
+        if (Number.isFinite(age)) marker.style.setProperty('--thread-light-delay', -Math.max(0, age) + 'ms');
     }
 
     floorReceipts(pile, fresh) {

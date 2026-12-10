@@ -9,9 +9,7 @@ export function* atlasFindReceiveMemoryLeaf(env, owner, id) {
     return result;
 }
 
-/** A leaf waits on the map floor like other drops (offline or off a map it is received at once). */
+/** Foreground discoveries apply their journal entry and permanent bonus at pickup. */
 export function* atlasFindGrantMemoryLeaf(env, owner, enemy, id) {
-    const run = env.deps.explorationFloorFor(enemy);
-    if (run) env.deps.actExplorationState.groundLoot.placeLeaf(run, enemy, id);
-    else (yield* atlasFindReceiveMemoryLeaf(env, owner, id));
+    if (!env.deps.actExplorationState.groundLoot.dropLeaf(owner,enemy,id)) yield* atlasFindReceiveMemoryLeaf(env,owner,id);
 }

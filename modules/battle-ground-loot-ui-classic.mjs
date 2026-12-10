@@ -1,7 +1,6 @@
 import { createGroundLootView } from './ui/ground-loot-view.mjs';
 
 const battleGroundLoot = createGroundLootView({
-    get director() { return stageDirector; },
     get EMBER_CORRUPTION_TONE() { return typeof EMBER_CORRUPTION_TONE === 'undefined' ? undefined : EMBER_CORRUPTION_TONE; },
     get GROUND_LOOT_DROP() { return typeof GROUND_LOOT_DROP === 'undefined' ? undefined : GROUND_LOOT_DROP; },
     get LOOT_OMENS() { return typeof LOOT_OMENS === 'undefined' ? undefined : LOOT_OMENS; },
@@ -29,7 +28,6 @@ const battleGroundLoot = createGroundLootView({
     get getRarityRank() { return typeof getRarityRank === 'undefined' ? undefined : getRarityRank; },
     get getSkillGemArtPath() { return typeof getSkillGemArtPath === 'undefined' ? undefined : getSkillGemArtPath; },
     get hasGridCell() { return typeof hasGridCell === 'undefined' ? undefined : hasGridCell; },
-    get heroHeadY() { return getHeroHeadY; },
     get itemInfluencesUi() { return typeof itemInfluencesUi === 'undefined' ? undefined : itemInfluencesUi; },
     get knitting() { return typeof knitting === 'undefined' ? undefined : knitting; },
     get lootMoments() { return typeof lootMoments === 'undefined' ? undefined : lootMoments; },
@@ -43,7 +41,7 @@ const battleGroundLoot = createGroundLootView({
     get uiDisplay() { return typeof uiDisplay === 'undefined' ? undefined : uiDisplay; },
     viewBackground: () => game.isBackgroundCalculation,
     viewRegion: () => game.currentZoneId,
-    viewRun: () => actExplorationState.current(game),
+    viewRun: () => actExplorationState.groundLoot.viewFloor(game),
     viewSettings: () => game.settings,
     eventTarget: window,
     stateIdentity: () => game,

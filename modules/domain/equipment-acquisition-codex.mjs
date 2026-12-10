@@ -1,4 +1,4 @@
-
+import { highlights } from '../state/session-highlights.mjs';
 
 export function acquireGetUniqueCodexKeyByItem(env, item) {
     if (!item || item.rarity !== 'unique') return null;
@@ -32,6 +32,7 @@ export function* acquireRecordEquipmentAcquisition(env, owner, item) {
     env.deps.freshGearIds.push(item.id);
     if (env.deps.freshGearIds.length > 40) env.deps.freshGearIds.shift();
     env.deps.combatLootReceipts.item(owner,item);
+    highlights.gear(owner,item);
     return (yield* acquireRecordUniqueAcquisition(env, owner, item));
 }
 

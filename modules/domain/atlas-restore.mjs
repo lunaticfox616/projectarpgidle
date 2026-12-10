@@ -51,7 +51,7 @@ export function atlasCoreNormalize(env, state) {
         return map;
     };
     // The open map claims its uid first: a stash entry sharing it is the duplicate.
-    const { done, bonus } = clearedNodes(env, raw), run = atlasCoreNormalizeRun(env, raw.run, validMap);
+    const { done, bonus } = clearedNodes(env, raw), run = atlasCoreNormalizeRun(env, raw.run, validMap, state.combatTimeMs);
     const epoch = env.deps.atlasEpoch.normalize(raw.epoch);
     const next = { ...atlasCoreDefaults(env), unlocked: raw.unlocked === true || journeyUnlocked, sextant: raw.sextant === true, completed: done, bonus,
         passives: [], epoch,

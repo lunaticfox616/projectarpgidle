@@ -39,11 +39,41 @@ function restorePortals(env, raw, map) {
 /** 천문도 보스 자리의 비용 없는 첫 도전(개편 C): 기억 싸움과 원정 판은 아니다. 예전 저장은 없음(false). */
 function restoreFree(raw, map) { return raw.free === true && !map.memory && !raw.board; }
 
-export function atlasCoreNormalizeRun(env, raw, validMap) {
+function restoredRisk(env,raw,map) {
+    if (env.BY_ID.get(map.node)?.kind !== 'map' || map.memory || raw.board) return 0;
+    return Number.isInteger(raw.overdrive) && raw.overdrive >= 4 && raw.overdrive <= 24 ? raw.overdrive : 0;
+}
+
+const validCredit = (entry,now) => Number.isFinite(entry?.at) && entry.at>=0 && entry.at<=now && [1500,Number.MAX_SAFE_INTEGER].includes(entry.ms);
+
+function restoreHuntCombat(raw,clock) {
+    const result = {}, now = Number.isFinite(clock) ? Math.max(0,clock) : 0;
+    for (const key of ['fruitionUntil','ringReadyAt']) {
+        if (Number.isFinite(raw[key]) && raw[key] > now) result[key] = Math.min(raw[key],now+3000);
+    }
+    if (Number.isFinite(raw.reflectedHit)) result.reflectedHit=Math.min(Math.max(0,raw.reflectedHit),Number.MAX_SAFE_INTEGER);
+    for (const key of ['position','mobility','returnTown']) {
+        const entry=raw.tacticalCredit?.[key];
+        if (validCredit(entry,now)) {
+            (result.tacticalCredit ||= {})[key]={at:entry.at,ms:entry.ms};
+        }
+    }
+    return result;
+}
+
+function restoredThreadReceipt(env,yarns,overdrive) {
+    return overdrive && Array.isArray(yarns) && yarns.length <= 2 && yarns.every(id=>env.deps.knitting.validId(id))
+        ? {overdriveYarns:yarns.slice()} : {};
+}
+
+export function atlasCoreNormalizeRun(env, raw, validMap, clock) {
     const map = raw && validMap(raw.map);
     if (!map) return null;
     const bonus = atlasCoreNormalizeBonus(env, raw.bonus);
-    return { map, ...restorePassages(raw.passages), ...restorePortals(env, raw, map),
+    const overdrive = restoredRisk(env,raw,map);
+    const brokenPhase = Number.isInteger(raw.brokenPhase) && raw.brokenPhase>=0 && raw.brokenPhase<32 ? raw.brokenPhase : 0;
+    const dropped = restoredThreadReceipt(env,raw.overdriveYarns,overdrive);
+    return { map, overdrive, ...dropped, brokenPhase, ...restoreHuntCombat(raw,clock), ...restorePassages(raw.passages), ...restorePortals(env, raw, map),
         drops: (Array.isArray(raw.drops) ? raw.drops : []).map(validMap).filter(Boolean).slice(0, env.deps.ATLAS.stashCap),
         found: atlasCoreFragmentIds(env, raw.found, env.deps.ATLAS.fragmentRules.held), fragments: atlasCoreFragmentIds(env, raw.fragments, env.deps.ATLAS.fragments.length),
         spent: atlasCoreFragmentIds(env, raw.spent, env.deps.ATLAS.fragments.length), cleared: atlasCoreRoomIds(raw.cleared), bonus,

@@ -98,11 +98,8 @@ class LootDelivery {
         const id = this.deps.knitting.rollKill(state, zone, enemy);
         if (!id) return null;
         this.deps.knitting.markDrop(state, id);
-        if (this.deps.floor.reserve({ gx: enemy.gx, gy: enemy.gy, kind: 'yarn', yarn: id }, state, enemy)) return null;
-        const run = this.floorFor(state, enemy);
-        if (!run) return id;
-        this.deps.floor.placeYarn(run, enemy, id);
-        return null;
+        const home = this.deps.knitting.row(id).homes.some(key => this.deps.knitting.zoneKeys(zone).includes(key));
+        return this.deps.floor.dropThread(state, enemy, id, home) ? null : id;
     }
     /** Resume only after presenting each notice: listeners may update state before the next reward. */
     *collect(state, rows) {

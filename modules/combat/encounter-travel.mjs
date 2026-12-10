@@ -111,9 +111,12 @@ function* flowReturnToTownByRule(env) {
     if (!env.deps.atlasRun.lastPortal()) (yield* flowReturnToTown(env));
 }
 
+import { adjustAtlasCooldown } from '../common/atlas-hunt.mjs';
+
 /** Enabled 'return_town' rules: the first whose trigger holds sends the hero home, then the action's cooldown runs. */
 export function* flowRunReturnRules(env, pStats, now = env.deps.getCombatTime()) {
     const action = env.deps.CONDITION_PATTERN_ACTION_DB.find(row => row.id === 'return_town');
+    env.runtime.returnRuleReadyAt=adjustAtlasCooldown(env.owner,'returnTown',env.runtime.returnRuleReadyAt);
     const wait = env.runtime.returnRuleReadyAt - now;
     if (!env.owner.combatTacticsUnlocked || (wait > 0 && wait <= action.cooldownMs)) return;
     const rules = (env.owner.skillAutoRules || []).filter(rule => rule && rule.enabled && rule.actionType === 'return_town');

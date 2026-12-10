@@ -98,7 +98,7 @@ export class BattlefieldFeedbackTiming {
         const visual = this.deps.visual();
         if (!fx || fx.dot || visual.lastHitStopFxId === fx.id) return;
         const profile = this.deps.feedbackProfile(fx), killStopMs = this.killStopMs(fx);
-        const duration = Math.max(profile.hitStopMs, killStopMs);
+        const duration = fx.type === 'threadLanding' ? 120 : Math.max(profile.hitStopMs, killStopMs);
         visual.lastHitStopFxId = fx.id;
         if (duration <= 0) return;
         const now = this.deps.now();

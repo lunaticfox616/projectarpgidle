@@ -1,4 +1,5 @@
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
+import { huntMatch } from '../common/atlas-hunt.mjs';
 function consumeEnergyShield(c, e, h) {
     c.owner.playerEnergyShield = Math.max(0, Math.floor(Number(c.owner.playerEnergyShield) || 0));
     h.playerResourceBeforeHit = Math.max(0, Number(c.owner.playerHp) || 0) + c.owner.playerEnergyShield;
@@ -87,10 +88,22 @@ function reflectGuardianHit(c, e, h) {
     if (h.remaining > 0 && c.deps.hasKeystone('gd6')) c.deps.engagement.applyGuardianEnduranceReflect(c.owner, e.enemy, h.remaining, c.pStats);
 }
 
+function starLeech(enemy,healed) {
+    if (!(healed>0)) return;
+    enemy.huntCorrosion = Math.min(3,(enemy.huntCorrosion || 0)+1);
+    const ailments = enemy.ailments ||= [];
+    const bleed = ailments.find(row=>row.starBlood);
+    const damage = Math.max(1,Math.floor(healed*.25));
+    if (bleed) Object.assign(bleed,{time:3,stacks:enemy.huntCorrosion,sourceHitDamage:damage});
+    else ailments.push({type:'bleed',starBlood:true,time:3,stacks:enemy.huntCorrosion,sourceHitDamage:damage});
+}
+
 function leechMonsterHit(c, e, h) {
     if ((e.enemy.leechPct || 0) > 0 && h.remaining > 0 && e.enemy.hp > 0) {
         let leeched = Math.max(1, Math.floor(h.remaining * (e.enemy.leechPct || 0) / 100));
+        const before = e.enemy.hp + (e.enemy.energyShield || 0);
         restoreMonsterLeech(e.enemy, leeched);
+        if (huntMatch(c.owner,e.enemy,'huntLeech','leech')) starLeech(e.enemy,e.enemy.hp + (e.enemy.energyShield || 0) - before);
     }
 }
 

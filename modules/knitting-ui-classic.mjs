@@ -17,6 +17,7 @@ const knittingUi = createKnittingView({
     get queueImportantSave() { return queueImportantSave; },
     get recordEquipmentAcquisition() { return recordEquipmentAcquisition; },
     get showGameToast() { return showGameToast; },
+    get playUiFeedbackSound() { return playUiFeedbackSound; },
     get updateStaticUI() { return updateStaticUI; },
     get window() { return window; }
 });

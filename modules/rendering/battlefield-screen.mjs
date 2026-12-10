@@ -4,13 +4,14 @@ import { recentBattleEffect } from './battlefield-motion.mjs';
 const HURT_EDGE = Object.freeze({ ms: 300, min: 0.16, perLife: 3, max: 0.7 });
 
 function shakeStrength(fx, profile) {
+    if (fx.type === 'phaseBreak') return 2;
     if (fx.type === 'enemyDeath') return fx.boss ? 8.2 : (fx.elite ? 3.1 : 0.8);
     if (fx.type === 'enemySpawn') return fx.boss ? 2.8 : (fx.elite ? 0.8 : 0);
     return Math.max(0, Number(profile && profile.shake) || 0);
 }
 
 function effectShake(fx, now, profileFor) {
-    if (!fx || fx.dot || !['hit', 'playerHit', 'enemyDeath', 'enemySpawn', 'bossAreaImpact'].includes(fx.type)) return null;
+    if (!fx || fx.dot || !['hit', 'playerHit', 'enemyDeath', 'enemySpawn', 'bossAreaImpact','phaseBreak'].includes(fx.type)) return null;
     const profile = profileFor ? profileFor(fx) : null;
     const duration = Math.max(80, Number(profile && profile.duration) || 110), age = now - fx.start;
     if (age < 0 || age > duration) return null;

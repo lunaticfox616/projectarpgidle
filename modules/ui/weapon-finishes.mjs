@@ -1,5 +1,6 @@
 import { finishRules, finishBooks, finishHeld, finishIngredients } from '../data/equipment-finishes.mjs';
 import { selected, esc } from './crafting-workspace-selection.mjs';
+import { masterwork } from '../common/masterwork.mjs';
 
 function lineName(ctx, row) {
     const {stat} = row;
@@ -30,7 +31,11 @@ function finishPreview(ctx, chosen) {
     if (!low) return '';
     if (key === 'balanceWeight') return _t('새 옵션 T{tier} · {line} → T{lower}', {tier:plan.tier, line:lineName(ctx,high), lower:high.stat.tier-1});
     if (key === 'artManual') return _t('{effect} +16~24%', {effect:_t(finishBooks[variant].label)});
-    if (key === 'wardCord') return _t('기본 재화로 옵션 추가 시 {element} 옵션 제외', {element:_t(finishRules[key].variants[variant])});
+    if (key === 'wardCord') {
+        const next = plan.lows.find(row => row.index !== low.index && masterwork.eligible(row.stat));
+        return _t('기본 재화로 옵션 추가 시 {element} 옵션 제외', {element:_t(finishRules[key].variants[variant])})
+            + ' / ' + (next ? _t('황금 세공 5%: {line}', {line:lineName(ctx,next)}) : _t('황금 세공 대상 없음'));
+    }
     const counts = equipmentCrafting.affixCounts(selected(ctx)), cap = selected(ctx).rarity === 'magic' ? 1 : 3;
     return _t('접두 {p}/{cap} → {nextP}/{cap}, 접미 {s}/{cap} → {nextS}/{cap}', {p:counts.prefix, nextP:counts.prefix+1,s:counts.suffix,nextS:counts.suffix-1,cap});
 }
@@ -52,7 +57,7 @@ function stillSelected(ctx, game, item, key, before) {
     return game === ctx.deps.game && item === selected(ctx) && ctx.state.recipe.key === key && before === JSON.stringify(item);
 }
 
-export async function confirmFinish(ctx) {
+export async function confirmFinish(ctx, temper) {
     const {game, equipmentCrafting, _t} = ctx.deps, item = selected(ctx), chosen = finishSelection(ctx);
     if (chosen.plan.reason || !chosen.low) return false;
     const {key,variant,low,high} = chosen;
@@ -62,6 +67,7 @@ export async function confirmFinish(ctx) {
         _t(ctx.deps.ORB_DB[key].name)+' · '+_t(chosen.rule.variants[variant])+' ('+count+'/1)'].join('\n');
     if (!await ctx.deps.requestGameConfirmation(text,{title:_t(chosen.rule.name),confirmLabel:_t('적용')})) return false;
     if (!stillSelected(ctx, game,item,key,before)) return false;
+    if (!await temper()) return false;
     const result = equipmentCrafting.applyFinish(game,item,key,{variant,low:low.index,high:high?.index});
     if (result.ok && Object.values(game.equipment).includes(item)) ctx.deps.playerStatCache.invalidate();
     if (result.ok) ctx.deps.updateStaticUI();

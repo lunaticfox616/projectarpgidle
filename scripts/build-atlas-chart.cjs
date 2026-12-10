@@ -6,7 +6,7 @@
  *   node scripts/build-atlas-chart.cjs --check   # 쓰지 않고, 표가 JSON과 다르면 1로 끝난다
  *
  * scripts/smoke-atlas.js가 render()로 같은 비교를 한다(JSON과 표가 어긋나면 npm test가 멈춘다).
- * 옮기는 것: 지도 50곳과 보스 10곳(자리, 부모, 굽이 점), 길 62개(SVG 경로), 표식, 권역, 패시브 별 24개(자리, 효과 수치와 효과 글)와
+ * 옮기는 것: 지도 50곳과 보스 10곳(자리, 부모, 굽이 점), 길 62개(SVG 경로), 표식, 권역, 패시브 별 30개(자리, 효과 수치와 효과 글)와
  * 이음 37개, 시작 별, 이정표. 효과 글의 가운뎃점은 쉼표로 바꾼다(화면 글 규칙).
  * 옮기지 않는 것: 시뮬레이터의 편집기 설정(layout), 미적용 항목(underReview), 갈래의 아이콘과 초점 글.
  */
@@ -74,7 +74,7 @@ function check(chart) {
     for (const node of chart.bosses) if (!node.parents.every(known) || !node.keys.every(known)) fail(`보스 ${node.id}`);
     for (const route of chart.routes) if (!known(route.from) || !ids.has(route.to) || !/^M[\d.,\sLQ-]+$/.test(route.path)) fail(`길 ${route.from} → ${route.to}`);
     const passive = chart.passive, stars = new Set(passive.stars.map(star => star.id));
-    if (stars.size !== 24 || passive.links.length !== 37 || passive.starts.length !== 3) fail(`별 ${stars.size}, 이음 ${passive.links.length}, 시작 ${passive.starts.length}`);
+    if (stars.size !== 30 || passive.links.length !== 43 || passive.starts.length !== 3) fail(`별 ${stars.size}, 이음 ${passive.links.length}, 시작 ${passive.starts.length}`);
     if (!passive.links.every(link => link.every(id => stars.has(id))) || !passive.starts.every(id => stars.has(id))) fail('패시브 이음');
     if (passive.milestones.length !== passive.maximumPoints || passive.milestones.some((n, i) => i && n <= passive.milestones[i - 1])) fail('이정표');
 }
@@ -105,7 +105,7 @@ function render(source = JSON.parse(fs.readFileSync(SOURCE, 'utf8'))) {
     return `// 천문도(아틀라스 개편 2026-11-24)의 구조 표. scripts/build-atlas-chart.cjs가 modules/data/sources/atlas-structure.json에서 만든다.\n`
         + `// 손으로 고치지 않는다: JSON을 고치고 도구를 다시 돌린다(어긋나면 scripts/smoke-atlas.js가 멈춘다).\n`
         + `// 좌표는 그림(picture)의 백분율, 길(routes[].path)은 viewBox 0 0 100 100의 SVG 경로다. maps[].parent의 'entry'는 시작 육분의.\n`
-        + `// passive: 아틀라스 패시브의 별 24개(js/atlas-passives.js). 별의 side는 효과가 닿는 지도의 side, bonuses는 그 효과 수치다.\n`
+        + `// passive: 아틀라스 패시브의 별 30개(js/atlas-passives.js). 별의 side는 효과가 닿는 지도의 side, bonuses는 그 효과 수치다.\n`
         + `const freeze = value => {\n    if (value && typeof value === 'object') Object.values(value).forEach(freeze);\n    return Object.freeze(value);\n};\n`
         + `const ATLAS_CHART = freeze({\n${plain.map(key => `    ${key}: ${JSON.stringify(chart[key])}`).join(',\n')},\n`
         + `${listText('maps', chart.maps)},\n${listText('bosses', chart.bosses)},\n${listText('routes', chart.routes)},\n${passive}\n});\nexport { ATLAS_CHART };\n`;

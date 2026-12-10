@@ -13,7 +13,6 @@ const rules = createAtlasFinds({
     get itemInfluences() { return itemInfluences; },
     get memoryLeaves() { return memoryLeaves; },
     get combatLootReceipts() { return combatLootReceipts; },
-    get explorationFloorFor() { return explorationFloorFor; },
     get actExplorationState() { return actExplorationState; }
 });
 const effects = {

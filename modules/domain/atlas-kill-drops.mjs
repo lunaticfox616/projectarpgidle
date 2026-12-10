@@ -4,6 +4,8 @@ import { atlasCoreBonusOf } from './atlas-bonuses.mjs';
 import { atlasCoreStore } from './atlas-inventory.mjs';
 import { atlasCoreBestTier, atlasCoreChartTierOf, atlasCoreIsMapStone } from './atlas-graph.mjs';
 
+import { atlasOverdriveThreads } from './atlas-star-rewards.mjs';
+
 // ---------------------------------------------------------------- drops
 export function atlasCoreIsBoardRun(state) { return !!state.atlas.run?.board; }
 
@@ -34,8 +36,17 @@ export function atlasCoreDropOutside(env, state, zone, enemy, random) {
     return map && atlasCoreStore(env, state, [map]) ? [map] : [];
 }
 
+function isFinalMapBoss(state,enemy) {
+    const packs = state.actExploration?.packs;
+    if (!packs || enemy.roomInvader || enemy.uninvited || enemy.bossTwin) return false;
+    const pack = packs.find(p => p.key === enemy.explorationPack);
+    return pack?.stage != null && !packs.some(p => p.stage != null && p.stage > pack.stage);
+}
+
 export function atlasCoreDropInMap(env, state, zone, enemy, random) {
     const run = state.atlas.run, drops = env.deps.ATLAS.drops, bonus = run.bonus;
+    if (run.overdrive && !run.overdriveYarns && enemy.isBoss && isFinalMapBoss(state,enemy))
+        atlasOverdriveThreads(env,state,run,enemy);
     const base = enemy.isBoss ? 1 : (enemy.isElite ? drops.elite : drops.regular);
     const chance = base * (1 + zone.atlasLootQuantity / 100) * (1 + bonus.mapDrop / 100);
     const extra = Number(!!enemy.isBoss && random() < drops.bossExtra + bonus.bossMap / 100);

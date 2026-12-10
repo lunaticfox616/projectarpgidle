@@ -548,6 +548,10 @@ for(const saved of [{season:20},{season:20,contentProgression:{version:8,highest
     run("game.season++;atlas.onLoopReset(game);game=mergeDefaults(JSON.parse(JSON.stringify(game)))");
     assert.deepEqual(json('game.atlas.leaves'),held.leaves);
     assert.equal(run("game.journalBonuses.filter(b=>b.entryId.startsWith('memory_leaf_')).length"),2);
+    run("actExplorationState.groundLoot.dropLeaf(game,{gx:1,gy:1},'map_maker');game=mergeDefaults(JSON.parse(JSON.stringify(game)))");
+    assert(!run("game.atlas.leaves.seen.includes('map_maker')"),'a saved floor leaf does not unlock its journal');
+    run("collectExplorationFloorLoot(actExplorationState.groundLoot.takeNear(game.knitting.fieldDrops,{gx:1,gy:1},game.knitting.fieldDrops.groundLoot[0].dropAt+1000,0))");
+    assert(run("game.atlas.leaves.seen.includes('map_maker')"),'picking up the saved leaf unlocks its journal');
     run("game.atlas.leaves.seen=MEMORY_LEAVES.list.map(r=>r.id)");
     assert.equal(run("memoryLeaves.rollKill(game,{type:'atlasMap'},{isBoss:true},()=>{throw Error('all discovered')})"),null);
 }
@@ -673,7 +677,22 @@ assert.equal(countOf(drawn), beforeOffline + 1, 'offline settlement receives the
 const beforeForeground = countOf(drawn);
 run(`{const r=Math.random;Math.random=()=>0;try{rollKnittingYarn({isBoss:true,${lv}},{type:'act',id:0});}finally{Math.random=r;}}`);
 
-assert.equal(countOf(drawn), beforeForeground + 1, 'off the exploration floor the foreground path is the same');
+assert.equal(countOf(drawn), beforeForeground, 'a foreground thread waits on the ground even outside an exploration map');
+run('game=mergeDefaults(JSON.parse(JSON.stringify(game)))');
+const field = json('game.knitting.fieldDrops.groundLoot[0]');
+assert.equal(field.yarn, drawn, 'saving before pickup preserves the unclaimed thread');
+const takeField = at => run(`collectExplorationFloorLoot(actExplorationState.groundLoot.takeNear(game.knitting.fieldDrops,${JSON.stringify(field)},${at},0))`);
+takeField(field.dropAt);
+assert.equal(countOf(drawn), beforeForeground, 'a flying thread cannot be taken');
+takeField(field.dropAt + 1000);
+takeField(field.dropAt + 1200);
+assert.equal(countOf(drawn), beforeForeground + 1, 'the landed thread can only be received once');
+const departing = countOf('loose-end');
+run("var exitingFloor={groundLoot:[{gx:1,gy:1,kind:'yarn',yarn:'loose-end'}]};actExplorationState.groundLoot.leaveFloor(game,exitingFloor)");
+assert.equal(countOf('loose-end'), departing, 'leaving mid-drop carries the unclaimed collectible');
+assert.equal(run("game.knitting.fieldDrops.groundLoot.filter(row=>row.yarn==='loose-end').length"),1);
+run("actExplorationState.groundLoot.leaveFloor(game,exitingFloor)");
+assert.equal(run("game.knitting.fieldDrops.groundLoot.filter(row=>row.yarn==='loose-end').length"),1,'the same departure cannot carry it twice');
 const beforeFloor = countOf('loose-end');
 run("var savedFloor={groundLoot:[{gx:1,gy:1,kind:'yarn',yarn:'loose-end'}]};actExplorationState.groundLoot.settleOnLoad(game,savedFloor)");
 assert.equal(countOf('loose-end'), beforeFloor + 1, 'a floor yarn settled at a save boundary is received once');

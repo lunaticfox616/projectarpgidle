@@ -62,12 +62,13 @@ export class BattlefieldRenderer {
         ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = view.density < .7 ? 'medium' : 'high';
-        view.cameraShake = this.parts.screen.shake(now);
-        ctx.translate(view.cameraShake.x, view.cameraShake.y);
         const zone = this.deps.zone(this.deps.game().currentZoneId), theme = this.deps.theme(zone);
         view.gridProj = this.deps.projection(width, height, 'grid-contain');
         this.deps.bossMoves.observerCamera(ctx, view.observerScene, width, height, view.gridProj);
         view.camera = this.deps.director.apply(ctx, view);
+        view.closeUp = !!view.observerScene || view.camera.zoom > 1;
+        view.cameraShake = view.closeUp ? {x:0,y:0} : this.parts.screen.shake(now);
+        ctx.translate(view.cameraShake.x, view.cameraShake.y);
         this.deps.backdrop(ctx, width, height, theme, now, zone, view.gridProj);
     }
 

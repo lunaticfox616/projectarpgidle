@@ -1,4 +1,5 @@
 import { threadZoneKeys, threadKillChance, threadDropPool, threadOpen } from './knitting-sources.mjs';
+import { huntMatch } from '../common/atlas-hunt.mjs';
 
 export function threadPick(rows, random) { return rows[Math.floor(random() * rows.length)]; }
 
@@ -42,7 +43,8 @@ export function threadRollKill(env, state, zone, enemy, random = Math.random) {
     // isUnlocked는 hardMinLoop에서 바로 끝난다(content-progression meetsUsageGate).
     if (!env.deps.contentProgression.isUnlocked('knitting', state)) return null;
     if (!zone || !enemy || enemy.noLoot) return null;
-    if (random() >= threadKillChance(env, zone, enemy, state.level)) return null;
+    const factor = huntMatch(state,enemy,'huntBrood','brood') ? 1.35 : 1;
+    if (random() >= threadKillChance(env, zone, enemy, state.level) * factor) return null;
     return threadPickWeighted(threadWeighted(env, threadDropPool(env, state, zone, enemy), zone, enemy), random);
 }
 

@@ -1,6 +1,7 @@
 import { stateAtBossRoom, stateCurrent, stateBossReady } from './exploration-state-rules.mjs';
 import { stateRevealRoom, stateNoticer } from './exploration-state-vision.mjs';
 import { BOSS_ENTRANCE_MS } from './exploration-state-values.mjs';
+import { activeAtlasRun, advanceAtlasCooldown } from '../common/atlas-hunt.mjs';
 
 /** False until the player has stood at the boss room for BOSS_ENTRANCE_MS; the first such step opens the entrance. */
 function stateEntranceHoldMs(env, state,run,pack) {
@@ -62,12 +63,28 @@ export function stateEngage(env, state,now=env.deps.getCombatTime()) {
         pack.waiting=pack.waiting.filter(enemy=>!ids.has(enemy.id));
         added.push(...ready);
     }
-    if(added.length)state.enemies.push(...added);
+    if(added.length) {
+        state.enemies.push(...added);
+        beginAtlasPhase(state,added,now);
+    }
     stateNoteJoins(env, added);
     return added;
 }
 
 function stateNoteJoins(env, added) {for(const enemy of added)if(enemy.isBoss)env.memo.joins.set(enemy,env.deps.getCombatTime());}
+
+function beginAtlasPhase(owner,added,now) {
+    const run=activeAtlasRun(owner);
+    if (!run) return;
+    const boss=added.find(enemy=>enemy.isBoss && enemy.atlasPhase>(run.brokenPhase || 0));
+    if (!boss) return;
+    run.brokenPhase=boss.atlasPhase;
+    run.fruitionUntil=now+3000;
+    advanceAtlasCooldown(run,now,Number.MAX_SAFE_INTEGER);
+    if (!owner.isBackgroundCalculation) Object.defineProperty(run,'phaseBreak',{
+        configurable:true,value:{enemyId:boss.id,gx:boss.gx,gy:boss.gy}
+    });
+}
 
 /** Combat ms when a boss joined the fight this session (null when it was not seen joining: a restored save, another mode). */
 export function stateJoinedAt(env, enemy) {return enemy && env.memo.joins.has(enemy) ? env.memo.joins.get(enemy) : null;}

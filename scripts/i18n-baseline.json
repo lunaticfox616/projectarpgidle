@@ -1,7 +1,7 @@
 {
   "hangulIdentifiers": {
     "data/item-influences.js": 12,
-    "data/items.js": 12,
+    "data/items.js": 3,
     "data/loot-omens.js": 9,
     "data/player-stall.js": 9,
     "js/crafting-workspace-ui.js": 22,

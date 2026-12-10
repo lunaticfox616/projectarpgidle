@@ -11,6 +11,16 @@ import { coreExplodeCorpse } from '../combat/core-hit-results.mjs';
 import { hitRecordKillProgress } from './kill-progression.mjs';
 import { playerGrantEliteTraitOnKill } from './player-stat-events.mjs';
 import { onHuntDeath } from '../domain/hunt-fields.mjs';
+import { huntMatch } from '../common/atlas-hunt.mjs';
+
+function broodExplosion(env,enemy) {
+    if (!huntMatch(env.owner,enemy,'huntBrood','brood') || Math.random() >= .05) return;
+    const damage = Math.max(1,Math.floor(enemy.maxHp*.15));
+    for (const other of env.owner.enemies) {
+        if (other.hp>0 && Math.max(Math.abs(other.gx-enemy.gx),Math.abs(other.gy-enemy.gy))<=1)
+            env.deps.applyDamageToEnemyResource(other,damage);
+    }
+}
 
 const HIDDEN_BEE_DROP_CHANCE = 0.000001;
 
@@ -23,6 +33,7 @@ export function* killHandleEnemyDeath(env, enemy, pStats) {
     env.deps.woodsmanStumps.clear(enemy);
     if (env.deps.woodsmanStumps.retireAdd(enemy)) return;
     onHuntDeath(env.owner,enemy,env.deps.getCombatTime());
+    broodExplosion(env,enemy);
     // Rewards below change build inputs under one settlement memo revision: stats asked for until the end are not kept.
     env.deps.playerStatCache.beginEvent();
     retireKilledEnemy(env, enemy, pStats);

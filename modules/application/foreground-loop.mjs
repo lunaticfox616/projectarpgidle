@@ -58,6 +58,7 @@ export class ForegroundLoop {
             this.settlePlayerStall();
             this.settleAuction();
             if (this.runForegroundCombat(this.deps.performance.now()) === 0) return;
+            if (this.deps.game.knitting?.fieldDrops) this.deps.actExplorationState.groundLoot.advanceField(this.deps.game);
             this.deps.ensureLoopChallengeState();
             let now = Date.now();
             if (typeof this.deps.updateCombatOxygenBar === 'function') this.deps.updateCombatOxygenBar();

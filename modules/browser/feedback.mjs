@@ -313,13 +313,22 @@ class Feedback {
         region.appendChild(toast);
         this.trimToasts(region);
         this.frame(() => toast.classList.add('active'));
-        let duration = Math.max(1600, Number(opts.duration) || (tone === 'danger' ? 4300 : 2800));
+        const duration = this.toastHold(toast,opts,tone);
         // A click clears it at once; otherwise it fades out on its own.
         toast.addEventListener('click', () => this.dismissGameToast(toast, 90));
         this.later(() => this.dismissGameToast(toast, 220), duration);
         if (tone === 'success') this.inputs.sound('success');
         else if (tone === 'danger') this.inputs.sound('danger');
         return toast;
+    }
+    toastHold(toast,opts,tone) {
+        if (opts.compactReceipt) {
+            toast.dataset.compactReceipt = '';
+            const rect=this.document.getElementById('battlefield-canvas')?.getBoundingClientRect();
+            if (rect?.height) toast.style.bottom=Math.max(12,this.window.innerHeight-rect.bottom+12)+'px';
+            return 1180; // 1400 ms including the existing 220 ms fade.
+        }
+        return Math.max(1600, Number(opts.duration) || (tone === 'danger' ? 4300 : 2800));
     }
     dispose() {
         if (this.disposed) return;

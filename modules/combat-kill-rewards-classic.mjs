@@ -60,6 +60,7 @@ export const drops = createEnemyDropRolls({ ROOM_INVADER, SUPPORT_GEM_DB, FOSSIL
 });
 
 export const loot = createKillLoot(delivery, drops, {
+    get orbKeys() { return ORB_DB; },
     random: () => Math.random(), get variants() { return equipmentDropVariants; },
     get generateEquipment() { return generateEquipmentDrop; }, get rootWeapon() { return getRootMonsterWeapon; },
     get rootChance() { return ROOT_MONSTER_RULES.weaponDropChance; }, get wards() { return colonyWards; },

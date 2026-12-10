@@ -1,4 +1,5 @@
 import { COMBAT_TACTIC_MAX_RETREATS } from '../combat/core-values.mjs';
+import { adjustAtlasCooldown } from '../common/atlas-hunt.mjs';
 
 export function buildGetPlayerTacticalMovePlan(env, pStats, target) {
     let tactics = env.deps.resolveConditionalCombatTactics(env.deps.normalizeCombatTacticsSettings(env.owner.settings), pStats, env.owner, env.deps.getCombatTime());
@@ -18,6 +19,7 @@ function positionMovePlan(tactics, profile, distance) {
 }
 
 export function buildTryPlayerTacticalMove(env, pStats, target, plan, now) {
+    env.runtime.combatTacticsRuntime.nextMoveAt=adjustAtlasCooldown(env.owner,'position',env.runtime.combatTacticsRuntime.nextMoveAt);
     if (!plan || now < env.runtime.combatTacticsRuntime.nextMoveAt || env.deps.isPlayerAttackRecovering(now)) return false;
     if (plan.direction === 'away' && env.runtime.combatTacticsRuntime.consecutiveRetreats >= COMBAT_TACTIC_MAX_RETREATS) return false;
     let moveSpeed = Number.isFinite(pStats.moveSpeed) && pStats.moveSpeed > 0 ? pStats.moveSpeed : 100;

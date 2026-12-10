@@ -1,4 +1,5 @@
 import { advanceHuntFields, huntFieldDamage, huntFieldName } from './hunt-fields.mjs';
+import { activeAtlasRun, advanceAtlasCooldown } from '../common/atlas-hunt.mjs';
 // Current owner and explicit service ports are supplied per call; no game or restored queues are captured.
 /** Existing automatic escape is limited to trial traps and final-boss combos; ordinary warnings only gate the approach. */
 function stateIsApexFight(c) { return c.owner.enemies.some(enemy => enemy.hp > 0 && enemy.patternMode === 'apex'); }
@@ -130,10 +131,22 @@ function stateUpdateCombatHazardEvasion(c, pStats) {
     return { avoiding: avoiding || frozen, holdPosition, warning: warned.length > 0, avoidCells: { hard: cells.concat(approach.block), soft: stateGroundHazardCells(c), warned: approach.block } };
 }
 
+function recordHuntContact(run,kind,lost,now) {
+    if (!run) return;
+    if (kind==='thorns' && run.stars.huntThorns && lost>0)
+        run.reflectedHit=(run.reflectedHit || 0)+lost*1.5;
+    if (kind==='ring' && run.stars.huntRing && !(now<run.ringReadyAt)) {
+        run.ringReadyAt=now+3000;
+        advanceAtlasCooldown(run,now,1500);
+    }
+}
+
 function applyHuntDamage(c,stats,field) {
     if (c.owner.playerHp<=0 || c.deps.getCombatTime()<c.owner.realmInvulnerableBarrierUntil) return;
     const zone=c.deps.getZone(c.owner.currentZoneId);
+    const run=activeAtlasRun(c.owner), before=c.owner.playerHp + c.owner.playerEnergyShield;
     stateDealTrialTrapDamage(c,{...zone,trapName:c.deps._t(huntFieldName(field.kind))},stats,field,huntFieldDamage(field,stats));
+    recordHuntContact(run,field.kind,before-c.owner.playerHp-c.owner.playerEnergyShield,c.deps.getCombatTime());
 }
 
 function stateDealTrialTrapDamage(c, zone, pStats, hazard, trapDamage) {

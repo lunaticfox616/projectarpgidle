@@ -2,6 +2,7 @@ import { mobilityEquipped, mobilityCooldownMs, mobilityRequested, mobilityReady,
     mobilityReachable, mobilityEvadeRoute } from './mobility-rules.mjs';
 
 const RETRY_MS = 400;
+import { adjustAtlasCooldown } from '../common/atlas-hunt.mjs';
 
 /** Synchronous legacy-slot bridge. Main casts remain intact even when a cast throws.
  * The final shared runtime entry will replace the injected mainCasts/owner ports. */
@@ -42,6 +43,7 @@ export function* mobilityEvade(env, name, now, stats) {
 /** gate: main-cast blocked/inRange/auto/stats. A manual escape precedes the ordinary cast gate. */
 export function* mobilityCast(env, gate) {
     const name = mobilityEquipped(env), now = env.deps.getCombatTime();
+    env.memo.cooldownUntil = adjustAtlasCooldown(env.deps.owner,'mobility',env.memo.cooldownUntil);
     if (!name || now < env.memo.cooldownUntil || env.deps.owner.playerHp <= 0 || env.deps.owner.combatHalted) return false;
     if (mobilityRequested(env, now) && (yield* mobilityEvade(env, name, now, gate.stats))) return true;
     if (!mobilityReady(env, name, gate, now) || !mobilityReachable(env, name)) return false;

@@ -85,6 +85,7 @@ const DEFAULT_GAME_BLUEPRINT = {
         tally: { maps: 0, treasure: 0, golden: 0 } },
     // Last map's committed combat receipts; display only, never a claimable reward.
     explorationLoot: null,
+    sessionHighlights: [],
     cosmosRoute: null,
     // Transient gravity pulse: {nextPulseAt: combat ms, steps: 0..2}; reset at load/exit.
     cosmosGravity: null,

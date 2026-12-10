@@ -22,8 +22,8 @@ function measure(marker, labels) {
     marker.dataset.labelHalf = String(labels.offsetWidth / 2);
 }
 
-/** hero: the hero's body on screen ({ x, y, w, h }, ground-loot-view.mjs heroBox) the names keep off, or null. */
-function place(marker, point, view, entries, hero) {
+/** Place each name relative to its world-space drop, independently of moving actors. */
+function place(marker, point, view, entries) {
     const x = Math.round(point.x), y = Math.round(point.y);
     setStyle(marker, 'left', x + 'px'); setStyle(marker, 'top', y + 'px');
     const labels = marker.querySelector('.battle-loot-labels');
@@ -37,7 +37,7 @@ function place(marker, point, view, entries, hero) {
     const above = caption - (y - 30 - height), below = y + 24 + height - (view.height - EDGE_PAD);
     const under = y >= 0 && above > 0 && below < above;
     setStyle(marker, '--label-shift', shift + 'px');
-    stackLabel(marker, { x, y, half, shift, height, under, ceiling: caption, floor: view.height - EDGE_PAD }, entries, hero);
+    stackLabel(marker, { x, y, half, shift, height, under, ceiling: caption, floor: view.height - EDGE_PAD }, entries);
 }
 
 function needsPlacement(marker, point) {
@@ -45,10 +45,9 @@ function needsPlacement(marker, point) {
         || (!marker.hidden && !marker.dataset.labelRow);
 }
 
-/** force: place every name again although no pile moved (the hero walked, ground-loot-view.mjs projectLoot). */
-function projectEntries(entries, projection, box, hero, force) {
+function projectEntries(entries, projection, box) {
     const projected = [];
-    let changed = !!force;
+    let changed = false;
     for (const entry of entries.values()) {
         const point = originFor(entry.cell, projection), marker = entry.marker;
         const off = point.x < -64 || point.y < -64 || point.x > box.width + 64 || point.y > box.height + 64;
@@ -61,7 +60,7 @@ function projectEntries(entries, projection, box, hero, force) {
     }
     if (!changed) return;
     entries.forEach(entry => { delete entry.marker.dataset.labelTop; });
-    projected.forEach(({ marker, point }) => place(marker, point, box, entries, hero));
+    projected.forEach(({ marker, point }) => place(marker, point, box, entries));
     return true;
 }
 
@@ -97,12 +96,12 @@ function clearedStacks(piles) {
     return stacks.sort((a, b) => b.rank - a.rank);
 }
 
-/** Reserve the caption and place each pile's names near its picture, off the hero. Run only after positions or contents change. */
-export function packClearedPiles(piles, view, hero) {
+/** Reserve the caption and place each pile's names near its picture. Run only after positions or contents change. */
+export function packClearedPiles(piles, view) {
     const stacks = clearedStacks(piles);
     const mobile = view.width < 350 ? 207 : 186;
     const bounds = { ...view, top: Math.min(view.height * .5, view.width < 600 ? mobile : 145) };
-    const taken = hero ? [hero] : [];
+    const taken = [];
     for (const { marker, arm } of stacks) {
         const x = parseFloat(marker.style.left), y = parseFloat(marker.style.top);
         const w = Number(marker.dataset.labelHalf) * 2, h = Number(marker.dataset.labelHeight);
@@ -114,17 +113,15 @@ export function packClearedPiles(piles, view, hero) {
     }
 }
 
-/** What a pile's names must clear: the names already placed and the hero's body, as { top, height, centre, half }. */
-function blockersFor(marker, entries, hero) {
-    const blockers = [...entries.keys()].filter(other => other !== marker && other.dataset.labelTop).map(other => ({
+/** What a pile's names must clear: the names already placed, as { top, height, centre, half }. */
+function blockersFor(marker, entries) {
+    return [...entries.keys()].filter(other => other !== marker && other.dataset.labelTop).map(other => ({
         top: Number(other.dataset.labelTop), height: Number(other.dataset.labelHeight),
         centre: Number(other.dataset.labelCentre), half: Number(other.dataset.labelHalf) }));
-    if (hero) blockers.push({ top: hero.y, height: hero.h, centre: hero.x + hero.w / 2, half: hero.w / 2 });
-    return blockers;
 }
 
 /** Where a pile's names sit on one side of its picture: right by it, never lifted away on a line (2026-11-26 사용자: 위로 늘어나서
- * 선 연장되는거 삭제). clear: they cover no other names nor the hero and stay inside the battlefield. */
+ * 선 연장되는거 삭제). clear: they cover no other names and stay inside the battlefield. */
 function settle(box, blockers, under) {
     const centre = box.x + box.shift, top = under ? box.y + 24 : box.y - 30 - box.height;
     const covers = blockers.some(other => top < other.top + other.height + STACK_GAP && other.top < top + box.height + STACK_GAP
@@ -134,8 +131,8 @@ function settle(box, blockers, under) {
 
 /** A clear STACK_GAP between two piles' names shows which names belong together (2026-11-26). Names that find no clear place on
  * their side of the picture take the other side when that one is clear (a crowded phone screen runs out of room above). */
-function stackLabel(marker, box, entries, hero) {
-    const blockers = blockersFor(marker, entries, hero);
+function stackLabel(marker, box, entries) {
+    const blockers = blockersFor(marker, entries);
     let under = box.under, spot = settle(box, blockers, under);
     if (!spot.clear) {
         const other = settle(box, blockers, !under);

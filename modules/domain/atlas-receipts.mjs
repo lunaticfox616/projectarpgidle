@@ -84,8 +84,9 @@ export function atlasCoreNormalizeResult(env, raw) {
     if (!raw || !env.BY_ID.has(raw.nodeId) || !['complete', 'failed'].includes(raw.outcome)) return null;
     const count = value => Math.max(0, Math.min(env.deps.ATLAS.stashCap, Math.floor(Number(value) || 0)));
     const failed = raw.outcome === 'failed';
+    const overdrive = !failed && restoredOverdrive(env,raw.overdrive);
     return { nodeId: raw.nodeId, tier: Math.max(1, Math.min(env.deps.ATLAS.tierCap, Math.floor(Number(raw.tier) || 1))), outcome: raw.outcome,
-        closeReason: failureCloseReason(raw, failed),
+        closeReason: failureCloseReason(raw, failed), ...(overdrive ? {overdrive} : {}),
         first: raw.first === true, bonus: raw.bonus === true, drops: count(raw.drops), lost: count(raw.lost), fragments: count(raw.fragments),
         lostFragments: Math.min(env.deps.ATLAS.fragmentRules.held, count(raw.lostFragments)),
         lostMaterials: failed ? atlasCoreNormalizeResultMaterials(env, raw.lostMaterials, env.deps.ATLAS_ENDGAME.itemCap * 10) : [],
@@ -96,3 +97,8 @@ export function atlasCoreNormalizeResult(env, raw) {
 
 /** How a failed map closed: 'abandoned' (지도 닫기), 'portals' (the last portal), or undefined (older results, board runs). */
 const failureCloseReason = (raw, failed) => (failed && ['abandoned', 'portals'].includes(raw.closeReason) ? raw.closeReason : undefined);
+
+function restoredOverdrive(env,raw) {
+    if (!raw || !Number.isInteger(raw.gap) || raw.gap<4 || raw.gap>24 || !Number.isInteger(raw.tier) || raw.tier<1 || raw.tier>10) return null;
+    return {gap:raw.gap,tier:raw.tier,yarns:Array.isArray(raw.yarns) ? raw.yarns.slice(0,2).filter(id=>env.deps.knitting.validId(id)) : []};
+}

@@ -357,3 +357,10 @@ body.mobile-primary-navigation #ui-atlas .atlas-sheet button.as-tile{--disc:30px
 @container (max-width:640px){#ui-atlas .atlas-stars{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"points" "board" "side";padding:8px}#ui-atlas .ast-side{position:sticky;bottom:0;z-index:4;padding-top:6px;background:linear-gradient(180deg,transparent,var(--atlas-deep) 8px)}#ui-atlas .ast-board-box{padding:6px 4px 30px}#ui-atlas .ast-heads{height:24px}#ui-atlas .ast-heads small{display:none}#ui-atlas .ast-board{height:600px;margin:0 7%}#ui-atlas .ast-star span{width:max-content;max-width:48px;white-space:normal;word-break:keep-all;text-align:center}#ui-atlas .ast-detail .atlas-primary{min-height:44px;min-width:150px}
   #map-explore-worldtree.has-battle-pip #ui-atlas .ast-detail{padding-right:112px}}
 }
+@layer features {
+    .as-go-main[data-overdrive] { border-color: var(--color-danger); }
+    @media (prefers-reduced-motion: no-preference) {
+        .as-go-main[data-overdrive] { animation: atlas-risk-pulse 1.6s ease-in-out infinite alternate; }
+        @keyframes atlas-risk-pulse { to { border-color: var(--color-accent-gold); } }
+    }
+}

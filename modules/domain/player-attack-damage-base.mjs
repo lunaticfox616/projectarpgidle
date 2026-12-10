@@ -1,4 +1,5 @@
 // Ordered combat stages. c is cast-local; h is contact-local; dependencies are explicit at the classic boundary.
+import { huntMatch } from '../common/atlas-hunt.mjs';
 
 function rollHunterCritical(c, h) {
     h.hitBaseDamage = c.pStats.baseDmg;
@@ -37,6 +38,7 @@ function resistCriticalChance(c, h) {
 }
 
 function scaleTalentCritical(c, h) {
+    if (h.hitCrit && huntMatch(c.owner,h.targetEnemy,'huntColossus','colossus')) h.hitBaseDamage += Math.floor(.4*c.pStats.baseDmg);
     h.talentCritDmgMultiplier = typeof c.deps.getTalentCritDamageMultiplier === 'function' ? c.deps.getTalentCritDamageMultiplier(h.hitCrit) : 1;
     if (h.talentCritDmgMultiplier !== 1) h.hitBaseDamage = Math.floor(h.hitBaseDamage * h.talentCritDmgMultiplier);
     if (h.hitCrit && (h.targetEnemy.critDamageResistPct || 0) > 0) {

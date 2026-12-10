@@ -55,8 +55,8 @@ function runExplorationSpec(env, run) {
  * and the seeds (atlas-graph atlasCoreMapGameTier). The zone's atlasTier is this fight tier; atlasChartTier is the number the map shows. */
 export function atlasCoreRunGameTier(env, state, run) { return run.board ? run.map.tier : atlasCoreMapGameTier(env, state, run.map); }
 
-export function atlasCoreBuildZone(env, state, run) {
-    const { map, bonus } = run, node = env.BY_ID.get(map.node), tier = atlasCoreRunGameTier(env, state, run);
+export function atlasCoreBuildZone(env, state, run, tier = atlasCoreRunGameTier(env, state, run)) {
+    const { map, bonus } = run, node = env.BY_ID.get(map.node);
     const fx = env.deps.atlasMaps.effects({ ...map, tier }), depth = atlasCoreEquivalentDepth(env, tier);
     const more = key => 1 + bonus[key] / 100, boss = atlasCoreRulesOf(env, node), boost = env.deps.atlasEndgame.bossBoost(run), memory = env.deps.memoryDungeon.boost(map);
     return {
@@ -90,8 +90,8 @@ export function atlasCoreRewardFields(env, run) {
 }
 
 /** What a stash map would be on a node (its own by default) with the current loadout and epoch perks (the device card). */
-export function atlasCorePreview(env, state, map, nodeId = map.node) {
-    return atlasCoreBuildZone(env, state, { map: { ...map, node: nodeId }, bonus: atlasCoreBonusOf(env, state, atlasCoreActiveFragments(env, state)), encounters: [], golden: [] });
+export function atlasCorePreview(env, state, map, nodeId = map.node, tier = undefined) {
+    return atlasCoreBuildZone(env, state, { map: { ...map, node: nodeId }, bonus: atlasCoreBonusOf(env, state, atlasCoreActiveFragments(env, state)), encounters: [], golden: [] }, tier);
 }
 
 /** Equipment base tier from the map tier: T15 at 1~3등급, one more every three tiers, T20 at 16등급. */

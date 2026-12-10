@@ -24,6 +24,25 @@ export class BattlePresentationLoop {
         if (!this.active || this.handle !== null || this.deps.startupOpen()) return;
         this.handle = this.deps.requestFrame(this.tick);
     }
+    presentPhaseBreak() {
+        const run = this.deps.game.atlas?.run;
+        if (run?.phaseBreak) {
+            this.deps.addBattleFx('phaseBreak',{...run.phaseBreak,duration:320});
+            this.deps.addBattleFx('statusText',{text:this.deps._t('결실'),color:'#d8b77a',duration:900,bodyCue:true});
+            delete run.phaseBreak;
+        }
+    }
+    presentThreadDrops() {
+        const queue = this.deps.explorationState.groundLoot.viewFloor(this.deps.game)?.lootEvents;
+        if (!queue?.length) return;
+        const now = this.deps.getCombatTime();
+        while (queue.length && queue[0].landAt <= now) {
+            const row = queue.shift();
+            const rare = row.tier >= 4;
+            this.deps.playUiFeedbackSound(rare ? 'threadRing' : 'threadPluck');
+            if (row.beam) this.deps.addBattleFx('threadLanding', {duration:240});
+        }
+    }
 
     passiveTree() {
         if (!this.deps.document.getElementById('tab-char').classList.contains('active')) return;
@@ -39,6 +58,8 @@ export class BattlePresentationLoop {
             if (battlePresentationSuspended(this.deps)) return;
             if (!this.deps.game.isGuideReplay) {
                 this.deps.explorationFrame(frameNow);
+                this.presentThreadDrops();
+                this.presentPhaseBreak();
                 this.deps.explorationUi.render();
                 this.deps.showTutorial();
                 this.deps.deathOverlay.flushPending();

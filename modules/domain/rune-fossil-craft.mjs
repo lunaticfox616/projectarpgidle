@@ -1,5 +1,7 @@
 import { runeFlowGetFossilGuaranteedPool, runeFlowGetFossilExclusivePool, runeFlowWeighFossilTagMods } from './rune-fossil-pools.mjs';
 import { formatSignedValue, formatValue } from '../common/formatting.mjs';
+import { masterwork } from '../common/masterwork.mjs';
+import { highlights } from '../state/session-highlights.mjs';
 
 // Admission precedes mutation; all roll state is local to this one craft.
 export function* runeFlowApplyFossilChaosCraft(env, owner, fossilKey, retained = null) {
@@ -19,6 +21,7 @@ export function* runeFlowApplyFossilChaosCraft(env, owner, fossilKey, retained =
     const {result, line} = rollFossilResult(env, item, inputs);
     const { stats, rarity, chaosInfusion, name } = result;
     Object.assign(item, { stats, rarity, chaosInfusion, name });
+    highlights.craft(owner,item,inputs.lockedStats);
     owner.currencies[fossilKey]--;
     (yield { kind: 'runeLog', args: [env.deps._t('🪨 {name} 재련 성공! {line}', { name: env.deps._t(fossil.name), line }), 'loot-magic'] });
     if (Object.values(owner.equipment || {}).includes(item)) yield { kind: 'runeInvalidateStats', args: [] };
@@ -37,11 +40,15 @@ function rollFossilResult(env, item, inputs) {
     const { fossilKey, lockedStats } = inputs;
     const { newStats, previousChaosInfusion, reservedInfusionCount } = roll;
     const stats = fossilKey === 'fossilRift' ? fossilRiftMarkerStats(env, newStats, lockedStats, reservedInfusionCount) : newStats;
+    if (fossilKey === 'fossilOld') {
+        const index = stats.findIndex(stat => !lockedStats.includes(stat) && masterwork.eligible(stat));
+        if (index >= 0) stats[index] = masterwork.roll(stats[index], env.deps.runeRandom);
+    }
     const result = { ...item, stats, rarity: 'rare', chaosInfusion: null };
     if (typeof env.deps.rerollChaosInfusionForItem === 'function') env.deps.rerollChaosInfusionForItem(result, previousChaosInfusion);
     env.deps.updateItemName(result);
     const granted = fossilKey === 'fossilRift' ? stats.filter(stat => stat.id === 'fossilRiftBlank' || stat.id === 'fossilRiftAmp') : [rolledAffix].filter(Boolean);
-    const line = fossilResultDetail(env, granted);
+    const line = fossilResultDetail(env, granted.map(stat => stats.find(row => row.id === stat.id) || stat));
     return {result, line};
 }
 

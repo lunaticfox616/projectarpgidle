@@ -19,6 +19,7 @@ export class BattlefieldFrameEffects {
             },
             levelUp: (ctx, fx, t, v) => events.levelUp(ctx, fx, t, v.playerPos, v.now),
             objectReward: (ctx, fx, t, v) => deps.tree.feedback.object(ctx, fx, t, v.gridProj),
+            phaseBreak: (ctx, fx, t, v) => this.phaseFlash(ctx,t,v),
             ambushBlink: (ctx, fx, t, v) => deps.ambush.draw(ctx, fx, v.now, v.gridProj),
             enemySpawn: (ctx, fx, t, v) => events.spawn(ctx, fx, t, v.enemyPosMap[fx.enemyId]),
             enemyDeath: (ctx, fx, t, v) => deps.director.silhouette(ctx, fx.enemyId,
@@ -32,6 +33,14 @@ export class BattlefieldFrameEffects {
     }
 
     /** The hit of an always-hit shot lands with the damage: the spark and spray at the hero's body (js/rendering/enemy-shot.mjs). */
+    phaseFlash(ctx,t,view) {
+        if (this.deps.tree.feedback.reduced()) return;
+        ctx.save();
+        ctx.globalAlpha *= .16*(1-t)*(1-t);
+        ctx.fillStyle='#ffcf6b';
+        ctx.fillRect(0,0,view.width,view.height);
+        ctx.restore();
+    }
     shotContact(ctx, fx, view) {
         const shot = hitShot(this.deps.effects(), fx), hero = view.playerPos;
         if (!shot?.screenShot || !hero) return;
@@ -114,6 +123,7 @@ export class BattlefieldFrameEffects {
         effects.forEach(fx => {
             if (processed.has(fx.id) || view.now < fx.start) return;
             this.observe(fx, view);
+            if (fx.type === 'threadLanding' && !view.closeUp && !this.deps.tree.feedback.reduced()) this.parts.timing.hitStop(fx);
             processed.add(fx.id);
         });
         this.deps.cleanupVisual(view.now);

@@ -1,4 +1,5 @@
 import { gearPickWeightedMod } from './equipment-mod-selection.mjs';
+import { huntMatch } from '../common/atlas-hunt.mjs';
 import { gearChooseItemBase, gearCreateItemFromBase, gearMaybeApplyExceptionalBase } from './equipment-generation-bases.mjs';
 import { gearGenerateUniqueItem } from './equipment-generation-uniques.mjs';
 
@@ -72,6 +73,11 @@ export function gearGetEquipmentDropSlot(env, options, zone) {
     return env.deps.EQUIPMENT_DROP_SLOTS.find(slot => (roll -= weights[slot] || 1) < 0) || env.deps.EQUIPMENT_DROP_SLOTS[env.deps.EQUIPMENT_DROP_SLOTS.length - 1];
 }
 
+function huntRarityRoll(owner,enemy) {
+    const roll = Math.random();
+    return huntMatch(owner,enemy,'huntColossus','colossus') ? Math.min(roll,Math.random()) : roll;
+}
+
 export function* gearGenerateEquipmentDrop(env, enemy, options, owner) {
     let zone = options && options.zone ? options.zone : (env.deps.getZone(owner.currentZoneId) || {});
     const itemLevel = env.deps.levelProgression.itemLevel(zone, enemy);
@@ -81,7 +87,7 @@ export function* gearGenerateEquipmentDrop(env, enemy, options, owner) {
     let affixTierRange = env.deps.getDroppedAffixTierRange(affixTierCap);
     let slot = gearGetEquipmentDropSlot(env, options, zone);
     let base = gearChooseItemBase(env, slot, dropTier, zone, env.deps.getRootMonsterWeapon(enemy));
-    let rarity = env.deps.getEquipmentDropRarity(enemy, Math.random());
+    let rarity = env.deps.getEquipmentDropRarity(enemy, huntRarityRoll(owner,enemy));
     if (rarity === 'unique') return env.deps.levelProgression.stampItem((yield* gearGenerateUniqueItem(env, hiddenTierCap, slot, null, zone, owner)), itemLevel);
     let minimumRarity = options && ['normal', 'magic', 'rare'].includes(options.minimumRarity) ? options.minimumRarity : null;
     if (minimumRarity && env.deps.getRarityRank(rarity) < env.deps.getRarityRank(minimumRarity)) rarity = minimumRarity;

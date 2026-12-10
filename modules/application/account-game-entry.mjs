@@ -32,6 +32,7 @@ export class AccountGameEntry {
             await (0, this.deps.ensureBattleAssetsLoadedBeforeEntry)();
             if (this.disposed) return;
             this.links.runtime.assertCloudSaveContext(context);
+            context.owner.sessionHighlights = [];
             this.deps.gameplayStarted = true;
             (0, this.deps.setStartupOverlayActive)(false);
             if (typeof this.deps.syncInitialPlayerProfile === 'function') (0, this.deps.syncInitialPlayerProfile)(); // 이 계정의 캐릭터로 들어섰다(js/social.js profileSnapshotIsOwn)
