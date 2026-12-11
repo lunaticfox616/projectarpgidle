@@ -256,7 +256,7 @@
       text-shadow: var(--portrait-wood-text-edge);
     }
 
-    & > .gear-item-routes > .subtab-btn:not([hidden], [data-content-locked], [style*="display:none"], [style*="display: none"]) ~ .subtab-btn,
+    & > .gear-item-routes > .subtab-btn:not([hidden], [data-content-locked]) ~ .subtab-btn,
     &.has-item-routes:has(> .gear-item-routes:not([hidden])) > .window-tab-strip > .window-tab[data-tab-id="tab-skills"] {
       border-inline-start: 1px solid var(--gear-route-divider);
     }
@@ -302,7 +302,7 @@
 
     @media (min-width: 375px) {
       &.has-item-routes:has(> .gear-item-routes:not([hidden]) > #btn-item-tab-equip:not([hidden], [data-content-locked])):not(
-        :has(> .gear-item-routes > .subtab-btn:not(#btn-item-tab-equip, [hidden], [data-content-locked], [style*="display:none"], [style*="display: none"])),
+        :has(> .gear-item-routes > .subtab-btn:not(#btn-item-tab-equip, [hidden], [data-content-locked])),
         :has(> .window-tab-strip > .window-tab:not([data-tab-id="tab-items"], [data-tab-id="tab-skills"], [hidden]))
       ):has(> .window-tab-strip:not([hidden]) > .window-tab[data-tab-id="tab-skills"]:not([hidden])) {
         & > .window-tab-strip > .window-tab[data-tab-id="tab-skills"] { border-inline-start-color: transparent; }

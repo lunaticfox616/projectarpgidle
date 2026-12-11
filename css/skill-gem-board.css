@@ -111,7 +111,8 @@
   position: absolute; left: 50%; top: 45px; transform: translateX(-50%);
   color: var(--board-copy); font: 12px var(--board-label); white-space: nowrap; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000;
 }
-.skill-board-engrave[style*="--y:-"] > span { top: auto; bottom: 45px; }
+/* 위쪽 반원의 각인은 이름을 위에 둔다(is-upper는 js/skill-gem-board-ui.js renderEngraveRing이 y가 음수일 때 붙인다). */
+.skill-board-engrave.is-upper > span { top: auto; bottom: 45px; }
 .skill-board-engrave.is-open > i { background: rgba(20, 16, 22, .7); box-shadow: none; border: 1px dashed var(--board-gold); }
 .skill-board-engrave.is-open > i > b { color: var(--board-gold-hi); }
 .skill-board-engrave:is(.is-next, .is-lock) > i { background: #141116; box-shadow: none; border: 1px dashed #4a404d; }
@@ -384,7 +385,7 @@
   .skill-board-engrave { left: calc(50% + var(--x) * .63 - 22px); top: calc(50% + var(--y) * .63 - 22px); }
   .skill-board-engrave > i { left: 8px; top: 8px; width: 28px; height: 28px; }
   .skill-board-engrave > span { top: 39px; font: 12px/18px var(--board-label); }
-  .skill-board-engrave[style*="--y:-"] > span { bottom: 39px; }
+  .skill-board-engrave.is-upper > span { bottom: 39px; }
   .skill-board-satellite { width: 100%; }
   .skill-board-satellite > b { white-space: normal; overflow-wrap: anywhere; }
   .skill-board-mobility { padding: 0; }

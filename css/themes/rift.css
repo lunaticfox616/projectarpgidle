@@ -240,7 +240,7 @@ body[data-ui-skin="rift"].desktop-windowed-ui #btn-combat-log-toggle { font-size
 
 @media (max-width: 1080px) {
   /* 모바일 탭 제목: 예전 보라 밑줄·주황 글자를 금빛 가는 선으로 맞춘다(색을 따로 지정한 제목은 그대로). */
-  :root body[data-ui-skin="rift"] .tab-content h2:not([style*="color"]) { color: #e9cb89; }
-  :root body[data-ui-skin="rift"] .tab-content h2:not([style*="border"]) { border-bottom: 1px solid rgba(201, 164, 92, .34); }
+  :root body[data-ui-skin="rift"] .tab-content h2:not(.is-own-color) { color: #e9cb89; }
+  :root body[data-ui-skin="rift"] .tab-content h2:not(.is-own-border) { border-bottom: 1px solid rgba(201, 164, 92, .34); }
 }
 }

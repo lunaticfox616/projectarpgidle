@@ -38,6 +38,10 @@ for (const file of files) {
         }
         // 라이트 모드는 2026-09 개편에서 제거했다(다크 전용). 다시 생기지 않게 막는다.
         if (rule.selector.includes('light-mode')) throw rule.error('Light mode was removed; the game is dark-only');
+        // A selector on the style attribute gives Chrome an invalidation set for it, and every inline style write then takes the slow
+        // path: moving the item tooltip cost 1.7 ms of style on a PC and 4.5 ms on a phone instead of 0.02 ms (2026-12-11,
+        // docs/ui-display.md). The code that writes the style adds a class or a data attribute for the stylesheet to read.
+        if (/\[style\b/.test(rule.selector)) throw rule.error('A [style] selector re-styles on every inline style write: read a class or data attribute');
         for (const selector of rule.selectors || []) {
             const tag = bareTagAfterHas(selector);
             if (tag) throw rule.error(`'${tag}' after :has() restyles every <${tag}> on each :has() change: name it by class or id`);

@@ -801,9 +801,10 @@ body[data-ui-skin] :where(*), body[data-ui-skin] :where(*)::before, body[data-ui
 /* 하위 탭이 하나뿐이면 줄을 숨긴다(js/ui.js syncSingleSubtabRows) */
 :root body[data-ui-skin] .tab-content .subtab-row[hidden] { display: none; }
 /* 하위 탭 줄(PC 창): 첫 칸이 남는 폭(1fr)을 받고 나머지 칸은 정수 px. flex: 1로 나눈 소수 폭이면 탭 이름이 화소 사이에서 시작해 번졌다.
-   칸 수(--subtab-count)는 js/ui.js syncSingleSubtabRows가 보이는 단추 수로 적는다. 좁은 창(520px 이하)은 원래처럼 줄을 바꾼다(2026-10-21). */
+   칸 수(--subtab-count)는 js/ui.js syncSingleSubtabRows가 보이는 단추 수로 적는다. 좁은 창(520px 이하)은 원래처럼 줄을 바꾼다(2026-10-21).
+   센 줄의 표시는 같이 적는 data-subtab-count다: [style*=...]로 고르면 화면의 인라인 style이 바뀔 때마다 스타일을 다시 계산했다(2026-12-11). */
 @container (min-width: 521px) {
-  :root body[data-ui-skin].desktop-windowed-ui .tab-content .subtab-row[style*="--subtab-count"]:not([hidden]) {
+  :root body[data-ui-skin].desktop-windowed-ui .tab-content .subtab-row[data-subtab-count]:not([hidden]) {
     display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: column; column-gap: var(--space-1);
     grid-auto-columns: round(down, calc((100% - (var(--subtab-count) - 1) * var(--space-1)) / var(--subtab-count)), 1px); }
 }

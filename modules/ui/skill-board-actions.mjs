@@ -48,7 +48,7 @@ export function renderEngraveRing(runtime, slots) {
         const glyph = slot.state === 'full' ? (0, runtime.deps.renderSkyEnhancementIcon)(slot.def) : (slot.state === 'open' ? '+' : '');
         const group = slot.state === 'full' ? ` is-group-${(0, runtime.deps.getSkyEnhancementGroup)(slot.def).className}` : '';
         const title = slot.state === 'full' ? `${(0, runtime.deps._t)(slot.def.name)}, ${slot.def.desc}` : engraveLabel(runtime, slot);
-        return `<button type="button" class="skill-board-engrave is-${slot.state}${group}" style="--x:${x}px;--y:${y}px" data-board-engrave="${slot.index}" data-info-tooltip-anchor="1" onpointerenter="skillGemBoardUi.engraveHint(event,${slot.index})" onpointerleave="hideInfoTooltip()" aria-label="${(0, runtime.deps._t)('각인 {value}: {title}', { value: slot.index + 1, title: (0, runtime.deps.escapeHTML)(title) })}"><i>${glyph ? `<b>${glyph}</b>` : ''}</i><span>${(0, runtime.deps.escapeHTML)(engraveLabel(runtime, slot))}</span></button>`;
+        return `<button type="button" class="skill-board-engrave is-${slot.state}${group}${y < 0 ? ' is-upper' : ''}" style="--x:${x}px;--y:${y}px" data-board-engrave="${slot.index}" data-info-tooltip-anchor="1" onpointerenter="skillGemBoardUi.engraveHint(event,${slot.index})" onpointerleave="hideInfoTooltip()" aria-label="${(0, runtime.deps._t)('각인 {value}: {title}', { value: slot.index + 1, title: (0, runtime.deps.escapeHTML)(title) })}"><i>${glyph ? `<b>${glyph}</b>` : ''}</i><span>${(0, runtime.deps.escapeHTML)(engraveLabel(runtime, slot))}</span></button>`;
     }).join('');
     return `<div class="skill-board-ring" aria-hidden="false">${marks}</div>`;
 }

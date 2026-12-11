@@ -48,6 +48,7 @@ class KnittingView {
         this.adoptContext();
         this.bindControls(panel);
         const opened = this.deps.contentProgression.isUnlocked('knitting');
+        button.hidden = !opened; // the route bar's dividers read [hidden] (css/themes/portrait-celtic-frames.css)
         button.style.display = opened ? '' : 'none';
         if (!opened || this.deps.game.itemSubtab !== 'item-tab-knitting') return;
         const html = this.bodyHtml();

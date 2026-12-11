@@ -117,6 +117,7 @@ export class MobileBattlePreview {
         const show = mobile && !battle && host.dataset.compactContext !== 'equipment';
         const display = show && !this.blocked() && this.deps.game.settings.showMobileBattlePip !== false ? 'grid' : 'none';
         if (host.style.display !== display) host.style.display = display;
+        host.classList.toggle('is-shown', display === 'grid'); // what the page's bottom padding reads (css/mobile.css)
         this.syncTimer(schedule);
     }
 

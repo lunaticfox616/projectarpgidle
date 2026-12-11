@@ -116,11 +116,13 @@
   #mobile-battle-pip.is-collapsed { width: auto; }
   #mobile-battle-pip.is-collapsed .mobile-battle-pip-preview { display: none; }
   /* A floating preview covers the lower right of the page: scrolling pages get its height below their last row, so that row can
-     be lifted above it (the settings reset button sat under it). Docked previews and the bag tab (its own gap below) need none. */
-  body:has(#mobile-battle-pip.mobile-battle-dock[style*="display: grid"]:not(.is-tree-docked, .is-workshop-docked, .is-map-docked)):not(:has(#tab-items.active)) {
+     be lifted above it (the settings reset button sat under it). Docked previews and the bag tab (its own gap below) need none.
+     is-shown is the preview's own mark of being on screen (js/mobile-battle-preview.js updateVisibility). Reading its inline display
+     here ([style*=...] inside :has) made every inline style change on the page re-check this rule: 3 ms each on a phone (2026-12-11). */
+  body:has(#mobile-battle-pip.mobile-battle-dock.is-shown:not(.is-tree-docked, .is-workshop-docked, .is-map-docked)):not(:has(#tab-items.active)) {
     padding-bottom: calc(clamp(144px, 42vw, 192px) * 9 / 16 + 24px);
   }
-  body:has(#mobile-battle-pip.mobile-battle-dock.is-collapsed[style*="display: grid"]:not(.is-tree-docked, .is-workshop-docked, .is-map-docked)):not(:has(#tab-items.active)) {
+  body:has(#mobile-battle-pip.mobile-battle-dock.is-collapsed.is-shown:not(.is-tree-docked, .is-workshop-docked, .is-map-docked)):not(:has(#tab-items.active)) {
     padding-bottom: 64px;
   }
   /* The bag's tool rail ends about 40px above the menu: the folded button sits in that gap instead of over 배치 and 복구. */

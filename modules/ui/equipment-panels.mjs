@@ -115,7 +115,7 @@ export function createEquipmentGridItemRenderer(runtime) {
         const details = gridItemDetails(item, presetProtected, triageResult, gains);
         let label = gridItemLabel(runtime, item, rarityLabel, footprint, details);
         let preview = `if(window.matchMedia('(hover: hover)').matches&&!equipmentInventoryInteraction.isCarrying())showItemTooltip(event,${idx},false)`;
-        return `<button type="button" class="equipment-grid-item rarity-${item.rarity || 'normal'} ${selected ? 'selected' : ''} ${carried ? 'is-carried' : ''} ${filterClass} ${sourceMeta ? sourceMeta.toneClass : ''}${runtime.deps.itemInfluencesUi.influenceClasses(item)}"
+        return `<button type="button" class="equipment-grid-item rarity-${item.rarity || 'normal'} ${selected ? 'selected' : ''} ${carried ? 'is-carried' : ''} ${filterClass} ${sourceMeta ? sourceMeta.toneClass : ''}${runtime.deps.itemInfluencesUi.influenceClasses(item)}${gridFootprintClass(footprint)}"
         style="grid-column:${footprint.column + 1}/span ${footprint.columns};grid-row:${footprint.row + 1}/span ${footprint.rows};--item-grid-columns:${footprint.columns};--item-grid-rows:${footprint.rows};${runtime.deps.itemInfluencesUi.influenceStyle(item)}" data-equipment-grid-key="${(0, runtime.deps.escapeHTML)(itemKey)}"
         aria-pressed="${selected ? 'true' : 'false'}" aria-label="${(0, runtime.deps.escapeHTML)(label)}"
         onclick="equipmentInventoryInteraction.handleItemClick(event,this.dataset.equipmentGridKey,${idx})"
@@ -241,6 +241,12 @@ function presetIdentities(runtime) {
 function equipmentPresetProtected(runtime, item) {
     const held = runtime.state.gridPresetHeld || presetIdentities(runtime);
     return held.size > 0 && held.has(runtime.deps.equipmentLoadoutRuntime.getItemIdentity(item));
+}
+
+/** One-cell-wide and one-cell-tall cards carry a class: the phone layout moves their badges (css/equipment-window.css). The stylesheet
+ * must not read the size from the style attribute: a [style*=...] selector is re-checked at every inline style change on the page. */
+function gridFootprintClass(footprint) {
+    return (footprint.columns === 1 ? ' is-one-column' : '') + (footprint.rows === 1 ? ' is-one-row' : '');
 }
 
 function gridItemStatus(item, presetProtected) {
