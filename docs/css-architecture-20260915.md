@@ -89,6 +89,36 @@ sheets are visited once. This preserves viewport-unit and media-query scaling in
 Two malformed original CSS fragments were made parseable before PostCSS bundling. Chromium's
 previous error recovery was inspected first; only already-rendered declarations were preserved.
 
+## Body state classes (2026-12-11)
+
+No rule has `body` as the subject of `:has()`. The page facts those rules asked about (the open tab, a
+shared overlay, a modal dialog, the phone's bottom sheet and small battle screen, …) are classes on
+`body` named `state-*`. `modules/browser/body-state.mjs` keeps them: one table of class and page fact,
+one `MutationObserver`. Nothing else sets these classes and no window reports its own opening or
+closing, so a dialog closed with Esc or an overlay removed by an inline handler cannot leave one stale.
+
+- A rewritten rule reads `body:is(.state-x, <former :has() argument>)`, and the negated form
+  `body:not(.state-x, <argument>)`. `body` never matches the second half; it keeps the specificity the
+  `:has()` form had, so no rule changed rank. A new rule writes `body.state-x`.
+- A new state is a row in `STATES` of that file, plus its attribute in `WATCHED` when it reads one
+  that is not listed yet.
+- `npm run check:css` refuses a `body` compound that holds `:has(`, a `.state-*` class that file
+  does not keep, and a kept class that no rule reads.
+- The classes follow a DOM change in a microtask, before the next paint. Code that measures layout
+  in the same task as its own change still sees the old classes: measure after a frame.
+- `:has()` on a scoped subject (`.ui-window-body:has(...)`, `#tab-map:has(...)`) stays as it is: its
+  cost stays inside that subtree.
+
+Why: with `body` as the subject, every inserted node and every class or `hidden` change anywhere
+scheduled a restyle from `body`. Headless Chromium, 1600×900, equipment window open over a fight,
+429-item bag (4,700 elements):
+
+| Style recalculation | `body:has()` | state classes |
+| --- | --- | --- |
+| one item tooltip write | 3.3 ms | 0.1 ms |
+| hovering the bag, per second | 226 ms | 129 ms |
+| fight running, pointer still, per second | 134 ms | 57 ms |
+
 ## Build and delivery
 
 ```sh

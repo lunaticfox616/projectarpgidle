@@ -480,7 +480,7 @@
     align-self: stretch;
     gap: 4px;
   }
-  :root body[data-ui-skin="rift"].mobile-battle-split:has(#tab-battle.active #mobile-combat-map-dock:not([hidden])) #mobile-toast-root {
+  :root body[data-ui-skin="rift"].mobile-battle-split:is(.state-map-dock, #tab-battle.active #mobile-combat-map-dock:not([hidden])) #mobile-toast-root {
     --mobile-toast-bottom: 68dvh;
   }
   #mobile-combat-map-dock:not([hidden]) {

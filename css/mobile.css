@@ -28,15 +28,15 @@
   #passive-mobile-detail footer button { width: 100%; }
   .passive-mobile-camera { display: flex; position: absolute; right: 8px; bottom: 8px; z-index: 8; gap: 4px; }
   .passive-mobile-camera button { min-width: 44px; min-height: 44px; margin: 0; padding: 6px 10px; }
-  body:has(#passive-mobile-detail:not([hidden])) .passive-mobile-camera { visibility: hidden; }
+  body:is(.state-passive-detail, #passive-mobile-detail:not([hidden])) .passive-mobile-camera { visibility: hidden; }
   /* The legacy mobile log sets bottom inline; keep notices away from this sheet's action. The same for the item sheet's pinned action
      row and the ascendancy card's button (2026-10-22). */
-  body:has(#tab-char.active, #passive-mobile-detail:not([hidden]), #ui-equipment-inventory-inspector:popover-open, #tab-traits.active .ascend-detail:not(.is-empty), .selection-overlay) #mobile-toast-root { top: max(10px, env(safe-area-inset-top)); }
+  body:is(.state-bottom-cover, #tab-char.active, #passive-mobile-detail:not([hidden]), #ui-equipment-inventory-inspector:popover-open, #tab-traits.active .ascend-detail:not(.is-empty), .selection-overlay) #mobile-toast-root { top: max(10px, env(safe-area-inset-top)); }
   /* Both notice kinds took the same spot: the log notice (one at a time, the shortage or failure of the button just pressed) goes first, game toasts below it. */
-  body:has(#tab-char.active, #passive-mobile-detail:not([hidden]), #ui-equipment-inventory-inspector:popover-open, #tab-traits.active .ascend-detail:not(.is-empty)) #game-toast-region { top: calc(max(10px, env(safe-area-inset-top)) + 60px); }
+  body:is(.state-bottom-sheet, #tab-char.active, #passive-mobile-detail:not([hidden]), #ui-equipment-inventory-inspector:popover-open, #tab-traits.active .ascend-detail:not(.is-empty)) #game-toast-region { top: calc(max(10px, env(safe-area-inset-top)) + 60px); }
   /* A selection dialog (talent score, shops, cube picker) fills the screen's middle: game toasts wait behind it (the game is paused while it
      is open); the log notice above carries the feedback of presses inside it. */
-  body:has(.selection-overlay) #game-toast-region { visibility: hidden; }
+  body:is(.state-picker, .selection-overlay) #game-toast-region { visibility: hidden; }
   .passive-mobile-description { min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: 13px; line-height: 1.5; }
   .mobile-map-navigation { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin-bottom: 10px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
   .mobile-map-navigation > span { font-size: 12px; color: var(--color-accent-gold); }
@@ -117,15 +117,15 @@
   #mobile-battle-pip.is-collapsed .mobile-battle-pip-preview { display: none; }
   /* A floating preview covers the lower right of the page: scrolling pages get its height below their last row, so that row can
      be lifted above it (the settings reset button sat under it). Docked previews and the bag tab (its own gap below) need none. */
-  body:has(#mobile-battle-pip.mobile-battle-dock[style*="display: grid"]:not(.is-tree-docked, .is-workshop-docked, .is-map-docked)):not(:has(#tab-items.active)) {
+  body:is(.state-floating-pip, #mobile-battle-pip.mobile-battle-dock[style*="display: grid"]:not(.is-tree-docked, .is-workshop-docked, .is-map-docked)):not(.state-tab-items, #tab-items.active) {
     padding-bottom: calc(clamp(144px, 42vw, 192px) * 9 / 16 + 24px);
   }
-  body:has(#mobile-battle-pip.mobile-battle-dock.is-collapsed[style*="display: grid"]:not(.is-tree-docked, .is-workshop-docked, .is-map-docked)):not(:has(#tab-items.active)) {
+  body:is(.state-folded-pip, #mobile-battle-pip.mobile-battle-dock.is-collapsed[style*="display: grid"]:not(.is-tree-docked, .is-workshop-docked, .is-map-docked)):not(.state-tab-items, #tab-items.active) {
     padding-bottom: 64px;
   }
   /* The bag's tool rail ends about 40px above the menu: the folded button sits in that gap instead of over 배치 and 복구. */
-  body:has(#tab-items.active) #mobile-battle-pip.is-collapsed { bottom: calc(var(--mobile-primary-nav-height, 62px) + env(safe-area-inset-bottom) + 2px); padding: 1px; }
-  body:has(#tab-items.active) #mobile-battle-pip.is-collapsed [data-pip-toggle] { min-height: 34px; }
+  body:is(.state-tab-items, #tab-items.active) #mobile-battle-pip.is-collapsed { bottom: calc(var(--mobile-primary-nav-height, 62px) + env(safe-area-inset-bottom) + 2px); padding: 1px; }
+  body:is(.state-tab-items, #tab-items.active) #mobile-battle-pip.is-collapsed [data-pip-toggle] { min-height: 34px; }
   #mobile-battle-pip.is-tree-docked { position: static; width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
   #map-explore-atlas:has(> .is-map-docked) { position: relative; }
   :is(#item-tab-craft,#tab-skills) > #mobile-battle-pip.is-panel-docked { position: static; width: fit-content; margin: 4px 0 0 auto; }
@@ -135,7 +135,7 @@
   #tab-map :is(#map-explore-worldtree, #map-explore-labyrinth, #map-tab-chaos-realm, #map-tab-sky, #map-explore-colony, #map-explore-beehive, #map-explore-timerift, #map-tab-underworld).has-battle-pip { padding-bottom: 64px; }
   #tab-map :is(#map-explore-worldtree, #map-explore-labyrinth, #map-tab-chaos-realm, #map-tab-sky, #map-explore-colony, #map-explore-beehive, #map-explore-timerift, #map-tab-underworld).has-battle-pip.is-pip-expanded { padding-bottom: 136px; }
   /* The tree camera owns the lower right corner; detail sheets suspend PiP in the UI controller. */
-  body:has(#tab-char.active) #mobile-battle-pip { right: auto; left: max(8px, env(safe-area-inset-left)); }
+  body:is(.state-tab-char, #tab-char.active) #mobile-battle-pip { right: auto; left: max(8px, env(safe-area-inset-left)); }
   .equipment-loadout-panel,
   .equipment-inventory-panel,
   .gem-target-rail,
@@ -273,7 +273,7 @@
 
 @media (max-width: 1080px) and (orientation: landscape) and (max-height: 600px) {
   /* The narrow left tab rail leaves the tree's centre and its right camera controls free. */
-  body:has(#tab-char.active) #mobile-battle-pip { width: 136px; }
+  body:is(.state-tab-char, #tab-char.active) #mobile-battle-pip { width: 136px; }
   body.mobile-battle-tab #tab-battle .battlefield-wrap {
     width: min(100%, 81.08svh);
   }
@@ -282,8 +282,8 @@
   #passive-mobile-detail:not([hidden]) { top: max(8px, env(safe-area-inset-top)); right: auto; width: min(340px, 46vw); max-height: none; }
   /* The log notices sit centred at the top while the card is open and covered its close button: move them to the right half.
      The root's left, width and centring transform are inline (getMobileToastRoot), so this narrows it and shifts it with translate. */
-  body:has(#passive-mobile-detail:not([hidden])) #mobile-toast-root { max-width: calc(50vw - 32px); translate: 25vw 0; }
-  body:has(#passive-mobile-detail:not([hidden])) #game-toast-region { max-width: calc(50vw - 32px); }
+  body:is(.state-passive-detail, #passive-mobile-detail:not([hidden])) #mobile-toast-root { max-width: calc(50vw - 32px); translate: 25vw 0; }
+  body:is(.state-passive-detail, #passive-mobile-detail:not([hidden])) #game-toast-region { max-width: calc(50vw - 32px); }
 }
 
 .gem-library-pager {
@@ -305,7 +305,7 @@
 } }
 @layer overrides {
 @media (max-width: 1080px) {
-  body:has(#tab-char.active, #passive-mobile-detail:not([hidden]), #ui-equipment-inventory-inspector:popover-open, #tab-traits.active .ascend-detail:not(.is-empty), .selection-overlay) :is(#mobile-toast-root, #game-toast-region) {/* Overrides inline presentation from the runtime; keep state visibility and window geometry authoritative. */ bottom: auto !important; }
+  body:is(.state-bottom-cover, #tab-char.active, #passive-mobile-detail:not([hidden]), #ui-equipment-inventory-inspector:popover-open, #tab-traits.active .ascend-detail:not(.is-empty), .selection-overlay) :is(#mobile-toast-root, #game-toast-region) {/* Overrides inline presentation from the runtime; keep state visibility and window geometry authoritative. */ bottom: auto !important; }
   #tab-map .map-primary-tabs,
   #tab-map .map-explore-layout > .vertical-tab-sidebar { display: none; }
 }

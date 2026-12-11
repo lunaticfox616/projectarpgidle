@@ -282,10 +282,10 @@
     outline-offset: -3px;
   }
 
-  :root body[data-ui-skin].mobile-story-navigation.mobile-battle-tab:has(#tab-battle.active) #mobile-toast-root {
+  :root body[data-ui-skin].mobile-story-navigation.mobile-battle-tab:is(.state-tab-battle, #tab-battle.active) #mobile-toast-root {
     --mobile-toast-bottom: calc(182px + var(--mobile-nav-height));
   }
-  :root body[data-ui-skin].mobile-story-navigation.mobile-battle-tab:has(#tab-battle.active) .tutorial-action-card {
+  :root body[data-ui-skin].mobile-story-navigation.mobile-battle-tab:is(.state-tab-battle, #tab-battle.active) .tutorial-action-card {
     bottom: calc(182px + var(--mobile-nav-height));
   }
 }

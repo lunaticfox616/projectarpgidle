@@ -1,11 +1,13 @@
 import { createGameShell } from '../browser/game-shell.mjs';
 import { createScrollTop } from '../browser/scroll-top.mjs';
 import { createPlainTip } from '../browser/plain-tip.mjs';
+import { createBodyState } from '../browser/body-state.mjs';
 
 /** Page-only services share the application's lifetime, never the lifetime of a loaded save. */
 export function createViewServices(deps) {
     const environment = { window: deps.window, document: deps.document };
     const services = [
+        createBodyState(environment),
         createGameShell(environment),
         createScrollTop({ ...environment, translate: deps.translate }),
         createPlainTip(environment, {

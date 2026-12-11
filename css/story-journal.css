@@ -12,7 +12,7 @@ body #tutorial-overlay.is-story-scene.is-story-text .tutorial-body { grid-templa
 .story-scene-copy p { margin:0 0 12px; }
 /* A story scene is read, not skimmed: toasts raised in the same moment (journal bonus, unlock notes) would sit on the
    illustration or the continue button on a phone. They stay in the combat log and the journal. */
-body:has(#tutorial-overlay.is-story-scene.active) :is(#mobile-toast-root, #game-toast-region) { visibility:hidden; }
+body:is(.state-story-scene, #tutorial-overlay.is-story-scene.active) :is(#mobile-toast-root, #game-toast-region) { visibility:hidden; }
 .story-scene-quote { margin:0 0 14px; padding:2px 0 2px 12px; border-left:2px solid var(--color-accent-gold); color:var(--color-accent-gold); }
 .story-scene-quote p { margin:0 0 6px; }
 .story-scene-quote .story-scene-source { margin:8px 0 0; font-size:0.86em; color:var(--color-text-secondary); text-align:right; }
@@ -98,7 +98,7 @@ body #journal-reader.is-text-only { width:min(660px,calc((100vw - 24px) / var(--
 .guide-replay-bar button { min-height: 32px; white-space: nowrap; }
 body.guide-replay-active :is(#tab-header-main, #tab-header-bottom, #tab-category-bar) { visibility: hidden; }
 body.guide-replay-active :is(.game-toast, .mobile-log-toast) { display: none; }
-body.guide-replay-active:has(#gem-slot-dialog, #gem-engrave-slot-overlay, dialog:modal) .guide-replay-bar { visibility: hidden; }
+body.guide-replay-active:is(.state-replay-cover, #gem-slot-dialog, #gem-engrave-slot-overlay, dialog:modal) .guide-replay-bar { visibility: hidden; }
 @media (max-width: 1080px) {
     .player-guide button, .guide-replay-bar button { min-height: 44px; }
 }

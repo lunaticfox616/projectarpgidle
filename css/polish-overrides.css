@@ -1113,7 +1113,8 @@ body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active >
  * ========================================================================= */
 @media (max-width: 1080px) {
     /* Shared outer viewport scroll lock for all portrait management tabs */
-    :root body.mobile-primary-navigation:not(.startup-active):has(
+    :root body.mobile-primary-navigation:not(.startup-active):is(
+        .state-page-tab,
         #tab-items.active,
         #tab-skills.active:not(.merged-subtab-pane),
         #tab-settings.active,
@@ -1126,7 +1127,8 @@ body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active >
     ) {
         overflow-y: hidden;
     }
-    :root body.mobile-primary-navigation:not(.startup-active):has(
+    :root body.mobile-primary-navigation:not(.startup-active):is(
+        .state-page-tab,
         #tab-items.active,
         #tab-skills.active:not(.merged-subtab-pane),
         #tab-settings.active,
@@ -2498,8 +2500,8 @@ body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active >
 #stage-passage-guides[hidden] {
     display: none !important;
 }
-body:not(:has(#tab-battle.active)) #stage-passage-guides,
-body:has(dialog:modal, #loop-hero-select-overlay.active, .tutorial-overlay.active, .background-combat-progress-overlay, .background-combat-result-overlay, .selection-overlay.active) #stage-passage-guides {
+body:not(.state-tab-battle, #tab-battle.active) #stage-passage-guides,
+body:is(.state-stage-cover, dialog:modal, #loop-hero-select-overlay.active, .tutorial-overlay.active, .background-combat-progress-overlay, .background-combat-result-overlay, .selection-overlay.active) #stage-passage-guides {
     visibility: hidden;
 }
 #stage-passage-guides .stage-passage-pill {
@@ -2553,7 +2555,7 @@ body:has(dialog:modal, #loop-hero-select-overlay.active, .tutorial-overlay.activ
 /* 14b. Translucent notification toasts (e.g. "자동 이동을 켰습니다") so game screen stays visible */
 :root body .game-toast,
 :root body .mobile-log-toast,
-:root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active):has(#ui-enemy-list:not([hidden]) .enemy-card.targeted:is(.enemy-elite, .enemy-boss)) .game-toast {
+:root body[data-ui-skin].mobile-battle-tab:is(.state-tab-battle, #tab-battle.active):is(.state-major-target, #ui-enemy-list:not([hidden]) .enemy-card.targeted:is(.enemy-elite, .enemy-boss)) .game-toast {
     background: rgba(14, 11, 9, 0.72) !important;
     backdrop-filter: none;
     border: 1px solid rgba(164, 132, 82, 0.42);
@@ -3100,7 +3102,7 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
 :root body.mobile-story-navigation #tab-header-bottom.is-single-row::after { display: none !important; }
 
 /* Away-settlement item tooltips follow the active pointer type. */
-:root body:has(#background-combat-result-overlay):not(.rignin-away-tooltip-touch) #item-tooltip-box {
+:root body:is(.state-away-result, #background-combat-result-overlay):not(.rignin-away-tooltip-touch) #item-tooltip-box {
     bottom: auto !important;
     right: auto !important;
     width: fit-content !important;
@@ -3112,11 +3114,11 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     touch-action: auto !important;
     z-index: 13260;
 }
-:root body:has(#background-combat-result-overlay):not(.rignin-away-tooltip-touch) #item-tooltip-box.item-compare-tooltip {
+:root body:is(.state-away-result, #background-combat-result-overlay):not(.rignin-away-tooltip-touch) #item-tooltip-box.item-compare-tooltip {
     min-width: 0 !important;
     max-width: min(680px, calc(100vw - 16px)) !important;
 }
-:root body.rignin-away-tooltip-touch:has(#background-combat-result-overlay) #item-tooltip-box {
+:root body.rignin-away-tooltip-touch:is(.state-away-result, #background-combat-result-overlay) #item-tooltip-box {
     left: 12px !important;
     right: 12px !important;
     top: auto !important;

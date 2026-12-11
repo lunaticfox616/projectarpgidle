@@ -22,8 +22,36 @@ function bareTagAfterHas(selector) {
     return rest.split(/[\s>+~]+/).find(compound => /^[a-z][a-z0-9-]*$/i.test(compound)) || null;
 }
 
+/** Whether the compound that starts with the tag `body` holds a :has() (also inside :not() or :is()). With body as the subject every
+ * inserted node and every class change on the page schedules a restyle from body: one item tooltip write cost 3.3ms of style recalculation
+ * (2026-12-11). The states are classes on body, kept by modules/browser/body-state.mjs. */
+function bodyHas(selector) {
+    for (const match of selector.matchAll(/(?<![\w.#\[="':-])body(?![\w-])/g)) {
+        let depth = 0, end = match.index + 4;
+        for (; end < selector.length; end++) {
+            const char = selector[end];
+            if (char === '(') depth++;
+            else if (char === ')' && --depth < 0) break;
+            else if (depth === 0 && /[\s>+~,]/.test(char)) break;
+        }
+        if (selector.slice(match.index, end).includes(':has(')) return true;
+    }
+    return false;
+}
+
+// A state class that file does not keep never matches, and one that no rule reads is looked up on every DOM change for nothing.
+const bodyStates = new Set(Array.from(fs.readFileSync('modules/browser/body-state.mjs', 'utf8').matchAll(/\['(state-[\w-]+)'/g), match => match[1]));
+const readStates = new Set();
+
 for (const file of files) {
     const ast = postcss.parse(fs.readFileSync(path.join('css', file), 'utf8'), { from: file });
+    ast.walkRules(rule => {
+        if (bodyHas(rule.selector)) throw rule.error('body:has() restyles from body on every DOM write: add a state class in modules/browser/body-state.mjs and write body.state-x');
+        for (const [, name] of rule.selector.matchAll(/\.(state-[\w-]+)/g)) {
+            if (!bodyStates.has(name)) throw rule.error(`.${name} is not a class modules/browser/body-state.mjs keeps`);
+            readStates.add(name);
+        }
+    });
     // This release overlay has an intentional unlayered cascade. Freeze the imported
     // revision so new rules cannot silently inherit its existing exceptions.
     if (file === 'polish-overrides.css') {
@@ -56,6 +84,8 @@ for (const file of files) {
         counts.byFile[file] = (counts.byFile[file] || 0) + 1;
     });
 }
+const unread = [...bodyStates].filter(name => !readStates.has(name));
+if (unread.length) throw new Error('modules/browser/body-state.mjs keeps classes no rule reads: ' + unread.join(', '));
 if (counts.roots !== 1) throw new Error('Exactly one global token root is required');
 if (counts.important > 65) throw new Error('Important exceptions increased: review the cascade instead');
 console.log(JSON.stringify(counts, null, 2));
