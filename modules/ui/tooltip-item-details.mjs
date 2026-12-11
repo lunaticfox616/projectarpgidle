@@ -90,6 +90,7 @@ export function getUniqueEffectApplicationHint(runtime, item, isEquipped, equipS
         uniqueTakenReduceWhen2Enemies: '생존한 적이 2명 이상일 때만 적용',
         crowdEvasionMore: '요구 적 수를 만족할 때만 적용',
         mirrorOppositeRing: '반대쪽 반지의 옵션을 복제',
+        mirrorOppositeGlove: '반대쪽 장갑의 옵션을 복제',
         kaleidoscopeShield: '이 장비의 추가 옵션에 적용'
     };
     if (triggerLabels[key]) return triggerLabels[key];

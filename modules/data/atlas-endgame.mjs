@@ -149,7 +149,7 @@ const ATLAS_ENDGAME = Object.freeze({
                 Object.freeze({ echo: 1, mechanic: 'echo' }),
                 Object.freeze({ name: '나이테를 엮는 자', bossAct: 8, mechanic: 'memory' })
             ]),
-            rewards: Object.freeze([['goldenRule', 5], ['sapBud', 6], ['emberBranch', 4], ['omenWeave', 1]]), unique: '엮인 나이테'
+            rewards: Object.freeze([['goldenRule', 5], ['sapBud', 6], ['emberBranch', 4], ['omenWeave', 1]]), unique: Object.freeze(['엮인 나이테', '마주 잡은 손'])
         }),
         Object.freeze({
             id: 'apex_archbishop', name: '화로의 괴브니우', domain: '태초의 검은 화로', act: 2, bossAct: 1, bodyVisual: 'apex_archbishop', ele: 'fire', tier: 20,

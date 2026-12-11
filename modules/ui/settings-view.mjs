@@ -1,6 +1,44 @@
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
 import { PortraitHudLayout } from './portrait-hud-layout.mjs';
 
+/** 설정 창의 스위치 id → 같이 켜고 끄는 game.settings 열쇠들. */
+const SETTING_CHECKS = Object.freeze({
+    'chk-bgm': ['bgm'],
+    'chk-ui-sounds': ['uiSounds'],
+    'chk-camera-shake': ['cameraShake'],
+    'chk-floor-loot-names': ['showFloorLootNames'],
+    'chk-death-notice': ['showDeathNotice'],
+    'chk-mobile-battle-pip': ['showMobileBattlePip'],
+    'chk-pause-overlay': ['pauseGameOnOverlay'],
+    'chk-auto-equip-empty': ['autoEquipEmptySlots'],
+    'chk-auto-place-stump': ['autoPlaceStumpSeeds'],
+    'chk-loop-disable-item-automation': ['disableItemAutomationAfterLoop'],
+    'chk-tab-noti': ['tabNotiEnabled'],
+    'chk-social-chat-noti': ['socialChatNotifications'],
+    'chk-log-combat': ['showCombatLog'],
+    'chk-log-damage-detail': ['showDetailedDamageLog'],
+    'chk-log-compact': ['combatLogAggregate', 'combatLogRateLimit'],
+    'chk-log-spawn': ['showSpawnLog'],
+    'chk-log-story': ['showStoryLog'],
+    'chk-log-exp': ['showExpLog'],
+    'chk-log-loot': ['showLootLog'],
+    'chk-number-commas': ['showExpComma', 'showHpComma', 'showEnemyHpComma', 'showCharacterComma'],
+    'chk-high-contrast': ['highContrast']
+});
+/** 설정 창의 고르기 id → game.settings 열쇠. */
+const SETTING_SELECTS = Object.freeze({
+    'sel-language': 'language',
+    'sel-hit-emphasis': 'hitEmphasis',
+    'sel-effect-intensity': 'effectIntensity',
+    'sel-chat-message-size': 'chatMessageSize',
+    'sel-damage-number-format': 'damageNumberFormat',
+    'sel-map-complete-action': 'mapCompleteAction',
+    'sel-town-return-action': 'townReturnAction',
+    'sel-loop-map-complete-action': 'postLoopMapCompleteAction'
+});
+/** 없으면 꺼진 것으로 읽는 설정. 나머지는 false로 끈 때만 꺼져 있다. */
+const SETTINGS_OFF_BY_DEFAULT = Object.freeze(['showDetailedDamageLog', 'highContrast', 'autoPlaceStumpSeeds']);
+
 /** Owns screen state and subscriptions. Saves and domain rules are supplied by the application. */
 class SettingsView {
     constructor(deps) {
@@ -8,39 +46,9 @@ class SettingsView {
         this.active = true;
         this.listeners = [];
         for (const name of ["syncCheck","sync","select","applySoundEffects","applyEffects","writeControl","initDisplayMode","initLanguageSelect","changeLanguage","syncStartupSound","toggleStartupSound","openStartupSettings","closeStartupSettings"]) this[name] = this[name].bind(this);
-        this.checks = {
-        'chk-bgm': ['bgm'],
-        'chk-ui-sounds': ['uiSounds'],
-        'chk-camera-shake': ['cameraShake'],
-        'chk-floor-loot-names': ['showFloorLootNames'],
-        'chk-death-notice': ['showDeathNotice'],
-        'chk-mobile-battle-pip': ['showMobileBattlePip'],
-        'chk-pause-overlay': ['pauseGameOnOverlay'],
-        'chk-auto-equip-empty': ['autoEquipEmptySlots'],
-        'chk-loop-disable-item-automation': ['disableItemAutomationAfterLoop'],
-        'chk-tab-noti': ['tabNotiEnabled'],
-        'chk-social-chat-noti': ['socialChatNotifications'],
-        'chk-log-combat': ['showCombatLog'],
-        'chk-log-damage-detail': ['showDetailedDamageLog'],
-        'chk-log-compact': ['combatLogAggregate', 'combatLogRateLimit'],
-        'chk-log-spawn': ['showSpawnLog'],
-        'chk-log-story': ['showStoryLog'],
-        'chk-log-exp': ['showExpLog'],
-        'chk-log-loot': ['showLootLog'],
-        'chk-number-commas': ['showExpComma', 'showHpComma', 'showEnemyHpComma', 'showCharacterComma'],
-        'chk-high-contrast': ['highContrast']
-    };
-        this.selects = {
-        'sel-language': 'language',
-        'sel-hit-emphasis': 'hitEmphasis',
-        'sel-effect-intensity': 'effectIntensity',
-        'sel-chat-message-size': 'chatMessageSize',
-        'sel-damage-number-format': 'damageNumberFormat',
-        'sel-map-complete-action': 'mapCompleteAction',
-        'sel-town-return-action': 'townReturnAction',
-        'sel-loop-map-complete-action': 'postLoopMapCompleteAction'
-    };
-        this.offByDefault = new Set(['showDetailedDamageLog', 'highContrast']);
+        this.checks = SETTING_CHECKS;
+        this.selects = SETTING_SELECTS;
+        this.offByDefault = new Set(SETTINGS_OFF_BY_DEFAULT);
         this.root = null;
         this.startupSound = null;
         this.startupGear = null;

@@ -88,6 +88,7 @@ const deps = {
     get SKILL_HIT_SEQUENCE_CONFIG() { return SKILL_HIT_SEQUENCE_CONFIG; },
     get projectileShots() { return projectileShots; },
     get supports() { return window.GameModules.combat.supports; },
+    get getWeaponBaseId() { return getWeaponBaseId; },
     get startSkillGemCombat() { return startSkillGemCombat; },
     get getCombatChannelCycleMs() { return getCombatChannelCycleMs; },
     get beginCombatChannel() { return beginCombatChannel; },

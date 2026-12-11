@@ -170,10 +170,10 @@
 #social-profile-modal .social-profile-tabs button.active { border-color: #e3bd72; background: linear-gradient(180deg, #4a3618, #2c2010); color: #fff3d6;
   box-shadow: inset -1px 0 0 #e3bd72; }
 
-/* 장비: 인형 배치(목걸이 투구 코어 / 무기 갑옷 방패 두 줄 / 장갑 허리띠 장갑 / 반지 신발 반지) */
+/* 장비: 인형 배치(목걸이 투구 코어 / 무기 갑옷 방패 / 장갑 허리띠 장갑 / 반지 신발 반지). 장비 창처럼 모든 칸이 같은 크기(2026-12-11). */
 #social-profile-modal .social-doll { display: grid; justify-content: center; gap: 8px 10px; padding: 8px 0 4px;
-  grid-template-columns: 70px 90px 70px; grid-auto-rows: 62px;
-  grid-template-areas: "amulet helm core" "weapon body shield" "weapon body shield" "glove1 belt glove2" "ring1 boots ring2";
+  grid-template-columns: repeat(3, 70px); grid-auto-rows: 62px;
+  grid-template-areas: "amulet helm core" "weapon body shield" "glove1 belt glove2" "ring1 boots ring2";
   background: radial-gradient(ellipse 52% 58% at 50% 48%, rgba(227, 189, 114, .16), transparent 72%); }
 #social-profile-modal .social-doll .slot-목걸이 { grid-area: amulet; }
 #social-profile-modal .social-doll .slot-투구 { grid-area: helm; }

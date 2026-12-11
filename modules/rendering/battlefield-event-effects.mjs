@@ -107,7 +107,7 @@ export class BattlefieldEventEffects {
     }
 
     legacyHit(ctx, fx, progress, playerPos, enemyPosMap) {
-        if (!this.deps.atlas[fx.skillName]) this.deps.hitFx(ctx, fx, progress, playerPos, enemyPosMap);
+        if (fx.stageKind !== 'sawContact' && !this.deps.atlas[fx.skillName]) this.deps.hitFx(ctx, fx, progress, playerPos, enemyPosMap);
         this.contact(ctx, fx, progress, enemyPosMap, playerPos);
     }
 

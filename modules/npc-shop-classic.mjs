@@ -19,7 +19,6 @@ const rules = createNpcShop({
     get isUniqueEligibleForBlackMarket() { return isUniqueEligibleForBlackMarket; },
     get createBlackMarketUniqueOffer() { return createBlackMarketUniqueOffer; },
     get generateUniqueItem() { return generateUniqueItem; },
-    get getEquipmentInventoryFootprint() { return getEquipmentInventoryFootprint; },
     get ORB_DB() { return ORB_DB; },
     get _t() { return _t; },
     get canStoreEquipmentItems() { return canStoreEquipmentItems; },

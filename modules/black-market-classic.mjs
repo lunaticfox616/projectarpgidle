@@ -31,8 +31,7 @@ const rules = createBlackMarket({
     get equipmentInventoryGridRuntime() { return equipmentInventoryGridRuntime; },
     get pickParticle() { return pickParticle; },
     get normalizeItem() { return normalizeItem; },
-    get maybeApplyExceptionalBase() { return maybeApplyExceptionalBase; },
-    get getEquipmentInventoryFootprint() { return getEquipmentInventoryFootprint; }
+    get maybeApplyExceptionalBase() { return maybeApplyExceptionalBase; }
 });
 const effects = {
     marketGrantCurrency: (...args) => awardCurrency(...args),

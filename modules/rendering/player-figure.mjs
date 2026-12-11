@@ -95,7 +95,7 @@ class PlayerFigureRenderer {
     /** Timing the hero sprites need. An attack clip outlives the swing's windup (duration): the record stays tailMs longer for that
      * (js/passives.js cleanupBattleFx), so the frames after the hit still find it. */
     collectHanaPlayerMotion(motion, now) {
-        let found = { swing: null, hit: null, down: null };
+        let found = { swing: null, saw: null, hit: null, down: null };
         const effects = this.deps.effects();
         for (let index = effects.length - 1; index >= 0; index--) {
             let fx = effects[index];
@@ -105,6 +105,7 @@ class PlayerFigureRenderer {
         let move = Number(stats.moveSpeed || stats.move) || 100;
         return {
             attack: getHanaSwingTiming(found.swing, motion.attackDirection),
+            sawAttack: getHanaSwingTiming(found.saw, motion.attackDirection),
             hurtAt: found.hit ? found.hit.start : null,
             downProgress: found.down ? clampNumber((now - found.down.start) / Math.max(1, found.down.duration), 0, 1) : null,
             running: move >= HERO_RUN_SPEED_PERCENT,

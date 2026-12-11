@@ -1,7 +1,7 @@
 import { stumpHighestLoop, stumpIsOpen } from './stump-box-geometry.mjs';
 import { stumpOf } from './stump-box-state.mjs';
 import { stumpCreateItem } from './stump-box-items.mjs';
-import { stumpNeighbourColors } from './stump-box-synergy.mjs';
+import { stumpBoardEffects, stumpNeighbourColors } from './stump-box-synergy.mjs';
 import { stumpStorage } from './stump-box-storage.mjs';
 import { stumpPlace } from './stump-box-placement.mjs';
 
@@ -57,6 +57,33 @@ export function stumpGrantStarter(env, state, stats) {
 
 export function stumpTouchesClash(env, box, cell, color) {
     return stumpNeighbourColors(env, box, cell).some(other => stumpClash(env, other, color));
+}
+
+/** What a placement must not take away: the items 오행 stops and the synergy lines (공명, 계열 공명, 규율). */
+export function stumpBoardStanding(env, box) {
+    const { suppressed, groups } = stumpBoardEffects(env, box);
+    return { suppressed, lines: groups.resonance.length + groups.kin.length + groups.discipline.length };
+}
+
+/** The first open empty cell, centre first, where the item meets no 상극, stops nothing on the board and breaks no synergy line.
+ * @returns {number|undefined} */
+export function stumpSafeCellFor(env, state, item) {
+    const box = stumpOf(env, state), before = stumpBoardStanding(env, box);
+    return env.deps.STUMP_BOX_CELL_ORDER.find(cell => {
+        if (!stumpIsOpen(env, state, cell) || box.board[cell] !== null || stumpTouchesClash(env, box, cell, item.color)) return false;
+        const board = box.board.slice();
+        board[cell] = item.id;
+        const after = stumpBoardStanding(env, { ...box, board });
+        return after.lines >= before.lines && [...after.suppressed].every(id => before.suppressed.has(id));
+    });
+}
+
+/** 설정 '그루터기 함 빈 칸에 자동 배치'(settings.autoPlaceStumpSeeds, 2026-12-11 사용자: 빈 장비 칸 자동 장착처럼): a newly received seed
+ * goes on a safe empty cell (stumpSafeCellFor) instead of waiting in storage. @returns {?number} the cell, null when it stays in storage. */
+export function stumpAutoPlant(env, state, item) {
+    if (!item || state.settings?.autoPlaceStumpSeeds !== true) return null;
+    const cell = stumpSafeCellFor(env, state, item);
+    return cell !== undefined && stumpPlace(env, state, item.id, cell) ? cell : null;
 }
 
 /** Puts the seeds waiting in storage on open empty cells, centre first, never beside a colour they clash with (상극)

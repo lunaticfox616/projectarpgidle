@@ -13,18 +13,19 @@ const bottleThrow = { ready: [-14.5, -12.5, 0], wind: [-13.5, -13, -58], contact
 // 오른쪽을 보는 캐릭터의 손 기준. x, y는 16px 원화의 도트 수다.
 const profiles = {
     greatsword: greatswordSwing,
-    sword: { ready: [3, 2, -42], contact: [6, 2, 0], recoverMs: 140, trail: 'thrust', reach: 0.78 },
+    sword: { ready: [3, 2, 0], contact: [6, 2, 0], recoverMs: 140, trail: 'thrust', reach: 0.78 },
     spear: { ...greatswordSwing, contact: [6, 1.5, 0], trail: 'thrust', reach: 1.18 },
-    kris: { ready: [0.5, -0.5, -42], contact: [4, 2, 0], recoverMs: 140, trail: 'thrust', reach: 0.6 },
+    kris: { ready: [0.5, -0.5, 0], contact: [4, 2, 0], recoverMs: 140, trail: 'thrust', reach: 0.6 },
     bow: { ...bowShot, ready: [9, -7, 0], wind: [9, -6, -7], contact: [8, -2, 0] },
-    longbow: bowShot,
+    longbow: { ...bowShot, ready: [9, -0.5, 0], wind: [8.5, 0, -7], contact: [9, 0, 0] },
     launcher: bowShot,
     orb: { ready: [3.5, -4, 0], wind: [4, -5, -20], contact: [3.5, -3, 16], recoverMs: 180 },
     staff: { ready: [0.5, -0.5, -72], wind: [0, 0, -104], contact: [0, 0, -12], recoverMs: 180 },
     flask: { ...bottleThrow, ready: [-16, -12.5, 0], wind: [-18.5, -13.5, -58], contact: [-10.5, 0, 67] },
     retort: bottleThrow,
     censer: { ready: [4, -2.75, -90], contact: [3.5, 3.75, 0], raisedContact: [4, -2.75, -90], slamContact: [3.5, 3.75, 10], recoverMs: 220, trail: 'sweep', reach: 0.64, slamReach: 0.60 },
-    censerPlant: { ready: [4, -2.75, -90], wind: [4, -6.75, -90], contact: [4.5, 0, -90], recoverMs: 180, trail: 'plant' }
+    censerPlant: { ready: [4, -2.75, -90], wind: [4, -6.75, -90], contact: [4.5, 0, -90], recoverMs: 180, trail: 'plant' },
+    censerPush: { ready: [1, -0.5, 0], wind: [-1.25, -0.5, 0], contact: [7, -0.5, 0], recoverMs: 140 }
 };
 
 // 좌우 반전 뒤에도 병이 화면 왼쪽에 오도록 보정한다. 플라스크는 투척할 때도 얼굴 바깥에 둔다.

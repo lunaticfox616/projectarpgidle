@@ -12,6 +12,7 @@ import { drawStageWeaponTrail, STAGE_SWEEP_SPRITE_FILE } from './stage-weapon-tr
 import { HERO_SKIN_ART } from '../data/stage-hero-skins.mjs';
 
 const MOBILE_WEAPON_DOT = 4;
+const MOBILE_WEAPON_ART_SCALE = { flask: 0.75, orb: 0.75 };
 const DEFAULT_MOBILE_GRIP = [3.5, -3.5];
 const MOBILE_CLIP_MS = { idle: 1000 / 7.5, walk: 100, run: 1000 / 14 };
 // 여섯 직업의 몸체가 프레임마다 들리는 위치를 따라 쥔 무기도 최대 한 도트 올린다.
@@ -456,7 +457,12 @@ class StageActors {
             this.weaponChain = null;
             return { attack: null, view: {} };
         }
-        return { attack: state.attack, view: this.mobileWeaponView(state, now, shape, baseKey) };
+        let attack = state.attack;
+        if (shape === 'censerPush') {
+            attack = state.sawAttack || attack;
+            if (attack?.sawContactUntil) attack = { ...attack, channelUntil: attack.sawContactUntil };
+        }
+        return { attack, view: this.mobileWeaponView(state, now, shape, baseKey) };
     }
 
     /** 이어지는 휘두름만 직전 타격 자세를 준비 자세로 쓴다. 시뮬레이터는 탐색 가능한 타임라인을 넘긴다. */
@@ -527,8 +533,13 @@ class StageActors {
     }
 
     /** 손은 발 기준 16px 좌표에 둔다. 무기 앞뒤 순서는 몸의 좌우 반전과 함께 적용된다. */
+    /** 일어서는 중이거나 쓰러졌거나 맨손이면 무기를 그리지 않는다. */
+    mobileWeaponHidden(state) {
+        return !this.deps.mobileArt || state.stance === 'unarmed' || this.rise || Number.isFinite(state.downProgress);
+    }
+
     mobileWeapon(figure, y, state, now, bodyPose) {
-        if (!this.deps.mobileArt || state.stance === 'unarmed' || this.rise || Number.isFinite(state.downProgress)) {
+        if (this.mobileWeaponHidden(state)) {
             this.weaponChain = null;
             return null;
         }
@@ -537,7 +548,7 @@ class StageActors {
         const shape = stageWeaponShape(appearance);
         const art = stageCenserArt(appearance);
         const shaftEnd = art?.shaftEnd, stance = state.stance;
-        const motionShape = shaftEnd === undefined ? shape : 'censerPlant';
+        const motionShape = art?.motion ?? shape;
         const { attack, view } = this.mobileWeaponAction(state, now, motionShape, appearance.baseKey);
         const position = this.mobileWeaponPose({ figure, y, stance, bodyPose, shaftEnd }, attack, now, motionShape, view);
         if (!position) return null;
@@ -592,9 +603,13 @@ class StageActors {
         drawStageWeaponTrail(ctx, trail, dot, sheet);
     }
 
+    weaponArtDot({ appearance, dot, sprite }) {
+        return dot * (sprite?.scale ?? MOBILE_WEAPON_ART_SCALE[appearance.stance] ?? 1);
+    }
+
     drawHeldWeapon(ctx, weapon) {
         if (weapon.censer) drawStageCenser(ctx, weapon.pose, weapon.dot, weapon.censer);
-        else drawStageWeapon(ctx, weapon.appearance, weapon.pose, weapon.dot, weapon.sprite);
+        else drawStageWeapon(ctx, weapon.appearance, weapon.pose, this.weaponArtDot(weapon), weapon.sprite);
     }
 
     drawFigureLayers(ctx, view) {
@@ -603,7 +618,7 @@ class StageActors {
         if (figure.left) { ctx.translate(figure.axis * 2, 0); ctx.scale(-1, 1); }
         ctx.globalAlpha = figure.alpha;
         if (weapon?.trail) this.drawWeaponTrail(ctx, weapon);
-        if (weapon?.pose.glow) drawStageWeaponGlow(ctx, weapon.pose, weapon.dot, weapon.sprite);
+        if (weapon?.pose.glow) drawStageWeaponGlow(ctx, weapon.pose, this.weaponArtDot(weapon), weapon.sprite);
         if (tilt) { ctx.translate(figure.axis, y); ctx.rotate(-tilt); ctx.translate(-figure.axis, -y); }
         const bodyX = figure.axis + (bodyPose.shift || 0) * (bodyPose.clip.dot || MOBILE_HERO_ART_DOT) * figure.scale;
         this.drawBody(ctx, sheet, { pose: bodyPose, look, dest: this.cellCorner(bodyPose.clip, bodyX, y, figure.scale) });

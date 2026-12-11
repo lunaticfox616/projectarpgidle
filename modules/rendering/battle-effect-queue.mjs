@@ -213,7 +213,8 @@ export class BattleEffectQueue {
         let requestedDelay = Number(payload.impactDelayMs);
         let delay = Number.isFinite(requestedDelay) ? Math.max(0, requestedDelay) : (payload.projectile ? 260 : 205);
         this.runtime.latestSwingImpactAt = now + delay;
-        return { ...payload, impactAt: this.runtime.latestSwingImpactAt, motionVariantSeed: Math.random(), tailMs: this.getPlayerSwingTailMs() };
+        return { ...payload, impactAt: this.runtime.latestSwingImpactAt, motionVariantSeed: Math.random(),
+            tailMs: this.getPlayerSwingTailMs() + (payload.sawContactMs || 0) };
     }
 
     replaceBlizzardField(type, payload) {

@@ -182,7 +182,7 @@ export class SkillEffectQueue {
     }
 
     hit(fx, scene) {
-        if (!fx || fx.dot || !fx.skillName) return;
+        if (!fx || fx.dot || !fx.skillName || fx.stageKind === 'sawContact') return;
         if (this.stageHit(fx, scene)) return;
         const profile = this.deps.profile(fx.skillName);
         if (!profile) return;

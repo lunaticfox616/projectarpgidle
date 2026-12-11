@@ -2,17 +2,22 @@ import { stumpKillKind, stumpGrowingItems, stumpGrowBy, stumpGrow } from './stum
 import { stumpSeedDropSpec } from './stump-box-seed-spec.mjs';
 import { stumpCreateItem } from './stump-box-items.mjs';
 import { stumpCompostGrowth } from './stump-box-compost.mjs';
+import { stumpAutoPlant } from './stump-box-starter.mjs';
 
 /** What a kill dropped (seedDropSpec at the kill's chance), or null. */
 export function stumpRollDropSpec(env, state, enemy, random) {
     return random() < env.deps.STUMP_BOX_DROPS.chance[stumpKillKind(enemy)] ? stumpSeedDropSpec(env, state, random) : null;
 }
 
-/** A rolled drop reaches the box. One that finds the storage full is not lost: it goes on the board as compost (nothing
- * happens when nothing grows). @returns {{item: ?object, compost: ?object}} compost = { family, color, growth, fed, ripened }. */
+/** A rolled drop reaches the box, on a safe empty board cell when the auto-place setting is on (stumpAutoPlant). One that finds the
+ * storage full is not lost: it goes on the board as compost (nothing happens when nothing grows).
+ * @returns {{item: ?object, compost: ?object}} compost = { family, color, growth, fed, ripened }. */
 export function stumpReceiveDrop(env, state, spec, random = Math.random) {
     const item = stumpCreateItem(env, state, spec);
-    if (item) return { item, compost: null };
+    if (item) {
+        stumpAutoPlant(env, state, item);
+        return { item, compost: null };
+    }
     return { item: null, compost: stumpCompostOverflow(env, state, spec, random) };
 }
 

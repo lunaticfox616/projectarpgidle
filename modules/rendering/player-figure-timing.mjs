@@ -5,8 +5,13 @@ const HERO_HIT_TINT_HOLD_MS = 90;
 export const HERO_HIT_TINT_COLOUR = '#ff2a1f';
 export const HERO_RUN_SPEED_PERCENT = 150;
 
+const inSawContact = (fx, now) => fx.sawContactMs && now >= fx.impactAt && now <= fx.impactAt + fx.sawContactMs;
+
 export function notePlayerMotionFx(found, fx, now) {
-    if (fx.type === 'playerSwing') found.swing = found.swing || fx;
+    if (fx.type === 'playerSwing') {
+        found.swing = found.swing || fx;
+        if (!found.saw && inSawContact(fx, now)) found.saw = fx;
+    }
     else if (fx.type === 'playerHit') found.hit = found.hit || fx;
     else if (fx.type === 'playerDown' && now - fx.start <= fx.duration) found.down = found.down || fx;
 }
@@ -17,7 +22,8 @@ export function getHanaSwingTiming(swing, direction) {
     let channelUntil = swing.duration > windup + 40 ? swing.start + swing.duration : 0;
     // A projectile leaves the hand before the swing's impact (js/combat-tick.js PROJECTILE_RELEASE_SHARE): the release frame plays then.
     let release = Number.isFinite(swing.releaseDelayMs) ? Math.max(1, Math.min(windup, swing.releaseDelayMs)) : windup;
-    return { start: swing.start, impactAt: swing.start + release, direction, channelUntil, skillName: swing.skillName, pose: swing.pose || null, kickoff: !!swing.kickoff, contactFrame: swing.contactFrame };
+    return { start: swing.start, impactAt: swing.start + release, direction, channelUntil, skillName: swing.skillName, pose: swing.pose || null,
+        kickoff: !!swing.kickoff, contactFrame: swing.contactFrame, sawContactUntil: swing.sawContactMs ? swing.impactAt + swing.sawContactMs : 0 };
 }
 
 const isVolleyProjectile = fx => fx?.type === 'combatTravel' && fx.owner === 'player'

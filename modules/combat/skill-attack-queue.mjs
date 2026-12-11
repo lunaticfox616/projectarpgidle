@@ -1,6 +1,12 @@
 import { tickGetAttackMotionMs, tickGetSkillCombatDelivery, tickCopyCombatGridCell, tickGetCombatTravelMs, tickGetStageIndexInShot } from './skill-delivery-rules.mjs';
 import { PROJECTILE_RELEASE_SHARE } from './tick-values.mjs';
 import { tickAddPendingSkillTravelFxRows } from './skill-travel-shots.mjs';
+import { COMBAT_STEP_MS } from '../common/combat-clock.mjs';
+
+const SAW_HIT_COUNT = 6;
+
+const swingReleaseDelay = (delivery, impactDelayMs) => delivery.startsWith('projectile')
+    ? Math.floor(impactDelayMs * PROJECTILE_RELEASE_SHARE) : undefined;
 
 /** Schedules one attack-speed cycle. Double strikes share its time window.
  * Channel continuity follows absolute stage times, independently of visual/tick cadence.
@@ -24,23 +30,49 @@ export function* tickQueuePlayerAttackSequence(env, pStats, stages, context) {
     let cycleMs = isChannel ? env.deps.getCombatChannelCycleMs(pStats.aspd) : 0;
     let timing = isChannel ? env.deps.beginCombatChannel(context.skillName, motionMs, cycleMs, context) : { id: 0, startAt: now + motionMs };
     let delayMs = timing.startAt - now, channelId = timing.id;
+    const plan = tickPlanSawContacts(env, pStats.sSkill, { stages, delayMs, stageCount: context.stageCount });
+    stages = plan.stages;
     let duration = Math.max(80, delayMs + cycleMs);
     let damageTextGroupId = env.runtime.nextPlayerDamageTextGroupId++;
     if (env.runtime.nextPlayerDamageTextGroupId > 1000000000) env.runtime.nextPlayerDamageTextGroupId = 1;
     env.deps.noteCombatTacticAttack(duration);
     const delivery = tickGetSkillCombatDelivery(pStats.sSkill);
+    const { impactDelayMs, sawContactMs } = plan;
     (yield { kind: 'addBattleFx', args: ['playerSwing', {
         color: env.deps.getElementColor(context.forcedElement), element: context.forcedElement,
         crit: context.forcedCrit, projectile: tags.includes('projectile'), kickoff: !!context.kickoff,
         combatTravel: delivery !== 'instantTarget',
-        releaseDelayMs: delivery.startsWith('projectile') ? Math.floor(Math.max(0, delayMs) * PROJECTILE_RELEASE_SHARE) : undefined,
-        skillName: context.skillName, sourceCell:tickCopyCombatGridCell(env, env.owner.gridPlayer), duration, impactDelayMs: Math.max(0, delayMs),
+        releaseDelayMs: swingReleaseDelay(delivery, impactDelayMs),
+        sawContactMs,
+        skillName: context.skillName, sourceCell:tickCopyCombatGridCell(env, env.owner.gridPlayer), duration, impactDelayMs,
         // 옆으로만 치는 룬이 대상을 고를 때 정한 쪽(js/combat-grid.js band): 대상이 바로 위나 아래여도 무대의 주인공이 그 쪽을 본다
         bandSide: env.deps.getSkillBandSide(context.skillName, pStats.sSkill)
     }] });
     yield* tickQueuePendingSkillStageHits(env, isChannel ? env.deps.createContinuousChannelStages(stages, cycleMs) : stages, pStats, {
-        ...context, channelId, channelCycleMs: cycleMs, baseDelayMs: delayMs, damageTextGroupId
+        ...context, stageCount: plan.stageCount, channelId, channelCycleMs: cycleMs, baseDelayMs: delayMs, damageTextGroupId
     });
+}
+
+function tickIsSawStrike(skill, primary) {
+    const tags = skill.tags || [];
+    return tags.includes('attack') && tags.includes('melee') && !tags.includes('channeling')
+        && !skill.combatPattern && !(skill.multiHit > 1) && tickGetSkillCombatDelivery(skill) === 'instantTarget'
+        && primary?.kind === 'primary' && primary.delayMs === 0;
+}
+
+/** Divide the weapon's direct strike into contacts. Authored and support-owned stages keep their own cadence. */
+function tickPlanSawContacts(env, skill, { stages, delayMs, stageCount }) {
+    const primary = stages[0];
+    if (env.deps.getWeaponBaseId(env.owner.equipment?.['무기']) !== 'flail_censer' || !tickIsSawStrike(skill, primary)) {
+        return { stages, stageCount, impactDelayMs: Math.max(0, delayMs), sawContactMs: 0 };
+    }
+    const contacts = Array.from({ length: SAW_HIT_COUNT }, (_, i) => ({
+        ...primary, kind: 'sawContact', delayMs: i * COMBAT_STEP_MS, damageMultiplier: primary.damageMultiplier / SAW_HIT_COUNT,
+        singleRepeat: true, skipGridControl: i > 0 || primary.skipGridControl
+    }));
+    // The combat clock resolves an in-between deadline on the following step.
+    return { stages: contacts.concat(stages.slice(1)), stageCount: stages.length + SAW_HIT_COUNT - 1,
+        impactDelayMs: Math.ceil(delayMs / COMBAT_STEP_MS) * COMBAT_STEP_MS, sawContactMs: contacts.at(-1).delayMs };
 }
 
 /** When a stage leaves and lands. A pierce is one shot: a victim past the first is hit when that shot reaches it, timed from the

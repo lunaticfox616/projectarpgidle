@@ -1,5 +1,5 @@
 import { npcTradeRollGemWares, npcTradeRollUniqueWares, npcTradeRollGearWares } from './npc-shop-rolls.mjs';
-import { npcTradePackShopWares } from './npc-shop-layout.mjs';
+import { npcTradePackShopWares, npcTradeShopWareSize } from './npc-shop-layout.mjs';
 import { hashSeed } from '../common/numbers.mjs';
 
 /** One meeting with npc ({ id, tone }) in zoneId: counted (kept across loops), and the stock rolled anew ('npc-shop-stocked'
@@ -69,6 +69,18 @@ export function npcTradeRollShopStock(env, owner, id, zoneId) {
 export function* npcTradeShopStock(env, owner, id) {
     if (id === env.ALL_RUNES.npc) (yield* npcTradeSyncAllRunes(env, owner));
     const shop = owner.npcShops[id];
-    return shop && shop.loop === (owner.season || 1) && Array.isArray(shop.offers) ? shop : null;
+    if (!(shop && shop.loop === (owner.season || 1) && Array.isArray(shop.offers))) return null;
+    npcTradeShrinkStaleShelf(shop);
+    return shop;
+}
+
+/** 진열대 칸이 가방 칸 크기로 바뀌기 전(2026-12-11)에 놓인 장비는 그 자리에서 새 크기로 줄인다. 새 크기는 어느 부위든 옛 크기 안에
+ * 들어가므로(item-footprints.mjs) 겹치지 않는다. 다음 루프의 재고부터는 새 크기로 촘촘히 놓인다. */
+export function npcTradeShrinkStaleShelf(shop) {
+    for (const ware of shop.offers) {
+        if (!ware?.item) continue;
+        const size = npcTradeShopWareSize(ware);
+        if (size.columns <= ware.columns && size.rows <= ware.rows) Object.assign(ware, size);
+    }
 }
 import { NPC_SHOPS } from '../data/npc-shops.mjs';

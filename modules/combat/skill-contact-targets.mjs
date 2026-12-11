@@ -55,10 +55,7 @@ export function tickWaveTouchTime(env, wave, enemy, span) {
 
 export function tickGetPendingSkillImpactTargets(env, row) {
     if (!row || row.delivery === 'instantTarget' || row.delivery === 'projectileTarget') {
-        return (row && row.targetEntries || []).map(entry => {
-            let enemy = (env.owner.enemies || []).find(candidate => candidate && candidate.id === entry.enemyId && candidate.hp > 0);
-            return enemy ? { enemy, mult: entry.mult } : null;
-        }).filter(Boolean);
+        return tickGetDirectStageTargets(env, row);
     }
     let used = new Set();
     const skill = row.pStats?.sSkill;
@@ -86,6 +83,23 @@ export function tickGetPendingSkillImpactTargets(env, row) {
         used.add(enemy.id);
         return { enemy, mult: cell.mult };
     }).filter(Boolean)).slice(0, maxTargets);
+}
+
+function tickGetDirectStageTargets(env, row) {
+    const targets = (row?.targetEntries || []).map(entry => {
+        const enemy = (env.owner.enemies || []).find(candidate => candidate && candidate.id === entry.enemyId && candidate.hp > 0);
+        return enemy ? { enemy, mult: entry.mult } : null;
+    }).filter(Boolean);
+    if (row?.options?.stageKind !== 'sawContact' || row.options.stageIndex === 0) return targets;
+    return tickKeepSawTargetsInReach(env, row, targets);
+}
+
+function tickKeepSawTargetsInReach(env, row, targets) {
+    const { gridPlayer } = env.owner;
+    const { sourceCell, options } = row;
+    if (!gridPlayer || !sourceCell || gridPlayer.gx !== sourceCell.gx || gridPlayer.gy !== sourceCell.gy) return [];
+    const footprint = new Set(options.attackFootprint.cells.map(cell => cellGridCellKey(cell.gx, cell.gy)));
+    return targets.filter(({ enemy }) => env.deps.getGridUnitCells(enemy).some(cell => footprint.has(cellGridCellKey(cell.gx, cell.gy))));
 }
 
 function tickGetPendingTargetLimit(row, skill) {

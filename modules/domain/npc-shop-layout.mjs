@@ -1,9 +1,14 @@
+import { getEquipmentBagFootprint } from './item-footprints.mjs';
 
+/** A ware's cells on the shelf: gear takes its bag size (2026-12-11 사용자: NPC 판매품도 최신 아이템 크기), the rest one cell. */
+export function npcTradeShopWareSize(ware) {
+    return ware.item ? getEquipmentBagFootprint(ware.item) : { columns: 1, rows: 1 };
+}
 
 /** The wares on the shelf grid, biggest first, each at the first free place; what does not fit stays off the shelf. */
 export function npcTradePackShopWares(env, wares) {
     const taken = new Set(), offers = [];
-    const sized = wares.map(ware => ({ ware, size: ware.item ? env.deps.getEquipmentInventoryFootprint(ware.item) : { columns: 1, rows: 1 } }))
+    const sized = wares.map(ware => ({ ware, size: npcTradeShopWareSize(ware) }))
         .sort((a, b) => b.size.rows - a.size.rows || b.size.columns - a.size.columns);
     for (const { ware, size } of sized) {
         const at = npcTradeFirstFreeShopPlace(env, taken, size);

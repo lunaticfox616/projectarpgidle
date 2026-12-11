@@ -1,5 +1,6 @@
 import { BLACK_MARKET_BASE_CRAFT_TIER } from '../data/black-market.mjs';
 import { marketTradeClearExceptionalBaseState } from './black-market-bases.mjs';
+import { getEquipmentBagFootprint } from './item-footprints.mjs';
 
 export function marketTradeGetBlackMarketBaseItemShape(env, offer) {
     const base = env.deps.BASE_ITEM_DB.find(row => row && ((offer.baseId && row.id === offer.baseId) || (row.name === offer.name.replace(' 베이스', '') && row.slot === offer.slot)))
@@ -30,5 +31,6 @@ export function* marketTradeCreateBlackMarketUniqueItem(env, offer) {
 }
 
 export function marketTradeGetBlackMarketOfferSize(env, offer) {
-    return offer.type === 'baseItem' || offer.type === 'unique' ? env.deps.getEquipmentInventoryFootprint(offer) : { columns: 1, rows: 1 };
+    // 진열대 칸도 가방 칸 크기를 쓴다(2026-12-11). 놓인 자리는 그릴 때마다 다시 맞춘다(black-market-layout.mjs).
+    return offer.type === 'baseItem' || offer.type === 'unique' ? getEquipmentBagFootprint(offer) : { columns: 1, rows: 1 };
 }

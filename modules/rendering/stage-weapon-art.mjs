@@ -1,11 +1,11 @@
 /** @typedef {{stance:string, baseKey?:string, rarity?:string, tier?:number, element?:string}} WeaponAppearance */
 /** @typedef {{x:number, y:number, angle:number, glow?:number, stringPull?:number}} WeaponPose 오른쪽을 보는 손 위치, 시계 방향 회전(라디안), 발광량(0~1), 활시위 당김(-1~1) */
-/** @typedef {{file:string, grip:number[], angle?:number, head?:number[], trim?:number[], accent?:number[], outline?:number, halo?:string, bowstring?:{x:number, top:number, bottom:number, preserveOutline?:boolean}}} SpriteSpec */
+/** @typedef {{file:string, grip:number[], angle?:number, scale?:number, head?:number[], trim?:number[], accent?:number[], outline?:number, halo?:string, bowstring?:{x:number, top:number, bottom:number, preserveOutline?:boolean}}} SpriteSpec */
 /** @typedef {{rgb:number[], role:string}} SpriteInk */
 /** @typedef {SpriteSpec & {rows:string[][], inks:Map<string, SpriteInk>, palettes:Map<string, Map<string,string>>}} WeaponSprite */
 
 /** @typedef {SpriteSpec & {source:CanvasImageSource, frame:number, scale:number}} CenserSprite */
-/** @typedef {{idle:string, attack:string, head:number[], hitFrame:?number, idleMs:number, shaftEnd?:number}} CenserArt */
+/** @typedef {{idle:string, attack:string, head:number[], hitFrame:?number, idleMs:number, motion?:string, shaftEnd?:number}} CenserArt */
 
 /** 무기 한 도트는 16px 몸체의 한 도트와 같다. 원점은 손잡이, x는 앞쪽, y는 아래쪽이다.
  * K는 어두운 윤곽, W는 가죽·나무, M/L은 금속·유리, R은 장식, E/H는 속성색, T는 활시위다.
@@ -58,8 +58,6 @@ const SHAPE_BY_BASE = new Map(Object.entries({
     kris: { stance: 'sword', bases: ['fang_kris', 'venom_kris', 'serpent_kris'] },
     longbow: { stance: 'bow', bases: ['hunting_longbow', 'hawk_longbow', 'skyhunter_longbow'] },
     launcher: { stance: 'bow', bases: ['stormbolt_launcher', 'seeker_railgun', 'starfall_ballista', 'tempest_volley', 'meteor_repeater'] },
-    staff: { stance: 'orb', bases: ['nova_rod', 'rift_scepter', 'gravebind_scepter', 'void_archon_staff', 'ritual_familiar_staff',
-        'abyss_chant_staff', 'astral_familiar_staff', 'archon_familiar_staff', 'genesis_void_staff', 'spark_rod', 'storm_rod', 'tempest_scepter'] },
     retort: { stance: 'flask', bases: ['alchemist_retort'] }
 }).flatMap(([shape, { stance, bases }]) => bases.map(base => [base, { stance, shape }])));
 
@@ -68,36 +66,48 @@ const QUARTER = Math.PI / 2;
 const deliveryFile = name => `delivery/${name}.png`;
 /** @type {Record<string, SpriteSpec>} */
 const DELIVERY_BLADES = {
+    slender: { file: deliveryFile('sword-01'), grip: [15, 28], angle: QUARTER, trim: [10, 24, 20, 26], accent: [0, 0, 31, 23] },
     iron: { file: deliveryFile('sword-02'), grip: [15, 27], angle: QUARTER, trim: [11, 21, 19, 22], accent: [13, 0, 17, 20] },
     heavy: { file: deliveryFile('sword-03'), grip: [15, 27], angle: QUARTER, trim: [11, 21, 19, 23], accent: [13, 0, 17, 20] },
     executioner: { file: deliveryFile('sword-04'), grip: [15, 27], angle: QUARTER, trim: [12, 22, 19, 23], accent: [14, 0, 17, 21] },
+    short: { file: deliveryFile('sword-05'), grip: [15, 24], angle: QUARTER, trim: [11, 21, 19, 22], accent: [0, 4, 31, 20] },
     dagger: { file: deliveryFile('dagger-01'), grip: [15, 20], angle: QUARTER, trim: [12, 16, 19, 18], accent: [14, 8, 17, 15] },
     longDagger: { file: deliveryFile('dagger-02'), grip: [15, 22], angle: QUARTER, trim: [13, 18, 18, 19], accent: [14, 6, 16, 17] },
-    bow: { file: deliveryFile('bow-01'), grip: [21, 16], trim: [19, 15, 22, 17], accent: [18, 0, 22, 31], bowstring: { x: 12, top: 5, bottom: 26, preserveOutline: true } },
+    bow: { file: deliveryFile('bow-01'), grip: [21, 16], scale: 0.75, trim: [19, 15, 22, 17], accent: [18, 0, 22, 31], bowstring: { x: 12, top: 5, bottom: 26, preserveOutline: true } },
     shortBow: { file: deliveryFile('bow-02'), grip: [18, 15], trim: [17, 13, 19, 17], accent: [16, 4, 19, 26], bowstring: { x: 13, top: 7, bottom: 22, preserveOutline: true } },
     narrowBow: { file: deliveryFile('bow-02-16'), grip: [9, 8], trim: [8, 7, 9, 9], accent: [7, 0, 9, 15], bowstring: { x: 5, top: 2, bottom: 13 } }
 };
-/** @type {Record<string, SpriteSpec>} */
-const DELIVERY_STAVES = Object.fromEntries(Array.from({ length: 7 }, (_, index) => [index + 1, {
-    file: deliveryFile(`staff-0${index + 1}`), grip: [15, 25], angle: QUARTER,
-    trim: [14, 14, 16, 19], accent: [12, 1, 18, 11]
-}]));
-// 한 그림을 지팡이와 향로에 함께 쓴다. 연기 위치는 향로 자세에서만 읽는다.
-const CENSER_STAFF = { ...DELIVERY_STAVES[1], head: [15, 8] };
+const CENSER_STAFF = { file: deliveryFile('staff-01'), grip: [15, 25], angle: QUARTER,
+    trim: [14, 14, 16, 19], accent: [12, 1, 18, 11], head: [15, 8] };
+
+/** @returns {SpriteSpec} */
+const assembledSword = (base, gripY, bladeY) => ({
+    file: deliveryFile(`swords/${base}`), grip: [15, gripY], angle: QUARTER,
+    accent: [0, 0, 31, bladeY], trim: [0, bladeY + 1, 31, gripY - 1]
+});
 
 const DELIVERY_SPRITE_BY_BASE = {
     greatsword: new Map(Object.entries({
+        dull_greatsword: DELIVERY_BLADES.iron, iron_greatsword: DELIVERY_BLADES.slender,
+        warden_greatsword: assembledSword('warden_greatsword', 27, 22),
         executioner_blade: DELIVERY_BLADES.executioner, doomcleaver_blade: DELIVERY_BLADES.heavy,
-        apocalypse_greatblade: DELIVERY_BLADES.executioner
+        apocalypse_greatblade: assembledSword('apocalypse_greatblade', 25, 20)
     })),
-    kris: new Map([['venom_kris', DELIVERY_BLADES.longDagger], ['serpent_kris', DELIVERY_BLADES.longDagger]]),
-    bow: new Map([['needle_recurve', DELIVERY_BLADES.shortBow]]),
-    staff: new Map(Object.entries({
-        spark_rod: CENSER_STAFF, storm_rod: DELIVERY_STAVES[2], tempest_scepter: DELIVERY_STAVES[2],
-        rift_scepter: DELIVERY_STAVES[3], ritual_familiar_staff: DELIVERY_STAVES[3], gravebind_scepter: DELIVERY_STAVES[4],
-        void_archon_staff: DELIVERY_STAVES[5], abyss_chant_staff: DELIVERY_STAVES[5], astral_familiar_staff: DELIVERY_STAVES[6],
-        archon_familiar_staff: DELIVERY_STAVES[7], genesis_void_staff: DELIVERY_STAVES[7]
-    }))
+    sword: new Map(Object.entries({
+        rusted_blade: DELIVERY_BLADES.short,
+        hunter_axe: assembledSword('hunter_axe', 20, 16),
+        root_blade_fang: assembledSword('root_blade_fang', 22, 16),
+        bloodletter_blade: assembledSword('bloodletter_blade', 20, 16),
+        chaos_realm_fang: assembledSword('chaos_realm_fang', 19, 15),
+        crescent_scimitar: assembledSword('crescent_scimitar', 22, 17),
+        blackiron_scimitar: assembledSword('blackiron_scimitar', 20, 14),
+        eclipse_scimitar: assembledSword('eclipse_scimitar', 22, 17)
+    })),
+    kris: new Map(Object.entries({
+        fang_kris: DELIVERY_BLADES.dagger, venom_kris: DELIVERY_BLADES.longDagger,
+        serpent_kris: assembledSword('serpent_kris', 17, 12)
+    })),
+    bow: new Map([['needle_recurve', DELIVERY_BLADES.shortBow]])
 };
 
 /** @type {Record<string, SpriteSpec>} */
@@ -120,13 +130,27 @@ const FLASK_COLORS_BY_BASE = new Map(Object.entries({
 const ORB_GEOMETRY = {
     purple: { halo: '#c8a0ff', count: 0 }, fire: { halo: '#f88a4f', count: 5, grip: [11, 16] },
     cold: { halo: '#a5deff', count: 4, grip: [11, 15] }, light: { halo: '#ffe6a3', count: 4, grip: [11, 15] },
-    chaos: { halo: '#d989ee', count: 4, grip: [11, 15] }
+    chaos: { halo: '#d989ee', count: 4, grip: [11, 15] },
+    poison: { halo: '#91d476', count: 4, grip: [11, 15] }
 };
 const ORB_ART = new Map(Object.entries(ORB_GEOMETRY).map(([element, { halo, count, grip }]) => [element, {
     still: { file: deliveryFile(`orb-${element}`), grip: [3, 7], halo },
     cast: Array.from({ length: count }, (_, index) => ({ file: deliveryFile(`orb-${element}-0${index + 1}`), grip, halo }))
 }]));
 const ORB_CAST_FRAME_MS = 36;
+const SKULL_ORBS = ['broken', 'fragmented', 'whole', 'perfect', 'hardened'].map(name => ({
+    still: { file: deliveryFile(`skulls/${name}`), grip: [3, 7], halo: '#a3baac' }, cast: []
+}));
+const SKULL_ORB_BY_BASE = new Map([
+    ['apprentice_familiar_wand', SKULL_ORBS[0]], ['pact_familiar_wand', SKULL_ORBS[1]],
+    ['spirit_call_wand', SKULL_ORBS[2]], ['spiritbound_wand', SKULL_ORBS[2]],
+    ['gravebind_scepter', SKULL_ORBS[3]], ['ritual_familiar_staff', SKULL_ORBS[3]],
+    ['astral_familiar_staff', SKULL_ORBS[4]], ['archon_familiar_staff', SKULL_ORBS[4]]
+]);
+const ORB_DEFAULT_ELEMENT = new Map([
+    ['ember_wand', 'fire'], ['spark_rod', 'light'], ['storm_rod', 'light'], ['tempest_scepter', 'light'],
+    ['void_archon_staff', 'chaos'], ['abyss_chant_staff', 'chaos'], ['genesis_void_staff', 'chaos']
+]);
 
 const MATERIALS = [
     ['#8b8684', '#beb3a1'], ['#8494a4', '#c7d3d7'], ['#a5927b', '#e9dcb6']
@@ -156,8 +180,8 @@ const censerStrip = (file, headY, hitFrame, idleMs = 0) => {
 };
 const CUP_CENSER_ART = censerStrip('bell-04', 18, 3);
 // The bottom edge of the last opaque row, measured from the grip in equipped dots.
-const BELL_CENSER_ART = { ...censerStrip('bell-06', 19, 5), shaftEnd: (55.5 - CENSER_GRIP[1]) * CENSER_SCALE };
-const SAW_CENSER_ART = censerStrip('saw', 18, null, 80);
+const BELL_CENSER_ART = { ...censerStrip('bell-06', 19, 5), motion: 'censerPlant', shaftEnd: (55.5 - CENSER_GRIP[1]) * CENSER_SCALE };
+const SAW_CENSER_ART = { ...censerStrip('saw', 18, null, 80), motion: 'censerPush' };
 const CENSER_ART_BY_BASE = new Map([
     ['rod_censer', CUP_CENSER_ART], ['ironbolt_censer', CUP_CENSER_ART], ['thunderiron_censer', CUP_CENSER_ART],
     ['stone_censer', BELL_CENSER_ART], ['bronze_censer', BELL_CENSER_ART], ['iron_censer', BELL_CENSER_ART],
@@ -178,7 +202,9 @@ export const stageWeaponShape = (appearance) => {
     return Object.hasOwn(WEAPONS, appearance.stance) ? appearance.stance : null;
 };
 
-const orbArt = appearance => ORB_ART.get(appearance.element || (appearance.baseKey === 'ember_wand' ? 'fire' : 'purple')) || ORB_ART.get('purple');
+const orbArt = appearance => SKULL_ORB_BY_BASE.get(appearance.baseKey)
+    ?? ORB_ART.get(appearance.element || ORB_DEFAULT_ELEMENT.get(appearance.baseKey))
+    ?? ORB_ART.get('purple');
 const orbSpriteSpec = (appearance, elapsed) => {
     const { still, cast } = orbArt(appearance);
     return cast[Math.floor(elapsed / ORB_CAST_FRAME_MS)] || still;

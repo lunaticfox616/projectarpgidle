@@ -114,7 +114,7 @@ async function prepareRelease(destination, html) {
         ['items/pixel-32', '', 525],
         ['enemies/gothic-pixel', '', 261],
         ['ui/pixel/nav-clean', '', 24],
-        ['ui/pixel', 'unlock-wood-ash-', 4]
+        ['ui/pixel/unlock-quatrefoil', '', 3]
     ]) {
         const names = await fs.readdir(path.join(output, dir), { recursive: true });
         const count = names.filter(name => name.startsWith(prefix) && name.endsWith('.png')).length;

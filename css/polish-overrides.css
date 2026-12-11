@@ -1743,73 +1743,7 @@ body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active >
     min-height: 0;
 }
 
-/* Celtic button master: 98 × 39, carved corners end at the 25 × 18 cuts. */
-#content-unlock-panel {
-    --ash-normal: url("../assets/ui/pixel/unlock-wood-ash-normal.png");
-    --ash-ready: url("../assets/ui/pixel/unlock-wood-ash-ready.png");
-    --ash-owned: url("../assets/ui/pixel/unlock-wood-ash-owned.png");
-    --ash-locked: url("../assets/ui/pixel/unlock-wood-ash-locked.png");
-    --skin-accent: #c3d4e8;
-    --skin-line: #38414e;
-    --skin-line-strong: #556271;
-    --skin-panel: #181d25;
-}
-#content-unlock-panel .unlocks-view { background: linear-gradient(155deg, #1b2029, #10141b 65%, #161b22); }
-#content-unlock-panel .fam-gear { --fam: #bac6d5; }
-#content-unlock-panel .unlock-ruler, #content-unlock-panel .unlock-corner { background: #171d26; color: #c2ccdb; }
-#content-unlock-panel .unlock-tick.is-now { background: #cad8e8; color: #171b22; }
-#content-unlock-panel .unlock-now { background: #b4c9e30a; box-shadow: inset 1px 0 #bbcee54d, inset -1px 0 #bbcee54d; }
-#content-unlock-panel .unlock-over-win { background: #d6e7fc19; box-shadow: inset 0 0 0 1px #c5d9edc9; }
-#content-unlock-panel .unlock-over-now { background: #b7cee8a8; }
-#content-unlock-panel .unlock-over .is-ready { background: #eaf3ff; box-shadow: 0 0 2px #bed6f7; }
-#content-unlock-panel .unlock-edge { background: #d9e5f4; color: #18202b; }
-#content-unlock-panel .unlock-to-now { background: #202832; color: #ecf2fa; box-shadow: inset 0 0 0 1px #617388; }
-
-#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act, .unlock-unknown:disabled) {
-    --wood: var(--ash-normal);
-    --wood-width: 6px 8px;
-    box-sizing: border-box;
-    border: 1px solid transparent;
-    border-radius: 2px;
-    border-image: var(--wood) 18 25 fill / var(--wood-width) / 0 round;
-    image-rendering: pixelated;
-    background: transparent;
-    color: #171b22;
-    text-shadow: none;
-    box-shadow: 0 2px 4px #080b1080;
-    opacity: 1;
-}
-#content-unlock-panel .unlock-card { padding: 2px 7px 2px 4px; gap: 3px; }
-#content-unlock-panel .unlock-card .unlock-ic { --ic: min(var(--icon), calc(100% - 2px)); height: min(var(--icon), 100%); width: auto; aspect-ratio: 1; background: #647080; }
-#content-unlock-panel .unlock-card .unlock-ic img { background: #232a34; }
-#content-unlock-panel .unlock-card .unlock-card-text b { color: #171b22; }
-#content-unlock-panel .unlock-card .unlock-card-gain { color: #39414f; }
-#content-unlock-panel .unlock-card .unlock-chip { background: #e4eaf2; color: #252d39; }
-#content-unlock-panel .unlock-pip { --wood-width: 4px 6px; padding-inline: 4px; line-height: 1.1; }
-#content-unlock-panel :is(.is-far, .is-soon, .unlock-unknown:disabled, .unlock-act:disabled) { --wood: var(--ash-locked); color: #12161e; }
-#content-unlock-panel :is(.is-far, .is-soon) .unlock-card-gain { color: #151923; }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-owned,
-#content-unlock-panel .unlock-act[data-open-content] { --wood: var(--ash-owned); }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready,
-#content-unlock-panel .unlock-act.is-go { --wood: var(--ash-ready); box-shadow: 0 0 0 1px rgba(210, 228, 250, .65), 0 4px 14px rgba(130, 175, 225, .28); }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-planned { outline: 1px dashed #b9ccdf; outline-offset: 2px; }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-goal { outline: 2px solid #a5c8d1; outline-offset: 2px; }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-chosen { outline: 1px solid #46596e; outline-offset: 0; box-shadow: 0 0 0 2px #f4f7fb, 0 0 12px rgba(215, 228, 245, .45); }
-#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act):focus-visible { outline: 2px solid #c5e3ff; outline-offset: 3px; }
-#content-unlock-panel .unlock-act { padding: 6px 10px; min-height: 36px; }
-#content-unlock-panel .is-owned .unlock-ic::after, #content-unlock-panel .unlock-pip.is-owned::after {
-    content: "✓"; position: absolute; right: 0; bottom: 0; padding: 0 2px;
-    color: #dceee9; background: #2a5c55; font: bold 9px/11px sans-serif;
-}
-#content-unlock-panel :is(.is-far, .is-soon) .unlock-ic::after {
-    content: ""; position: absolute; top: 4px; left: 2px; width: 5px; height: 4px;
-    border-radius: 1px; background: #d8dee7; box-shadow: 0 -2px 0 -1px #28313e, 0 -3px 0 -1px #d8dee7;
-}
-#content-unlock-panel .unlock-unseen { background: #425974; color: #f1f6fc; }
-@media (prefers-reduced-motion: no-preference) {
-    #content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready:not(.is-chosen) { animation: unlock-ice 2.4s ease-in-out infinite alternate; }
-}
-@keyframes unlock-ice { to { box-shadow: 0 0 0 1px #d7e8fcdd, 0 3px 10px #aac8f066; } }
+/* 해금 탭 단추의 바탕과 틀은 css/unlock-tab.css가 소유한다(2026-12-11 고딕 사엽 단추). */
 
 /* Unlocks tab: keep inline chips, pins, stats & goal links compact inside 412px portrait view */
 :root body[data-ui-skin].mobile-primary-navigation #content-unlock-panel :is(.unlock-next-chip, .unlock-pin, .unlock-stat.is-ready, .unlock-plan-steps button, .unlock-goal button) {

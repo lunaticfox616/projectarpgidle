@@ -25,14 +25,20 @@ function warriorWeapon(item, owner) {
 
 /** Most items need no other equipped item. Preserve that fast path before asking for the active view. */
 export function needsEquipmentStatView(item, owner) {
-    return item.uniqueEffectKey === 'mirrorOppositeRing' || warriorWeapon(item, owner);
+    return Object.hasOwn(MIRROR_SLOT_PAIRS, item.uniqueEffectKey) || warriorWeapon(item, owner);
 }
 
+/** 반대편 칸을 복사하는 고유(거울 반지·엮인 나이테는 반지, 마주 잡은 손은 장갑). 거울끼리는 서로 복사하지 않는다. */
+const MIRROR_SLOT_PAIRS = Object.freeze({
+    mirrorOppositeRing: Object.freeze({ '반지1': '반지2', '반지2': '반지1' }),
+    mirrorOppositeGlove: Object.freeze({ '장갑1': '장갑2', '장갑2': '장갑1' })
+});
+
 function mirrorSource(slot, item, equipment) {
-    if (item.uniqueEffectKey !== 'mirrorOppositeRing') return { slot: null, item: null };
-    const opposite = slot === '반지1' ? '반지2' : slot === '반지2' ? '반지1' : null;
+    const pairs = Object.hasOwn(MIRROR_SLOT_PAIRS, item.uniqueEffectKey) ? MIRROR_SLOT_PAIRS[item.uniqueEffectKey] : null;
+    const opposite = pairs && Object.hasOwn(pairs, slot) ? pairs[slot] : null;
     const source = opposite && equipment ? equipment[opposite] : null;
-    if (!source || source.uniqueEffectKey === 'mirrorOppositeRing') return { slot: null, item: null };
+    if (!source || Object.hasOwn(MIRROR_SLOT_PAIRS, source.uniqueEffectKey)) return { slot: null, item: null };
     return { slot: opposite, item: source };
 }
 

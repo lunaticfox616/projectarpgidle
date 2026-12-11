@@ -214,73 +214,89 @@ body.desktop-windowed-ui #content-unlock-panel>.unlocks-view{flex:1 1 0;height:a
 }
 
 @layer overrides {
-/* Celtic button master: 98 × 39, carved corners end at the 25 × 18 cuts. */
+/* 고딕 사엽 단추(2026-12-11 사용자: 흰 단추만 있어 눈이 아프다, 해금 종류별 미감과 가시성). 이전의 흰 재 나무 단추(unlock-wood-ash)를 바꾼다.
+   틀(assets/ui/pixel/unlock-quatrefoil, scripts/build-unlock-quatrefoil.cjs)은 바탕이 비어 있고 바탕은 갈래(--fam-fill)와 상태가 칠한다:
+   열린 칸은 갈래 색, 지금 가능한 칸은 밝은 갈래 색에 금빛 틀, 조건을 기다리는 칸은 어둡게 가라앉고, 자동 개방은 빗금이 더해진다.
+   모서리 장식이 원본의 23px까지라 그 자리에서 자른다. */
 #content-unlock-panel {
-    --ash-normal: url("../assets/ui/pixel/unlock-wood-ash-normal.png");
-    --ash-ready: url("../assets/ui/pixel/unlock-wood-ash-ready.png");
-    --ash-owned: url("../assets/ui/pixel/unlock-wood-ash-owned.png");
-    --ash-locked: url("../assets/ui/pixel/unlock-wood-ash-locked.png");
+    --qf-normal: url("../assets/ui/pixel/unlock-quatrefoil/normal.png");
+    --qf-hover: url("../assets/ui/pixel/unlock-quatrefoil/hover.png");
+    --qf-pressed: url("../assets/ui/pixel/unlock-quatrefoil/pressed.png");
     --skin-accent: #c3d4e8;
     --skin-line: #38414e;
     --skin-line-strong: #556271;
     --skin-panel: #181d25;
 }
 #content-unlock-panel .unlocks-view { background: linear-gradient(155deg, #1b2029, #10141b 65%, #161b22); }
-#content-unlock-panel .fam-gear { --fam: #bac6d5; }
+#content-unlock-panel .fam-gear { --fam-fill: #6e4720; }
+#content-unlock-panel .fam-rune { --fam-fill: #25427a; }
+#content-unlock-panel .fam-growth { --fam-fill: #2d5c33; }
 #content-unlock-panel .unlock-ruler, #content-unlock-panel .unlock-corner { background: #171d26; color: #c2ccdb; }
 #content-unlock-panel .unlock-tick.is-now { background: #cad8e8; color: #171b22; }
 #content-unlock-panel .unlock-now { background: #b4c9e30a; box-shadow: inset 1px 0 #bbcee54d, inset -1px 0 #bbcee54d; }
 #content-unlock-panel .unlock-over-win { background: #d6e7fc19; box-shadow: inset 0 0 0 1px #c5d9edc9; }
 #content-unlock-panel .unlock-over-now { background: #b7cee8a8; }
-#content-unlock-panel .unlock-over .is-ready { background: #eaf3ff; box-shadow: 0 0 2px #bed6f7; }
+#content-unlock-panel .unlock-over .is-ready { background: #ffe9b8; box-shadow: 0 0 2px #e8b45a; }
 #content-unlock-panel .unlock-edge { background: #d9e5f4; color: #18202b; }
 #content-unlock-panel .unlock-to-now { background: #202832; color: #ecf2fa; box-shadow: inset 0 0 0 1px #617388; }
 
 #content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act, .unlock-unknown:disabled) {
-    --wood: var(--ash-normal);
-    --wood-width: 6px 8px;
+    --qf: var(--qf-normal);
+    --qf-width: 7px;
+    --tile: var(--fam-fill, #4b3b27);
+    --hatch: linear-gradient(transparent, transparent);
     box-sizing: border-box;
     border: 1px solid transparent;
     border-radius: 2px;
-    border-image: var(--wood) 18 25 fill / var(--wood-width) / 0 round;
+    border-image: var(--qf) 23 fill / var(--qf-width) / 0 stretch;
     image-rendering: pixelated;
-    background: transparent;
-    color: #171b22;
-    text-shadow: none;
+    background: var(--hatch), linear-gradient(180deg, color-mix(in srgb, var(--tile) 82%, #fff4dc), var(--tile) 55%, color-mix(in srgb, var(--tile) 72%, #000));
+    color: #f6ecd8;
+    text-shadow: 1px 1px 0 #000a;
     box-shadow: 0 2px 4px #080b1080;
     opacity: 1;
 }
-#content-unlock-panel .unlock-card { padding: 2px 7px 2px 4px; gap: 3px; }
-#content-unlock-panel .unlock-card .unlock-ic { height: min(var(--icon), 100%); width: auto; aspect-ratio: 1; background: #647080; }
-#content-unlock-panel .unlock-card .unlock-ic img { background: #232a34; }
-#content-unlock-panel .unlock-card .unlock-card-text b { color: #171b22; }
-#content-unlock-panel .unlock-card .unlock-card-gain { color: #39414f; }
-#content-unlock-panel .unlock-card .unlock-chip { background: #e4eaf2; color: #252d39; }
-#content-unlock-panel .unlock-pip { --wood-width: 4px 6px; padding-inline: 4px; line-height: 1.1; }
-#content-unlock-panel :is(.is-far, .is-soon, .unlock-unknown:disabled, .unlock-act:disabled) { --wood: var(--ash-locked); color: #12161e; }
-#content-unlock-panel :is(.is-far, .is-soon) .unlock-card-gain { color: #151923; }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-owned,
-#content-unlock-panel .unlock-act[data-open-content] { --wood: var(--ash-owned); }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready,
-#content-unlock-panel .unlock-act.is-go { --wood: var(--ash-ready); box-shadow: 0 0 0 1px rgba(210, 228, 250, .65), 0 4px 14px rgba(130, 175, 225, .28); }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-planned { outline: 1px dashed #b9ccdf; outline-offset: 2px; }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-goal { outline: 2px solid #a5c8d1; outline-offset: 2px; }
-#content-unlock-panel :is(.unlock-card, .unlock-pip).is-chosen { outline: 1px solid #46596e; outline-offset: 0; box-shadow: 0 0 0 2px #f4f7fb, 0 0 12px rgba(215, 228, 245, .45); }
-#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act):focus-visible { outline: 2px solid #c5e3ff; outline-offset: 3px; }
-#content-unlock-panel .unlock-act { padding: 6px 10px; min-height: 36px; }
+#content-unlock-panel .kind-auto { --hatch: repeating-linear-gradient(135deg, #fff4dc14 0 2px, transparent 2px 6px); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act):not(:disabled):hover { --qf: var(--qf-hover); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act):not(:disabled):active { --qf: var(--qf-pressed); }
+#content-unlock-panel .unlock-card { padding: 2px 8px 2px 5px; gap: 3px; }
+#content-unlock-panel .unlock-card .unlock-ic { --ic: min(var(--icon), calc(100% - 2px)); height: min(var(--icon), 100%); width: auto; aspect-ratio: 1; background: color-mix(in srgb, var(--fam, #c9a465) 55%, #1a140d); }
+#content-unlock-panel .unlock-card .unlock-ic img { background: #15110c; }
+#content-unlock-panel .unlock-card .unlock-card-text b { color: #fff3dc; }
+#content-unlock-panel .unlock-card .unlock-card-gain { color: color-mix(in srgb, var(--fam, #e6c47a) 72%, #fff); }
+#content-unlock-panel .unlock-card .unlock-chip { background: #e6c47a; color: #1c140a; text-shadow: none; }
+#content-unlock-panel .unlock-pip { --qf-width: 5px; padding-inline: 5px; line-height: 1.1; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-owned { --tile: var(--fam-fill, #4b3b27); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-short { --tile: color-mix(in srgb, var(--fam-fill, #4b3b27) 62%, #1a1712); }
+#content-unlock-panel :is(.is-far, .is-soon, .unlock-unknown:disabled, .unlock-act:disabled) {
+    --qf: var(--qf-pressed); --tile: color-mix(in srgb, var(--fam-fill, #3a3328) 30%, #18150f); color: #a59b88;
+}
+#content-unlock-panel :is(.is-far, .is-soon) .unlock-card-text b { color: #b6ab96; }
+#content-unlock-panel :is(.is-far, .is-soon) .unlock-card-gain { color: #81796a; }
+#content-unlock-panel .unlock-act[data-open-content] { --tile: #2f5a52; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready, #content-unlock-panel .unlock-act.is-go {
+    --qf: var(--qf-hover); --tile: color-mix(in srgb, var(--fam-fill, #7a5418) 72%, var(--fam, #e6c47a));
+    color: #fff8e6; box-shadow: 0 0 0 1px rgba(255, 226, 160, .55), 0 4px 14px rgba(232, 180, 90, .25);
+}
+#content-unlock-panel .unlock-act.is-go { --tile: #8a5f1c; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-planned { outline: 1px dashed #d9b46a; outline-offset: 2px; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-goal { outline: 2px solid #e8c477; outline-offset: 2px; }
+#content-unlock-panel :is(.unlock-card, .unlock-pip).is-chosen { outline: 1px solid #3a2a14; outline-offset: 0; box-shadow: 0 0 0 2px #fff1cf, 0 0 12px rgba(255, 226, 160, .45); }
+#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act):focus-visible { outline: 2px solid #ffe2a0; outline-offset: 3px; }
+#content-unlock-panel .unlock-act { --qf-width: 9px; padding: 6px 12px; min-height: 36px; }
 #content-unlock-panel .is-owned .unlock-ic::after, #content-unlock-panel .unlock-pip.is-owned::after {
     content: "✓"; position: absolute; right: 0; bottom: 0; padding: 0 2px;
-    color: #dceee9; background: #2a5c55; font: bold 9px/11px sans-serif;
+    color: #eaf7e6; background: #2f6a3a; font: bold 9px/11px sans-serif; text-shadow: none;
 }
 #content-unlock-panel :is(.is-far, .is-soon) .unlock-ic::after {
     content: ""; position: absolute; top: 4px; left: 2px; width: 5px; height: 4px;
     border-radius: 1px; background: #d8dee7; box-shadow: 0 -2px 0 -1px #28313e, 0 -3px 0 -1px #d8dee7;
 }
-#content-unlock-panel .unlock-unseen { background: #425974; color: #f1f6fc; }
+#content-unlock-panel .unlock-unseen { background: #8a5f1c; color: #fff4dc; }
 @media (prefers-reduced-motion: no-preference) {
-    #content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready:not(.is-chosen) { animation: unlock-ice 2.4s ease-in-out infinite alternate; }
+    #content-unlock-panel :is(.unlock-card, .unlock-pip).is-ready:not(.is-chosen) { animation: unlock-glint 2.4s ease-in-out infinite alternate; }
 }
-@keyframes unlock-ice { to { box-shadow: 0 0 0 1px #d7e8fcdd, 0 3px 10px #aac8f066; } }
+@keyframes unlock-glint { to { box-shadow: 0 0 0 1px #ffe2a0dd, 0 3px 12px #e8b45a66; } }
 
 /* Portrait keeps the full routed tree pannable beside a fixed minimap. */
 #content-unlock-panel.is-vertical .unlocks-scroll { right: 30px; touch-action: pan-x pan-y; overscroll-behavior: contain; }
