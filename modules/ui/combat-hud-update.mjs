@@ -42,7 +42,8 @@ function updateEnemyCombatHud(runtime, pStats, zone) {
     let focusedEnemy = bossEnemy || enemies.find(enemy => targetIds.includes(enemy.id)) || enemies[0] || null;
     let enemyListEl = runtime.deps.document.getElementById('ui-enemy-list');
     if (!focusedEnemy) {
-        enemyListEl.hidden = !!runtime.deps.woodsmanBattle.introduction();
+        const introducing = !!runtime.deps.woodsmanBattle.introduction();
+        if (enemyListEl.hidden !== introducing) enemyListEl.hidden = introducing;
         if (enemyListEl.dataset.enemyId !== '') {
             releaseCombatHudTrait(runtime);
             enemyListEl.dataset.enemyId = '';

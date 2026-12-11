@@ -37,7 +37,9 @@ class ExplorationObjectActions {
             wrap.appendChild(this.layer);
         }
         if(this.lastRun!==run){this.buttons.forEach(n=>n.remove());this.buttons.clear();this.lastRun=run;}
-        this.layer.hidden=!run?.objects||!!owner.isBackgroundCalculation;
+        // 매 프레임 오는 자리다: hidden은 같은 값을 다시 써도 스타일을 다시 계산하게 한다(docs/ui-display.md).
+        const hidden=!run?.objects||!!owner.isBackgroundCalculation;
+        if(this.layer.hidden!==hidden)this.layer.hidden=hidden;
     }
 
     syncActOnePassage(owner) {
