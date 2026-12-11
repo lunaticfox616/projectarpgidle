@@ -178,6 +178,7 @@ const DEFAULT_GAME_BLUEPRINT = {
         mobileCombatLogExpanded: false,
         autoEquipEmptySlots: true,
         autoPlaceStumpSeeds: false, // 그루터기 함: 새로 받은 씨앗을 판의 안전한 빈 칸에 놓는다(modules/domain/stump-box-starter.mjs stumpAutoPlant)
+        shareTelemetry: true, // 로그인한 계정의 플레이 기록·오류 보고를 보낸다(modules/browser/telemetry-transport.mjs telemetrySharingAllowed)
         collapsePastLoopMilestones: true,
         autoSalvageEnabled: false,
         autoSalvageRarities: { normal: true, magic: true, rare: false, unique: false },

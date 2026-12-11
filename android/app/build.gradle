@@ -1,5 +1,19 @@
 apply plugin: 'com.android.application'
 
+// 앱 버전은 패치 노트(changelog.md)의 가장 위 "## vX.Y.Z" 하나에서 온다(PC 빌드 desktop/build.cjs도 같다, 2026-12-11).
+// versionCode = X*1000000 + Y*1000 + Z: 스토어에 올릴 때마다 패치 노트 버전을 올려야 한다(같은 번호는 다시 올릴 수 없다).
+def gameVersion = {
+    def found = (file('../../changelog.md').getText('UTF-8') =~ /(?m)^## v(\d+)\.(\d+)\.(\d+)/)
+    if (!found.find()) throw new GradleException('changelog.md has no "## vX.Y.Z" heading')
+    def (major, minor, patch) = [found.group(1), found.group(2), found.group(3)].collect { it as int }
+    [name: "${major}.${minor}.${patch}", code: major * 1000000 + minor * 1000 + patch]
+}()
+
+// 출시 서명: android/keystore.properties(커밋 금지, .gitignore)가 있을 때만 release 빌드에 서명한다. 쓰는 법은 docs/release-procedure.md.
+def releaseKeys = new Properties()
+def releaseKeysFile = rootProject.file('keystore.properties')
+if (releaseKeysFile.exists()) releaseKeysFile.withInputStream { releaseKeys.load(it) }
+
 android {
     namespace = "com.rignin.game"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +21,8 @@ android {
         applicationId "com.rignin.game"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "0.3.1-test.4"
+        versionCode gameVersion.code
+        versionName gameVersion.name
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +30,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (releaseKeysFile.exists()) {
+            release {
+                storeFile rootProject.file(releaseKeys['storeFile'])
+                storePassword releaseKeys['storePassword']
+                keyAlias releaseKeys['keyAlias']
+                keyPassword releaseKeys['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKeysFile.exists()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

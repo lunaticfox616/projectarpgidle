@@ -889,6 +889,8 @@ const LANGUAGE_PACK_EN = Object.freeze({
         '빈 장비 칸에 자동 장착': 'Auto-equip into empty slots',
         '그루터기 함 빈 칸에 자동 배치': 'Auto-place into empty Stump Box cells',
         '새로 얻은 씨앗을 상극이나 공명을 깨지 않는 빈 칸에 놓습니다.': 'New seeds go on an empty cell that breaks no clash or resonance.',
+        '플레이 기록과 오류 보고 보내기': 'Send play records and error reports',
+        '로그인했을 때 전투 결과, 성능, 오류 기록을 게임 개선에 씁니다. 끄면 보내지 않습니다.': 'While signed in, battle results, performance and error records help improve the game. Turn off to send nothing.',
         '자동 해체와 아이템 필터 끄기': 'Turn off auto-salvage and item filter',
         '안내나 선택 창이 뜨면 멈춤': 'Pause when a guide or choice window opens',
         '창과 메뉴 배치': 'Windows and menus',

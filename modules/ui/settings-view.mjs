@@ -12,6 +12,7 @@ const SETTING_CHECKS = Object.freeze({
     'chk-pause-overlay': ['pauseGameOnOverlay'],
     'chk-auto-equip-empty': ['autoEquipEmptySlots'],
     'chk-auto-place-stump': ['autoPlaceStumpSeeds'],
+    'chk-share-telemetry': ['shareTelemetry'],
     'chk-loop-disable-item-automation': ['disableItemAutomationAfterLoop'],
     'chk-tab-noti': ['tabNotiEnabled'],
     'chk-social-chat-noti': ['socialChatNotifications'],

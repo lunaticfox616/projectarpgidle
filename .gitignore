@@ -42,6 +42,8 @@ __pycache__/
 *.aab
 *.jks
 *.keystore
+# 출시 서명 비밀번호 파일(android/app/build.gradle이 읽는다): 절대 커밋하지 않는다.
+keystore.properties
 
 # Private art is restored locally from projectarpgidle-assets (see docs/github-publish-20261001.md).
 /assets/playable/hana/

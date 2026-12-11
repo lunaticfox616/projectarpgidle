@@ -38,8 +38,13 @@ export function telemetryRememberPlaytestDailyLimit(env, table, error) {
     return true;
 }
 
+/** 설정 '플레이 기록과 오류 보고 보내기'(settings.shareTelemetry, 기본 켜짐; 2026-12-11 출시 준비: 개인정보처리방침의 거부 방법). */
+export function telemetrySharingAllowed(env) {
+    return env.deps.game?.settings?.shareTelemetry !== false;
+}
+
 export async function telemetryPostPlaytestRow(env, table, body) {
-    if (!telemetryGetPlaytestUserId(env) || telemetryIsPlaytestTableUnavailable(env, table)) return false;
+    if (!telemetrySharingAllowed(env) || !telemetryGetPlaytestUserId(env) || telemetryIsPlaytestTableUnavailable(env, table)) return false;
     if (typeof env.deps.cloudJsonRequest !== 'function') return false;
     try {
         await env.deps.cloudJsonRequest(`/rest/v1/${table}`, {

@@ -122,6 +122,8 @@ alter table public.playtest_runs add column if not exists ghost_snapshot jsonb n
 
 create index if not exists playtest_runs_user_created_idx on public.playtest_runs(user_id, created_at desc);
 create index if not exists playtest_runs_class_created_idx on public.playtest_runs(ascend_class, created_at desc);
+-- 넣을 때마다 도는 30일 지난 줄 정리(아래 트리거)가 표 전체를 훑지 않게 한다(2026-12-11 출시 점검).
+create index if not exists playtest_runs_created_idx on public.playtest_runs(created_at);
 alter table public.playtest_runs enable row level security;
 
 drop policy if exists "playtest_runs_insert_own" on public.playtest_runs;
@@ -167,6 +169,7 @@ create table if not exists public.client_error_reports (
 );
 
 create index if not exists client_errors_user_created_idx on public.client_error_reports(user_id, created_at desc);
+create index if not exists client_errors_created_idx on public.client_error_reports(created_at);
 alter table public.client_error_reports enable row level security;
 
 drop policy if exists "client_error_reports_insert_own" on public.client_error_reports;

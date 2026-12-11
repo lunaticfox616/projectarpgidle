@@ -4,7 +4,7 @@
 
 `npm run android:sync`는 `build:mobile` 후 Capacitor Android 동기화를 실행한다.
 `capacitor.config.json`의 앱 ID는 `com.rignin.game`, 웹 산출물은 `www/`다.
-현재 Gradle 소스는 versionName `0.3.1-test.4`, versionCode 4, min SDK 24, target/compile SDK 36이다.
+버전은 2026-12-11부터 `changelog.md` 맨 위 버전에서 온다(0.3.76 → versionName `0.3.76`, versionCode 3076; 이전 시험판은 `0.3.1-test.4`, versionCode 4). min SDK 24, target/compile SDK 36이다. 스토어용 서명·AAB는 [출시 절차](release-procedure.md#5-2-안드로이드-aab-만들기-사용자-pc에서).
 이 문서 정리에서 APK를 새로 빌드·설치하거나 인증·실기기 성능을 검증하지 않았다.
 아래 test.1~3 APK·인증서·검사 결과는 당시 산출물 기록이며 최신 배포 여부를 뜻하지 않는다.
 
@@ -76,7 +76,7 @@ npm run android:sync
 ```
 
 결과는 `android/app/build/outputs/apk/debug/app-debug.apk`다. 디버그 키를 유지해야 기존 설치 위에
-업데이트할 수 있다. 키 파일을 저장소에 커밋하지 않는다. 새 버전을 배포할 때 `versionCode`를 올린다.
+업데이트할 수 있다. 키 파일을 저장소에 커밋하지 않는다. 새 버전을 배포할 때 `changelog.md`의 버전을 올린다(versionCode가 거기서 나온다).
 
 샌드박스 실행 계정의 기본 디버그 키는 최초 설치본의 키와 다를 수 있다. test.2는 최초 빌드에
 사용한 `C:/Users/pjh46/.android/debug.keystore`로 `apksigner sign --ks`를 실행해 최종 APK를

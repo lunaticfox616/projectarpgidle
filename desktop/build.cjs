@@ -8,12 +8,9 @@ const { packager } = require('@electron/packager');
 const { decodePng, encodePng } = require('../scripts/lib/png.cjs');
 
 const here = __dirname, root = path.resolve(here, '..'), stage = path.join(here, 'stage'), out = path.join(here, 'out'), dist = path.join(root, 'dist');
-const PRIVATE_ART = ['assets/stage-vfx/vfx.png', 'assets/stage-vfx/vfx2.png', 'assets/stage-vfx/vfx3.png'];
+const { missingRuntimePrivateArt } = require('../scripts/lib/private-paths');
 const ICON = 'assets/ui/pixel/rignin-logo-120.png', ICON_SIZES = [256, 128, 64, 48, 32, 16], LOCALES = ['en-US.pak', 'ko.pak'];
 
-function missingArt(base) {
-    return PRIVATE_ART.filter(rel => !fs.existsSync(path.join(base, rel)));
-}
 /** The newest version in the patch notes (## v0.3.44). */
 function gameVersion() {
     const found = /^## v(\d+\.\d+\.\d+)/m.exec(fs.readFileSync(path.join(root, 'changelog.md'), 'utf8'));
@@ -61,10 +58,10 @@ function icoFrom(file) {
 }
 
 async function build() {
-    const missing = missingArt(root);
+    const missing = missingRuntimePrivateArt(root);
     if (missing.length) throw new Error(`구입한 이펙트 그림이 없습니다(비공개 저장소에서 받아 두세요): ${missing.join(', ')}`);
     if (!process.argv.includes('--skip-web')) execSync('npm run build', { cwd: root, stdio: 'inherit' });
-    if (missingArt(dist).length) throw new Error('dist에 이펙트 그림이 빠졌습니다: npm run build를 다시 하세요');
+    if (missingRuntimePrivateArt(dist).length) throw new Error('dist에 이펙트 그림이 빠졌습니다: npm run build를 다시 하세요');
     // Only these two generated folders are ever removed.
     for (const dir of [stage, out]) {
         if (path.dirname(dir) !== here) throw new Error('Invalid output directory');
