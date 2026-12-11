@@ -4,16 +4,18 @@
 // 탭끼리는 localStorage로 말한다(다른 탭의 storage 이벤트). 같은 저장소의 바뀜은 쓴 차례대로 닿으므로, 새 탭이 "넘겼다"(HANDOVER_KEY)를 받을
 // 때는 앞 탭이 그 전에 쓴 저장도 이미 와 있다(BroadcastChannel로 답하면 답이 저장보다 먼저 닿아 저장 전 값을 읽은 적이 있다).
 // 게임을 돌리는 탭은 열려 있다는 표시(OPEN_KEY, 탭 id와 시각)를 OPEN_BEAT_MS마다 새로 쓰고 떠날 때 지운다. 새로운 표시가 있으면 새 탭은
-// 인사(HELLO_KEY)하고 HELLO_WAIT_MS까지 "넘겼다"를 기다린다. 표시가 없거나 OPEN_FRESH_MS보다 오래됐으면(지우지 못하고 꺼진 앱, 오래 숨은 탭)
-// 인사만 하고 바로 부팅한다(혼자 여는 게임의 부팅을 늦추지 않는다). 둘이 함께 인사하면 나중에 연 탭이 이어 받는다. 잠금(Web Locks)은 쓰지
-// 않는다: 잠금을 쥔 페이지는 새 서비스 워커로 바뀌거나 오프라인에서 새로고침할 때 멈추곤 했다(tests/browser/service-worker.spec.js).
+// 인사(HELLO_KEY)하고 "넘겼다"를 기다린다: 앞 탭이 표시를 지우면(넘기거나 닫혀서) 바로, 아니면 HANDOVER_WAIT_MS 뒤에 부팅한다. 1.5초만 기다리던
+// 때(2026-12-11까지)는 바쁜 기기에서 앞 탭의 답이 늦어 새 탭이 예전 저장으로 부팅했고, 앞 탭의 저장하지 않은 진행이 사라졌다(브라우저 검사 부하 측정).
+// 표시가 없거나 OPEN_FRESH_MS보다 오래됐으면(지우지 못하고 꺼진 앱, 오래 숨은 탭) 인사만 하고 바로 부팅한다(혼자 여는 게임의 부팅을
+// 늦추지 않는다). 둘이 함께 인사하면 나중에 연 탭이 이어 받는다. 잠금(Web Locks)은 쓰지 않는다: 잠금을 쥔 페이지는 새 서비스 워커로 바뀌거나 오프라인에서 새로고침할 때 멈추곤 했다(tests/browser/service-worker.spec.js).
 // js/main.js bootWhenTabMayRun이 ready()를 기다려 부팅한다. sessionStorage가 없는 페이지는 예전처럼 막지 않는다.
 const STANDBY_KEY = 'rignin-game-standby';
 const OPEN_KEY = 'rignin-game-open';
 const HELLO_KEY = 'rignin-game-hello';
 const HANDOVER_KEY = 'rignin-game-handover';
-const HELLO_WAIT_MS = 1500;
-const SAVE_WINDOW_MS = HELLO_WAIT_MS - 300;
+const HANDOVER_WAIT_MS = 8000;
+const SAVE_WINDOW_MS = HANDOVER_WAIT_MS - 500;
+const OPEN_CHECK_MS = 250;
 const OPEN_BEAT_MS = 5000;
 const OPEN_FRESH_MS = 12000;
 
@@ -27,6 +29,7 @@ export class GameTabGuard {
         this.beat = null;
         this.disposed = false;
         this.claimTimer = null;
+        this.claimCheck = null;
         this.onStorage = this.onStorage.bind(this);
         this.onPageHide = () => this.markOpen(false);
         this.onPageShow = event => { if (event.persisted && !this.yielded && !this.boot) this.markOpen(true); };
@@ -111,7 +114,8 @@ export class GameTabGuard {
         else if (event.key === HELLO_KEY) this.heardHello(event.newValue);
     }
 
-    /** Says hello and resolves at once when no tab is open, else once the open tab has saved and handed over or after HELLO_WAIT_MS. */
+    /** Says hello and resolves at once when no tab is open, else once the open tab has saved and handed over, its open mark is gone
+     * (it left, or handed over before this tab heard it) or after HANDOVER_WAIT_MS. */
     claim() {
         return new Promise(resolve => {
             this.deps.window.addEventListener('storage', this.onStorage);
@@ -119,12 +123,23 @@ export class GameTabGuard {
             this.deps.window.addEventListener('pagehide', this.onPageHide);
             this.deps.window.addEventListener('pageshow', this.onPageShow);
             const waits = this.anotherTabOpen();
-            this.boot = () => { this.boot = null; this.markOpen(true); resolve(); };
+            this.boot = () => { this.boot = null; this.stopWaiting(); this.markOpen(true); resolve(); };
             this.self.at = Date.now();
             this.writeKey(HELLO_KEY, `${this.self.id} ${this.self.at} ${waits ? 1 : 0}`);
-            if (waits) this.claimTimer = (0, this.deps.setTimeout)(() => { if (this.boot) this.boot(); }, HELLO_WAIT_MS);
+            if (waits) this.waitForHandover();
             else this.boot();
         });
+    }
+
+    waitForHandover() {
+        this.claimTimer = (0, this.deps.setTimeout)(() => { if (this.boot) this.boot(); }, HANDOVER_WAIT_MS);
+        this.claimCheck = (0, this.deps.setInterval)(() => { if (this.boot && !this.anotherTabOpen()) this.boot(); }, OPEN_CHECK_MS);
+    }
+
+    stopWaiting() {
+        if (this.claimTimer !== null) (0, this.deps.clearTimeout)(this.claimTimer);
+        if (this.claimCheck !== null) (0, this.deps.clearInterval)(this.claimCheck);
+        this.claimTimer = this.claimCheck = null;
     }
 
     /** Lifts the loading cover (html.app-preload). A booting page does it in js/main.js revealStartupScreen; a standby page never boots, so
@@ -154,8 +169,7 @@ export class GameTabGuard {
         this.yielded = true;
         this.boot = null;
         this.markOpen(false);
-        if (this.claimTimer !== null) (0, this.deps.clearTimeout)(this.claimTimer);
-        this.claimTimer = null;
+        this.stopWaiting();
         this.deps.window.removeEventListener('storage', this.onStorage);
         this.deps.window.removeEventListener('pagehide', this.onPageHide);
         this.deps.window.removeEventListener('pageshow', this.onPageShow);

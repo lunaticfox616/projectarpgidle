@@ -341,7 +341,9 @@ test('a second tab takes the game over with unsaved progress and the first tab s
     expect(await page.evaluate(() => saveGame({ skipCloudSync: true }))).toBe(false);
     expect(await second.evaluate(() => JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY)).level)).toBe(39);
     await page.locator('#btn-startup-standby').click();
-    await expect(second.locator('#startup-standby')).toBeVisible();
+    // 이 한 걸음은 두 번의 부팅을 차례로 기다린다: 앞 탭이 다시 불러와 인사하고, 뒤 탭이 저장한 뒤 다시 불러와 대기 화면이 된다.
+    // 혼자 돌면 5초, 같은 러너의 다른 검사와 겹치면 10초를 넘었다(2026-12-11 측정).
+    await expect(second.locator('#startup-standby')).toBeVisible({ timeout: 30_000 });
     await page.locator('#btn-startup-guest').click();
     await expect.poll(() => page.evaluate(() => gameplayStarted && game.level)).toBe(40);
     expect([...failures, ...secondFailures]).toEqual([]);
