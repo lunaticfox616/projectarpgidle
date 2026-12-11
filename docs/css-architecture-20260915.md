@@ -117,7 +117,12 @@ scheduled a restyle from `body`. Headless Chromium, 1600×900, equipment window 
 | --- | --- | --- |
 | one item tooltip write | 3.3 ms | 0.1 ms |
 | hovering the bag, per second | 226 ms | 129 ms |
+| hovering the bag, per drawn frame | 29.8 ms | 14.2 ms |
 | fight running, pointer still, per second | 134 ms | 57 ms |
+
+The page is saturated in this setup (about 1,000 ms of tasks per second), so the freed time went
+to more frames (7.7 to about 9.6 per second) and the per-second rows understate the change. The
+observer and its lookups take about 4 ms of script per second there (about 60 callbacks).
 
 ## Build and delivery
 
