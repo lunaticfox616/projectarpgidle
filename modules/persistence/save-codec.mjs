@@ -1,6 +1,6 @@
 import * as values from './save-values.mjs';
 
-const RUNTIME_ONLY_SAVE_KEYS = Object.freeze(['talentCardRuntime', 'lastCombatStats', 'lastCombatStatsAt']);
+const RUNTIME_ONLY_SAVE_KEYS = Object.freeze(['talentCardRuntime', 'lastCombatStats', 'lastCombatStatsAt', 'defeatWaiting']);
 
 /** Save encoding does not write to storage or mutate the live game. */
 export class SaveCodec {

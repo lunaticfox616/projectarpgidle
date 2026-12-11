@@ -4,5 +4,7 @@ import { createDefeatFadeView } from './ui/defeat-fade-view.mjs';
 window.GameModules.defeatFadeView = createDefeatFadeView({
     get document() { return document; },
     get window() { return window; },
-    get uiDisplay() { return uiDisplay; }
+    get uiDisplay() { return uiDisplay; },
+    get game() { return game; },
+    get _t() { return _t; }
 });

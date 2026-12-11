@@ -10,10 +10,14 @@ export function offlineGetOfflineEfficiencySources(env, state) {
     return rows.filter(row => row.rate > 0);
 }
 
+/** 유료 기능 longerIdle(앱에서 사고 스팀판에는 들어 있다, js/app-platform.js owns)이 해금 단계의 방치 한도에 더하는 시간. */
+const PAID_IDLE_BONUS_HOURS = 6;
+
 /** The hours the settlement counts and the share of them fought, from the owned 강화 steps plus the outside sources (capped). */
 export function offlineGetOfflineProgressConfig(env, state) {
     let owner = state || {};
-    let hours = env.deps.OFFLINE_PROGRESS_RECOGNITION_HOURS[env.deps.contentProgression.rank('offlineHours', owner)];
+    let hours = env.deps.OFFLINE_PROGRESS_RECOGNITION_HOURS[env.deps.contentProgression.rank('offlineHours', owner)]
+        + (env.deps.appPlatform.owns('longerIdle') ? PAID_IDLE_BONUS_HOURS : 0);
     let baseRate = env.deps.OFFLINE_PROGRESS_EFFICIENCY_RATES[env.deps.contentProgression.rank('offlineRate', owner)];
     let recognitionLimitMs = hours * 60 * 60 * 1000;
     let efficiencySources = offlineGetOfflineEfficiencySources(env, owner);

@@ -48,6 +48,7 @@ export const flights = createEnemyFlights({
     get woodsmanBattle() { return woodsmanBattle; },
 });
 export const defeat = createCombatDefeat({
+    get appPlatform() { return appPlatform; },
     get OCEAN_ZONE_ID() { return OCEAN_ZONE_ID; },
     get isAutoOceanDive() { return isAutoOceanDive; },
     get ensureOceanState() { return ensureOceanState; },

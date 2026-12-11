@@ -33,6 +33,7 @@ export function* flowStartMoving(env, isTown) {
         }]});
     }
     env.owner.isTownReturning = !!isTown;
+    env.owner.defeatWaiting = false;
     env.owner.combatHalted = false;
     env.owner.enemies = [];
     env.owner.encounterPlan = [];

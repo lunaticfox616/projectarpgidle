@@ -288,9 +288,12 @@ function updateOceanDepthProgress(runtime) {
 }
 
 function updateRoomMoveProgress(runtime) {
-    let readyPct = Math.min(100, (1 - runtime.deps.game.moveTimer / runtime.deps.game.moveTotalTime) * 100);
-    setTextById(runtime, 'ui-progress-label', runtime.deps.game.isTownReturning ? '🏕️ 재정비 중...' : '다음 구간 준비');
-    setTextById(runtime, 'ui-move-time-text', (0, runtime.deps._t)('{max}초', { max: Math.max(0, runtime.deps.game.moveTimer).toFixed(1) }));
+    const game = runtime.deps.game;
+    const _t = runtime.deps._t;
+    const readyPct = Math.min(100, (1 - game.moveTimer / game.moveTotalTime) * 100);
+    const label = game.isTownReturning ? _t('🏕️ 재정비 중...') : game.defeatWaiting ? _t('☠️ 부활 대기') : _t('다음 구간 준비');
+    setTextById(runtime, 'ui-progress-label', label);
+    setTextById(runtime, 'ui-move-time-text', _t('{max}초', { max: Math.max(0, game.moveTimer).toFixed(1) }));
     setCombatProgressGaugePercent(runtime, readyPct);
 }
 

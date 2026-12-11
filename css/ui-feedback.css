@@ -7,6 +7,12 @@ body { font-family: var(--font-body); }
 .battle-defeat-dark { position: absolute; inset: 0; background: #000; animation: battle-defeat-dark 900ms ease-in forwards; }
 @keyframes battle-defeat-dark { from { opacity: .3; background: #5a0a0a; } 35% { opacity: .62; background: #2a0505; } to { opacity: 1; background: #000; } }
 @keyframes battle-defeat-lift { 0%, 55% { opacity: 1; } to { opacity: 0; } }
+/* 부활 대기(유료 기능 없이 15초, defeat-fade-view.mjs): 전투 배치에서는 이동 막대가 숨어 있어 전장 위에 센다. 어둠(20) 위에 둔다. */
+.battle-revive-countdown { position: absolute; left: 50%; top: round(down, 66%, 1px); z-index: 21; display: grid; justify-items: center; gap: 2px; padding: 6px 14px 7px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); background: rgb(12 10 8 / 88%); box-shadow: inset 0 0 0 1px rgb(215 179 111 / 22%), 0 2px 8px rgb(0 0 0 / 55%); color: var(--color-accent-gold); text-align: center; pointer-events: none; transform: translateX(round(-50%, 1px)); }
+/* PC 창 배치는 전장이 화면 전체라 66%가 아래 원형 지도에 가린다: 영웅 발밑 바로 아래로. */
+body.desktop-windowed-ui .battle-revive-countdown { top: round(down, 56%, 1px); }
+.battle-revive-label { font-size: var(--font-size-ui); font-weight: var(--font-weight-emphasis); white-space: nowrap; }
+.battle-revive-seconds { font-size: var(--font-size-heading); font-weight: var(--font-weight-emphasis); line-height: 1; color: #f1dca8; }
 :is(h1, h2, h3, h4, h5, h6, [class~="title"], [class$="-title"], [class*="-title "]) {
   font-family: var(--font-title);
 }

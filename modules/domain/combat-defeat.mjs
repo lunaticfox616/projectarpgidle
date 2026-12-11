@@ -1,5 +1,7 @@
 // Current owner and explicit service ports are supplied per call; no game or restored queues are captured.
 const DEFEAT_RECOVERY_SECONDS = 3;
+/** 무료 앱·웹의 사망 뒤 대기(초). 유료 기능 noDeathWait가 있으면 DEFEAT_RECOVERY_SECONDS만 쉰다(js/app-platform.js owns). */
+const FREE_DEFEAT_WAIT_SECONDS = 15;
 
 /** 자동 재잠수로 들어간 잠수에서, 또는 가디언에게 쓰러지면 그 잠수를 끝낸다. 2026-10-19 검토: 넘지 못하는 가디언 앞에서 거듭
  * 쓰러지며 쓰러질 때마다 경험치를 잃고(한 번 잠수에 2~8번), 가디언은 생명력이 다 찬 채로 다시 나왔다. 손으로 시작한 잠수에서 무리에게
@@ -67,9 +69,13 @@ function* stateHandlePlayerDefeat(c, zone, pStats, message, options) {
     c.deps.queueImportantSave(160);
 }
 
+/** The pause after a defeat (live play only; the away settlement does not wait). defeatWaiting labels the travel bar until the next
+ * travel starts (js/combat-hud.js updateRoomMoveProgress); it is runtime-only (save-codec RUNTIME_ONLY_SAVE_KEYS). */
 function stateHoldAfterDefeat(c) {
     if (c.owner.isBackgroundCalculation) return;
-    c.owner.moveTimer = c.owner.moveTotalTime = Math.max(c.owner.moveTimer || 0, DEFEAT_RECOVERY_SECONDS);
+    const seconds = c.deps.appPlatform.owns('noDeathWait') ? DEFEAT_RECOVERY_SECONDS : FREE_DEFEAT_WAIT_SECONDS;
+    c.owner.moveTimer = c.owner.moveTotalTime = Math.max(c.owner.moveTimer || 0, seconds);
+    c.owner.defeatWaiting = true;
 }
 
 /** The content whose own rules a defeat in zone follows (a run by its id, else by its kind), or null for the experience penalty. */

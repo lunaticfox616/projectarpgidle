@@ -11572,6 +11572,11 @@ const LANGUAGE_PACK_EN = Object.freeze({
         "지난 루프 배치 이어 하기": "Continue last loop's allocation",
         "직업 선택": "Choose a class",
         "할 수 있는 일": "What you can do",
+        // 2026-12-11 사망 대기(유료 기능 noDeathWait)와 이동 막대
+        "🏕️ 재정비 중...": "🏕️ Regrouping...",
+        "☠️ 부활 대기": "☠️ Reviving",
+        "다음 구간 준비": "Preparing next area",
+        "☠️ 부활까지": "☠️ Revive in"
     })
 });
 

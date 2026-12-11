@@ -1,6 +1,7 @@
 import { createOfflineProgress } from './domain/offline-progress.mjs';
 
 const rules = createOfflineProgress({
+    get appPlatform() { return appPlatform; },
     get _t() { return _t; },
     get atlasEpoch() { return typeof atlasEpoch === 'undefined' ? undefined : atlasEpoch; },
     get weaponMastery() { return typeof weaponMastery === 'undefined' ? undefined : weaponMastery; },

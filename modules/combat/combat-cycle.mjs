@@ -3,6 +3,7 @@ import { summonEnsureSummonRuntime, summonTickSummonRecovery } from './summon-li
 export function cycleMarkPlayerMovementCompleted(env) {
     env.owner.lastMoveEndedAt = env.deps.getCombatTime();
     env.owner.uniqueRiderCompassConsumed = false;
+    env.owner.defeatWaiting = false;   // 부활 대기도 이동이 끝나면 끝난다(combat-defeat.mjs stateHoldAfterDefeat)
 }
 
 export function* cyclePrepareCombatTick(env, nowMs) {
