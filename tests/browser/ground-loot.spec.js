@@ -49,15 +49,22 @@ test('a kill drops one floor pile that a click picks up exactly once', async ({ 
     expect(await page.evaluate(({ currency }) => game.currencies[currency] || 0, drop)).toBe(drop.wallet);
     expect(await page.evaluate(() => game.inventory.length)).toBe(drop.inventory);
     // One kill, one pile: one picture with every name over it. The picture lies under the actors, the names stand over them (a chest
-    // or a door frame covered them, 2026-10-17) and under the flying motes.
+    // or a door frame covered them, 2026-10-17) and under the flying motes. A unique's or a highlighted item's name stands over the
+    // other piles' names and still under the motes; the kill rolls either kind, so both are read here whatever dropped.
     const pile = page.locator('.battle-loot-drop.is-floor');
     await expect(pile).toHaveCount(1);
     await expect(page.locator('.battle-loot-drop.is-floor.landed')).toHaveCount(1);
     await expect(pile.locator('.battle-loot-name')).toHaveCount(drop.rows);
     await expect(pile.locator(`.battle-loot-name[data-currency="${drop.currency}"]`)).toContainText('×2');
-    const depths = await page.evaluate(() => ['.battle-loot-flight', '.battle-loot-foreground', '.battle-loot-labels', '.battle-loot-air']
-        .map(selector => Number(getComputedStyle(document.querySelector(selector)).zIndex)));
-    expect(depths[0]).toBeLessThan(depths[1]); expect(depths[1]).toBeLessThan(depths[2]); expect(depths[2]).toBeLessThanOrEqual(depths[3]);
+    const depths = await page.evaluate(() => {
+        const depth = selector => Number(getComputedStyle(document.querySelector(selector)).zIndex);
+        const name = document.querySelector('.battle-loot-name'), dropped = name.classList.contains('is-priority');
+        const names = [false, true].map(priority => { name.classList.toggle('is-priority', priority); return depth('.battle-loot-labels'); });
+        name.classList.toggle('is-priority', dropped);
+        return { picture: depth('.battle-loot-flight'), actors: depth('.battle-loot-foreground'), names, motes: depth('.battle-loot-air') };
+    });
+    expect(depths.picture).toBeLessThan(depths.actors); expect(depths.actors).toBeLessThan(depths.names[0]);
+    expect(depths.names[0]).toBeLessThan(depths.names[1]); expect(depths.names[1]).toBeLessThanOrEqual(depths.motes);
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.battle-loot-layer')).zIndex)).toBe('auto');
     // A click picks the whole pile up wherever the hero stands; the pile flies to the hero and leaves no layer behind.
     await pile.locator('.battle-loot-name').first().click();
