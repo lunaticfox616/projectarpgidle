@@ -39,31 +39,32 @@ export function engraveLabel(runtime, slot) {
     return (0, runtime.deps._t)(slot.state === 'open' ? '빈 각인' : (slot.state === 'next' ? '다음 칸' : '잠김'));
 }
 
-export function renderEngraveRing(runtime, slots) {
+export function renderEngraveStrip(runtime, slots) {
     if (!slots.length) return '';
+    const filled = slots.filter(slot => slot.state === 'full').length;
+    const open = filled + slots.filter(slot => slot.state === 'open').length;
+    const label = (0, runtime.deps._t)('각인 {filled} / {open}칸', { filled, open });
     const marks = slots.map(slot => {
-        const angle = -Math.PI / 2 + slot.index * 2 * Math.PI / 5;
-        const x = Math.round(Math.cos(angle) * runtime.state.RING_RADIUS), y = Math.round(Math.sin(angle) * runtime.state.RING_RADIUS);
         // 찬 칸은 각인 종류 그림(검 · 쌍갈매기 · 눈 · 핏방울 …), 빈 칸은 +. 마름모 색은 각인 묶음(기본 · 조율 · 각성)을 따른다.
         const glyph = slot.state === 'full' ? (0, runtime.deps.renderSkyEnhancementIcon)(slot.def) : (slot.state === 'open' ? '+' : '');
         const group = slot.state === 'full' ? ` is-group-${(0, runtime.deps.getSkyEnhancementGroup)(slot.def).className}` : '';
         const title = slot.state === 'full' ? `${(0, runtime.deps._t)(slot.def.name)}, ${slot.def.desc}` : engraveLabel(runtime, slot);
-        return `<button type="button" class="skill-board-engrave is-${slot.state}${group}${y < 0 ? ' is-upper' : ''}" style="--x:${x}px;--y:${y}px" data-board-engrave="${slot.index}" data-info-tooltip-anchor="1" onpointerenter="skillGemBoardUi.engraveHint(event,${slot.index})" onpointerleave="hideInfoTooltip()" aria-label="${(0, runtime.deps._t)('각인 {value}: {title}', { value: slot.index + 1, title: (0, runtime.deps.escapeHTML)(title) })}"><i>${glyph ? `<b>${glyph}</b>` : ''}</i><span>${(0, runtime.deps.escapeHTML)(engraveLabel(runtime, slot))}</span></button>`;
+        return `<button type="button" class="skill-board-engrave is-${slot.state}${group}" data-board-engrave="${slot.index}" data-info-tooltip-anchor="1" onpointerenter="skillGemBoardUi.engraveHint(event,${slot.index})" onpointerleave="hideInfoTooltip()" aria-label="${(0, runtime.deps._t)('각인 {value}: {title}', { value: slot.index + 1, title: (0, runtime.deps.escapeHTML)(title) })}"><i aria-hidden="true">${glyph ? `<b>${glyph}</b>` : ''}</i></button>`;
     }).join('');
-    return `<div class="skill-board-ring" aria-hidden="false">${marks}</div>`;
+    return `<div class="skill-board-engrave-strip" role="group" aria-labelledby="ui-skill-engrave-strip-label"><span id="ui-skill-engrave-strip-label">${(0, runtime.deps.escapeHTML)(label)}</span><div class="skill-board-engrave-row">${marks}</div></div>`;
 }
 
-/** cap: the summon limit ("0/1") written small above the first summon slot's label. Only the empty slot names it on hover: a worn
-* rune's slot shows the rune's own tooltip. */
+/** The first summon shows its limit on the same line as the slot type. */
 export function createRenderSatellite(runtime) {
     return function renderSatellite(kind, label, name, extra, cap = '') {
-        if (!name) return `<button type="button" class="skill-board-satellite is-empty" data-board-pick="${kind}" aria-label="${(0, runtime.deps._t)('{label} 칸 비어 있음, 룬 고르기', { label })}"><i>+</i>${cap ? `<em class="skill-board-cap" data-tip="${(0, runtime.deps._t)('소환 한도')}">${cap}</em>` : ''}<small>${label}</small><b>${(0, runtime.deps._t)('비어 있음')}</b></button>`;
-        return `<button type="button" class="skill-board-satellite active element-${(0, runtime.deps.getGemCardMeta)(runtime.deps.SKILL_DB[name]).className}" data-board-pick="${kind}" data-board-gem="${(0, runtime.deps.escapeHTML)(name)}" ${hoverHint(runtime, 'active', name)} aria-label="${label}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}">${gemArt(runtime, name, 'skill-board-satellite-art')}${cap ? `<em class="skill-board-cap">${cap}</em>` : ''}<small>${label}${extra || ''}</small><b>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}</b></button>`;
+        const capLabel = cap ? `<em class="skill-board-cap" data-tip="${(0, runtime.deps._t)('소환 한도')}">${cap}</em>` : '';
+        const caption = `<small>${label}${extra || ''}${capLabel}</small>`;
+        if (!name) return `<button type="button" class="skill-board-satellite is-empty" data-board-pick="${kind}" aria-label="${(0, runtime.deps._t)('{label} 칸 비어 있음, 룬 고르기', { label })}"><i>+</i>${caption}<b>${(0, runtime.deps._t)('비어 있음')}</b></button>`;
+        return `<button type="button" class="skill-board-satellite active element-${(0, runtime.deps.getGemCardMeta)(runtime.deps.SKILL_DB[name]).className}" data-board-pick="${kind}" data-board-gem="${(0, runtime.deps.escapeHTML)(name)}" ${hoverHint(runtime, 'active', name)} aria-label="${label}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}">${gemArt(runtime, name, 'skill-board-satellite-art')}${caption}<b>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}</b></button>`;
     };
 }
 
-/** The summon slots. The limit sits small above the first slot's label instead of a line under the column (2026-11-08 사용자:
-* 그 줄 때문에 소환 칸이 이동 칸보다 높이 떠 있었다). */
+/** Keep the overall capacity on the first summon slot while each rune shows its own summon count. */
 export function renderSummons(runtime, stats) {
     const worn = runtime.deps.game.equippedSummonSkills || [];
     const cap = `${(0, runtime.deps.getEquippedSummonCount)()}/${(0, runtime.deps.getSummonEquipCapFromStats)(stats)}`;
@@ -76,15 +77,14 @@ export function renderBoard(runtime, stats) {
     const main = runtime.deps.game.activeSkill || '기본 공격';
     const info = (0, runtime.deps.getUiGemPresentation)(main, false, stats);
     const meta = (0, runtime.deps.getGemCardMeta)(runtime.deps.SKILL_DB[main] || {});
-    const slots = engraveSlots(runtime, main);
-    const filled = slots.filter(slot => slot.state === 'full').length, open = slots.filter(slot => slot.state === 'full' || slot.state === 'open').length;
-    const engraveNote = slots.length ? `<em>${(0, runtime.deps._t)('각인 {filled} / {open}칸', { filled, open })}</em>` : '';
     const level = info.totalLevel > info.baseLevel ? `<small class="is-boosted">Lv.${(0, runtime.deps.formatValue)('', info.totalLevel)}</small>` : `<small>Lv.${info.totalLevel || 1}</small>`;
-    return `<div class="skill-board-linked-row"><div class="skill-board-mobility">${runtime.handlers.renderSatellite('mobility', (0, runtime.deps._t)('이동'), runtime.deps.mobilitySkill.equipped())}</div><div class="skill-board-main"><div class="skill-board-head"><span>${(0, runtime.deps._t)('주 공격')}</span><b>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(main))}</b>${level}${engraveNote}</div>
-            <div class="skill-board-stage element-${meta.className}${slots.length ? ' has-ring' : ''}">
-                ${renderEngraveRing(runtime, slots)}
+    return `<div class="skill-board-head"><span>${(0, runtime.deps._t)('주 공격')}</span><b>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(main))}</b>${level}</div>
+        <div class="skill-board-linked-row">
+            <div class="skill-board-mobility">${runtime.handlers.renderSatellite('mobility', (0, runtime.deps._t)('이동'), runtime.deps.mobilitySkill.equipped())}</div>
+            <div class="skill-board-main skill-board-stage element-${meta.className}">
                 <button type="button" class="skill-board-core active" data-board-pick="active" data-board-gem="${(0, runtime.deps.escapeHTML)(main)}" ${hoverHint(runtime, 'active', main)} aria-label="${(0, runtime.deps._t)('주 공격: {name}, 바꿀 룬 고르기', { name: (0, runtime.deps._t)(main) })}">${gemArt(runtime, main, 'skill-board-core-art')}</button>
-            </div></div>${renderSummons(runtime, stats)}</div>`;
+            </div>${renderSummons(runtime, stats)}
+        </div>${renderEngraveStrip(runtime, engraveSlots(runtime, main))}`;
 }
 
 /** 칸 아래 한 줄용 적용 대상(gemSelectionUi.application의 문장을 줄인 것). */
@@ -120,7 +120,7 @@ export function renderSupports(runtime, stats) {
     slots.push(`<div class="support-slot is-lock" aria-label="${(0, runtime.deps._t)('다음 보조스킬룬 칸은 장비, 패시브로 늘어납니다')}"><i></i><b>${(0, runtime.deps._t)('다음 칸')}</b><small>${(0, runtime.deps._t)('장비, 패시브')}</small></div>`);
     return `<div class="support-slots-head"><span>${(0, runtime.deps._t)('보조스킬룬')}</span><em>${(0, runtime.deps._t)('칸')} ${worn.length} / ${cap}</em>
                 <div class="support-resonance" data-tip="${(0, runtime.deps.escapeHTML)(resonanceTip)}"><small>${(0, runtime.deps._t)('공명력')}</small><span class="support-resonance-bar"><i style="width:${fill}%"></i></span><b>${used}</b><small>/ ${resonanceCap}</small></div></div>
-            <div class="support-slots-row">${slots.join('')}</div>${runtime.deps.gemSelectionUi.skillSummary(runtime.state.focusedSkill.kind, focusedName(runtime), stats)}<div class="support-indicator-key">${(0, runtime.deps._t)('● 적용, ○ 태그 불일치, ◌ 빈 칸, ◉ 소환 대응 없음, ⊙ 사역룬 제외')}</div>`;
+            <div class="support-slots-row" data-support-cap="${cap}">${slots.join('')}</div>${runtime.deps.gemSelectionUi.skillSummary(runtime.state.focusedSkill.kind, focusedName(runtime), stats)}<div class="support-indicator-key">${(0, runtime.deps._t)('● 적용, ○ 태그 불일치, ◌ 빈 칸, ◉ 소환 대응 없음, ⊙ 사역룬 제외')}</div>`;
 }
 
 /** @param {object} stats current player stats (getPlayerStats). Rewrites the board only when its HTML changed. */
