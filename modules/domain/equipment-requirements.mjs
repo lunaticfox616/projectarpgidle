@@ -90,18 +90,26 @@ class EquipmentRequirements {
         const active = Object.keys(disabled).length
             ? Object.fromEntries(Object.entries(owner.equipment).map(([slot, item]) => [slot, disabled[slot] ? null : item])) : owner.equipment;
         const result = { signature, level: owner.level, disabled, totals, snapshot, active, equipmentRef: owner.equipment,
-            itemRefs: { ...owner.equipment }, slotCount: Object.keys(owner.equipment || {}).length, inspections: new Map() };
+            itemRefs: { ...owner.equipment }, slotCount: Object.keys(owner.equipment || {}).length, inspections: new Map(), vacated: new Map() };
         this.cache.set(owner, result);
         return result;
+    }
+
+    /** The attribute totals with one slot emptied. The item tried in the slot is not an input, so every item tried there shares them
+     * for as long as the evaluation holds (2026-12-11: each bag tooltip copied the whole build and calculated them again per slot). */
+    vacatedTotals(current, slot, owner) {
+        if (!current.vacated.has(slot)) {
+            const equipment = { ...owner.equipment, [slot]: null };
+            for (const key of Object.keys(current.disabled)) equipment[key] = null;
+            current.vacated.set(slot, this.evaluate({ ...owner, equipment }).totals);
+        }
+        return current.vacated.get(slot);
     }
 
     inspect(item, slot, owner) {
         const current = this.evaluate(owner), key = JSON.stringify([slot, item.baseId, item.baseName, item.rarity, item.name]);
         if (current.inspections.has(key)) return current.inspections.get(key);
-        const equipment = { ...owner.equipment, [slot]: null };
-        for (const key of Object.keys(current.disabled)) equipment[key] = null;
-        const totals = this.evaluate({ ...owner, equipment }).totals;
-        const unmet = this.missing(item, totals, owner, false);
+        const unmet = this.missing(item, this.vacatedTotals(current, slot, owner), owner, false);
         const result = { ok: unmet.length === 0, reason: unmet.length ? this.deps.translate('장착 요구: {unmet}', { unmet: unmet.join(', ') }) : '' };
         current.inspections.set(key, result);
         return result;
