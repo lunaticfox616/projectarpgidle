@@ -220,6 +220,9 @@
     --rarity-fill: 14%;
     container: eqw-cell / inline-size;
     position: relative;
+    /* 쌓임 순서를 늘 숫자로 둔다(2026-12-11): 올릴 때 auto에서 2로 바뀌면 브라우저가 장비 창 전체(장착 칸, 가방 목록, 도구 줄)를
+       다시 배치했다. 가방을 훑으면 칸 하나마다 스타일 10ms, 배치 5.5ms가 들었다. 0은 auto와 같은 자리에 그려진다. */
+    z-index: 0;
     grid-column: span var(--item-grid-columns);
     grid-row: span var(--item-grid-rows);
     display: block;
