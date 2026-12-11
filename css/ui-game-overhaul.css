@@ -1055,7 +1055,7 @@ body #tutorial-overlay .tutorial-pause-toggle > strong { color: #f0c86f; font-si
   /* 확인 · 화면 열기를 한 줄에: 세로로 쌓으면 카드가 화면 아래 1/3을 덮는다 */
   body #tutorial-overlay:not(.is-story-scene) .tutorial-actions { flex-direction: row; align-items: stretch; }
   body #tutorial-overlay:not(.is-story-scene) .tutorial-actions button { flex: 1 1 0; min-width: 0; }
-  body:has(#tutorial-overlay.active) #game-toast-region { z-index: 13200; }
+  body.shows-tutorial #game-toast-region { z-index: 13200; }
   /* Mobile log toasts currently set their layer inline; keep them behind the guide too. */
 }
 
@@ -1810,7 +1810,7 @@ body .item-card {
 .equipment-card-actions { display: grid; gap: 4px; }
 
 @media (max-width: 1080px) {
-  body:has(#tutorial-overlay.active) #mobile-toast-root { z-index: 13200; }
+  body.shows-tutorial #mobile-toast-root { z-index: 13200; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,7 @@ import { setMobileTabDrawerOpen } from './tab-mobile-menu.mjs';
 import { updateTabNotificationDots, applyTabGroupFilter, renderTabCategoryBar } from './tab-header-status.mjs';
 import { TAB_HEADER_NOTI_KEYS } from './tab-notification-keys.mjs';
 import { scheduleViewFrame } from './view-frames.mjs';
+import { syncBodyMarks } from '../browser/body-marks.mjs';
 
 /** Base navigation; the desktop window manager still wraps the public switchTab entry. */
 export function switchTab(runtime, tabId) {
@@ -49,6 +50,7 @@ function activateTabSurface(runtime, tabId, shownId, mergedEntry) {
     // Only top-level panels change here; other open merged windows retain their own selection.
     deps.document.querySelectorAll('.tab-content:not(.merged-subtab-pane), .tab-btn').forEach(el => el.classList.remove('active'));
     deps.document.getElementById(tabId).classList.add('active');
+    syncBodyMarks(deps.document); // 열린 창을 그리는 코드가 곧바로 크기를 잰다
     runtime.handlers.runWindowOpenHooks(tabId, shownId);
     runtime.state.pendingRelockedTabFallback = false;
     const button = deps.document.getElementById('btn-' + tabId);

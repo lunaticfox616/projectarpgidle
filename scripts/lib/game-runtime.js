@@ -73,6 +73,8 @@ function buildGameRuntime(sourceOverrides = {}, eventTarget = null, documentOver
         Image: function () { return makeEl(); },
         Path2D: require('./canvas-path'),
         matchMedia: () => ({ matches: false, addEventListener: noop, addListener: noop }),
+        // 이 문서는 바뀌는 일을 알리지 않는다: 지켜보는 서비스(modules/browser/body-marks-watch.mjs)는 켜지기만 한다.
+        MutationObserver: class { observe() {} disconnect() {} takeRecords() { return []; } },
         addEventListener: noop, removeEventListener: noop, dispatchEvent: noop,
         getComputedStyle: () => ({ getPropertyValue: () => '' }),
         innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1,

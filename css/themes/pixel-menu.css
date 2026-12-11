@@ -210,7 +210,7 @@ body[data-ui-skin] .window-tab-strip > .window-tab { display: flex; align-items:
   body[data-ui-skin="rift"].desktop-windowed-ui.hud-menu-docked .tutorial-action-card { bottom: calc(var(--px-map-size) + var(--px-map-lift) + 48px * var(--px-hud-dot) + 35px); }
   /* 대상 적 체력바도 같은 세로축(주인공 · 미니맵)에 */
   :root body[data-ui-skin="rift"].desktop-windowed-ui.hud-menu-docked #battle-column #enemy-area { left: 50%; }
-  :root body[data-ui-skin].desktop-windowed-ui.hud-menu-docked:has(#ui-rail-misc-panel:not([hidden])) #battle-column .player-hud { z-index: 1500; }
+  :root body[data-ui-skin].desktop-windowed-ui.hud-menu-docked.shows-rail-misc #battle-column .player-hud { z-index: 1500; }
   /* 창을 열어도 메뉴는 흐려지지 않는다(창은 HUD 판 윗변까지만 온다). */
   :root body[data-ui-skin].desktop-windowed-ui.hud-menu-docked.ui-management-mode #battle-column .player-hud { opacity: 1; }
 
@@ -679,6 +679,6 @@ body[data-ui-skin] .window-tab-strip > .window-tab { display: flex; align-items:
     box-shadow: none;
     opacity: 1;
   }
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-battle-tab:has(#tab-battle.active) #right-pane { border-color: transparent; }
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-battle-tab.shows-tab-battle #right-pane { border-color: transparent; }
 }
 }

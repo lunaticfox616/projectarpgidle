@@ -84,7 +84,7 @@ export class MobileBattlePreview {
         if (this.peekHandle !== null) this.deps.clearTimeout(this.peekHandle);
         this.peekHandle = null;
         const close = this.host && this.host.querySelector('[data-pip-close]');
-        if (close) close.hidden = true;
+        if (close && !close.hidden) close.hidden = true; // 같은 값을 다시 쓰면 속성 변화가 초당 수십 번 생겼다
     }
 
     /** 설정 창의 같은 스위치(chk-mobile-battle-pip)를 끈 것과 같다: 다시 켜면 돌아온다. */
@@ -117,7 +117,7 @@ export class MobileBattlePreview {
         const show = mobile && !battle && host.dataset.compactContext !== 'equipment';
         const display = show && !this.blocked() && this.deps.game.settings.showMobileBattlePip !== false ? 'grid' : 'none';
         if (host.style.display !== display) host.style.display = display;
-        host.classList.toggle('is-shown', display === 'grid'); // what the page's bottom padding reads (css/mobile.css)
+        host.classList.toggle('is-shown', display === 'grid'); // what the body mark shows-floating-pip reads (modules/browser/body-marks.mjs) for the page's bottom padding
         this.syncTimer(schedule);
     }
 
