@@ -43,10 +43,16 @@ class EquipmentRequirements {
     }
 
     sameEquipment(previous, owner) {
-        return previous.equipmentRef === owner.equipment
-            && Object.entries(owner.equipment || {}).every(([slot, item]) => previous.itemRefs[slot] === item);
+        const worn = Object.entries(owner.equipment || {});
+        // The slot count too: a slot key taken away again (an item tried in a slot the owner has no key for) leaves every remaining
+        // slot unchanged.
+        return previous.equipmentRef === owner.equipment && worn.length === previous.slotCount
+            && worn.every(([slot, item]) => previous.itemRefs[slot] === item);
     }
 
+    /** One synchronous unit of work evaluates each owner once: a combat tick, a settlement cycle, one screen refresh, one equipment
+     * comparison. Outside it every call reads the build signature again. Inside, a kept evaluation answers while the owner's level
+     * and worn items are the same, so a build edit of another kind (runes, passives) belongs between two scopes, not inside one. */
     withinTick(work) {
         if (this.tickResults) return work();
         this.tickResults = new WeakMap();
@@ -84,7 +90,7 @@ class EquipmentRequirements {
         const active = Object.keys(disabled).length
             ? Object.fromEntries(Object.entries(owner.equipment).map(([slot, item]) => [slot, disabled[slot] ? null : item])) : owner.equipment;
         const result = { signature, level: owner.level, disabled, totals, snapshot, active, equipmentRef: owner.equipment,
-            itemRefs: { ...owner.equipment }, inspections: new Map() };
+            itemRefs: { ...owner.equipment }, slotCount: Object.keys(owner.equipment || {}).length, inspections: new Map() };
         this.cache.set(owner, result);
         return result;
     }

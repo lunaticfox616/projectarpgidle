@@ -51,6 +51,7 @@ export function applyTooltipComparison(runtime, job, result) {
     if (job.receiver) { job.receiver.apply(result); return; }
     let tt = runtime.deps.document.getElementById('item-tooltip-box');
     if (!tt) return;
+    if (!result.hasSections && !tt.classList.contains('item-compare-tooltip')) return; // nothing to add: the tooltip already shows the item alone
     tt.classList.toggle('item-compare-tooltip', result.hasSections);
     tt.classList.toggle('dual-compare-tooltip', result.hasSections && (0, runtime.deps.isDualSlotItem)(job.item.slot));
     tt.innerHTML = result.hasSections
@@ -88,7 +89,8 @@ function runTooltipComparisonSlot(runtime, job) {
     if (!keepTooltipComparisonActive(runtime, job)) return false;
     let slot = job.slots[job.index++];
     try {
-        job.sections.push(buildTooltipComparisonPanel(runtime, job.item, slot));
+        // One slot reads the live build and its copy: each is evaluated once inside the scope (see static-frame-render.mjs).
+        job.sections.push(runtime.deps.combatEquipmentStats.withinTick(() => buildTooltipComparisonPanel(runtime, job.item, slot)));
     } catch (error) {
         failTooltipComparison(runtime, job, error);
         return false;
@@ -113,6 +115,11 @@ export function queueTooltipComparisonWork(runtime, job) {
     job.workHandle = (0, runtime.deps.setTimeout)(run, 0);
 }
 
+// 가방을 훑는 포인터는 지나가는 장비마다 툴팁을 띄운다. 앞 툴팁이 뜬 지 SWEEP_MS가 안 됐으면 훑는 중으로 보고 비교는 포인터가
+// DWELL_MS 머문 뒤에 시작한다: 지나친 장비마다 칸별 능력치 계산과 툴팁 다시 쓰기(스타일 계산, 배치)를 하던 것이 머문 장비만 한다
+// (2026-12-11). 하나씩 천천히 올리는 장비는 전과 같이 다음 프레임에 비교한다.
+const TOOLTIP_COMPARISON_SWEEP_MS = 180, TOOLTIP_COMPARISON_DWELL_MS = 100;
+
 /** @param {{isActive: () => boolean, apply: (result: {hasSections: boolean, markup: string}) => void} | null} receiver */
 export function scheduleTooltipComparison(runtime, item, tooltipToken, mainHtml, receiver = null) {
     cancelTooltipComparison(runtime);
@@ -120,12 +127,19 @@ export function scheduleTooltipComparison(runtime, item, tooltipToken, mainHtml,
     if (slots.length === 0) return;
     let job = {
         item, tooltipToken, mainHtml, receiver, slots, sections: [], index: 0,
-        delayHandle: null, workHandle: null
+        delayHandle: null, dwellHandle: null, workHandle: null
     };
     runtime.state.tooltipComparisonJob = job;
     // Paint details first (one frame), then compare against fresh stats in a task.
-    job.delayHandle = (0, runtime.deps.requestAnimationFrame)(() => {
-        job.delayHandle = null;
-        queueTooltipComparisonWork(runtime, job);
-    });
+    const start = () => {
+        job.dwellHandle = null;
+        job.delayHandle = (0, runtime.deps.requestAnimationFrame)(() => {
+            job.delayHandle = null;
+            queueTooltipComparisonWork(runtime, job);
+        });
+    };
+    const now = runtime.deps.performance.now(), sweeping = !receiver && now - runtime.state.tooltipComparisonAskedAt < TOOLTIP_COMPARISON_SWEEP_MS;
+    if (!receiver) runtime.state.tooltipComparisonAskedAt = now;
+    if (sweeping) job.dwellHandle = (0, runtime.deps.setTimeout)(start, TOOLTIP_COMPARISON_DWELL_MS);
+    else start();
 }

@@ -93,7 +93,8 @@ const tooltipView = createTooltipView({
     get performance() { return performance; },
     get setTimeout() { return windowSetTimeout; },
     get ASCENDANCY_KEYSTONE_VALUES() { return ASCENDANCY_KEYSTONE_VALUES; },
-    get previewBuildStats() { return previewBuildStats; }
+    get previewBuildStats() { return previewBuildStats; },
+    get combatEquipmentStats() { return combatEquipmentStats; }
 });
 window.GameModules.tooltipView = tooltipView;
 safeExposeGlobals({

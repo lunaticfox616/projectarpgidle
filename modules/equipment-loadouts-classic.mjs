@@ -28,7 +28,8 @@ const equipmentLoadoutRuntime = Object.freeze({
     limit: itemState.limit, slots: itemState.slots, itemState,
     ensureState: ensureEquipmentLoadoutState, inspect: getEquipmentLoadoutInspection, save: saveEquipmentLoadoutPreset,
     apply: applyEquipmentLoadoutPreset, rename: renameEquipmentLoadoutPreset, clear: clearEquipmentLoadoutPreset,
-    isReferenced: isEquipmentLoadoutItemReferenced, getItemIdentity: getEquipmentLoadoutItemIdentity,
+    isReferenced: isEquipmentLoadoutItemReferenced, referencedIdentities: (state = game) => loadouts.referencedIdentities(state),
+    getItemIdentity: getEquipmentLoadoutItemIdentity,
     ensureItemIdentity: ensureEquipmentLoadoutItemIdentity
 });
 safeExposeGlobals({ equipmentLoadoutRuntime, ensureEquipmentLoadoutItemIdentity, getEquipmentLoadoutItemIdentity,

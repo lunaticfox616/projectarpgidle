@@ -129,15 +129,21 @@ class EquipmentLoadouts {
         return true;
     }
 
+    /** The identities the presets hold, from one ensureState. A screen that asks about every bag item reads this once: asking
+     * isReferenced per card normalized the presets and regrouped all owned items for each card (2026-12-11).
+     * @returns {Set<string>} */
+    referencedIdentities(targetGame) {
+        const state = this.items.ensureState(targetGame);
+        const saved = state.presets.flatMap(preset => preset ? this.items.slots.map(slot => this.items.getSavedIdentity(preset.slots[slot])) : []);
+        return new Set(saved.filter(Boolean));
+    }
+
     isReferenced(item, targetGame) {
-        let state = this.items.ensureState(targetGame);
-        let identity = this.items.getItemIdentity(item);
-        if (!identity) return false;
-        return state.presets.some(preset => preset
-            && this.items.slots.some(slot => this.items.getSavedIdentity(preset.slots[slot]) === identity));
+        const held = this.referencedIdentities(targetGame), identity = this.items.getItemIdentity(item);
+        return !!identity && held.has(identity);
     }
 }
 export function createEquipmentLoadouts(items, deps) {
     const loadouts = new EquipmentLoadouts(items, deps);
-    return Object.freeze(Object.fromEntries(['inspect','save','apply','rename','clear','isReferenced'].map(name => [name, loadouts[name].bind(loadouts)])));
+    return Object.freeze(Object.fromEntries(['inspect','save','apply','rename','clear','isReferenced','referencedIdentities'].map(name => [name, loadouts[name].bind(loadouts)])));
 }

@@ -133,7 +133,8 @@ export function fillDeltas(runtime, root, item, signature) {
         const current = runtime.state.deltaJobs.get(root) === job;
         cancelDeltaJob(runtime, job);
         if (!runtime.active || !current || runtime.deps.game !== owner) return;
-        tables.forEach(fill);
+        // Each worn-item swap is evaluated once, not at every equipment read of its calculation (see static-frame-render.mjs).
+        runtime.deps.combatEquipmentStats.withinTick(() => tables.forEach(fill));
         runtime.deps.equipmentInventoryInteraction.positionInspector(); // the taller floating panel finds its place again
     };
     if (runtime.state.deltaCache.size > 24) runtime.state.deltaCache.clear();

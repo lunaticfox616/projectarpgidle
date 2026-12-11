@@ -61,6 +61,7 @@ function initialize(runtime) {
     runtime.state.activeItemTooltipToken = null;
     runtime.state.tooltipComparisonJob = null;
     runtime.state.tooltipComparisonPointer = { x: 0, y: 0 };
+    runtime.state.tooltipComparisonAskedAt = -Infinity; // when the hover tooltip last asked for a comparison (tooltip-comparison.mjs)
     runtime.state.itemTooltipComparisonScheduler = Object.freeze({cancel:runtime.handlers.cancelTooltipComparison,schedule:runtime.handlers.scheduleTooltipComparison,setPointer:runtime.handlers.setTooltipComparisonPointer});
 }
 
