@@ -29,6 +29,31 @@ async function openMap(page) {
     return errors;
 }
 
+// What is drawn over what where the floor pile's nearest name and its picture stand, topmost first. The browser's own hit test
+// answers, so the layers' z-index values and document order are free to change. The actor canvas and the mote layer take no
+// clicks: they answer only while this asks.
+function paintOrder(page) {
+    return page.evaluate(() => {
+        const parts = ['battle-loot-air', 'battle-loot-name', 'battle-loot-foreground', 'battle-loot-item'];
+        const layers = [...document.querySelectorAll('.battle-loot-foreground, .battle-loot-air')];
+        const over = selector => {
+            const box = document.querySelector('.battle-loot-drop.is-floor ' + selector).getBoundingClientRect();
+            return document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+                .map(node => parts.find(part => node.classList.contains(part))).filter(Boolean);
+        };
+        layers.forEach(layer => { layer.style.pointerEvents = 'auto'; });
+        const order = { name: over('.battle-loot-name'), picture: over('.battle-loot-item') };
+        layers.forEach(layer => { layer.style.pointerEvents = ''; });
+        return order;
+    });
+}
+// The picture lies under the actors; the names stand over them (a chest or a door frame covered them, 2026-10-17) and under the
+// flying motes.
+const PILE_PAINT_ORDER = {
+    name: ['battle-loot-air', 'battle-loot-name', 'battle-loot-foreground'],
+    picture: ['battle-loot-air', 'battle-loot-foreground', 'battle-loot-item']
+};
+
 test('a kill drops one floor pile that a click picks up exactly once', async ({ page }) => {
     const errors = await openMap(page);
     const drop = await page.evaluate(() => {
@@ -38,27 +63,40 @@ test('a kill drops one floor pile that a click picks up exactly once', async ({ 
         const enemy = Object.assign(createEnemy(getZone(game.currentZoneId), { at: 0, count: 1 }, 0), cell);
         const currency = Object.keys(ORB_DB).find(key => contentProgression.canDropCurrency(key));
         const wallet = game.currencies[currency] || 0, inventory = game.inventory.length;
-        grantEquipmentPick(enemy, getZone(game.currentZoneId));
+        // A fixed rare, not a rolled drop: a roll is now and then a unique, an exceptional base or a corrupted item, whose name is
+        // a priority name (2026-12-11: the layer order below failed in one full run and passed in the next six).
+        keepEquipmentDrop(enemy, createItemFromBase(BASE_ITEM_DB[0], 'rare', 1));
         keepCurrencyDrop(enemy, currency, 2);
         tutorialQueue.length = 0; if (activeTutorial) dismissTutorial(false);
-        return { currency, wallet, inventory, ids: run.groundLoot.filter(row => row.item).map(row => row.item.id),
+        return { cell, currency, wallet, inventory, ids: run.groundLoot.filter(row => row.item).map(row => row.item.id),
             rows: run.groundLoot.length };
     });
-    expect(drop.ids.length).toBeGreaterThanOrEqual(1);
+    expect(drop.ids).toHaveLength(1);
     // Nothing is owned before the pickup.
     expect(await page.evaluate(({ currency }) => game.currencies[currency] || 0, drop)).toBe(drop.wallet);
     expect(await page.evaluate(() => game.inventory.length)).toBe(drop.inventory);
-    // One kill, one pile: one picture with every name over it. The picture lies under the actors, the names stand over them (a chest
-    // or a door frame covered them, 2026-10-17) and under the flying motes.
+    // One kill, one pile: one picture with every name over it.
     const pile = page.locator('.battle-loot-drop.is-floor');
     await expect(pile).toHaveCount(1);
     await expect(page.locator('.battle-loot-drop.is-floor.landed')).toHaveCount(1);
     await expect(pile.locator('.battle-loot-name')).toHaveCount(drop.rows);
     await expect(pile.locator(`.battle-loot-name[data-currency="${drop.currency}"]`)).toContainText('×2');
-    const depths = await page.evaluate(() => ['.battle-loot-flight', '.battle-loot-foreground', '.battle-loot-labels', '.battle-loot-air']
-        .map(selector => Number(getComputedStyle(document.querySelector(selector)).zIndex)));
-    expect(depths[0]).toBeLessThan(depths[1]); expect(depths[1]).toBeLessThan(depths[2]); expect(depths[2]).toBeLessThanOrEqual(depths[3]);
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.battle-loot-layer')).zIndex)).toBe('auto');
+    await expect(pile.locator('.battle-loot-name.is-priority')).toHaveCount(0);
+    expect(await paintOrder(page)).toEqual(PILE_PAINT_ORDER);
+    // A unique that falls on the same cell joins the pile. Its name is a priority name: the pile's names then stand in front of
+    // other piles' names, and still under the flying motes.
+    drop.ids.push(await page.evaluate(cell => {
+        const zone = getZone(game.currentZoneId), enemy = Object.assign(createEnemy(zone, { at: 0, count: 1 }, 0), cell);
+        const unique = UNIQUE_DB.find(row => !row.ultraRare && !row.dropOnly && contentProgression.canDropUnique(row));
+        const item = generateUniqueItem(1, null, unique.name, zone);
+        keepEquipmentDrop(enemy, item);
+        tutorialQueue.length = 0; if (activeTutorial) dismissTutorial(false);
+        return item.id;
+    }, drop.cell));
+    await expect(pile.locator('.battle-loot-name.is-priority')).toHaveCount(1);
+    await expect(pile.locator('.battle-loot-name')).toHaveCount(drop.rows + 1);
+    await expect(pile).toHaveCount(1);
+    expect(await paintOrder(page)).toEqual(PILE_PAINT_ORDER);
     // A click picks the whole pile up wherever the hero stands; the pile flies to the hero and leaves no layer behind.
     await pile.locator('.battle-loot-name').first().click();
     await expect(pile).toHaveCount(0);

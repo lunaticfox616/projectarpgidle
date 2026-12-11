@@ -3,8 +3,11 @@
    놓인다. 2026-10-17 사용자 "아이템 이름을 상자가 가려": 층 전체가 12라 상자, 문틀, 주인공이 이름표를 덮었다. */
 .battle-loot-layer{position:absolute;pointer-events:none;overflow:hidden}
 .battle-loot-foreground{position:absolute;z-index:13;pointer-events:none;max-width:none}
-.battle-loot-air{position:absolute;z-index:14;pointer-events:none;overflow:hidden}
-.battle-loot-edge{position:absolute;z-index:14;pointer-events:none;overflow:hidden}
+/* 날아가는 알갱이와 주운 고유의 이름(air), 가장자리 금빛(edge)은 모든 이름표 위에 그려진다. 우선 이름표(15)와 값이 같고, 문서에서
+   전리품 층 뒤에 놓여(ground-loot-view.mjs mount) 그 위다. 전장 제목(battlefield-caption 16)보다는 아래여야 해서 15에 둔다.
+   2026-12-11: 14였을 때 우선 이름표(15)가 알갱이와 고유 이름을 덮었다. */
+.battle-loot-air{position:absolute;z-index:15;pointer-events:none;overflow:hidden}
+.battle-loot-edge{position:absolute;z-index:15;pointer-events:none;overflow:hidden}
 /* 표지 자체는 불투명: 불투명도가 1보다 작으면 표지마다 쌓임 맥락이 생겨 다른 더미의 그림이 이름표를 덮었다. 그림과 빛기둥만 82%. */
 .battle-loot-drop{position:absolute;width:0;height:0;color:var(--loot-color);transition:opacity 140ms}
 .battle-loot-drop::before{content:'';position:absolute;width:30px;height:9px;left:-15px;top:0;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.65),transparent 72%);opacity:0}
@@ -15,7 +18,7 @@
 .battle-loot-item.weapon{width:38px;height:38px;left:-19px;top:-19px;transform:rotate(var(--rest-angle,58deg)) scaleY(.8)}
 /* 한 더미의 이름표 묶음(2026-11-26 사용자 "재료 4종으로 묶지 말고 모두 표시"): 아이템마다 이름 하나, 가장 중요한 이름이 그림에
    가장 가깝다. 한 줄기에 넓은 화면 6개, 좁은 화면 4개까지 쌓고 더 많으면 줄기를 옆에 더한다(ground-loot-presentation.mjs labelBlock).
-   z-index 14라 모든 더미의 그림(12)과 캐릭터 판(13)보다 위에 그려진다(날아가는 알갱이 층 battle-loot-air 14가 그 위).
+   z-index 14라 모든 더미의 그림(12)과 캐릭터 판(13)보다 위에 그려진다(날아가는 알갱이 층 battle-loot-air 15가 그 위).
    가장자리에서는 묶음을 안쪽으로 밀되 더미 지점은 이름표 아래에 남긴다. */
 .battle-loot-labels{position:absolute;left:0;bottom:30px;transform:translateX(calc(-50% + var(--label-shift,0px)));display:flex;align-items:flex-end;gap:4px;z-index:14}
 .battle-loot-column{display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
@@ -96,6 +99,7 @@ body.reduced-effects .battle-loot-drop[data-beam="true"].collected{animation:non
 .battle-loot-name.is-priority{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;text-align:center;width:max-content;max-width:min(290px,calc((var(--loot-width) - 24px) / var(--loot-columns,1) - 4px));border-inline-start:3px solid var(--loot-color)}
 .battle-loot-drop.is-floor.in-cleared-room .battle-loot-labels.is-packed{left:var(--floor-stack-x);top:var(--floor-stack-y);bottom:auto;transform:none;align-items:flex-start}
 .battle-loot-drop.is-floor.in-cleared-room .battle-loot-labels.is-packed .battle-loot-column{flex-direction:column}
+/* 우선 이름(고유, 필터 강조)이 있는 묶음은 다른 더미의 이름표(14)와 겹칠 때 앞에 선다. 알갱이 층(15, 문서에서 뒤)보다는 아래다. */
 .battle-loot-labels:has(.is-priority){z-index:15}
 .battle-loot-drop.is-floor:hover .battle-loot-name{filter:brightness(1.18)}
 .battle-loot-mote{position:absolute;z-index:5;width:25px;height:4px;margin:-2px 0 0 -12.5px;border-radius:50%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--loot-color) 70%,transparent) 55%,#fff 91%,transparent);filter:drop-shadow(0 0 3px var(--loot-color));pointer-events:none}
