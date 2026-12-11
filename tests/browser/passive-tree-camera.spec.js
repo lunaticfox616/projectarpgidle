@@ -13,7 +13,9 @@ async function openTreeAsPlayer(page, touch) {
     await page.evaluate(() => {
         window.GameModules.application.timers.stopCombat();
         tutorialQueue.length = 0; if (activeTutorial) dismissTutorial(false);
-        // The skill tree is bought in 해금 from loop 2 (2026-11-09).
+        // The skill tree is bought in 해금 from loop 2 (2026-11-09). A player there got the stump box at act 10 and read its
+        // notices then: left unseen, the box is granted at the next screen refresh and its notice covers the tree a moment later.
+        game.seenTutorials.push('unlock_stump_box', 'tutorial_stump_starter');
         game.season = 2; game.loopCount = 1; contentProgression.sync(); contentProgression.purchase('passiveTree');
         tutorialQueue.length = 0; if (activeTutorial) dismissTutorial(false);
         game.passivePoints = 1; updateStaticUI();
