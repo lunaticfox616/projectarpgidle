@@ -342,6 +342,12 @@ PixelLab 수식·준비·그리기 표는 `world-tree-native.mjs`와 `world-tree
 2026-10-17 측정(PSTACK 절차, artifacts/pstack-perf-20261017)이 짚은 곳을 고쳤다.
 - 창 검사(js/away-settlement-ui.js isForegroundGameplayPausedForBackground): "창을 열면 전투 일시정지"가 꺼져 있으면 창을 찾지 않는다. 켜져 있으면
   창 찾기(isPauseSettingOverlayOpen)를 16ms에 한 번만 한다. 주 루프, 탐험 걸음, 전장 그림이 한 프레임에 여러 번 묻는다.
+  2026-12-12: 그 한 번도 클래스로 고르는 두 선택자(`.selection-overlay`, 켜진 `.tutorial-overlay`)는 문서의 모든 요소를 대 봤다.
+  이제 없다는 답을 기억하고(`modules/browser/selector-absence.mjs`), 맞는 요소가 생길 수 있는 변화(요소가 들어옴, class·id·open
+  속성이 바뀜)가 있을 때만 다시 묻는다. 아직 전해지지 않은 변화 기록도 물을 때 먼저 보므로 창을 연 그 자리에서 물어도 답이 같다.
+  id로 찾는 네 선택자와, 창이 있을 때 보이는지 재는 판정은 그대로다. 전투 중 장비창(요소 4,800개), 1600×900 헤드리스 Chromium
+  8초 프로파일 두 번씩: 창 찾기가 초당 6.5~10.7ms → 0.7~1.3ms. 실제 페이지에서 창을 열고 닫고 숨기는 변화 1,592번을 같은 작업
+  안과 다음 프레임에서 예전 판정과 대조해 모두 같았다(열림 977, 닫힘 615).
 - 전투 로그(js/ui.js flushLogQueue): 줄을 150ms마다 모아 붙인다. 최신 줄을 따라가는지는 읽는 사람이 스크롤할 때만 재고
   (log.combatLogAtBottom), 따라가는 동안은 붙이기 전에 높이를 재지 않는다. 이전 줄을 읽는 중이면 예전처럼 재고 되돌린다.
 - 발밑 고리(js/canvas-stage-rings.js): 돌지 않는 고리(적, 소환수)는 색, 크기, 배율마다 실제 픽셀로 한 번 그려 두고 찍는다.
