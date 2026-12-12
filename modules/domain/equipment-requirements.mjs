@@ -59,6 +59,13 @@ class EquipmentRequirements {
         try { return work(); } finally { this.tickResults = null; }
     }
 
+    /** The evaluation this scope already holds for the owner: null outside a scope, before the owner's first evaluation in it, or once
+     * the level or a worn item changed. Asking never evaluates, so a caller can tell whether evaluate() would answer from the scope. */
+    scoped(owner) {
+        const kept = this.tickResults?.get(owner);
+        return kept && kept.level === owner.level && this.sameEquipment(kept, owner) ? kept : null;
+    }
+
     evaluate(owner) {
         const memo = this.deps.memo(owner);
         const kept = this.tickResults?.get(owner) || memo?.get('equipment-evaluation');
@@ -163,5 +170,6 @@ export function createEquipmentRequirements(deps) {
     const runtime = new EquipmentRequirements(deps);
     return Object.freeze({ evaluate: runtime.evaluate.bind(runtime), inspect: runtime.inspect.bind(runtime),
         validateLoadout: runtime.validateLoadout.bind(runtime), validateBuildLoadout: runtime.validateBuildLoadout.bind(runtime),
-        read: runtime.read.bind(runtime), activeEquipment: runtime.activeEquipment.bind(runtime), withinTick: runtime.withinTick.bind(runtime) });
+        read: runtime.read.bind(runtime), activeEquipment: runtime.activeEquipment.bind(runtime), withinTick: runtime.withinTick.bind(runtime),
+        scoped: runtime.scoped.bind(runtime) });
 }

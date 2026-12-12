@@ -329,7 +329,8 @@
         const hadGems = Object.hasOwn(owner, 'gemData');
         try {
             owner.gemData = { ...gems, [basicSkillName]: { ...basic, level: targetLevel } };
-            const calc = withBasicSkill(owner, basicSkillName, () => w.equipmentStatCalculator(false, false, true));
+            // Kept between ticks under this name: the swap below is made from the build and this rune alone (js/player-stat-cache.js readView).
+            const calc = withBasicSkill(owner, basicSkillName, () => w.equipmentStatCalculator(false, false, true, null, 'basic:' + basicSkillName));
             if (!(calc.aspd > 0)) calc.aspd = Math.max(0.5, Number(mainStats?.aspd) || 1);
             return calc;
         } finally {
