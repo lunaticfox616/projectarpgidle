@@ -262,9 +262,9 @@
 /* 휴대폰의 한 줄 폭 장비는 왼쪽 위 비교 수치와 겹치므로 등급을 왼쪽 아래에 두고, 베이스 단계는 그 위로 올린다(소켓은 오른쪽 아래).
    1칸 장비(반지, 목걸이)는 칸이 36px이라 두 배지가 그림의 3분의 2를 덮었다: 베이스 단계는 글자 없이 그 색의 점으로 등급 위에 둔다. */
 @media (max-width: 640px) {
-  :root body .equipment-grid-item[style*="--item-grid-columns:1;"] > .eqw-item-tier { top: auto; right: auto; bottom: 2px; left: 2px; }
-  :root body .equipment-grid-item[style*="--item-grid-columns:1;"] > .eqw-base-step { bottom: 15px; }
-  :root body .equipment-grid-item[style*="--item-grid-columns:1;"][style*="--item-grid-rows:1;"] > .eqw-base-step {
+  :root body .equipment-grid-item.is-one-column > .eqw-item-tier { top: auto; right: auto; bottom: 2px; left: 2px; }
+  :root body .equipment-grid-item.is-one-column > .eqw-base-step { bottom: 15px; }
+  :root body .equipment-grid-item.is-one-column.is-one-row > .eqw-base-step {
     bottom: 17px; left: 3px; width: 5px; height: 5px; padding: 0; overflow: hidden; font-size: 0; line-height: 0; text-shadow: none;
     background: currentColor; box-shadow: 0 0 0 1px #000; }
 }

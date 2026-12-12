@@ -1,4 +1,5 @@
 import { listenView, releaseViewEvents } from './view-events.mjs';
+import { syncBodyMarks } from '../browser/body-marks.mjs';
 
 const STORAGE_KEY = 'project-idle-portrait-hud-v1';
 const DEFAULTS = Object.freeze({
@@ -127,6 +128,7 @@ export class PortraitHudLayout {
     selectMode(mode) {
         this.mode = mode;
         this.dialog.dataset.battleLayoutView = mode;
+        syncBodyMarks(this.deps.document); // 게이지 보기의 줄 높이(css/themes/portrait-hud-editor.css)가 아래에서 재는 자리를 바꾼다
         const playerDetails = mode === 'profile' || mode === 'gauges';
         this.details.hidden = !playerDetails;
         this.select(null);

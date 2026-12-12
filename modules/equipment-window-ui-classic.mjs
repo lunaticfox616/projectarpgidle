@@ -28,6 +28,7 @@ const equipmentWindowUi = createEquipmentWindowView({
     get equipmentInventoryInteraction() { return equipmentInventoryInteraction; },
     get getEquipmentGridVisualAsset() { return getEquipmentGridVisualAsset; },
     get getUiPlayerStats() { return getUiPlayerStats; },
+    get combatEquipmentStats() { return combatEquipmentStats; },
     get COMPARE_STAT_META() { return COMPARE_STAT_META; },
     get requestAnimationFrame() { return windowRequestAnimationFrame; },
     get setTimeout() { return windowSetTimeout; },

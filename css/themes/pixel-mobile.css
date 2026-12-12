@@ -78,23 +78,23 @@
   /* 전투 탭의 알림은 전투 기록 막대 위로(.mobile-battle-tab은 휴대폰 배치라는 뜻이라 전투 탭이 열린 때만 :has로 고른다) — 예전 자리(아래 84 · 132px)는 HUD 판(생명 구슬 · 이름)을 덮었다.
      메뉴 띠 + HUD 판 + 기록 막대가 248px로 기종이 달라도 같다. 게임 알림은 전투 기록 알림(37px) 위에 쌓는다. */
   /* 변수는 쓰는 곳(#mobile-toast-root)에만 둔다 — body에 두면 탭을 바꿀 때마다 문서 전체가 스타일을 다시 계산했다. */
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) #mobile-toast-root { --mobile-toast-bottom: calc(254px + env(safe-area-inset-bottom)); }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle #mobile-toast-root { --mobile-toast-bottom: calc(254px + env(safe-area-inset-bottom)); }
   /* 쌓인 휴대폰 전투 화면(세로 화면, 키가 601px 넘는 가로 창)의 게임 알림은 맨 위 주인공 줄(.mobile-battle-vitals, 높이 56px) 바로 아래, 전장 맨 위의
      지역 이름 줄 위에 뜬다. 정예와 보스를 노릴 때도 같은 자리다: 그 이름표는 지역 이름 줄 아래에 있고, 주인공 줄의 초상과 생명력은 가리지 않는다
      (2026-11-19). 그 구석에는 단추가 없어 양옆 여백이 같다. 지역 이름 위라 바탕을 채운다(반투명 바탕 너머로 글자가 비쳤다).
      낮은 가로 휴대폰은 전장 오른쪽 위 기본 자리를 쓴다(여기 left, right가 그 화면까지 새어 알림이 HUD 위로 화면 폭 전체에 퍼졌다) */
   @media (orientation: portrait), (min-height: 601px) {
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) .game-toast-region { top: calc(60px + env(safe-area-inset-top)); right: 10px; bottom: auto; left: 10px; width: auto; }
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) .game-toast { background-color: #12100d; }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle .game-toast-region { top: calc(60px + env(safe-area-inset-top)); right: 10px; bottom: auto; left: 10px; width: auto; }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle .game-toast { background-color: #12100d; }
   }
   /* 전체 메뉴 서랍이나 확인 창이 열려 있는 동안 알림은 감춘다(닫으면 남은 알림이 다시 보인다) — 알림이 서랍의 기록 단추를
      덮어, 누르면 기록이 아니라 알림만 닫혔다(검토 2026-10-01). */
   :root body[data-ui-skin]:is(.mobile-tab-drawer-open, .game-dialog-open) :is(#mobile-toast-root, .game-toast-region) { visibility: hidden; }
   /* 펼친 기록에 같은 줄이 보인다. 중복 알림이 읽던 줄과 스크롤 터치를 가리지 않게 한다. */
-  :root body[data-ui-skin].mobile-battle-tab:not(.combat-log-collapsed):has(#tab-battle.active) #mobile-toast-root { visibility: hidden; }
+  :root body[data-ui-skin].mobile-battle-tab:not(.combat-log-collapsed).shows-tab-battle #mobile-toast-root { visibility: hidden; }
   /* 안내 카드(z 13250)가 떠 있으면 전투 기록 알림은 카드 아래로 — 같은 뜻의 예전 규칙(ui-game-overhaul.css)은 알림 판의
      인라인 z-index 22000(js/ui.js getMobileToastRoot, 루프 오버레이보다 위)에 져서 알림이 카드 글과 확인 단추를 덮었다. */
-  :root body[data-ui-skin]:has(#tutorial-overlay.active) #mobile-toast-root {
+  :root body[data-ui-skin].shows-tutorial #mobile-toast-root {
     /* Overrides inline presentation from the runtime: the toast root sets its layer inline; the guide card must stay on top. */
     z-index: 13200 !important;
   }
@@ -119,7 +119,7 @@
   :root body[data-ui-skin] #passive-filter-row { flex-wrap: wrap; overflow-x: visible; }
   :root body[data-ui-skin] #passive-filter-row > button { flex: 1 0 auto; }
   /* 스킬트리 노드 상세가 열려 있으면 안내 카드는 비켜 선다(상세의 "포인트 사용" 단추를 덮었다 — 표시는 그 단추로 옮겨 간다) */
-  :root body[data-ui-skin]:has(#passive-mobile-detail:not([hidden])) .tutorial-action-card:not(.is-docked) { visibility: hidden; }
+  :root body[data-ui-skin].shows-passive-detail .tutorial-action-card:not(.is-docked) { visibility: hidden; }
   /* DPS 변화 칩은 생명 구슬 위에 뜬다: 전체 메뉴 서랍이 HUD를 덮으면 칩만 서랍 위에 떠 있었다 */
   :root body[data-ui-skin].mobile-tab-drawer-open .build-dps-chip { visibility: hidden; }
   /* 따라 하기 대상이 다른 화면에 있을 때(전투 화면으로 돌아옴): 제목과 단추만 한 줄로 줄여 전장을 덜 가린다(js/tutorial-ui.js) */
@@ -127,7 +127,7 @@
   :root body[data-ui-skin] .tutorial-action-card.is-away > p { display: none; }
   :root body[data-ui-skin] .tutorial-action-card.is-away > strong { flex: 1 1 auto; min-width: 0; }
   /* 따라 하기 안내 카드도 HUD 판(생명 구슬 · 미니맵)을 덮지 않게 기록 막대 위로 */
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) .tutorial-action-card { bottom: calc(254px + env(safe-area-inset-bottom)); }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle .tutorial-action-card { bottom: calc(254px + env(safe-area-inset-bottom)); }
   /* 진행 막대가 숨은 지역(액트 · 제 지도가 있는 콘텐츠)은 이름이 그 칸까지 쓴다 — 빈 칸 때문에 "뿌리끝 …"으로 잘리던 문제 */
   :root body[data-ui-skin].mobile-battle-tab #tab-battle .combat-zone-row:has(> #ui-map-progress-row[hidden]) {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -278,9 +278,10 @@
   :root body[data-ui-skin] #market-exchange-tabs > button { padding-inline: 8px; }
   :root body[data-ui-skin] .mobile-menu-group-title { border-top: 1px solid var(--px-bronze-lo); color: var(--px-gold); font-size: 12px; text-shadow: var(--px-text-edge); }
 
-  /* 휴대폰 탭 제목: 금빛 도트 제목 + 도트 밑줄 */
-  :root body[data-ui-skin] .tab-content h2:not([style*="color"]) { color: var(--px-gold-bright); font-family: var(--font-display); font-size: var(--font-size-heading); font-weight: var(--font-weight-emphasis); }
-  :root body[data-ui-skin] .tab-content h2:not([style*="border"]) { border-bottom: 1px solid var(--px-bronze); box-shadow: 0 1px 0 var(--px-ink); }
+  /* 휴대폰 탭 제목: 금빛 도트 제목 + 도트 밑줄. 제 색이나 밑줄을 인라인으로 가진 제목은 is-own-color, is-own-border로 빠진다(index.html):
+     [style*=...]로 고르면 화면의 인라인 style이 바뀔 때마다 스타일을 다시 계산한다(scripts/check-css.js가 막는다). */
+  :root body[data-ui-skin] .tab-content h2:not(.is-own-color) { color: var(--px-gold-bright); font-family: var(--font-display); font-size: var(--font-size-heading); font-weight: var(--font-weight-emphasis); }
+  :root body[data-ui-skin] .tab-content h2:not(.is-own-border) { border-bottom: 1px solid var(--px-bronze); box-shadow: 0 1px 0 var(--px-ink); }
 
   /* 스킬트리 창: 트리가 창 바닥까지 채운다(탭 줄, 제목 줄, 트리가 한 격자). 예전에는 화면 높이에서 고정값(285px: 머리, 탭 줄, 제목 줄, 메뉴 띠)을
      뺐는데, 탭 줄이 숨는 새 저장에서는 트리 아래가 91px 비었고 화면 배율을 키우면 트리가 화면 밖으로 나갔다 */
@@ -301,23 +302,23 @@
     box-shadow: var(--px-drop);
   }
   /* 알림: 세로용 자리(기록 막대 위 254 · 302px)는 가로에서 HUD와 지역 줄을 덮는다 — 기록은 메뉴 띠 위, 게임 알림은 전장 오른쪽 위 */
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) #mobile-toast-root { --mobile-toast-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) .game-toast-region { top: 84px; bottom: auto; }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle #mobile-toast-root { --mobile-toast-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle .game-toast-region { top: 84px; bottom: auto; }
   @media (max-height: 480px) {
     /* HUD가 전장 바로 아래에 있으므로 알림을 전장 안에 둔다. */
-    :root body[data-ui-skin].mobile-battle-tab.mobile-battle-split:has(#tab-battle.active) .game-toast-region {
+    :root body[data-ui-skin].mobile-battle-tab.mobile-battle-split.shows-tab-battle .game-toast-region {
       top: max(6px, env(safe-area-inset-top));
       width: min(300px, 46vw);
       max-height: 24dvh;
       overflow-y: auto;
     }
-    :root body[data-ui-skin].mobile-battle-tab.mobile-battle-split:has(#tab-battle.active) #mobile-toast-root {
+    :root body[data-ui-skin].mobile-battle-tab.mobile-battle-split.shows-tab-battle #mobile-toast-root {
       --mobile-toast-bottom: 76dvh;
       max-height: calc(24dvh - env(safe-area-inset-top));
       overflow-y: auto;
     }
   }
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active) .tutorial-action-card { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle .tutorial-action-card { bottom: calc(84px + env(safe-area-inset-bottom)); }
   /* 따라 하기 카드: 기본 크기(356x162)로는 메뉴 띠 위 270px 안에서 가리키는 칸 옆에 둘 자리가 없어 늘 숨었다(첫 스킬룬, 첫 스킬트리 안내 글이
      가로 화면에서는 한 번도 보이지 않았다). 좁고 낮게 해 칸 옆에 선다 */
   :root body[data-ui-skin] .tutorial-action-card:not(.is-docked) { width: min(276px, calc(50vw - 64px)); padding: 8px 10px; }
@@ -326,8 +327,8 @@
      맨 위에 붙이고(오른쪽 목표 단추를 비켜 폭을 줄인다) 보스 막대는 얇게. 그동안 알림은 전장 위가 아니라 지역 이름 줄 위에 뜬다 */
   :root body[data-ui-skin].mobile-battle-tab #tab-battle #enemy-area .enemy-card.targeted:is(.enemy-elite, .enemy-boss) { width: calc(100% - 100px); margin-top: 0; }
   :root body[data-ui-skin].mobile-battle-tab #tab-battle #enemy-area .enemy-card.targeted.enemy-boss .enemy-health-frame { height: 22px; }
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active):has(#ui-enemy-list:not([hidden]) .enemy-card.targeted:is(.enemy-elite, .enemy-boss)) .game-toast-region { top: 7px; right: 150px; }
-  :root body[data-ui-skin].mobile-battle-tab:has(#tab-battle.active):has(#ui-enemy-list:not([hidden]) .enemy-card.targeted:is(.enemy-elite, .enemy-boss)) .game-toast { background-color: #12100d; }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle.shows-boss-target .game-toast-region { top: 7px; right: 150px; }
+  :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle.shows-boss-target .game-toast { background-color: #12100d; }
   /* 전체 메뉴 서랍: 가로 화면은 높이가 342px쯤이라 세로용 여백(지역 줄 71px)을 두면 한 줄만 보였다. 메뉴 띠 위를 다 쓴다(지역 줄은 서랍 뒤로 어두워진다) */
   :root body[data-ui-skin].mobile-primary-navigation.mobile-tab-drawer-open #tab-header-main {
     max-height: calc(100dvh - var(--mobile-primary-nav-height) - env(safe-area-inset-bottom) - 14px);

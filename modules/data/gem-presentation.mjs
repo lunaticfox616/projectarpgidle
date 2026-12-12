@@ -48,12 +48,39 @@ export const PIXEL_ICONS = Object.freeze({
     crack: ['.####.####.', '#ooo#.#ooo#', '#oo#...#oo#', '#ooo#.#ooo#', '#oo#...#oo#', '.#oo#.#oo#.', '.#o#...#o#.', '..#o#.#o#..', '...##.##...', '....#.#....', '...........']
 });
 
-export const SKY_ENHANCEMENT_ICON_BY_STAT = Object.freeze({
-    pctDmg: 'sword', flatSkillDmgPct: 'sword', hybrid: 'sword', awakenedDamageMul: 'sword',
-    aspd: 'speed', ds: 'speed', awakenedAspdMul: 'speed',
-    crit: 'eye', awakenedNoCritDouble: 'eye', critDmg: 'star', awakenedSpellFlatMul: 'star',
-    leech: 'drop', leechRegenHybrid: 'drop', targets: 'fork', dotMulti: 'flame', dotMultiplier: 'flame',
-    physIgnore: 'pierce', resPen: 'pierce', awakenedGemLevel: 'up'
+// Engraving staves drawn in the same 11×11 cell as the other gem glyphs.
+// Each engraving ID owns its shape so effects with overlapping stats are still distinguishable.
+export const SKY_ENGRAVING_RUNES = Object.freeze({
+    // Basic
+    sky_fury: 'M5.5 9.5V1.5L2.5 4.5M5.5 1.5l3 3',
+    sky_swiftness: 'M8.5 1.5H3.5l-2 2 7 4-2 2H2.5',
+    sky_precision: 'M5.5 1.5l3 3-3 3-3-3zM3.5 6.5l-2 3m6-3 2 3',
+    sky_blood: 'M2.5 9.5v-8l5 2-5 2 5 2-5 2',
+    sky_tempest: 'M5.5 1.5v8M1.5 7.5l4-4 4 4',
+    sky_keen: 'M3.5 1.5v8m0-3 5-4m-5 4 3 2',
+    sky_blitz: 'M2.5 1.5v8m6-8v8m-6-6 6 4',
+    sky_harmony: 'M2.5 9.5v-8l6 5v3m0-8-6 5',
+    sky_sunder: 'M5.5 1.5v8m-4-6 8 4',
+    sky_pierce: 'M2.5 3.5l3-2v8l3-2',
+    // Trajectories: branch, converge, turn back.
+    sky_projectile_split: 'M5.5 9.5v-8m-4 1 4 4 4-4',
+    sky_projectile_focus: 'M2.5 1.5v8l6-8v8z',
+    sky_projectile_return: 'M8.5 9.5v-7l-6 3 3 3',
+    // Crafted
+    sky_gemcraft_edge: 'M2.5 9.5v-7m0 2 6-3m-6 6 4-2',
+    sky_gemcraft_swift: 'M3.5 9.5v-8l5 3-5 3',
+    sky_gemcraft_focus: 'M5.5 2.5l3 3-3 3-3-3zM1.5 1.5v1m8-1v1m-8 6v1m8-1v1',
+    sky_gemcraft_pierce: 'M1.5 1.5l4 4-4 4m4-8 4 4-4 4',
+    sky_gemcraft_break: 'M2.5 1.5v8m0-8 6 3m-6 0 4 2',
+    sky_gemcraft_vigor: 'M2.5 9.5v-8l6 2-6 3 6 3',
+    sky_gemcraft_echo: 'M4.5 9.5v-8l4 3m-7 3 3 2',
+    sky_gemcraft_hybrid: 'M2.5 1.5l6 8m0-8-6 8m3-4h4',
+    sky_gemcraft_dot: 'M2.5 9.5v-8l6 4v4',
+    sky_gemcraft_critical: 'M3.5 1.5v8m0-6h5l1-2m-6 6h5l1 2',
+    // Awakened: paired staves give each compound rune its own silhouette.
+    sky_awakened_force: 'M5.5 9.5v-8l-4 4m4-4 4 4m-7 2h6m-6 2 3-2 3 2',
+    sky_awakened_surge: 'M5.5 1.5v8m-4-8 8 4m-8 0 8 4m0-8-8 8',
+    sky_awakened_focus: 'M5.5 1.5l3 2-3 2-3-2zM5.5 5.5l3 2-3 2-3-2z',
+    sky_awakened_overdrive: 'M2.5 1.5v8m6-8v8m-6-7 6 3-6 3m6-6-6 3 6 3',
+    sky_awakened_resonance: 'M5.5 1.5v8M1.5 1.5l4 4 4-4m-8 8 4-4 4 4'
 });
-
-export const SKY_PROJECTILE_ICONS = Object.freeze({ split: 'split', focus: 'reticle', return: 'boomerang' });

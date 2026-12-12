@@ -167,15 +167,15 @@
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .skill-board-column { display: flex; flex-direction: column; gap: 10px; width: auto; }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items #skill-tab-equip #ui-skill-board { padding: 0; border: 18px solid transparent; border-image: var(--psd-panel-frame); background: none; box-shadow: none; }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .skill-board-linked-row {
+  --skill-board-side-offset: 0px;
   display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "main main" "mob sum"; gap: 6px; justify-items: center; width: auto;
-  /* 이동 칸과 소환 칸은 윗변을 맞춘다: 소환 칸에만 이름 위의 소환 한도(0/1) 한 줄이 더 있다 */
   align-items: start;
 }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .skill-board-main { grid-area: main; width: 100%; }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .skill-board-mobility { grid-area: mob; width: auto; }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .skill-board-summons { grid-area: sum; width: auto; }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items #ui-support-slots { border: 12px solid transparent; border-image: var(--psd-popup-frame); background: none; box-shadow: none; }
-:root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .support-slots-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+:root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .support-slots-row:not([data-support-cap="8"]) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .support-slot { width: auto; }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .skill-picker { border: 0; background: none; box-shadow: none; }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui #tab-items .skill-picker-head { padding-bottom: 12px; background: url("../../assets/ui/psd/line.png") left bottom / 100% 8px no-repeat; }

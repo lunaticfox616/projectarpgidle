@@ -43,7 +43,10 @@ export function createPresentItemTooltip(runtime) {
         tt.style.display = 'block';
         positionTooltipElement(runtime, tt, event.clientX, event.clientY);
         setActiveTooltip(runtime, 'item-tooltip-box');
-        watchTooltipAnchor(runtime, 'item-tooltip-box', tooltipAnchorAt(runtime, event.currentTarget, event.clientX, event.clientY));
+        // Under the bag's delegated pointer listener currentTarget is the document: the element the pointer is on (event.target) is
+        // the anchor then. The hit test of tooltipAnchorAt's fallback forced style and layout right after the tooltip was written.
+        const own = event.currentTarget && event.currentTarget.nodeType === 1 ? event.currentTarget : event.target;
+        watchTooltipAnchor(runtime, 'item-tooltip-box', tooltipAnchorAt(runtime, own, event.clientX, event.clientY));
         if (!isEquip) runtime.state.itemTooltipComparisonScheduler.schedule(item, context.token, html);
     };
 }

@@ -101,7 +101,7 @@ const slotButton = event => event.target.closest(slotSelector);
 
 // Prefer the column the pointer is over. In the gutters, use the nearest visible slot.
 const dropSlot = event => {
-    if (event.target.closest('[data-board-engrave]')) return null;
+    if (event.target.closest('.skill-board-engrave-strip')) return null;
     const direct = slotButton(event);
     if (direct) return direct;
     const region = event.target.closest(slotGroup) || event.target.closest('#ui-skill-board');

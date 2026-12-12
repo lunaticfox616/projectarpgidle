@@ -58,7 +58,7 @@
 .support-rune-art { display: block; width: 32px; height: 32px; background: url(../assets/ui/support-rune-icons-32.png) calc(var(--col) * -32px) calc(var(--row) * -32px) / 320px 224px no-repeat; image-rendering: pixelated; }
 :is(.support-slot > .support-sigil, .gem-slot-current-art) .support-rune-art { width: 64px; height: 64px; background: url(../assets/ui/support-rune-icons-64.png) calc(var(--col) * -64px) calc(var(--row) * -64px) / 640px 448px no-repeat; }
 /* 보드의 보조스킬룬 칸 */
-.support-slot > .support-sigil { width: 100%; max-width: 64px; height: 64px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sigil) 62%, #17141b), inset 0 1px 0 color-mix(in srgb, var(--sigil) 26%, transparent), 0 0 8px color-mix(in srgb, var(--sigil) 22%, transparent); }
+.support-slot > .support-sigil { width: 100%; max-width: var(--support-slot-size, 64px); height: var(--support-slot-size, 64px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sigil) 62%, #17141b), inset 0 1px 0 color-mix(in srgb, var(--sigil) 26%, transparent), 0 0 8px color-mix(in srgb, var(--sigil) 22%, transparent); }
 .support-slot:hover > .support-sigil { filter: brightness(1.2); }
 /* 목록 타일: 예전의 청록 한 가지 대신 계열 색. 타일 윗줄과 그림 뒤 빛도 같은 색을 따른다. */
 #tab-skills .gem-tile .gem-tile-support-art.support-sigil {
@@ -72,12 +72,6 @@
 #tab-skills .gem-tile.support-gem.equipment-blocked { filter: brightness(.8); }
 /* 레벨 꼬리표가 그림 상자 모서리에 가리지 않게 위에 둔다. */
 #tab-skills .gem-tile .gem-tile-level { z-index: 1; text-shadow: 1px 1px 0 #000; }
-
-/* ── 보드의 각인 이름: 묶음 색, 한 단계 큰 글자 ───────────────────────────────────────── */
-.skill-board-engrave > span { font: 13px var(--font-pixel-read, 'Galmuri14', sans-serif); }
-.skill-board-engrave.is-group-basic > span { color: #cfe2fb; }
-.skill-board-engrave.is-group-crafted > span { color: #f3cf8d; }
-.skill-board-engrave.is-group-awakened > span { color: #dcc3f7; }
 
 /* ── 툴팁: 각인 효과, 보조스킬룬 등급 줄, 바꾸면 비교 ─────────────────────────────────────── */
 #info-tooltip .tooltip-title.engrave-tone-basic { color: #cfe2fb; }
@@ -186,6 +180,9 @@
 .support-target.is-empty > i { border-style: dashed; }
 .support-target.is-na > i { background: repeating-linear-gradient(135deg, transparent 0 2px, #8c8392 2px 3px); }
 .support-target.is-buff > i { border-style: dotted; }
+.support-slots-row[data-support-cap="8"] .support-targets { gap: 3px; }
+.support-slots-row[data-support-cap="8"] .support-target { gap: 1px; }
+.support-slots-row[data-support-cap="8"] .support-target > i { width: 6px; height: 6px; }
 .support-target-details { display: grid; gap: 2px; grid-column: 1 / -1; }
 .support-target-details > p { display: grid; grid-template-columns: minmax(90px, .8fr) minmax(0, 1.2fr); gap: 5px; margin: 0; color: #a49aab; font: 12px/18px var(--font-pixel, 'Galmuri11', sans-serif); }
 .support-target-details b { font-weight: 400; color: #a49aab; overflow-wrap: anywhere; }
@@ -325,7 +322,7 @@
 #tab-skills :is(.rune-card-pick, .support-slot, .skill-board-satellite):focus-visible { outline: 0; }
 #tab-skills :is(.skill-board-satellite > :is(i, .skill-board-satellite-art), .support-slot:is(.is-empty, .is-lock) > i) {
   display: grid; place-items: center;
-  background: url("../assets/ui/psd/slot.png") center / 100% 100% no-repeat;
+  background: var(--rune-socket-art, url("../assets/ui/psd/slot.png")) center / 100% 100% no-repeat;
   border: 0; box-shadow: none;
 }
 #tab-skills :is(.rune-card-pick:is([aria-pressed="true"], :focus-visible), .is-gem-selected .rune-card-pick) > .gem-tile-art {
@@ -334,17 +331,18 @@
 #tab-skills .support-slot.is-lock > i { filter: saturate(.5) brightness(.48); }
 #tab-skills :is(.skill-board-satellite:is(:focus-visible, .is-rune-drop-target) > :is(i, .skill-board-satellite-art),
   .support-slot.is-empty:is(:focus-visible, [aria-pressed="true"]) > i) {
-  background-image: url("../assets/ui/psd/slot-on.png");
+  background-image: var(--rune-socket-art, url("../assets/ui/psd/slot-on.png"));
 }
 #tab-skills .support-slot > .support-sigil { position: relative; border: 0; box-shadow: none; }
 #tab-skills .rune-card-pick > .support-sigil { grid-template: 100% / 100%; border: 0; box-shadow: none; }
 /* These icons also serve as the native drag image; the card and slot own their frames. */
 #tab-skills :is(.rune-card-pick, .support-slot) .support-rune-art {
-  width: 48px; height: 48px;
-  background: url("../assets/ui/support-rune-glyphs-48.png") calc(var(--col) * -48px) calc(var(--row) * -48px) / 480px 288px no-repeat;
+  --support-glyph-edge: var(--support-glyph-size, 48px);
+  width: var(--support-glyph-edge); height: var(--support-glyph-edge);
+  background: url("../assets/ui/support-rune-glyphs-48.png") calc(var(--col) * var(--support-glyph-edge) * -1) calc(var(--row) * var(--support-glyph-edge) * -1) / calc(10 * var(--support-glyph-edge)) calc(6 * var(--support-glyph-edge)) no-repeat;
 }
 #tab-skills .support-slot > .support-sigil::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
+  content: var(--support-socket-overlay, ''); position: absolute; inset: 0; pointer-events: none;
   border: 5px solid transparent; border-image: url("../assets/ui/psd/slot.png") 14 stretch;
 }
 #tab-skills .support-slot:is([aria-pressed="true"], :focus-visible) > .support-sigil::after {
@@ -352,6 +350,7 @@
 }
 #tab-skills .support-slot:is([aria-pressed="true"], :focus-visible) > :is(.support-sigil, i) {
   filter: brightness(1.25) drop-shadow(0 0 4px #e4b66d);
+  outline: var(--support-socket-focus, none); outline-offset: 1px;
 }
 /* Emphasize the one socket that will receive the rune, including a drop in a gutter. */
 #tab-skills .skill-board-core.is-rune-drop-hover {
@@ -359,11 +358,35 @@
   animation: none; filter: drop-shadow(0 0 5px #82e5ac);
 }
 #tab-skills .skill-board-core.is-rune-drop-hover::before { inset: 5px; }
+/* The 16px board shares the painted circular socket across attack, mobility, and summon runes. */
+:is(html[data-stage-art="16px"] body, body.mobile-battle-split, body[data-play-preview="pc-simple"]) #tab-skills #ui-skill-board {
+  --rune-socket-art: url("../assets/ui/pixel/skill-rune-socket-walnut.png");
+  --skill-board-side-size: 48px;
+  & .skill-board-core::after {
+    clip-path: none; image-rendering: pixelated;
+    background: var(--rune-socket-art) center / 100% 100% no-repeat;
+  }
+  & .skill-board-core::before { content: none; }
+  & .skill-board-satellite > :is(.skill-board-satellite-art, i) { image-rendering: pixelated; }
+  & .skill-board-satellite-art :is(img, .support-sigil-icon) { width: 32px; height: 32px; }
+  & :is(.skill-board-core:focus-visible, .skill-board-satellite:focus-visible:not(.is-rune-drop-hover) > :is(.skill-board-satellite-art, i)) {
+    outline: 2px solid #e7bc62; outline-offset: 2px;
+  }
+  & .skill-board-core.is-rune-drop-target { outline: 1px solid #97d7a0; outline-offset: 1px; }
+  & .skill-board-core.is-rune-drop-hover { outline: 2px solid #b7f8cd; outline-offset: 1px; }
+}
+:is(html[data-stage-art="16px"] body, body.mobile-battle-split, body[data-play-preview="pc-simple"]) #tab-skills #ui-support-slots {
+  --rune-socket-art: url("../assets/ui/pixel/support-rune-socket-walnut.png");
+  --support-socket-overlay: none;
+  --support-socket-focus: 1px solid #e7bc62;
+  image-rendering: pixelated;
+  & .support-slot > .support-sigil { background: var(--rune-socket-art) center / 100% 100% no-repeat; }
+}
 #tab-skills :is(.skill-board-satellite, .support-slot).is-rune-drop-hover > :is(i, .skill-board-satellite-art, .support-sigil) {
   outline: 2px solid #b7f8cd; outline-offset: 1px; filter: drop-shadow(0 0 3px #5bab83);
 }
 #tab-skills .skill-board-satellite.is-rune-drop-hover > :is(i, .skill-board-satellite-art),
-#tab-skills .support-slot.is-rune-drop-hover > i { background-image: url("../assets/ui/psd/slot-on.png"); }
+#tab-skills .support-slot.is-rune-drop-hover > i { background-image: var(--rune-socket-art, url("../assets/ui/psd/slot-on.png")); }
 #tab-skills .support-slot.is-rune-drop-hover > .support-sigil::after { border-image-source: url("../assets/ui/psd/slot-on.png"); }
 :root body[data-ui-skin] .support-target > i { border-radius: 50%; }
 #tab-skills #ui-gem-enhance-options .gem-engrave-copy > small { font: 14px/1.4 var(--font-pixel-read, 'Galmuri14', sans-serif); }

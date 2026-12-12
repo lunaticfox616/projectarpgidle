@@ -1,4 +1,4 @@
-import { PIXEL_ICONS, SKY_ENHANCEMENT_ICON_BY_STAT, SKY_PROJECTILE_ICONS } from '../data/gem-presentation.mjs';
+import { PIXEL_ICONS, SKY_ENGRAVING_RUNES } from '../data/gem-presentation.mjs';
 import { bindGemEngraveSlotControls, getGemCardMeta, renderSkillGemArt } from './gem-card-markup.mjs';
 function engravingOptionState({ current, usedElsewhere, compatible, locked }) {
     return current ? '현재 각인, 누르면 해제' : usedElsewhere ? '다른 슬롯에 적용 중' : !compatible ? '투사체 룬 전용' : locked ? '룬 각성 해금 필요' : '이 슬롯에 각인';
@@ -37,8 +37,9 @@ export function renderGemEngraveSlots(runtime, activeSlots, engraveCap) {
 
 /** @returns {string} SVG markup for the engraving's icon (class sky-engrave-icon is-<group>). */
 export function renderSkyEnhancementIcon(runtime, enhancement) {
-    let name = enhancement.projectilePatternMode ? SKY_PROJECTILE_ICONS[enhancement.projectilePatternMode] : SKY_ENHANCEMENT_ICON_BY_STAT[enhancement.stat];
-    return renderPixelIcon(runtime, name, `sky-engrave-icon is-${getSkyEnhancementGroup(runtime, enhancement).className}`);
+    const path = SKY_ENGRAVING_RUNES[enhancement.id] || 'M5.5 2.5l3 3-3 3-3-3z';
+    const group = getSkyEnhancementGroup(runtime, enhancement).className;
+    return `<svg class="sky-engrave-icon is-${group}" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="bevel"/></svg>`;
 }
 
 /** @param {string} name a PIXEL_ICONS key (unknown → star) @param {string} className svg class @returns {string} crisp 11×11 SVG */

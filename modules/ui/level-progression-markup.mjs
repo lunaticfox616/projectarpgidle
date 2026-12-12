@@ -1,7 +1,8 @@
 export function itemRequirementStatus(runtime, item, equipped, slot) {
     if (equipped) return { reason: (runtime.deps.combatEquipmentStats.evaluate(runtime.deps.game).disabled[slot] || []).join(', ') };
     const slots = (0, runtime.deps.getEquipCandidateSlots)(item);
-    const checks = slots.map(target => runtime.deps.combatEquipmentStats.inspect(item, target));
+    // One scope for every slot the item could go in: outside a scope each check reads the whole build signature again.
+    const checks = runtime.deps.combatEquipmentStats.withinTick(() => slots.map(target => runtime.deps.combatEquipmentStats.inspect(item, target)));
     const available = slots.filter((_, index) => checks[index].ok);
     return { reason: available.length ? '' : [...new Set(checks.map(check => check.reason))].join(' / '),
         available: available.length < slots.length ? available.map(runtime.deps.getDualSlotDisplayLabel).join(', ') : '' };

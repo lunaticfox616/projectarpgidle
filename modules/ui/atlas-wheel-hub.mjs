@@ -24,9 +24,10 @@ export function showWheelHub(runtime, host) {
     const { game } = runtime.deps;
     const stage = runtime.deps.document.getElementById('atlas-wheel-refuge');
     const active = game.atlas.wheelHub && game.combatHalted;
-    stage.hidden = !active;
+    // 전투 HUD를 고칠 때마다 온다: hidden은 같은 값을 다시 써도 스타일을 다시 계산하게 한다(docs/ui-display.md).
+    if (stage.hidden !== !active) stage.hidden = !active;
     if (!active) return false;
-    host.hidden = true;
+    if (host.hidden !== true) host.hidden = true;
     const key = `hub-${runtime.deps.document.documentElement.lang}-${game.atlas.nextUid}-${game.atlas.stash.length}`;
     if (key !== runtime.state.hudSignature) {
         stage.innerHTML = wheelHubHtml(runtime);

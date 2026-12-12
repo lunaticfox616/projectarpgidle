@@ -162,7 +162,9 @@ export function syncSingleSubtabRows(runtime) {
         const open = [...row.children].filter(button => !button.hasAttribute('data-content-locked') && !button.hidden && button.style.display !== 'none');
         row.hidden = open.length < (row.parentElement.classList.contains('gear-route-bar') ? 1 : 2);
         const count = String(open.length);
-        if (row.style.getPropertyValue('--subtab-count') !== count) row.style.setProperty('--subtab-count', count);
+        if (row.style.getPropertyValue('--subtab-count') === count) return;
+        row.style.setProperty('--subtab-count', count);
+        row.dataset.subtabCount = count; // the stylesheet's mark of a counted row (css/themes/pixel.css): not the style attribute, see docs/ui-display.md
     });
 }
 

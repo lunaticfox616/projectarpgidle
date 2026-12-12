@@ -38,8 +38,9 @@
     :root body[data-ui-skin] #tab-character .character-stat-section > summary { color: color-mix(in srgb, var(--sec) 78%, #fff3df); background: linear-gradient(90deg, color-mix(in srgb, var(--sec) 26%, #141117), transparent 72%); border-bottom: 1px solid color-mix(in srgb, var(--sec) 32%, #050404); }
     :root body[data-ui-skin] #tab-character .character-stat-section .stat-item { border-bottom-color: color-mix(in srgb, var(--sec) 18%, #24202a); }
     :root body[data-ui-skin] #tab-character .character-stat-section .stat-item:hover { background: color-mix(in srgb, var(--sec) 13%, transparent); }
-    #tab-character .character-stat-section .stat-label:not([style]) { color: var(--sheet-muted); }
-    #tab-character .character-stat-section .stat-value:not([style]) { color: color-mix(in srgb, var(--sec) 38%, #fbf4e6); }
+    /* 제 색을 인라인으로 가진 값(총 DPS 등)은 인라인이 이긴다: :not([style])로 거르지 않는다(scripts/check-css.js). */
+    #tab-character .character-stat-section .stat-label { color: var(--sheet-muted); }
+    #tab-character .character-stat-section .stat-value { color: color-mix(in srgb, var(--sec) 38%, #fbf4e6); }
     #tab-character .character-stat-section .stat-unit { color: color-mix(in srgb, var(--sec) 45%, #8f8678); }
     #tab-character .ailment-stat-title { color: color-mix(in srgb, var(--sec) 70%, #fff3df); }
 

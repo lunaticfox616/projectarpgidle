@@ -30,7 +30,7 @@
     order: var(--battle-layout-profile-order, 0);
   }
 
-  body:has(#battle-hud-layout-dialog[open][data-battle-layout-view="gauges"]) {
+  body.shows-gauge-layout {
     --battle-layout-gauge-rows: 44px 44px;
   }
   :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-custom-gauges-layout] {

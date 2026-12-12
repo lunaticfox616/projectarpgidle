@@ -53,8 +53,11 @@ function renderUiRefresh(runtime, epoch) {
     if (!currentUiRefresh(runtime, epoch)) return;
     (0, deps.performUpdateStaticUI)();
     if (!currentUiRefresh(runtime, epoch)) return;
-    (0, deps.updateBuildFeedback)(runtime.state.cachedTooltipStats);
-    deps.tutorialActionUi.refresh();
-    deps.combatCurrencyHud.update();
-    deps.cosmosAtlasView?.renderCosmosAtlas();
+    // The readers after the panels share one equipment evaluation, as the panels do (static-frame-render.mjs performUpdateStaticUI).
+    deps.combatEquipmentStats.withinTick(() => {
+        (0, deps.updateBuildFeedback)(runtime.state.cachedTooltipStats);
+        deps.tutorialActionUi.refresh();
+        deps.combatCurrencyHud.update();
+        deps.cosmosAtlasView?.renderCosmosAtlas();
+    });
 }

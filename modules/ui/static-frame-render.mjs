@@ -8,13 +8,23 @@ import { renderStaticMaps } from './static-map-panels.mjs';
 import { renderStaticSeason } from './static-season-panel.mjs';
 import { renderStaticJournal } from './static-journal-panel.mjs';
 
+/** One screen refresh. The stat read and the drawing each run inside one equipment evaluation scope (the scope of a combat tick,
+* combatEquipmentStats.withinTick): outside it every stat read took the 21 KB build signature again, about a hundred times a refresh,
+* and the basic-skill calculation that swaps the active skill threw the kept evaluation away both ways (2026-12-11,
+* docs/player-stats-pipeline.md).
+* 보조 젬 정리(normalizeSupportLoadout)는 빌드를 고치므로 두 범위 사이에 둔다: 고쳤으면 그리는 범위가 새로 평가한다. */
 export function performUpdateStaticUI(runtime) {
-
+    const deps = runtime.deps, withinEvaluation = deps.combatEquipmentStats.withinTick;
     prepareStaticUi(runtime);
-    const timing = startStaticTiming(runtime), mark = timing.mark;
+    const timing = startStaticTiming(runtime);
     syncStaticProgress(runtime);
-    let pStats = (0, runtime.deps.getUiPlayerStats)();
-    if ((0, runtime.deps.normalizeSupportLoadout)(true, pStats.__uiFallbackStats ? null : pStats)) pStats = (0, runtime.deps.getUiPlayerStats)();
+    const read = withinEvaluation(() => (0, deps.getUiPlayerStats)());
+    const repaired = (0, deps.normalizeSupportLoadout)(true, read.__uiFallbackStats ? null : read);
+    withinEvaluation(() => renderStaticFrame(runtime, timing, repaired ? (0, deps.getUiPlayerStats)() : read));
+}
+
+function renderStaticFrame(runtime, timing, pStats) {
+    const mark = timing.mark;
     mark('stats');
     runtime.deps.uiStats.store(pStats);
     (0, runtime.deps.updateCombatUI)(pStats);

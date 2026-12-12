@@ -11,9 +11,17 @@ export function getEquipmentSlotElement(runtime, event) {
     let direct = equipmentSlotFrom(event && event.target);
     if (direct) return direct;
     if (!event || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)
-            || typeof runtime.deps.document.elementFromPoint !== 'function') return null;
-    let pointed = runtime.deps.document.elementFromPoint(event.clientX, event.clientY);
-    return equipmentSlotFrom(pointed);
+            || typeof runtime.deps.document.elementsFromPoint !== 'function') return null;
+    return equipmentSlotFrom(stackUnder(runtime, event)[0]);
+}
+
+/** Everything under the pointer, top first. A carry frame asks three times (the worn slot, the chat, the socket) and each hit test
+ * first settles the style and layout the moved ghost left open: markCarryTargets shares one test between them (carryHit, 2026-12-11).
+ * Any other caller tests for itself. */
+function stackUnder(runtime, event) {
+    const shared = runtime.state.carryHit;
+    if (!shared || shared.event !== event) return runtime.deps.document.elementsFromPoint(event.clientX, event.clientY);
+    return shared.stack || (shared.stack = runtime.deps.document.elementsFromPoint(event.clientX, event.clientY));
 }
 
 function equipmentSlotFrom(node) {
@@ -23,8 +31,7 @@ function equipmentSlotFrom(node) {
 /** The topmost element under the pointer below the carried picture and its drop mark. */
 export function elementUnderCarry(runtime, event) {
     if (!runtime.state.carryState || !Number.isFinite(event.clientX) || typeof runtime.deps.document.elementsFromPoint !== 'function') return null;
-    return runtime.deps.document.elementsFromPoint(event.clientX, event.clientY)
-        .find(node => !(node.closest && node.closest('.equipment-grid-cursor-item,.equipment-grid-drop-preview'))) || null;
+    return stackUnder(runtime, event).find(node => !(node.closest && node.closest('.equipment-grid-cursor-item,.equipment-grid-drop-preview'))) || null;
 }
 
 export function chatDropZoneAt(runtime, event) {
@@ -85,15 +92,25 @@ export function dropOnSocket(runtime, event) {
     return true;
 }
 
+/** The worn slot under the carried bag item, lit by whether the item may go there. A slot that stays the target keeps its classes:
+ * clearing and adding them again every frame restyled the slot for nothing. */
 export function updateEquipmentDropTarget(runtime, event) {
-    clearEquipmentDropTarget(runtime);
+    const target = equipmentDropTargetAt(runtime, event);
+    runtime.deps.document.querySelectorAll('#ui-equip-list .equipment-slot.is-equip-drop-valid,#ui-equip-list .equipment-slot.is-equip-drop-invalid').forEach(slot => {
+        if (slot !== target?.element) slot.classList.remove('is-equip-drop-valid', 'is-equip-drop-invalid');
+    });
+    if (!target) return null;
+    target.element.classList.toggle('is-equip-drop-valid', target.valid);
+    target.element.classList.toggle('is-equip-drop-invalid', !target.valid);
+    return target;
+}
+
+function equipmentDropTargetAt(runtime, event) {
     if (!runtime.state.carryState || runtime.state.carryState.mode !== 'inventory') return null;
     let element = getEquipmentSlotElement(runtime, event);
     if (!element) return null;
     let slot = element.dataset.slot;
-    let valid = (0, runtime.deps.canEquipItemToSlot)(runtime.state.carryState.entry.item, slot);
-    element.classList.add(valid ? 'is-equip-drop-valid' : 'is-equip-drop-invalid');
-    return { element, slot, valid };
+    return { element, slot, valid: (0, runtime.deps.canEquipItemToSlot)(runtime.state.carryState.entry.item, slot) };
 }
 
 export function createGhost(runtime, item, entry, metrics) {
@@ -180,9 +197,9 @@ export function paintDropPreview(runtime, grid, placement, moveResult) {
 
 export function setGhostTone(runtime, moveResult) {
     if (!runtime.state.carryState) return;
-    runtime.state.carryState.ghost.classList.remove('can-drop', 'cannot-drop');
-    if (!moveResult || !moveResult.ok) runtime.state.carryState.ghost.classList.add('cannot-drop');
-    else runtime.state.carryState.ghost.classList.add('can-drop');
+    const ok = !!(moveResult && moveResult.ok);
+    runtime.state.carryState.ghost.classList.toggle('can-drop', ok);
+    runtime.state.carryState.ghost.classList.toggle('cannot-drop', !ok);
 }
 
 export function localizeMoveResult(runtime, result) {
@@ -194,12 +211,18 @@ export function localizeMoveResult(runtime, result) {
     return localized;
 }
 
-/** Lights what the carried item is over besides the bag (a worn slot, the chat, a socket) and tones the ghost for it. */
+/** Lights what the carried item is over besides the bag (a worn slot, the chat, a socket), with one hit test for the three.
+ * @returns {{ok: boolean}|null} the ghost's tone for that target, null over none of them (the bag's own result tones it then) */
 export function markCarryTargets(runtime, event) {
-    let equipmentTarget = updateEquipmentDropTarget(runtime, event);
-    if (equipmentTarget) setGhostTone(runtime, { ok: equipmentTarget.valid });
-    if (markChatDropZone(runtime, event)) setGhostTone(runtime, { ok: true });
-    if (markSocketDrop(runtime, event)) setGhostTone(runtime, { ok: true });
+    let tone = null;
+    runtime.state.carryHit = { event, stack: null };
+    try {
+        let equipmentTarget = updateEquipmentDropTarget(runtime, event);
+        if (equipmentTarget) tone = { ok: equipmentTarget.valid };
+        if (markChatDropZone(runtime, event)) tone = { ok: true };
+        if (markSocketDrop(runtime, event)) tone = { ok: true };
+    } finally { runtime.state.carryHit = null; }
+    return tone;
 }
 
 export function updateCarry(runtime, event) {
@@ -217,8 +240,7 @@ export function updateCarry(runtime, event) {
     let previewKey = placement ? `${placement.column}:${placement.row}:${result.ok}` : 'outside';
     runtime.state.carryState.placement = placement;
     runtime.state.carryState.moveResult = result;
-    setGhostTone(runtime, result);
-    markCarryTargets(runtime, event);
+    setGhostTone(runtime, markCarryTargets(runtime, event) || result);
     if (runtime.state.carryState.previewKey !== previewKey) paintDropPreview(runtime, runtime.state.carryState.grid, localPlacement, localizeMoveResult(runtime, result));
     runtime.state.carryState.previewKey = previewKey;
 }

@@ -113,11 +113,19 @@ class EquipmentTriage {
       } while (this.state.work.index < this.state.work.items.length && (this.state.work.index - first < 3 || clock() - started < 10));
   }
 
-  changedIds(owner) {
+  /** Drops the results of items that left the bag. Ids only, so every draw of the bag may call it.
+   * @returns {Map<string, object>} the bag's analyzable items by id */
+  pruneResults(owner) {
       const live = new Map();
       (owner.inventory || []).forEach(item => { if (this.analysis.analyzable(item)) live.set(String(item.id), item); });
       Array.from(this.state.results.keys()).forEach(id => { if (!live.has(id)) this.state.results.delete(id); });
-      const changed = Array.from(live).filter(([id, item]) => this.analysis.analyzedKey(this.state.results.get(id)) !== JSON.stringify(item));
+      return live;
+  }
+
+  /** The ids of new or edited items. It serializes every bag item (2.6 ms for 429 items), so the window asks from its timer,
+   * not from each draw (modules/ui/equipment-triage.mjs autoStart). */
+  changedIds(owner) {
+      const changed = Array.from(this.pruneResults(owner)).filter(([id, item]) => this.analysis.analyzedKey(this.state.results.get(id)) !== JSON.stringify(item));
       return new Set(changed.map(([id]) => id));
   }
 
@@ -149,5 +157,5 @@ class EquipmentTriage {
 export function createEquipmentTriage(deps) {
   const instance = new EquipmentTriage(deps);
   return Object.freeze({ view: instance.state, getCounts: instance.getCounts.bind(instance), getRecommendedCandidate: instance.getRecommendedCandidate.bind(instance), filterRows: instance.filterRows.bind(instance), currentFilter: instance.currentFilter.bind(instance), getResult: instance.getResult.bind(instance),
-    clearResults: instance.clearResults.bind(instance), sync: instance.sync.bind(instance), prepareStart: instance.prepareStart.bind(instance), begin: instance.begin.bind(instance), finish: instance.finish.bind(instance), step: instance.step.bind(instance), changedIds: instance.changedIds.bind(instance), setFilter: instance.setFilter.bind(instance), rate: instance.rate.bind(instance), checkFreshGear: instance.checkFreshGear.bind(instance) });
+    clearResults: instance.clearResults.bind(instance), sync: instance.sync.bind(instance), prepareStart: instance.prepareStart.bind(instance), begin: instance.begin.bind(instance), finish: instance.finish.bind(instance), step: instance.step.bind(instance), pruneResults: instance.pruneResults.bind(instance), changedIds: instance.changedIds.bind(instance), setFilter: instance.setFilter.bind(instance), rate: instance.rate.bind(instance), checkFreshGear: instance.checkFreshGear.bind(instance) });
 }

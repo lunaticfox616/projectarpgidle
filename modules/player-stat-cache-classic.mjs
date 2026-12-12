@@ -18,5 +18,6 @@ const cache = createPlayerStatCache({ contextFields: PLAYER_STAT_CONTEXT_FIELDS,
     finish: (core, includeBreakdowns) => finishPlayerStats(core, includeBreakdowns),
     defer: callback => Promise.resolve().then(callback), warn: (...args) => console.warn(...args)
 });
-const playerStatCache = Object.freeze({ ...cache, read: (includeBreakdowns, memo, status, state = game) => cache.read(includeBreakdowns, memo, status, state) });
+const playerStatCache = Object.freeze({ ...cache, read: (includeBreakdowns, memo, status, state = game) => cache.read(includeBreakdowns, memo, status, state),
+    readView: (view, includeBreakdowns, memo, status, state = game) => cache.readView(view, includeBreakdowns, memo, status, state) });
 safeExposeGlobals({ playerStatTick, playerStatCache });

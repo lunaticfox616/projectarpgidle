@@ -260,15 +260,24 @@ function getAscendancyNodeStatMultipliers(tick, maxLife) {
     return ascendancy.nodeMultipliers(game, tick, maxLife);
 }
 
-function getPlayerStats(includeBreakdowns = !game.isBackgroundCalculation, attributesOnly = false, equipmentView = false, tick = null) {
-    if (!equipmentView) {
-        const stats = combatEquipmentStats.read(includeBreakdowns);
-        return activeAtlasRun(game) ? atlasCombatStats(game,stats,getCombatTime()) : stats;
-    }
+/** The state as it stands, without the equipment mask: the stat cache's own calculation (a tick is given and the core returned to be
+ * kept), requirement attributes, or a named view. keptView: the caller swapped part of the build in for this one calculation and
+ * names the swap (the basic attack beside the main skill, js/basic-main-split.js). Inside a scope that already evaluated this
+ * build the answer is kept under that name and reused while its inputs hold (js/player-stat-cache.js readView); anywhere else it
+ * is calculated on every call, as it was before 2026-12-12. */
+const calculateView = (includeBreakdowns, attributesOnly, tick, keptView) => {
+    const status = keptView && tick === null && !attributesOnly ? combatEquipmentStats.scoped(game) : null;
+    if (status) return playerStatCache.readView(keptView, includeBreakdowns, getBackgroundBuildMemo(game), status);
     const keepCore = tick !== null;
     tick = tick || playerStatTick.create();
     const result = pipeline.calculate(game, { includeBreakdowns, attributesOnly, tick });
     return attributesOnly || keepCore ? result : finishPlayerStats(result, includeBreakdowns);
+};
+
+function getPlayerStats(includeBreakdowns = !game.isBackgroundCalculation, attributesOnly = false, equipmentView = false, tick = null, keptView = '') {
+    if (equipmentView) return calculateView(includeBreakdowns, attributesOnly, tick, keptView);
+    const stats = combatEquipmentStats.read(includeBreakdowns);
+    return activeAtlasRun(game) ? atlasCombatStats(game,stats,getCombatTime()) : stats;
 }
 
 // Preserve the stable equipment/cache entry even when diagnostics replace the public getPlayerStats hook.

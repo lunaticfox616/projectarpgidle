@@ -34,7 +34,6 @@ function initialize(runtime) {
     runtime.state.pickerKind = 'active';
     runtime.state.focusedSkill = { kind: 'active', name: '' };
     runtime.state.PICKER_TITLES = Object.freeze({ active: '공격스킬룬', mobility: '이동스킬룬', summon: '소환스킬룬', support: '보조스킬룬', sealed: '봉인한 룬' });
-    runtime.state.RING_RADIUS = 96;
     runtime.state.ENGRAVE_HINTS = Object.freeze({ open: '눌러서 넣을 각인을 고릅니다.', next: '눌러서 이 칸을 엽니다.', lock: '앞 칸부터 차례로 엽니다.' });
     runtime.state.GROUP_TONES = Object.freeze({ basic: '#7aa4d6', crafted: '#d9a650', awakened: '#b48ae6' });
 }

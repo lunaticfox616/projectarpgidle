@@ -43,14 +43,27 @@ class EquipmentRequirements {
     }
 
     sameEquipment(previous, owner) {
-        return previous.equipmentRef === owner.equipment
-            && Object.entries(owner.equipment || {}).every(([slot, item]) => previous.itemRefs[slot] === item);
+        const worn = Object.entries(owner.equipment || {});
+        // The slot count too: a slot key taken away again (an item tried in a slot the owner has no key for) leaves every remaining
+        // slot unchanged.
+        return previous.equipmentRef === owner.equipment && worn.length === previous.slotCount
+            && worn.every(([slot, item]) => previous.itemRefs[slot] === item);
     }
 
+    /** One synchronous unit of work evaluates each owner once: a combat tick, a settlement cycle, one screen refresh, one equipment
+     * comparison. Outside it every call reads the build signature again. Inside, a kept evaluation answers while the owner's level
+     * and worn items are the same, so a build edit of another kind (runes, passives) belongs between two scopes, not inside one. */
     withinTick(work) {
         if (this.tickResults) return work();
         this.tickResults = new WeakMap();
         try { return work(); } finally { this.tickResults = null; }
+    }
+
+    /** The evaluation this scope already holds for the owner: null outside a scope, before the owner's first evaluation in it, or once
+     * the level or a worn item changed. Asking never evaluates, so a caller can tell whether evaluate() would answer from the scope. */
+    scoped(owner) {
+        const kept = this.tickResults?.get(owner);
+        return kept && kept.level === owner.level && this.sameEquipment(kept, owner) ? kept : null;
     }
 
     evaluate(owner) {
@@ -84,18 +97,26 @@ class EquipmentRequirements {
         const active = Object.keys(disabled).length
             ? Object.fromEntries(Object.entries(owner.equipment).map(([slot, item]) => [slot, disabled[slot] ? null : item])) : owner.equipment;
         const result = { signature, level: owner.level, disabled, totals, snapshot, active, equipmentRef: owner.equipment,
-            itemRefs: { ...owner.equipment }, inspections: new Map() };
+            itemRefs: { ...owner.equipment }, slotCount: Object.keys(owner.equipment || {}).length, inspections: new Map(), vacated: new Map() };
         this.cache.set(owner, result);
         return result;
+    }
+
+    /** The attribute totals with one slot emptied. The item tried in the slot is not an input, so every item tried there shares them
+     * for as long as the evaluation holds (2026-12-11: each bag tooltip copied the whole build and calculated them again per slot). */
+    vacatedTotals(current, slot, owner) {
+        if (!current.vacated.has(slot)) {
+            const equipment = { ...owner.equipment, [slot]: null };
+            for (const key of Object.keys(current.disabled)) equipment[key] = null;
+            current.vacated.set(slot, this.evaluate({ ...owner, equipment }).totals);
+        }
+        return current.vacated.get(slot);
     }
 
     inspect(item, slot, owner) {
         const current = this.evaluate(owner), key = JSON.stringify([slot, item.baseId, item.baseName, item.rarity, item.name]);
         if (current.inspections.has(key)) return current.inspections.get(key);
-        const equipment = { ...owner.equipment, [slot]: null };
-        for (const key of Object.keys(current.disabled)) equipment[key] = null;
-        const totals = this.evaluate({ ...owner, equipment }).totals;
-        const unmet = this.missing(item, totals, owner, false);
+        const unmet = this.missing(item, this.vacatedTotals(current, slot, owner), owner, false);
         const result = { ok: unmet.length === 0, reason: unmet.length ? this.deps.translate('장착 요구: {unmet}', { unmet: unmet.join(', ') }) : '' };
         current.inspections.set(key, result);
         return result;
@@ -149,5 +170,6 @@ export function createEquipmentRequirements(deps) {
     const runtime = new EquipmentRequirements(deps);
     return Object.freeze({ evaluate: runtime.evaluate.bind(runtime), inspect: runtime.inspect.bind(runtime),
         validateLoadout: runtime.validateLoadout.bind(runtime), validateBuildLoadout: runtime.validateBuildLoadout.bind(runtime),
-        read: runtime.read.bind(runtime), activeEquipment: runtime.activeEquipment.bind(runtime), withinTick: runtime.withinTick.bind(runtime) });
+        read: runtime.read.bind(runtime), activeEquipment: runtime.activeEquipment.bind(runtime), withinTick: runtime.withinTick.bind(runtime),
+        scoped: runtime.scoped.bind(runtime) });
 }

@@ -19,6 +19,7 @@ export function getDropOnlyItemSourceMeta(runtime, item) {
     let dropOnly = dropOnlyRule(base, unique);
     let sourceKey = dropOnly ? (dropOnly.type || dropOnly.id || null) : null;
     if (!sourceKey && base && base.realmBase) sourceKey = `realm_${base.realmBase}`;
+    if (!sourceKey) return null; // most gear has no source mark: skip the label table
     let map = {
         beehive: { badgeClass: 'item-source-badge item-source-badge--beehive', toneClass: 'item-source-tone--beehive', label: (0, runtime.deps._t)('벌집 한정') },
         trial: { badgeClass: 'item-source-badge item-source-badge--trial', toneClass: 'item-source-tone--trial', label: (0, runtime.deps._t)('시련 한정') },
@@ -35,7 +36,7 @@ export function getDropOnlyItemSourceMeta(runtime, item) {
         realm_underworld: { badgeClass: 'item-source-badge item-source-badge--realm-underworld', toneClass: 'item-source-tone--realm-underworld', label: (0, runtime.deps._t)('지하계 한정') },
         realm_cosmos: { badgeClass: 'item-source-badge item-source-badge--realm-cosmos', toneClass: 'item-source-tone--realm-cosmos', label: (0, runtime.deps._t)('우주계 한정') }
     };
-    return sourceKey ? (map[sourceKey] || null) : null;
+    return map[sourceKey] || null;
 }
 
 /** 장착 칸 이름: 칸이 좁아(약 68px) "마법의 녹…"처럼 등급 수식어만 남았다 — 등급은 글자색이 말해 주니 바탕 이름을 쓴다.
@@ -114,7 +115,7 @@ export function createEquipmentGridItemRenderer(runtime) {
         const details = gridItemDetails(item, presetProtected, triageResult, gains);
         let label = gridItemLabel(runtime, item, rarityLabel, footprint, details);
         let preview = `if(window.matchMedia('(hover: hover)').matches&&!equipmentInventoryInteraction.isCarrying())showItemTooltip(event,${idx},false)`;
-        return `<button type="button" class="equipment-grid-item rarity-${item.rarity || 'normal'} ${selected ? 'selected' : ''} ${carried ? 'is-carried' : ''} ${filterClass} ${sourceMeta ? sourceMeta.toneClass : ''}${runtime.deps.itemInfluencesUi.influenceClasses(item)}"
+        return `<button type="button" class="equipment-grid-item rarity-${item.rarity || 'normal'} ${selected ? 'selected' : ''} ${carried ? 'is-carried' : ''} ${filterClass} ${sourceMeta ? sourceMeta.toneClass : ''}${runtime.deps.itemInfluencesUi.influenceClasses(item)}${gridFootprintClass(footprint)}"
         style="grid-column:${footprint.column + 1}/span ${footprint.columns};grid-row:${footprint.row + 1}/span ${footprint.rows};--item-grid-columns:${footprint.columns};--item-grid-rows:${footprint.rows};${runtime.deps.itemInfluencesUi.influenceStyle(item)}" data-equipment-grid-key="${(0, runtime.deps.escapeHTML)(itemKey)}"
         aria-pressed="${selected ? 'true' : 'false'}" aria-label="${(0, runtime.deps.escapeHTML)(label)}"
         onclick="equipmentInventoryInteraction.handleItemClick(event,this.dataset.equipmentGridKey,${idx})"
@@ -146,14 +147,18 @@ export function renderEquipmentGridCells(runtime, layout, visibleKeys) {
 export function renderEquipmentInventoryGrid(runtime, layout, rows) {
     let byKey = new Map(layout.entries.map(entry => [entry.key, entry]));
     let visibleKeys = new Set(rows.map(row => runtime.deps.equipmentInventoryGridRuntime.getItemKey(row.item)));
-    let itemHtml = rows.map(row => {
-        let key = runtime.deps.equipmentInventoryGridRuntime.getItemKey(row.item);
-        let placement = byKey.get(key);
-        if (!placement) return '';
-        let triageResult = runtime.deps.window.equipmentTriage ? runtime.deps.window.equipmentTriage.getResult(row.item) : null;
-        return runtime.handlers.renderEquipmentGridItem(row.item, row.idx, triageResult, placement, row);
-    }).join('');
-    return renderEquipmentGridCells(runtime, layout, visibleKeys) + itemHtml;
+    // The presets are read once for all the cards of this draw; the card renderer keeps its five arguments.
+    runtime.state.gridPresetHeld = presetIdentities(runtime);
+    try {
+        let itemHtml = rows.map(row => {
+            let key = runtime.deps.equipmentInventoryGridRuntime.getItemKey(row.item);
+            let placement = byKey.get(key);
+            if (!placement) return '';
+            let triageResult = runtime.deps.window.equipmentTriage ? runtime.deps.window.equipmentTriage.getResult(row.item) : null;
+            return runtime.handlers.renderEquipmentGridItem(row.item, row.idx, triageResult, placement, row);
+        }).join('');
+        return renderEquipmentGridCells(runtime, layout, visibleKeys) + itemHtml;
+    } finally { runtime.state.gridPresetHeld = null; }
 }
 
 export function renderEquipmentInspectorActions(runtime, item, slot, presetProtected) {
@@ -228,8 +233,20 @@ function inspectionItem(runtime, slot, visibleItems, focusedKey) {
     return slot ? runtime.deps.game.equipment[slot] : visibleItems.find(row => runtime.deps.equipmentInventoryGridRuntime.getItemKey(row) === focusedKey);
 }
 
+/** @returns {Set<string>} the item identities the equipment presets hold */
+function presetIdentities(runtime) {
+    return typeof runtime.deps.equipmentLoadoutRuntime !== 'undefined' ? runtime.deps.equipmentLoadoutRuntime.referencedIdentities() : new Set();
+}
+
 function equipmentPresetProtected(runtime, item) {
-    return typeof runtime.deps.equipmentLoadoutRuntime !== 'undefined' && runtime.deps.equipmentLoadoutRuntime.isReferenced(item);
+    const held = runtime.state.gridPresetHeld || presetIdentities(runtime);
+    return held.size > 0 && held.has(runtime.deps.equipmentLoadoutRuntime.getItemIdentity(item));
+}
+
+/** One-cell-wide and one-cell-tall cards carry a class: the phone layout moves their badges (css/equipment-window.css). The stylesheet
+ * must not read the size from the style attribute: a [style*=...] selector is re-checked at every inline style change on the page. */
+function gridFootprintClass(footprint) {
+    return (footprint.columns === 1 ? ' is-one-column' : '') + (footprint.rows === 1 ? ' is-one-row' : '');
 }
 
 function gridItemStatus(item, presetProtected) {

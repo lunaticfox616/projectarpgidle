@@ -3,6 +3,7 @@ import { isTabSurfaceAvailable, getSelectedMergedTabId, isNotiEnabled, isMergedT
 import { MOBILE_STORY_NAV_IDS, syncMobilePrimaryNavigationState, syncNavButtonVisibility } from './tab-mobile-menu.mjs';
 import { listenView, releaseViewTarget } from './view-events.mjs';
 import { scheduleViewFrame } from './view-frames.mjs';
+import { syncBodyMarks } from '../browser/body-marks.mjs';
 
 export function renderVisibleManagementPanels(runtime, tabIds) {
     if (tabIds.has('tab-talent')) runtime.deps.talentUi.render();
@@ -81,6 +82,7 @@ export function renderMergedTabPanels(runtime, groupKey) {
     shell.querySelectorAll('.merged-subtab-pane').forEach(pane => {
         pane.classList.toggle('active', pane.dataset.tabId === selectedId);
     });
+    syncBodyMarks(runtime.deps.document); // 고른 화면을 그리는 코드가 곧바로 크기를 잰다
 }
 
 /** 탭에 붙는 표시: 쓸 포인트가 있으면 그 수, 없고 새 소식이 있으면 점. */

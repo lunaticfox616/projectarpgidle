@@ -180,6 +180,7 @@ const staticUiView = createStaticUiView({
     get Date() { return Date; },
     get console() { return console; },
     get getUiPlayerStats() { return getUiPlayerStats; },
+    get combatEquipmentStats() { return combatEquipmentStats; },
     get normalizeSupportLoadout() { return normalizeSupportLoadout; },
     get updateCombatUI() { return updateCombatUI; },
     get renderVisibleManagementPanels() { return renderVisibleManagementPanels; }
@@ -226,6 +227,7 @@ const uiRuntime = createUiRuntime({
     get setTimeout() { return windowSetTimeout; },
     get clearTimeout() { return windowClearTimeout; },
     get checkUnlocks() { return checkUnlocks; },
+    get combatEquipmentStats() { return combatEquipmentStats; },
     get performUpdateStaticUI() { return staticUiView.performUpdateStaticUI; },
     get updateBuildFeedback() { return updateBuildFeedback; },
     get tutorialActionUi() { return tutorialActionUi; },

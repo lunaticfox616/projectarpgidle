@@ -32,10 +32,22 @@ class PlayerStatCache {
         try { return this.deps.calculate(state, includeBreakdowns, tick); } finally { this.observer.calculating(false); }
     }
 
-    slotsOf(state) {
-        let slots = this.kept.get(state);
-        if (!slots) this.kept.set(state, slots = [null, null]);
+    /** The kept answers of one state: the main ones under '', a view's (readView) under its name. */
+    slotsOf(state, view = '') {
+        let views = this.kept.get(state);
+        if (!views) this.kept.set(state, views = new Map());
+        let slots = views.get(view);
+        if (!slots) views.set(view, slots = [null, null]);
         return slots;
+    }
+
+    /** A fresh calculation, kept under its context for the next call. includeBreakdowns goes on as the caller gave it. */
+    recalculate(slots, includeBreakdowns, current, tick, state) {
+        this.health.misses++;
+        tick.restart();
+        const core = this.calculate(includeBreakdowns, tick, state);
+        slots[includeBreakdowns ? 1 : 0] = { context: current, core, reads: tick.reads(), answers: 0 };
+        return this.deps.finish(core, includeBreakdowns);
     }
 
     read(includeBreakdowns, memo, status, state) {
@@ -49,11 +61,27 @@ class PlayerStatCache {
         const entry = slots[slot];
         if (entry && this.sameContext(entry.context, current) && this.deps.tick.matches(tick, entry.reads)) return this.answer(entry, includeBreakdowns, state);
         if (this.settlementStates.has(state)) return this.readSigned(includeBreakdowns, tick, state, current);
-        this.health.misses++;
-        tick.restart();
-        const core = this.calculate(includeBreakdowns, tick, state);
-        slots[slot] = { context: current, core, reads: tick.reads(), answers: 0 };
-        return this.deps.finish(core, includeBreakdowns);
+        return this.recalculate(slots, includeBreakdowns, current, tick, state);
+    }
+
+    /**
+     * The calculation of a state whose caller swapped part of the build in for this one call (the basic attack beside the main
+     * skill), kept apart from the main answers under the name of the swap. The caller makes the swap from the build alone and
+     * names everything it chose, so one view of one build is one calculation; `status` is the evaluation of that build, and the
+     * rest of the context and the fight inputs are checked like a main answer's. The state arrives with the swap made and is
+     * calculated as it stands (no equipment mask), as the direct calculation this replaces. Settlement states and moments the
+     * cache cannot be used calculate.
+     */
+    readView(view, includeBreakdowns, memo, status, state) {
+        const tick = this.deps.tick.create(state);
+        if (!this.usable(state) || this.settlementStates.has(state)) {
+            this.health.bypassed++;
+            return this.deps.finish(this.calculate(includeBreakdowns, tick, state), includeBreakdowns);
+        }
+        const slots = this.slotsOf(state, view), current = this.context(includeBreakdowns, memo, status, state);
+        const entry = slots[includeBreakdowns ? 1 : 0];
+        if (entry && this.sameContext(entry.context, current) && this.deps.tick.matches(tick, entry.reads)) return this.answer(entry, includeBreakdowns, state);
+        return this.recalculate(slots, includeBreakdowns, current, tick, state);
     }
 
     settlementContext(includeBreakdowns, state) {
@@ -148,6 +176,7 @@ export function createPlayerStatCache(config, deps) {
     const runtime = new PlayerStatCache(config, deps);
     return Object.freeze({
         read: runtime.read.bind(runtime),
+        readView: runtime.readView.bind(runtime),
         adopt: runtime.adopt.bind(runtime),
         beginEvent: runtime.beginEvent.bind(runtime),
         endEvent: runtime.endEvent.bind(runtime),

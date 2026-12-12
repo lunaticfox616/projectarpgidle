@@ -145,6 +145,7 @@ export function cancelTooltipComparison(runtime) {
     runtime.state.tooltipComparisonJob = null;
     if (!job) return;
     if (job.delayHandle !== null) (0, runtime.deps.cancelAnimationFrame)(job.delayHandle);
+    if (job.dwellHandle !== null) (0, runtime.deps.clearTimeout)(job.dwellHandle);
     if (job.workHandle === null) return;
     (0, runtime.deps.clearTimeout)(job.workHandle);
 }

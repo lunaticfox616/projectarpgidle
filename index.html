@@ -407,7 +407,7 @@
         </div>
     </div>
     <div class="panel combat-panel" style="position: relative;">
-        <h2 style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #3d3d5c; padding-bottom: 5px;">
+        <h2 class="is-own-border" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #3d3d5c; padding-bottom: 5px;">
             <span style="font-size: 12px; font-weight: normal; color: var(--copy-bright); flex: 1; text-align: center;" id="ui-combat-zone" data-i18n>액트 1: 뿌리끝 성소</span>
         </h2>
         <div class="combat-zone-row">
@@ -949,7 +949,7 @@
         <div class="subtab-row gear-item-routes">
             <button class="subtab-btn active" id="btn-item-tab-equip" onclick="switchItemSubtab('item-tab-equip')"><span class="px-center" data-i18n>장비 창</span></button>
             <button class="subtab-btn" id="btn-item-tab-craft" onclick="switchItemSubtab('item-tab-craft')"><span class="px-center" data-i18n>제작실</span></button>
-            <button class="subtab-btn" id="btn-item-tab-knitting" onclick="switchItemSubtab('item-tab-knitting')" style="display:none;"><span class="px-center" data-i18n>뜨개질</span></button>
+            <button class="subtab-btn" id="btn-item-tab-knitting" onclick="switchItemSubtab('item-tab-knitting')" style="display:none;" hidden><span class="px-center" data-i18n>뜨개질</span></button>
         </div>
 
         <div id="item-tab-equip" class="subtab-content active">
@@ -1146,11 +1146,11 @@
                         <div id="ui-beyond-boundary-panel" class="beyond-boundary-panel"></div>
                     </section>
                     <section id="map-explore-labyrinth" class="vertical-tab-panel">
-                        <h2 style="color: #9ad1ff; display: none;" id="ui-labyrinth-header" data-i18n>고대 미궁</h2>
+                        <h2 class="is-own-color" style="color: #9ad1ff; display: none;" id="ui-labyrinth-header" data-i18n>고대 미궁</h2>
                         <div class="map-grid" id="ui-labyrinth-list" style="margin-top: 10px;"></div>
                     </section>
                     <section id="map-explore-deep-chaos" class="vertical-tab-panel">
-                        <h2 style="color: #d0a8ff; display: none;" id="ui-deep-chaos-header" data-i18n>혼돈 심화층</h2>
+                        <h2 class="is-own-color" style="color: #d0a8ff; display: none;" id="ui-deep-chaos-header" data-i18n>혼돈 심화층</h2>
                         <div class="map-grid" id="ui-deep-chaos-list" style="margin-top: 10px;"></div>
                     </section>
                     <section id="map-explore-meteor" class="vertical-tab-panel">
@@ -1158,11 +1158,11 @@
                         <div class="map-grid" id="ui-meteor-list" style="margin-top: 10px;"></div>
                     </section>
                     <section id="map-explore-beehive" class="vertical-tab-panel">
-                        <h2 style="color: #ffde91; display: none;" id="ui-beehive-header" data-i18n>벌집</h2>
+                        <h2 class="is-own-color" style="color: #ffde91; display: none;" id="ui-beehive-header" data-i18n>벌집</h2>
                         <div id="ui-beehive-panel" style="display:none;"></div>
                     </section>
                     <section id="map-explore-colony" class="vertical-tab-panel">
-                        <h2 style="color: #9fe7b2; display: none;" id="ui-colony-header" data-i18n>군락지 방어전</h2>
+                        <h2 class="is-own-color" style="color: #9fe7b2; display: none;" id="ui-colony-header" data-i18n>군락지 방어전</h2>
                         <div id="ui-colony-panel" style="display:none;"></div>
                         <div id="ui-colony-ward-panel" class="colony-ward-host" hidden></div>
                     </section>
@@ -1171,11 +1171,11 @@
                         <div id="ui-voidrift-panel" style="display:none;"></div>
                     </section>
                     <section id="map-explore-timerift" class="vertical-tab-panel">
-                        <h2 style="color: #8fd8ff; display: none;" id="ui-timerift-header" data-i18n>시간의 균열</h2>
+                        <h2 class="is-own-color" style="color: #8fd8ff; display: none;" id="ui-timerift-header" data-i18n>시간의 균열</h2>
                         <div id="ui-timerift-panel" class="time-rift-panel" style="display:none;"></div>
                     </section>
                     <section id="map-explore-trials" class="vertical-tab-panel">
-                        <h2 style="color: #f1c40f; display: none;" id="ui-trials-header" data-i18n>전직 시련의 성소</h2>
+                        <h2 class="is-own-color" style="color: #f1c40f; display: none;" id="ui-trials-header" data-i18n>전직 시련의 성소</h2>
                         <div class="map-grid" id="ui-trial-list" style="margin-top: 10px;"></div>
                     </section>
                 </div>

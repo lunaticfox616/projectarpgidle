@@ -480,7 +480,9 @@
     align-self: stretch;
     gap: 4px;
   }
-  :root body[data-ui-skin="rift"].mobile-battle-split:has(#tab-battle.active #mobile-combat-map-dock:not([hidden])) #mobile-toast-root {
+  /* 지도 독이 보이는 동안은 전투 탭의 알림 자리 규칙들(...mobile-battle-tab.shows-tab-battle #mobile-toast-root)을 이긴다. 분할 화면은 늘
+     전투 탭 배치이고 지도 독은 전투 탭 안에 있으므로, 그 두 표시를 함께 적어 우선순위를 그 규칙들 위에 둔다. */
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split.shows-tab-battle.shows-map-dock #mobile-toast-root {
     --mobile-toast-bottom: 68dvh;
   }
   #mobile-combat-map-dock:not([hidden]) {

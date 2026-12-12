@@ -68,6 +68,8 @@ class EquipmentTriageUi {
           ? `<button type="button" onclick="equipmentWindowUi.openSalvage()">${this.deps._t('자동 해체 설정')}</button>` : '';
       const fillable = this.deps.countFillableEmptySlots();
       const fillButton = fillable ? `<button type="button" class="equipment-fill-empty" onclick="fillEmptyEquipmentSlots()">${this.deps._t('빈 칸 채우기 {fillable}', { fillable })}</button>` : '';
+      const renderSignature = this.renderSignature(counts, recommendation, fillable);
+      if (host.dataset.renderSig === renderSignature) return this.renderProgress(host);
       const html = `<div class="equipment-triage-copy" data-tip="${this.deps._t('분석 시작 시점의 세팅/전투 상태를 기준으로 비교합니다.')}"><strong>${this.deps._t('현재 세팅 분석')}</strong><small>${this.getStatusCopy()}</small></div>
           <div class="equipment-triage-controls">
               <label>${this.deps._t('판단')} <select onchange="equipmentTriage.setFilter(this.value)" ${ready ? '' : 'disabled'}>${this.getFilterOptionsHtml(counts)}</select></label>
@@ -75,15 +77,23 @@ class EquipmentTriageUi {
               <button type="button" onclick="equipmentTriage.equipRecommended()" ${recommendation ? '' : 'disabled'} data-tip="${this.getRecommendTitle(recommendation)}">${this.getRecommendLabel(recommendation)}</button>
               ${fillButton}${autoSalvageButton}
           </div>`;
-      const renderSignature = this.renderSignature(counts, recommendation, fillable);
-      if (host.dataset.renderSig === renderSignature) return;
       host.innerHTML = html;
       host.dataset.renderSig = renderSignature;
   }
 
+  /** 전체 분석 중에는 조각마다 진행 숫자만 바뀐다: 그 글만 고친다. 도구 줄을 통째로 다시 쓰면 조각마다 스타일 계산과 배치가 다시 돌아
+   * 분석하는 동안 프레임이 떨어졌다(2026-12-11). */
+  renderProgress(host) {
+      if (this.state.status !== 'running') return;
+      const line = host.querySelector('.equipment-triage-copy small'), copy = this.getStatusCopy();
+      if (line && line.textContent !== copy) line.textContent = copy;
+  }
+
   renderSignature(counts, recommendation, fillable) {
       // Language changes must invalidate the rendered copy even when the build is unchanged.
-      return `${this.deps.i18n.language}|${this.state.status}|${this.state.filter}|${this.state.work ? this.state.work.index : 0}|${JSON.stringify(counts)}|${recommendation ? recommendation.item.id : ''}|${this.isInventoryNearFull()}|${fillable}`;
+      // A running analysis keeps one key (renderProgress writes its count): its select is disabled and its counts are not final.
+      const shown = this.state.status === 'running' ? '' : JSON.stringify(counts);
+      return `${this.deps.i18n.language}|${this.state.status}|${this.state.filter}|${shown}|${recommendation ? recommendation.item.id : ''}|${this.isInventoryNearFull()}|${fillable}`;
   }
 
   failAnalysis(error) {
@@ -109,17 +119,25 @@ class EquipmentTriageUi {
 
   autoStart() {
       this.sync(true);
-      if (this.deps.getOwner().itemSubtab !== 'item-tab-equip') return;
+      const owner = this.deps.getOwner();
+      if (owner.itemSubtab !== 'item-tab-equip') return;
       const opening = this.autoArmed;
       const full = this.wantsFullRun();
       this.autoArmed = false;
-      if (this.autoTimer || this.state.work) return;
-      if (full) {
-          this.later(() => { if (this.state.status !== 'ready') this.start(); }, opening ? 0 : this.AUTO_DELAY_MS);
-          return;
-      }
-      const changed = this.state.status === 'ready' ? this.changedIds() : new Set();
-      if (changed.size) this.later(() => { this.sync(true); if (this.state.status === 'ready') this.begin(changed); }, opening ? 0 : this.AUTO_DELAY_MS);
+      if (this.state.work) return;
+      // 가방을 떠난 장비의 결과는 그릴 때 바로 지운다(아이디만 본다). 새로 들어오거나 바뀐 장비 찾기는 장비마다 JSON을 견주므로 타이머가 한다:
+      // 가방을 그릴 때마다 돌던 것이 그리기 밖에서 0.3초에 한 번이 된다(2026-12-11, 429개에서 그리기마다 2.6ms).
+      if (this.state.status === 'ready') this.model.pruneResults(owner);
+      if (this.autoTimer) return;
+      if (full) this.later(() => { if (this.state.status !== 'ready') this.start(); }, opening ? 0 : this.AUTO_DELAY_MS);
+      else if (this.state.status === 'ready') this.later(() => this.analyzeChanged(), opening ? 0 : this.AUTO_DELAY_MS);
+  }
+
+  analyzeChanged() {
+      this.sync(true);
+      if (this.state.status !== 'ready') return;
+      const changed = this.changedIds();
+      if (changed.size) this.begin(changed);
   }
 
   equipRecommended() {
