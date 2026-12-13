@@ -9,7 +9,11 @@ export const ringGrains=/* @__PURE__ */ Object.freeze([
     {name:'탄생',key:'palmTrace2',icon:'palm-overheat',move:'rootSnare',attack:'뿌리 올가미'},
     {name:'하늘',key:'skyDew',icon:'sky-dew',move:'starfall',attack:'별똥 비'}
 ]);
-export const ringGrainIndex=(position,lap)=>((position+lap)%3);
+// Non-map spaces have no grain, so they must not advance the reward cycle.
+export function ringGrainIndex(tiles,position,lap) {
+    const mapsBefore = tiles.slice(0,position).filter(tile=>tile.kind==='map').length;
+    return (mapsBefore+lap)%ringGrains.length;
+}
 export const nativeBaseProtected=['flatDmg','spellFlatDmg','baseBlockChance','flaskUtilSlots','projectileExtraChance','armor','evasion','energyShield'];
 export const forgeWindows=/* @__PURE__ */ Object.freeze([
     ['chaosRealm','혼돈계','타락한 7줄 장비'],

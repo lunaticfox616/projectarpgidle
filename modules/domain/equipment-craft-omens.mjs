@@ -1,4 +1,4 @@
-import {storedPotential} from '../common/region-work.mjs';
+import {preferPotential,storedPotential} from '../common/region-work.mjs';
 import { craftLegalAddPool, craftBasicRule, craftFilterSporeMods, craftKeptOnReroll, craftStoredAffixKind, craftAffixKind, craftGetSource } from './equipment-craft-rules.mjs';
 
 /** The affix a spore mode guarantees for action on item, or null (spore mode off, or nothing of its family is open): picked by
@@ -11,12 +11,6 @@ export function craftSporePool(env, item, action, mode, omen = null) {
     const pool = craftBasicRule(env,action).kind === 'add' ? craftLegalAddPool(env,item) : env.deps.getOpenAffixMods(base, craftBasicRule(env,action).rarity);
     const eligible=craftFilterOmenMods(craftFilterSporeMods(env, pool, mode), omen);
     return env.rerollActions.includes(action)?eligible:preferPotential(item,eligible);
-}
-
-function preferPotential(item,pool) {
-    if (!item.latent) return pool;
-    const dormant=pool.filter(m=>storedPotential(item,m));
-    return dormant.length?dormant.map(m=>({...m,weight:1})):pool;
 }
 
 export function craftPickSporeMod(env, item, action, mode, omen = null) {

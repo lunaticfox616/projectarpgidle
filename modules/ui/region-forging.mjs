@@ -43,7 +43,9 @@ function latentNotes(item,t) {
     const lines=[];
     if(item.latent?.length) {
         for(const s of item.latent)lines.push((s.side==='prefix'?t('잠재 접두어'):t('잠재 접미어'))+'  '+lineText(s)+'  T'+s.tier);
-        lines.push(t('수액 봉오리로 빈칸에 맞는 한 줄 발현. 양쪽이 비면 각 50%, 나머지는 사라집니다. 허기의 뿌리로 방향 지정 가능.'));
+        lines.push(item.latent.length===1
+            ? t('해당 쪽에 빈칸이 있을 때 수액 봉오리를 쓰면 이 옵션이 발현됩니다.')
+            : t('수액 봉오리로 빈칸에 맞는 한 줄 발현. 양쪽이 비면 각 50%, 나머지는 사라집니다. 허기의 뿌리로 방향 지정 가능.'));
     }
     return lines;
 }

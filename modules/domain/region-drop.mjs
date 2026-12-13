@@ -5,7 +5,7 @@ function randomLine(d,mod,tier) {
     const high=Math.min(tier,mod.tierValues.length);
     return {...d.rollAffixValueInTierRange(mod,Math.max(1,high-4),high),side:mod.type};
 }
-export function rollDormant(d,item) {
+function rollDormant(d,item) {
     const pool=d.getAvailableMods(item).filter(supportsCraftLine);
     const mods=['prefix','suffix'].map(side=>pool.filter(m=>m.type===side));
     if (mods.some(rows=>!rows.length))return false;
@@ -17,15 +17,16 @@ export function specialBase(d,kind,tier,origin) {
     const pool=d.BASE_ITEM_DB.filter(b=>!b.dropOnly && !b.realmBase && b.reqTier<=tier &&
         b.baseStats.length>1 && b.slot!=='허리띠' && plainBaseIndex(b)>=0);
     if(!pool.length)return null;
-    const item=d.createItemFromBase(d.rndChoice(pool),'rare',tier,origin);
+    const item=d.createItemFromBase(d.rndChoice(pool),kind==='sky'?'normal':'rare',tier,origin);
     if(kind==='sky'){
-        // Leave room on both sides for an immediate choice, including on a six-line rare.
-        const n={prefix:0,suffix:0};
-        item.stats=item.stats.filter(s=>{
-            const side=d.MOD_DB.find(m=>m.id===(s.sourceModId||s.id))?.type;
-            return !Object.hasOwn(n,side)||++n[side]<=2;
-        });
-        return rollDormant(d,item)?item:null;
+        // Reserve both candidates before filling the four visible lines. Some helmets
+        // have only two possible prefixes, both of which a normal rare can use up.
+        item.rarity='rare';
+        if(!rollDormant(d,item))return null;
+        const mods=d.pickRandomMods(d.getAvailableMods(item),4,{prefix:2,suffix:2});
+        item.stats=mods.map(mod=>d.rollAffixValue(mod,d.getItemCraftTier(item)));
+        d.updateItemName(item);
+        return item;
     }
     const i=plainBaseIndex(item);
     if(i<0)return null;
@@ -86,7 +87,16 @@ function sibling(d,item) {
     other.regionFind=item.regionFind='colony';
     return other;
 }
+function markHiveDrop(d,item) {
+    if(item.stats.length<4 || item.stats.some(s=>s.lockedByHoney))return false;
+    const lines=item.stats.filter(s=>!s.lockedByRift && !s.craftSource);
+    if(!lines.length)return false;
+    lines[Math.floor(d.random()*lines.length)].lockedByHoney=true;
+    item.hiveFixed=true;
+    return true;
+}
 const transform={
+    beehive:markHiveDrop,
     labyrinth:doubleFossil,underworld:(d,item)=>depthDrop(d,item,false),
     oceanDepth:(d,item)=>depthDrop(d,item,true),chaosRealm:overfull
 };
@@ -99,7 +109,7 @@ function shouldRoll(d,owner,item,key) {
 }
 export function regionDrop(d,owner,item,zone) {
     const key=route[zone.pocket] || zone.pocket || zone.type;
-    if(key==='beehive'||!shouldRoll(d,owner,item,key))return null;
+    if(!shouldRoll(d,owner,item,key))return null;
     if(key==='colony')return sibling(d,item);
     if(transform[key](d,item))item.regionFind=key;
     return null;

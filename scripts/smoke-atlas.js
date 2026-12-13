@@ -75,6 +75,19 @@ assert.deepEqual(graph.hosts, [['sun1', 'sunWarmQuarry'], ['sun4'], ['inner1', '
 
 // Ancient paths must not unlock a final encounter by killing only one subordinate.
 {
+    const {run: boardRun}=fixture(731);
+    boardRun(`game.season=55;game.maxZoneId=29;game.currentZoneId=29;game.chaosRealm.unlocked=true;
+        game.loopProgressCurrent.chaos20Cleared=true;atlas.sync(game);atlasBoard.sync(game);
+        game.atlas.board.position=22;game.atlas.board.grains=[1,1,1];atlasBoard.roll(game,()=>0);`);
+    assert.equal(boardRun('atlasRun.openBoard()'),'');
+    boardRun('game=mergeDefaults(JSON.parse(serializeSaveState(game)));');
+    assert.equal(boardRun('new Set(game.atlas.run.board.moves).size'),3);
+    const payout = boardRun('Object.fromEntries(atlas.complete(game).board.rewards)');
+    for (const id of ['sapElbow','palmTrace2','skyDew','reversedRing']) assert.equal(payout[id],1);
+    assert.ok(boardRun('game.atlas.board.grains.every(n=>n===0)'));
+    assert.equal(boardRun('atlas.complete(game)'),null,'the same expedition must not pay twice');
+}
+{
     const { run: gate } = fixture(86);
     // 예전 수호자의 처치 기록(endgame.kills)이 고대 존재의 조건을 잇는다: 천문도로 옮겨도 그 기록은 남는다.
     gate("game.atlas.endgame.kills.pinnacle=1;for(const id of ['roots_g','garden_g','canopy_g','sanctum_g'])game.atlas.endgame.kills[id]=1;");

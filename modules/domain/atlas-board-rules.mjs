@@ -165,7 +165,7 @@ export function atlasBoardRuleComplete(env, state, run) {
     b.gear += 1;
     b.pending = null;
     if (!run.boss) {
-        const index=ringGrainIndex(b.position,b.lap);
+        const index=ringGrainIndex(env.C.tiles,b.position,b.lap);
         b.grains[index]++;
         b.message=env.T.messages.clear+'  '+env.deps._t('{name}의 결 +1',{name:env.deps._t(ringGrains[index].name)});
         return { rewards: [], gear: 0, boss: false };

@@ -26,7 +26,7 @@ export function equipmentSaveNormalizeItem(env, item) {
     item.locked = !!item.locked;
     equipmentSaveMigrateWeaponBaseDamage(env, item);
     cleanSeasonGear(item);
-    cleanRegionWork(item,env.deps.MOD_DB);
+    cleanRegionWork(item,env.deps);
     equipmentSaveMigrateEquipmentAffixBalance(env, item);
     equipmentSaveNormalizeItemHallFlags(item);
     env.deps.equipmentCrafting.restoreFinishSlots(item);

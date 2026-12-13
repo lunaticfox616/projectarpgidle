@@ -79,14 +79,14 @@ export function tileClasses(runtime, t, i, b, reach) {
 function grainIcon(g) {
     return '<img class="ab-grain" src="assets/ui/currency/season/'+g.icon+'.png" alt="">';
 }
-function tileIcon(t,i,b) {
-    if(t.kind==='map')return grainIcon(ringGrains[ringGrainIndex(i,b.lap)]);
+function tileIcon(runtime,t,i,b) {
+    if(t.kind==='map')return grainIcon(ringGrains[ringGrainIndex(runtime.state.B.tiles,i,b.lap)]);
     return '';
 }
 function grainDetail(runtime,t,i,b) {
     const d=runtime.deps;
     if(t.kind==='map'){
-        const grain=ringGrains[ringGrainIndex(i,b.lap)];
+        const grain=ringGrains[ringGrainIndex(runtime.state.B.tiles,i,b.lap)];
         return d._t('완주 시 {item} +1 / 문지기 기술  {attack}',{item:d.getCurrencyInfo(grain.key).name,attack:d._t(grain.attack)});
     }
     if(t.kind!=='boss')return effectText(runtime,t.kind);
@@ -114,7 +114,7 @@ export function tileHtml(runtime, t, i, b, reach) {
     const leaf = t.kind === 'boss' ? `<svg class="ab-leaf" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ab-g-leaf"/></svg>` : '';
     return `<li class="${tileClasses(runtime, t, i, b, reach)}" style="${pos};--step:${Math.max(0, step)}">
             <button type="button" onclick="atlasBoardUi.inspect(${i})" aria-label="${esc(runtime, runtime.state.T.aria.tile(i + 1, t.name, kindName(runtime, t.kind), here))}"${here ? ' aria-current="step"' : ''}${i === runtime.state.inspected ? ' aria-pressed="true"' : ''}>
-                ${badge}<span class="ab-node">${leaf}${tileIcon(t,i,b)}</span><span class="ab-name">${esc(runtime, (0, runtime.deps._t)(t.name))}</span>
+                ${badge}<span class="ab-node">${leaf}${tileIcon(runtime,t,i,b)}</span><span class="ab-name">${esc(runtime, (0, runtime.deps._t)(t.name))}</span>
             </button></li>`;
 }
 
@@ -132,7 +132,7 @@ export function focusHtml(runtime, b) {
     const i = runtime.state.inspected ?? b.position, t = runtime.state.B.tiles[i], d = i - b.position;
     const where = d === 0 ? runtime.state.T.here : d > 0 ? runtime.state.T.ahead(d) : runtime.state.T.behind(-d);
     return `<div class="ab-focus k-${t.kind}">
-            <span class="ab-node" aria-hidden="true">${tileIcon(t,i,b)}</span>
+            <span class="ab-node" aria-hidden="true">${tileIcon(runtime,t,i,b)}</span>
             <div><p class="ab-focus-meta">${esc(runtime, kindName(runtime, t.kind))}<span>${esc(runtime, where)}</span></p>
                 <h4>${esc(runtime, (0, runtime.deps._t)(t.name))}</h4><p class="ab-focus-effect">${esc(runtime, grainDetail(runtime,t,i,b))}</p></div>
             ${d ? `<button type="button" class="ab-link" onclick="atlasBoardUi.inspect(null)">${esc(runtime, runtime.state.T.backToCurrent)}</button>` : ''}
