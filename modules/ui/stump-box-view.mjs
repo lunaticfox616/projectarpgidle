@@ -77,6 +77,12 @@ function initializeStumpActions0(runtime) {
         storage: () => { if (runtime.state.selectedId !== null) dropOnStorage(runtime, runtime.state.selectedId); },
         unplace: () => { if (runtime.state.selectedId !== null) dropOnStorage(runtime, runtime.state.selectedId); },
         compost: () => compostStumpItem(runtime),
+        'story-center': data => {
+            const box=runtime.deps.game.stumpBox, cell=Number(data.cell);
+            if (!Number.isInteger(cell) || !box.board[cell]) return;
+            box.storyCenter=box.storyCenter===cell?null:cell;
+            commitStumpChange(runtime);
+        },
         discard: () => discardStumpSeed(runtime),
         monetize: () => monetizeStumpItem(runtime),
         'wallet-put': data => runtime.deps.stumpCubeUi.putWalletUnit(data.key),

@@ -1,3 +1,4 @@
+import {storedPotential} from '../common/region-work.mjs';
 import { craftLegalAddPool, craftBasicRule, craftFilterSporeMods, craftKeptOnReroll, craftStoredAffixKind, craftAffixKind, craftGetSource } from './equipment-craft-rules.mjs';
 
 /** The affix a spore mode guarantees for action on item, or null (spore mode off, or nothing of its family is open): picked by
@@ -8,7 +9,14 @@ export function craftSporePool(env, item, action, mode, omen = null) {
     if (mode === 'none' || !craftBasicRule(env, action)) return [];
     const base = env.rerollActions.includes(action) ? { ...item, stats: (item.stats || []).filter(stat => craftKeptOnReroll(item, stat) || !craftOnOmenSide(env, item, stat, omen)) } : item;
     const pool = craftBasicRule(env,action).kind === 'add' ? craftLegalAddPool(env,item) : env.deps.getOpenAffixMods(base, craftBasicRule(env,action).rarity);
-    return craftFilterOmenMods(craftFilterSporeMods(env, pool, mode), omen);
+    const eligible=craftFilterOmenMods(craftFilterSporeMods(env, pool, mode), omen);
+    return env.rerollActions.includes(action)?eligible:preferPotential(item,eligible);
+}
+
+function preferPotential(item,pool) {
+    if (!item.latent) return pool;
+    const dormant=pool.filter(m=>storedPotential(item,m));
+    return dormant.length?dormant.map(m=>({...m,weight:1})):pool;
 }
 
 export function craftPickSporeMod(env, item, action, mode, omen = null) {
@@ -20,6 +28,8 @@ export function craftPickSporeMod(env, item, action, mode, omen = null) {
  * 거름의 뿌리 (omen effect 'floor') it rolls above the floor too, as every new line does (2026-10-20 hunt: only this line ignored it). */
 export function craftRollSporeLine(env, item, mod, omen = null) {
     if (!mod) return null;
+    const latent=storedPotential(item,mod);
+    if(latent)return {...latent,craftSource:'spore'};
     const range = env.deps.getCraftTierRangeForItem(item, 'spore');
     const min = omen && omen.effect === 'floor' ? Math.min(range.max, Math.max(range.min, craftFloorTier(env, range.max))) : range.min;
     return { ...env.deps.rollAffixValueInTierRange(mod, min, range.max), craftSource: 'spore' };
@@ -117,7 +127,8 @@ export function craftWeighOmenPool(env, item, pool, omen, picked = []) {
 
 /** The line an added craft (regal, exalted) picks: an open mod of item, on 허기's side, weighed by 엮음. */
 export function craftPickAddMod(env, item, omen) {
-    return env.deps.pickWeightedMod(craftWeighOmenPool(env, item, craftLegalAddPool(env,item), omen));
+    const pool=craftWeighOmenPool(env, item, craftLegalAddPool(env,item), omen);
+    return env.deps.pickWeightedMod(preferPotential(item,pool));
 }
 
 /** The row 전정 가위 cuts among removable rows ({ index, stat }): with 가지치기 the lowest tier among tiered lines (a fixed line,

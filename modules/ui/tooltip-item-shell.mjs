@@ -64,7 +64,7 @@ export function itemExplicitAffixHeaderHtml(runtime, item, count) {
     const used = runtime.deps.EXPLICIT_AFFIX_RULES[item.rarity] ? runtime.deps.equipmentCrafting.affixCounts(item) : null;
     const header = item.fusedRelic
         ? { text: `추가 옵션 ${count}개 (계승 ${item.stats.filter(stat => stat.fusedFromRare).length}개)`, over: false }
-        : runtime.deps.equipmentCrafting.affixHeader(item.rarity, count, used);
+        : runtime.deps.equipmentCrafting.affixHeader(item.rarity, count, used,item);
     const style = header.over ? ' style="color:#ffb454;"' : '';
     const note = header.over ? `<div class="tooltip-line" style="color:#ffb454;">${(0, runtime.deps._t)('레거시 아이템')}</div>` : '';
     return `<div class="tooltip-line tooltip-section tooltip-section-explicit"${style}><span class="px-center">${(0, runtime.deps._t)(header.text)}</span></div>${note}`;

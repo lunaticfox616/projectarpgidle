@@ -1,5 +1,6 @@
 import { clampNumber } from '../common/numbers.mjs';
 import { floorRing } from './cinema-frame.mjs';
+import { DefeatPoses, defeatInk } from './defeat-pixels.mjs';
 
 const LEGACY_BOSS_DEATH_MS = 840;
 const BOSS_FADE_FROM = 0.78;
@@ -67,7 +68,7 @@ function contactFlash(ctx, enemy, motion, look) {
 
 /** Story defeats stay in place through the final lying/revival pose; other enemies retain their legacy dissolve. */
 export class EnemyDeathRenderer {
-    constructor(deps) { this.deps = deps; }
+    constructor(deps) { this.deps = deps; this.poses = new DefeatPoses(); }
 
     draw(ctx, fx, t, at) {
         const enemy = at.enemy;
@@ -76,13 +77,26 @@ export class EnemyDeathRenderer {
         const legacyT = boss ? Math.min(1, t * fx.duration / LEGACY_BOSS_DEATH_MS) : t;
         const motion = deathMotion(enemy, at.playerPos, legacyT, boss, elite);
         if (this.deps.reducedEffects()) Object.assign(motion, { x: enemy.x, y: enemy.y, scaleX: 1, scaleY: 1, impactAlpha: 0 });
-        const look = { color: fx.color, boss, elite };
+        const look = { color: fx.defeatStyle ? defeatInk(fx)[1] : fx.color, boss, elite };
         groundReaction(ctx, enemy, motion, look);
         this.eliteRing(ctx, fx, t, at);
         contactFlash(ctx, enemy, motion, look);
-        if (fx.escaped || !this.hasAuthoredDeath(dead, boss) || !this.authoredDeath(ctx, fx, t, at, boss)) this.afterimage(ctx, fx, motion, at);
+        this.body(ctx,fx,motion,at,{boss,t});
         this.deps.defeatMotes(ctx, fx, t, at);
         this.deps.feedback.death(ctx, fx, t * fx.duration / 360, enemy);
+    }
+
+    body(ctx,fx,motion,at,{boss,t}) {
+        const dead=at.enemy.enemy || {};
+        if (!boss && !fx.escaped && fx.defeatStyle && !this.deps.reducedEffects()) {
+            const painted=this.poses.draw(ctx,fx,motion,at,pen=>this.deps.drawAfterimage(pen,dead,{
+                x:0,y:0,scale:fx.elite?2.1:1.9,flash:false,gridProj:at.gridProj,now:at.now,
+                facing:this.deps.facing(at.enemy,at.playerPos)
+            }));
+            if (painted) return;
+        }
+        if (fx.escaped || !this.hasAuthoredDeath(dead,boss) || !this.authoredDeath(ctx,fx,t,at,boss))
+            this.afterimage(ctx,fx,motion,at);
     }
 
     /** The added elite marks show unless reduced effects or the test panel's comparison switch turned them off. */
@@ -94,7 +108,7 @@ export class EnemyDeathRenderer {
         ctx.save();
         ctx.globalAlpha = ELITE_DEATH.alpha * (1 - p);
         floorRing(ctx, at.enemy, { radius: tile * ELITE_DEATH.ringCells * (1 - Math.pow(1 - p, 3)), flat: ELITE_DEATH.flat,
-            dot: Math.max(2, Math.round(tile / 16)), color: fx.color || '#e8d9b2' });
+            dot: Math.max(2, Math.round(tile / 16)), color: fx.defeatStyle ? defeatInk(fx)[1] : fx.color || '#e8d9b2' });
         ctx.restore();
     }
 

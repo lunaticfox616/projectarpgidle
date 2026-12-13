@@ -1,3 +1,7 @@
+import { openLines } from '../common/season-gear.mjs';
+import { storyControls, storyResult } from './story-gear-actions.mjs';
+import { storyItemLine } from './story-gear-lines.mjs';
+import { isJewel } from '../common/bag-item-shape.mjs';
 import { finishHeld, finishEffectText } from '../data/equipment-finishes.mjs';
 import { finishControls } from './weapon-finishes.mjs';
 import { esc, selected, matches, workspaceCoin, workspaceGoalChoice, workspaceGoalTags, workspaceGoalOptions, workspaceArmedOmen, workspaceSporeReason, workspaceSideEffect, workspaceUsedOmen, workspaceAutoReason } from './crafting-workspace-selection.mjs';
@@ -68,11 +72,30 @@ export function workspaceFoldButton(id, label) {
     return `<button type="button" class="cl-fold-toggle" id="cl-toggle-${id}" aria-controls="cl-${id}" aria-expanded="false">${label}</button>`;
 }
 
+function jewelTarget(ctx,item) {
+    const d=ctx.deps,t=d._t;
+    const stats=item.stats.map(stat=>{
+        const name=t(stat.statName||d.getStatName(stat.id));
+        return '<li class="cl-affix"><div><span>'+esc(ctx,name)+' <b>'+esc(ctx,d.formatSignedValue(stat.id,stat.val))+'</b></span></div></li>';
+    });
+    const art=esc(ctx,d.bagItems.jewelArt(item)),name=esc(ctx,d.getItemDisplayName(item));
+    const detail=storyItemLine(item,t) || '<div class="tooltip-line">'+t('나이테 없음')+'</div>';
+    return `<section id="forge-item-display" class="cl-item">
+        <div class="cl-item-head"><div class="cl-art"><img src="${art}" alt=""></div>
+        <div><small>${t('제작 중인 주얼')}</small><h2>${name}</h2><span>${t('하늘 이슬로 나이테를 새기거나 키웁니다.')}</span></div></div>
+        ${ctx.state.adapter.targetControls()}${workspaceFoldButton('item-options',t('상세'))}
+        <div id="cl-item-options"><div class="cl-story-current">${detail}</div>
+        <div class="cl-section-title">${t('주얼 옵션')}</div><ul class="cl-affixes">${stats.join('')}</ul></div></section>`;
+}
+
 export function workspaceItemHtml(ctx) {
-    const item=selected(ctx), sources=new Set(item.stats.map(stat=>ctx.deps.equipmentCrafting.getSource(stat)));
+    const item=selected(ctx);
+    if(isJewel(item))return jewelTarget(ctx,item);
+    const sources=new Set(item.stats.map(stat=>ctx.deps.equipmentCrafting.getSource(stat)));
     return `<section id="forge-item-display" class="cl-item ${matches(ctx, item)?'goal-hit':''}"><div class="cl-item-head"><div class="cl-art"><img src="${esc(ctx, (0, ctx.deps.getEquipmentGridVisualAsset)(item))}" alt="${esc(ctx, (0, ctx.deps.getItemSlotDisplayLabel)(item))}"></div>
-            <div><small>${(0, ctx.deps._t)('제작 중인 장비 &ensp; T{item}', { item: (0, ctx.deps.getItemCraftTier)(item) })}</small><h2>${esc(ctx, (0, ctx.deps.getItemDisplayName)(item))}${ctx.api.imprintMark(item)}</h2>${ctx.deps.itemInfluencesUi.tagsHtml(item)}<span>${(0, ctx.deps._t)('{baseName} &ensp; 추가 옵션 {item}/6', { baseName: esc(ctx, (0, ctx.deps._t)(item.baseName)), item: (0, ctx.deps.getItemExplicitOptionCount)(item) })}</span></div></div>
+            <div><small>${(0, ctx.deps._t)('제작 중인 장비 &ensp; T{item}', { item: (0, ctx.deps.getItemCraftTier)(item) })}</small><h2>${esc(ctx, (0, ctx.deps.getItemDisplayName)(item))}${ctx.api.imprintMark(item)}</h2>${ctx.deps.itemInfluencesUi.tagsHtml(item)}<span>${(0, ctx.deps._t)('{baseName} &ensp; 추가 옵션 {item}/{cap}', { baseName: esc(ctx, (0, ctx.deps._t)(item.baseName)), item: (0, ctx.deps.getItemExplicitOptionCount)(item), cap:openLines(item,6) })}</span></div></div>
             ${ctx.state.adapter.targetControls()}${workspaceFoldButton('item-options', (0, ctx.deps._t)('상세'))}<div id="cl-item-options"><div class="cl-sources"><span class="${sources.has('spore')?'filled':''}">${(0, ctx.deps._t)('수확 {value}/1', { value: sources.has('spore')?'1':'0' })}</span><span class="${sources.has('fossil')?'filled':''}">${(0, ctx.deps._t)('화석 {value}/1', { value: sources.has('fossil')?'1':'0' })}</span></div>
+            <div class="cl-story-current">${storyItemLine(item,ctx.deps._t)}</div>
             <div class="cl-section-title">${(0, ctx.deps._t)('추가 옵션')}</div><ul class="cl-affixes">${item.stats.map(ctx.handlers.workspaceAffixHtml).join('')}${item.chaosInfusion?`<li class="cl-affix">${(0, ctx.deps._t)('혼돈 주입 {id} +{chaosInfusion}', { id: esc(ctx, (0, ctx.deps.getStatName)(item.chaosInfusion.id)), chaosInfusion: esc(ctx, workspaceAffixValue(ctx, item.chaosInfusion,item.chaosInfusion.val)) })}</li>`:''}</ul>
             <div class="cl-base">기본 옵션 &ensp; ${[esc(ctx, workspaceWardSlotsText(ctx, item)),...(item.baseStats||[]).map(stat=>workspaceBaseStatHtml(ctx, item,stat))].filter(Boolean).join(' / ')}</div>${workspaceImprintHtml(ctx, item)}${workspaceEncroachmentHtml(ctx, item)}${ctx.deps.emberCorruptionUi.cardHtml(item)}
             ${ctx.state.extras}</div></section>`;
@@ -125,9 +148,15 @@ export function workspaceEncroachmentHtml(ctx, item) {
 }
 
 /** 재화 보관함과 고른 재화. 오른쪽 아래에도 사용 단추가 있다(2026-11-08 사용자: 목표 조건을 많이 달면 아래 단추까지 내려가야 했다). */
+function methodOptions(ctx,state) {
+    if (ctx.state.recipe.kind==='story') return storyControls(ctx,selected(ctx),state);
+    if (ctx.state.recipe.kind==='finish') return finishControls(ctx);
+    return workspaceFossilRetentionHtml(ctx)+workspaceSporeHtml(ctx)+workspaceOmenHtml(ctx);
+}
+
 export function workspaceMethodsHtml(ctx, state, stopped) {
-    return `<section class="cl-methods"><div id="cl-currency-picker"><div class="cl-section-title"><span>${(0, ctx.deps._t)('재화 보관함')}</span><button type="button" id="cl-method-select" data-command="methods" aria-haspopup="dialog">${(0, ctx.deps._t)('제작 방법 선택')}</button><button type="button" id="cl-inventory-open" data-command="inventory" aria-haspopup="dialog">${(0, ctx.deps._t)('재화 인벤토리')}</button></div>${ctx.deps.craftingStashUi.html({recipe:ctx.state.recipe.key,omen:workspaceArmedOmen(ctx)?.key||''})}</div>
-            <p class="cl-method-note" data-theme="${ctx.deps.craftingCatalogUi.theme(ctx.state.recipe.key)}"><span class="cl-method-heading"><strong>${(0, ctx.deps._t)('선택 중 &ensp; {styledName}', { styledName: ctx.deps.craftingCatalogUi.styledName(ctx.state.recipe.key) })}</strong><small>${(0, ctx.deps._t)('보유 {currencies}', { currencies: finishHeld(ctx.deps.game.currencies,ctx.state.recipe.key) })}</small></span>${ctx.deps.craftingCatalogUi.description(ctx.state.recipe.key)}</p>${ctx.state.recipe.kind==='finish'?finishControls(ctx):workspaceFossilRetentionHtml(ctx)+workspaceSporeHtml(ctx)+workspaceOmenHtml(ctx)}
+    return `<section class="cl-methods"><div id="cl-currency-picker"><div class="cl-section-title"><span>${(0, ctx.deps._t)('재화 보관함')}</span><button type="button" id="cl-method-select" data-command="methods" aria-haspopup="dialog">${(0, ctx.deps._t)('제작 방법 선택')}</button><button type="button" id="cl-inventory-open" data-command="inventory" aria-haspopup="dialog">${(0, ctx.deps._t)('재화 인벤토리')}</button></div>${ctx.deps.craftingStashUi.html({recipe:ctx.state.recipe.key,jewel:isJewel(selected(ctx)),omen:workspaceArmedOmen(ctx)?.key||''})}</div>
+            <p class="cl-method-note" data-theme="${ctx.deps.craftingCatalogUi.theme(ctx.state.recipe.key)}"><span class="cl-method-heading"><strong>${(0, ctx.deps._t)('선택 중 &ensp; {styledName}', { styledName: ctx.deps.craftingCatalogUi.styledName(ctx.state.recipe.key) })}</strong><small>${(0, ctx.deps._t)('보유 {currencies}', { currencies: finishHeld(ctx.deps.game.currencies,ctx.state.recipe.key) })}</small></span>${ctx.deps.craftingCatalogUi.description(ctx.state.recipe.key)}</p>${methodOptions(ctx,state)}
             <div class="cl-method-use">${workspacePrimaryButtonHtml(ctx, state,stopped)}</div></section>`;
 }
 
@@ -148,7 +177,8 @@ function workspaceFossilRetentionHtml(ctx) {
     const missing = stale ? `<option value="stale" selected disabled>${_t('보존할 일반 옵션을 다시 선택하세요.')}</option>` : '';
     return `<label class="cl-spore cl-fossil-retention">${_t('보존할 옵션')}<select id="cl-fossil-retained">
         <option value="">${_t('보존 없이 재련')}</option>${options}${missing}</select></label>
-        <p class="cl-addon-note">${esc(ctx, reason || _t('기본 재련은 최대 4~5줄, 한 줄을 보존하면 최대 3~4줄입니다.'))}</p>`;
+        <p class="cl-addon-note">${esc(ctx, reason || _t('기본 재련은 최대 4~5줄, 한 줄을 보존하면 최대 3~4줄입니다.'))}</p>
+        <p class="cl-addon-note">${_t('첫 새 수치 옵션에 황금 세공 5%. T10 이상이면 이 중 5%는 최대치의 130%로 별빛 세공.')}</p>`;
 }
 
 export function workspaceAddonNote(ctx, reason, effect, clear='', shortage=false) {
@@ -205,7 +235,8 @@ export function workspaceOmenNote(ctx, armed) {
     return workspaceAddonNote(ctx, reason,effect);
 }
 
-export function workspaceCostText(ctx) {
+export function workspaceCostText(ctx,state) {
+    if(ctx.state.recipe.kind==='story')return state.row&&!state.shortage ? ctx.deps._t('{name} {amount}개 소모',{name:ctx.deps.craftingCatalogUi.name(state.row.key),amount:state.row.cost}):'';
     if (ctx.state.recipe.key === 'fossilOld') {
         const {_t, ORB_DB} = ctx.deps;
         return _t('{name} 1개 소모', {name: _t(ORB_DB.fossilOld.name)});
@@ -225,16 +256,24 @@ export function workspacePreviousOptionsHtml(ctx) {
     return `<details><summary>${(0, ctx.deps._t)('이전 옵션 보기')}</summary>${ctx.state.last.before.stats.map(stat=>`<div>${esc(ctx, stat.statName||(0, ctx.deps.getStatName)(stat.id))} +${esc(ctx, workspaceAffixValue(ctx, stat,stat.val))}, T${stat.tier||0} <small>${esc(ctx, workspaceAffixRange(ctx, stat))}</small></div>`).join('')}</details>`;
 }
 
+function primaryLabels(ctx) {
+    const t=ctx.deps._t;
+    const name=t(ctx.deps.ORB_DB[ctx.state.recipe.key].name);
+
+    return {label:t('{name} 1회 사용',{name}),text:t('1회 사용')};
+}
+
 /** The main button: stop the auto run, acknowledge a goal hit, or use the chosen currency once. Drawn twice: under the currency
 * stash (workspaceMethodsHtml) and under the goal options (workspaceActionHtml). */
 export function workspacePrimaryButtonHtml(ctx, state, stopped) {
     if(ctx.state.auto)return `<button data-command="stop" class="cl-primary cl-stop">${(0, ctx.deps._t)('자동 사용 중지 {runCount}/{limit}회', { runCount: ctx.state.runCount, limit: ctx.state.limit })}</button>`;
     if(stopped)return '<button data-command="ack" class="cl-primary">목표 옵션 확인</button>';
-    return `<button data-command="craft" data-craft-resource="${ctx.state.recipe.key}" class="cl-primary" aria-label="${(0, ctx.deps._t)('{name} 1회 사용', { name: esc(ctx, (0, ctx.deps._t)(ctx.deps.ORB_DB[ctx.state.recipe.key].name)) })}" ${ctx.state.busy||!state.enabled?'disabled':''}>${ctx.state.busy?(0, ctx.deps._t)('사용 중…'):(0, ctx.deps._t)('1회 사용')}</button>`;
+    const {label,text}=primaryLabels(ctx);
+    return `<button data-command="craft" data-craft-resource="${ctx.state.recipe.key}" class="cl-primary" aria-label="${esc(ctx,label)}" ${ctx.state.busy||!state.enabled?'disabled':''}>${ctx.state.busy?ctx.deps._t('사용 중…'):esc(ctx,text)}</button>`;
 }
 
 export function workspaceActionHtml(ctx, state, stopped) {
-    if(ctx.state.recipe.kind==='finish')return '';
+    if(['story','finish'].includes(ctx.state.recipe.kind))return '';
     const button=workspacePrimaryButtonHtml(ctx, state,stopped);
     if(ctx.state.auto||!['reroll','add','fossil'].includes(ctx.state.recipe.kind))return button;
     return button+workspaceAutoControlsHtml(ctx, state);
@@ -252,7 +291,7 @@ export function workspaceResultHtml(ctx) {
             ${ctx.state.last?.meta.outcome?`<p class="cl-outcome">${esc(ctx, ctx.state.last.meta.outcome)}</p>`:''}
             ${ctx.state.last?ctx.deps.craftingResultUi.getMetaRows(ctx.state.last).map(text=>`<p>${esc(ctx, text)}</p>`).join(''):''}
             ${hit?(0, ctx.deps._t)('<p>목표 옵션을 확보했어요</p>'):''}${ctx.state.notice?`<p>${esc(ctx, ctx.state.notice)}</p>`:''}
-            ${workspacePreviousOptionsHtml(ctx)}</div>
+            ${ctx.state.last?.meta.storyChanges?storyResult(ctx,ctx.state.last):workspacePreviousOptionsHtml(ctx)}</div>
             <div class="cl-session"><b>${(0, ctx.deps._t)('{count}회 제작', { count: ctx.state.count })}</b><small>${Object.entries(ctx.state.spent).map(([key,value])=>`${esc(ctx, ctx.deps.ORB_DB[key]?.name||key)} ${value}`).join(', ')||(0, ctx.deps._t)('소모 없음')}</small></div></section>`;
 }
 

@@ -1,6 +1,8 @@
+import { encounterRoll, rollEncounterGroup } from '../common/encounter-roll.mjs';
 import { packRollExplorationRoomWaves, packShouldSealEncounterRun, roomPackKind, packStarterRescueRoom, packOwnsNoPack, packEmptiedExplorationPack, packMarkExplorationAmbushRooms, RESCUE_STRIKE } from './exploration-pack-rules.mjs';
 import { packCreateActExplorationPack } from './exploration-pack-create.mjs';
-import { atlasExpeditions, hiveBroods } from '../data/atlas-expeditions.mjs';
+import { atlasExpeditions, expeditionSignatures, triadBodies } from '../data/atlas-expeditions.mjs';
+import { planStoryHunt } from './story-hunt-plan.mjs';
 import { rollHuntPack } from './hunt-traits.mjs';
 import { packPlaceExplorationBoss } from './exploration-pack-placement.mjs';
 import { repositionPassages } from './atlas-passage-cells.mjs';
@@ -27,6 +29,7 @@ export function packCreateActExplorationEncounter(c, zone, exploration) {
     if(packShouldSealEncounterRun(plan,zone))run.sealed=true;
     run.mode=c.deps.actExplorationProgress.startMode(c.owner.settings);
     c.deps.actExplorationProgress.objects.initialize(run,zone);
+    planStoryHunt(c,run,zone);
     if (zone.type === 'atlasMap' && !zone.pocket) repositionRunPassages(c,run);
     return run;
 }
@@ -57,46 +60,67 @@ export function packCreateExplorationPacks(c, zone, map, bossStages) {
 
 function expeditionPacks(c, zone, map) {
     const course = atlasExpeditions[zone.pocket];
-    return map.rooms.filter(room => room.role === 'battle' || room.role === 'boss').map(room => {
-        if (room.role === 'boss') {
-            const pack = packCreateActExplorationPack(c, zone, room, 0, {encounter:zone.pocket});
-            const enemy = pack.waiting[0];
-            Object.assign(enemy, {name:zone.bossName, bossAssetKey:null, spriteVariantId:null, monsterVisualId:zone.bossVisualId});
-            c.deps.assignEnemyGridCombatProfile(enemy);
-            packPlaceExplorationBoss(c, map, room, pack);
-            if (zone.pocket === 'hive') prepareHiveBroods(c, zone, room, pack);
-            return pack;
+    return map.rooms.filter(room => room.role === 'battle' || room.role === 'boss').flatMap(room => {
+        if (room.role === 'boss') return Array.from({length:zone.exploration.bossStages},(_,stage) =>
+            expeditionBoss(c,zone,map,room,stage));
+        const [base, reserve] = course[Number(room.id.slice(1)) - 1];
+        const count=base+(zone.pocket!=='convergence' && zone.expeditionStars?.reinforced ? 2 : 0);
+        const pack = packCreateActExplorationPack(c, zone, room, null, {encounter:zone.pocket, formation:{count}});
+        const roll=encounterRoll(pack);
+        const split=expeditionReserve(roll,count,reserve);
+        if (split && pack.waiting.length > split) {
+            pack.reserve = pack.waiting.splice(-split);
+            rollEncounterGroup(pack.reserve,roll);
+            pack.aliveIds = pack.waiting.map(enemy => enemy.id);
+            pack.eliteIds = pack.waiting.filter(enemy => enemy.isElite).map(enemy => enemy.id);
         }
-        const [label, count, stops, duration, trigger] = course[Number(room.id.slice(1)) - 1];
-        const pack = count ? packCreateActExplorationPack(c, zone, room, null, {encounter:zone.pocket, formation:{count}})
-            : packEmptiedExplorationPack(room);
-        // Each step uses a different physical cell. The cursor and channel time belong to the save.
-        const spots = [[-2,0],[2,1],[0,-1]].slice(0, stops).map(([x,y]) => ({
-            gx:room.gx + Math.sign(x)*Math.min(Math.abs(x),room.radiusX), gy:room.gy + Math.sign(y)*Math.min(Math.abs(y),room.radiusY)
-        }));
-        pack.task = {label, spots, index:0, elapsed:0, duration};
-        if (trigger === 'brood') pack.task.cocoons = true;
-        if (trigger === 'ambush') {
-            pack.task.reinforcements = pack.waiting;
-            Object.assign(pack,{waiting:[],aliveIds:[],eliteIds:[]});
-        }
+        rollEncounterGroup(pack.waiting,roll);
         return pack;
     });
 }
 
-function prepareHiveBroods(c, zone, room, pack) {
-    const places = c.deps.formation.around(room,hiveBroods.reduce((total,brood) => total+brood.count,0));
-    for (const brood of hiveBroods) {
-        for (let i=0; i<brood.count; i++) {
-            const guard = brood.id === 'hive-guard';
-            const enemy = c.deps.createEnemy(zone,{at:0,count:1,boss:false,elite:guard,ownLook:true,packVisualId:brood.id},i);
-            Object.assign(enemy,places.shift(),{monsterVisualId:brood.id,explorationPack:pack.key,gridMoveTimer:0,brood:brood.id});
-            c.deps.assignEnemyGridCombatProfile(enemy);
-            pack.waiting.push(enemy);
-            pack.aliveIds.push(enemy.id);
-            if (enemy.isElite) pack.eliteIds.push(enemy.id);
+function expeditionReserve(roll,count,reserve) {
+    if(roll.unique)return count>=5 && ['ocean','sky','duel','fossil','timerift','beyond'].includes(roll.profile.kind)?2:0;
+    if(count<3)return reserve;
+    if(roll.effects.includes('brood'))return count-1;
+    if(roll.effects.some(key=>['dirge','twin','relay','pincer'].includes(key)))return 0;
+    return reserve;
+}
+
+function expeditionMechanics(enemy,zone,signature,stage) {
+    const guest=id=>expeditionSignatures[id].find(mode=>mode!==signature);
+    if (zone.crown) {
+        const modes=zone.crown.map(guest);
+        if (modes[0]===modes[1]) {
+            const other=id=>id!==signature && id!==modes[0];
+            const alternate=expeditionSignatures[zone.crown[1]].find(other);
+            if (alternate) modes[1]=alternate;
+            else modes[0]=expeditionSignatures[zone.crown[0]].find(other) || modes[0];
         }
-    }
+        enemy.graftMechanic=stage===2 ? modes : modes[stage];
+        enemy.maxHp=Math.ceil(enemy.maxHp*(1.35+stage*.15));
+        enemy.hp=enemy.maxHp;
+    } else if (zone.bloom) {
+        enemy.graftMechanic=expeditionSignatures[zone.graft].filter(id=>id!==signature);
+        enemy.maxHp=Math.ceil(enemy.maxHp*1.4);
+        enemy.hp=enemy.maxHp;
+    } else if (zone.graft) enemy.graftMechanic=guest(zone.graft);
+    if (enemy.graftMechanic) enemy.encounterSparks='#c496ff';
+}
+
+function expeditionBoss(c,zone,map,room,stage) {
+    const pack = packCreateActExplorationPack(c, zone, room, stage, {encounter:zone.pocket});
+    const enemy = pack.waiting[0], roll = encounterRoll(pack);
+    const triad = zone.pocket === 'convergence';
+    const form = triad ? triadBodies[c.owner.atlas.triad[stage]] : null;
+    const signature = form ? form[2] : roll.unique ? roll.profile.signature : expeditionSignatures[zone.pocket][roll.slot];
+    expeditionMechanics(enemy,zone,signature,stage);
+    Object.assign(enemy,{name:form ? form[0] : zone.bossName,bossAssetKey:null,spriteVariantId:null,
+        monsterVisualId:form ? form[1] : zone.bossVisualId,patternMode:'apex',apexMechanic:signature});
+    if (form) Object.assign(enemy,{atlasPhase:stage,atlasPhaseCount:3});
+    c.deps.assignEnemyGridCombatProfile(enemy);
+    packPlaceExplorationBoss(c,map,room,pack);
+    return pack;
 }
 
 export function packCreateStarterRescuePack(c, zone, map, room) {

@@ -79,7 +79,8 @@ function* tickPeriodicEffect(env, enemy, effect, pStats, tick) {
         effect.hitsLeft--;
         const mitigation = env.deps.getEffectiveEnemyMitigation(effect.ele, tick.zoneTier, enemy, pStats);
         const periodicMul = env.deps.ascendancyNodeRules.dotMultiplier(env.deps.getCombatTime());
-        env.deps.applyDamageToEnemyResource(enemy, Math.floor(Math.max(1, Math.floor(effect.damage * (1 - mitigation / 100) * periodicMul)) * env.deps.loopMutation.takenMul(enemy, effect.ele)));
+        const damage = Math.floor(Math.max(1, Math.floor(effect.damage * (1 - mitigation / 100) * periodicMul)) * env.deps.loopMutation.takenMul(enemy, effect.ele));
+        env.deps.applyDamageToEnemyResource(enemy, damage, undefined, effect.ele);
         yield* hitAddConfirmedSkillEffect(env, 'confirmedPeriodic', effect.visual, enemy, effect.ele);
     }
 }

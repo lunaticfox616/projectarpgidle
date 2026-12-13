@@ -1,7 +1,10 @@
+import { lastHoard } from '../common/encounter-traits.mjs';
+import { objectWaveCount } from '../common/field-groups.mjs';
+import { encounterRoll } from '../common/encounter-roll.mjs';
 import { objectInteractive, objectEntries, objectDistance, objectCancel } from './exploration-object-rules.mjs';
 import { objectRemember } from './exploration-object-setup.mjs';
 import { objectReward } from './exploration-object-rewards.mjs';
-import { objectSpawn, objectWavePlan, objectCreateWave, objectWaveSize, objectWaveMarker } from './exploration-object-waves.mjs';
+import { objectSpawn, objectWavePlan, objectCreateWave, objectWaveSize, objectCreateMember } from './exploration-object-waves.mjs';
 import { progressRunMode } from './exploration-progress-rules.mjs';
 
 /** Explicit click: if distant, walk there. The existing auto-move setting is never changed. */
@@ -34,10 +37,10 @@ function* objectManualStep(env, run) {
     if(pending&&!env.owner.isBackgroundCalculation&&objectDistance(env.owner.gridPlayer,pending)<=1)(yield* objectUse(env, run,pending));
 }
 
-/** Automatic exploration opens a discovered sealed chest once it stands beside it and nothing else is fighting. */
+/** Automatic exploration opens a discovered combat object once it stands beside it and nothing else is fighting. */
 function* objectAutoStep(env, run) {
     if(progressRunMode(env,run)==='manual'||run.destination||env.deps.state.active(run)||env.owner.enemies.some(e=>e.hp>0))return;
-    const row=env.deps.state.autoTarget(run);
+    const row=env.deps.state.autoTarget(run,progressRunMode(env,run));
     if(row&&objectDistance(env.owner.gridPlayer,row)<=1)(yield* objectUse(env, run,row));
 }
 
@@ -54,7 +57,7 @@ function* objectAdvanceEvent(env, run,row,elapsedMs) {
 
 function* objectFinishWave(env, run,row) {
     if(row.phase==='active'&&!run.packs.some(p=>p.objectId===row.id&&p.aliveIds.length)) {
-        if(row.kind==='nest'&&row.wave<2){row.phase='warning';row.remainingMs=env.deps.state.warningMs.nest;}
+        if(row.wave<objectWaveCount(row)){row.phase='warning';row.remainingMs=env.deps.state.warningMs[row.kind];}
         else (yield* objectReward(env, run,row));
     }
 }
@@ -88,19 +91,26 @@ export function* objectStage(env, row) {
     (yield* objectArea(env, cells));
 }
 
-/** Offline projection (js/combat-replay-projection.js): an object the measured route used. A sealed chest, an ambush or a
- * nest first raises its waves on its cell, each monster resolved by `kill` on the real kill path; then its real reward. */
+/** Resolve the same groups as live play. Only old events without a roster interleave creation and death rolls. */
+function resolveProjectedWave(env,run,row,zone,kill) {
+    const plan=objectWavePlan(env,run,row,zone),roll=encounterRoll(row);
+    const enemies=plan || roll?.effects ? objectCreateWave(env,run,row,zone,plan) : null;
+    const count=objectWaveSize(run,row);
+    // Keep the last survivor's loot modifier even when this fight is projected without taking turns.
+    if(count>1 && roll?.effects?.includes('hoard'))lastHoard(enemies[count-1]);
+    run.packs.push({key:`${row.id}:${row.wave+1}`,roomId:row.roomId,stage:null,waiting:[],aliveIds:[],eliteIds:[],objectId:row.id,objectWave:row.wave+1});
+    for(let i=0;i<count;i++) {
+        const enemy=enemies ? enemies[i] : objectCreateMember(env,zone,row,i,plan);
+        kill(Object.assign(enemy,{gx:row.gx,gy:row.gy}));
+    }
+}
+
 export function* objectSettleProjected(env, run,row,kill) {
+    if(row.phase!=='ready')return;
     if(env.deps.state.isEvent(row)) {
         const zone=env.deps.getZone(run.zoneId);
-        for(let wave=row.kind==='nest'?2:1;wave>0;wave--,row.wave++) {
-            const plan=objectWavePlan(env, run,row,zone);
-            // New waves roll every member before any death rolls, exactly like spawn. Sealed chests keep their old order.
-            const enemies=plan?objectCreateWave(env, run,row,zone,plan):null;
-            // 무리 기록도 남긴다(모두 쓰러진 채, spawn과 같은 모양): 차수와 무리 수가 달라 저장이 불러와지지 않았다(validateEventOwnership, 2026-10-20)
-            run.packs.push({key:`${row.id}:${row.wave+1}`,roomId:row.roomId,stage:null,waiting:[],aliveIds:[],eliteIds:[],objectId:row.id,objectWave:row.wave+1});
-            for(let index=0;index<objectWaveSize(run,row);index++)kill(Object.assign(enemies?enemies[index]:env.deps.createEnemy(zone,objectWaveMarker(row,index,plan),index),{gx:row.gx,gy:row.gy}));
-        }
+        const count=objectWaveCount(row);
+        for(;row.wave<count;row.wave++)resolveProjectedWave(env,run,row,zone,kill);
     }
-    (yield* objectReward(env, run,row));
+    (yield* objectReward(env,run,row));
 }

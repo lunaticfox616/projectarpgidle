@@ -1,3 +1,4 @@
+import { storyItemLine } from './story-gear-lines.mjs';
 import { finishEffectText } from '../data/equipment-finishes.mjs';
 import { getItemSlotDisplayLabel, getItemDropRegionLineHtml, getUniqueEffectApplicationHint, getItemStatRollRangeHtml, getHoneyLockBadgeHtml } from './tooltip-item-details.mjs';
 import { getItemBaseBadgesHtml, itemExplicitAffixHeaderHtml, getItemAffixTierHtml } from './tooltip-item-shell.mjs';
@@ -183,11 +184,15 @@ function appendItemTitleAndHall(runtime, html, context) {
 }
 
 function itemTooltipAffixLabel(runtime, stat, statKey) {
-    return (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(stat.statName || (0, runtime.deps.getStatName)(statKey)) || statKey);
+    const {_t,escapeHTML,getStatName}=runtime.deps;
+    const seal=stat.isStarlit?_t('✦ 별빛 세공'):stat.isMasterwork?_t('❖ 황금 세공'):'';
+    const name=_t(stat.statName || getStatName(statKey)) || statKey;
+    return escapeHTML(seal ? seal+' / '+name : name);
 }
 
 function appendItemUniqueEffect(runtime, html, context) {
     const { item, isEquip, idx } = context;
+    html+=storyItemLine(item,runtime.deps._t);
     if (item.rarity === 'unique' && item.uniqueEffect) {
         let uniqueGlow = 'display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid rgba(198,162,255,0.55);background:linear-gradient(135deg, rgba(73,52,108,0.45) 0%, rgba(31,23,56,0.5) 100%);color:#f0dcff;font-weight:700;text-shadow:0 0 6px rgba(196,154,255,0.8),0 0 12px rgba(142,109,214,0.55);box-shadow:0 0 10px rgba(140,94,220,0.4),inset 0 0 10px rgba(229,205,255,0.2);';
         html += `<div class="tooltip-line" style="margin-top:6px;"><span style="${uniqueGlow}">✨ ${(0, runtime.deps._t)('고유 효과')}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(item.uniqueEffect))}</span></div>`;

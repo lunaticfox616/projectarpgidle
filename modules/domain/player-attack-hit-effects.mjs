@@ -1,3 +1,4 @@
+import { rememberDots, markInheritedDots } from './story-actions.mjs';
 // Ordered combat stages. c is cast-local; h is contact-local; dependencies are explicit at the classic boundary.
 
 function recordRecentHit(c, h) {
@@ -28,13 +29,19 @@ function stackElementResistanceLoss(c, h) {
     }
 }
 
-function summonQueenBee(c) {
-    if (c.pStats.uniqueQueenBeeSummon && c.deps.random() < Math.max(0, Math.min(1, (c.pStats.uniqueQueenBeeSummon.chance || 0) / 100))) {
-        let bees = c.owner.queenBees || [];
-        bees.push({ expiresAt: c.deps.getCombatTime() + Math.max(1000, Math.floor((c.pStats.uniqueQueenBeeSummon.attacks || 3) * 1000)), nextAt: c.deps.getCombatTime() + 1000, attacksLeft: Math.max(1, Math.floor(c.pStats.uniqueQueenBeeSummon.attacks || 3)), hitPct: Math.max(1, Number(c.pStats.uniqueQueenBeeSummon.hitPct || 125)) });
-        while (bees.length > Math.max(1, Math.floor(c.pStats.uniqueQueenBeeSummon.maxBees || 10))) bees.shift();
-        c.owner.queenBees = bees;
+const HEIR_BEES = {chance:10, attacks:4, hitPct:110, maxBees:4};
+
+function summonQueenBee(c, rule, heir) {
+    if (!rule || c.deps.random() * 100 >= rule.chance) return;
+    const swarm = c.owner.queenBees ??= [];
+    const family = swarm.filter(bee => !!bee.heir === heir && bee.attacksLeft > 0);
+    if (family.length >= rule.maxBees) {
+        if (heir) return; // Never displace the reigning bee just before its final sting.
+        swarm.splice(swarm.indexOf(family[0]), 1);
     }
+    const now = c.deps.getCombatTime();
+    swarm.push({expiresAt: now + rule.attacks * 1000, nextAt: now + 1000,
+        attacksLeft: rule.attacks, hitPct: rule.hitPct, heir});
 }
 
 function triggerMeteor(c, h) {
@@ -100,12 +107,14 @@ function applyContactAilments(c, h) {
     h.ailmentType = c.deps.getAilmentTypeFromElement(h.hitElement);
     h.conditionAilmentTakenMul = h.curseFx && h.curseFx.ailmentTakenMul ? (h.curseFx.ailmentTakenMul[h.ailmentType] || 1) : 1;
     h.ailmentStats = c.deps.getSkillAilmentStats(c.pStats, h.hitElement, h.curseFx);
+    rememberDots(c,h);
     c.deps.applyEnemyAilmentFromHit(h.targetEnemy, h.ailmentStats, h.dmg, h.hitCrit, {
         ailmentSourceDamage: Math.floor(h.ailmentDamageBeforeCritMitigation * h.conditionAilmentTakenMul),
         critDotBonusPct: h.hitCrit ? 50 : 0,
         primaryAilmentChance: c.options.primaryAilmentChance,
         additionalAilmentChances: c.deps.regionAffixEffects.extraAilmentChances(c.pStats)
     });
+    markInheritedDots(c,h);
     c.deps.spreadSkillAilmentOnHit(h.targetEnemy, c.pStats.sSkill, c.pStats);
     c.deps.applySkillPeriodicOnHit(h.targetEnemy, c.pStats.sSkill, h.dealtToEnemy, c.pStats.sSkill.visualName || c.skillName);
     if (!h.linkedFrom) c.deps.applySkillGridControlOnHit(h.targetEnemy, c.pStats.sSkill, c.options);
@@ -128,7 +137,8 @@ export function finishPlayerContact(c, h) {
     recordRecentHit(c, h);
     stackChaosResistanceLoss(c, h);
     stackElementResistanceLoss(c, h);
-    summonQueenBee(c, h);
+    summonQueenBee(c, c.pStats.uniqueQueenBeeSummon, false);
+    if (c.pStats.incidentRelics?.hive && h.dealtToEnemy > 0) summonQueenBee(c, HEIR_BEES, true);
     triggerMeteor(c, h);
     triggerShockTracer(c, h);
     grantDragonGuard(c, h);

@@ -1,3 +1,4 @@
+import { storyMaterials } from '../data/story-materials.mjs';
 export function unlockRewardText(runtime) {
     const points = runtime.deps.contentProgression.points();
     // 넘치는 해금 포인트는 그루터기 함 접붙이기 점수가 된다(contentProgression.overflow, js/stump-box.js graftEarned).
@@ -5,6 +6,13 @@ export function unlockRewardText(runtime) {
     if (points.complete) return `${(0, runtime.deps._t)('전체 해금 완료.')} ${overflow}`;
     if (!points.nextAward) return `${(0, runtime.deps._t)('남은 해금에 필요한 포인트를 모두 모았습니다.')} ${overflow}`;
     return (0, runtime.deps._t)('해금 포인트 +{n}', { n: points.nextAward });
+}
+
+function seasonCarry(runtime) {
+    const {game,_t}=runtime.deps;
+    const workspace=game.craftingWorkspace;
+    if (!workspace?.discovered?.some(key=>storyMaterials.includes(key))) return '';
+    return '<p class="loop-settlement-reset">'+_t('시즌 제작 재료와 배운 손금 기억은 유지됩니다.')+'</p>';
 }
 
 export function summaryHtml(runtime, preservation = firstPreservationHtml(runtime)) {
@@ -15,7 +23,7 @@ export function summaryHtml(runtime, preservation = firstPreservationHtml(runtim
             <section class="loop-settlement-result" data-loop-section="2"><h2 aria-label="${(0, runtime.deps._t)('루프 {n} 달성', { n: loop + 1 })}">${(0, runtime.deps._t)('루프')} <span class="loop-settlement-count${runtime.state.rolledLoop === loop ? ' is-rolled' : ''}" data-loop-count aria-hidden="true"><span><b>${loop}</b><b>${loop + 1}</b></span></span> ${(0, runtime.deps._t)('달성')}</h2>
             <dl class="loop-settlement-stats"><div><dt>${(0, runtime.deps._t)('도달 레벨')}</dt><dd>${runtime.deps.game.level}</dd></div><div><dt>${(0, runtime.deps._t)('처치')}</dt><dd>${Number(runtime.deps.game.loopKills || 0).toLocaleString()}</dd></div><div><dt>${(0, runtime.deps._t)('활동 시간')}</dt><dd>${time}</dd></div></dl>${runtime.deps.worldTreeBarkUi.barkSettlementHtml()}
             <div class="loop-settlement-next"><ul>${nextLoopLines(runtime, loop).map(row => `<li class="is-${row.kind}">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(row.text)).replace(/\+\d+/g, gain => `<b>${gain}</b>`)}</li>`).join('')}</ul></div>
-            <p class="loop-settlement-reset">${(0, runtime.deps._t)('루프 시 레벨, 장비 및 재화를 포함한 대부분의 진행도가 초기화됩니다.')}</p>${preservation}</section>
+            <p class="loop-settlement-reset">${(0, runtime.deps._t)('루프 시 레벨, 장비 및 재화를 포함한 대부분의 진행도가 초기화됩니다.')}</p>${seasonCarry(runtime)}${preservation}</section>
             <section class="loop-settlement-controls" data-loop-section="3">${stallWarningHtml(runtime)}${runtime.deps.loopAutomationUi.controlsHtml()}</section>
             <button type="button" class="loop-settlement-continue" data-loop-continue>${(0, runtime.deps._t)('눌러서 계속')}</button>`;
 }

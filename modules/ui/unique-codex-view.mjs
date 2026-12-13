@@ -1,3 +1,4 @@
+import { prizeChanceText } from '../common/incident-prize.mjs';
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
 
 /** Owns screen state and subscriptions. Saves and domain rules are supplied by the application. */
@@ -25,15 +26,22 @@ class UniqueCodexView {
         this.isFresh = entry => !!(this.newly()[this.keyOf(entry)] && this.codex()[this.keyOf(entry)]);
         this.fill = (have, need) => Math.max(0, Math.min(100, need > 0 ? (have / need) * 100 : 0));
         this.bar = (have, need) => `<i class="codex-bar"><i style="width:${this.fill(have, need).toFixed(1)}%"></i></i>`;
-        this.pool = () => this.deps.UNIQUE_DB.filter(entry => (this.deps.game.codexSubtab === 'realm' ? !!entry.realm : !entry.realmCodexOnly));
+        this.pool = () => this.deps.UNIQUE_DB.filter(entry=>this.inBook(entry));
         this.entryOf = key => this.deps.UNIQUE_DB.find(entry => this.keyOf(entry) === key) || null;
         listenView(this, deps.window, 'project-idle:unique-hunt-changed', () => {
             if (deps.document.getElementById('tab-codex')?.classList.contains('active')) this.render();
         });
     }
 
+    inBook(entry) {
+        const tab=this.deps.game.codexSubtab;
+        if(tab==='realm')return !!entry.realm;
+        const prize=entry.dropOnly?.type==='uniqueIncident';
+        return tab==='incident'?prize:!prize && !entry.realmCodexOnly;
+    }
+
     rewardStatHtml(left) {
-        if (this.deps.game.codexSubtab === 'realm') return '';
+        if (this.deps.game.codexSubtab !== 'main') return '';
         return `<div class="codex-stat${left ? '' : ' is-done'}"><span>${this.deps._t('완성 보상')}</span><b>${left ? this.deps._t('{left}개 남음', { left }) : this.deps._t('받는 중')}</b><small>${this.deps._t('루프마다 액트 1 고유 하나')}</small></div>`;
     }
 
@@ -45,7 +53,7 @@ class UniqueCodexView {
 
     summaryHtml(entries) {
         const stored = entries.filter(entry => this.codex()[this.keyOf(entry)]).length, total = entries.length;
-        const bonus = this.deps.game.codexSubtab === 'realm' ? ''
+        const bonus = this.deps.game.codexSubtab !== 'main' ? ''
             : `<div class="codex-stat"><span>${this.deps._t('도감 보너스')}</span><b>+${this.deps.getCodexBonusPctFromCount(stored).toFixed(1)}%</b><small>${this.deps._t('피해, 생명력, 드랍률')}</small></div>`;
         return `<section class="codex-summary"><div class="codex-stat is-count"><span>${this.deps._t('등록')}</span><b>${stored}<small>/${total}</small></b>${this.bar(stored, total)}</div>`
             + `${bonus}${this.rewardStatHtml(total - stored)}</section>`;
@@ -95,7 +103,7 @@ class UniqueCodexView {
     statsHtml(entry, stored) {
         const effect = (stored && stored.uniqueEffect) || entry.uniqueEffect;
         const lines = this.statLines(entry, stored).map(line => `<li${line.base ? ' class="is-base"' : ''}>${this.deps.statToneText.statLine(line.id, line.text)}</li>`).join('');
-        return `${effect ? `<p class="codex-sheet-effect">${this.deps.statToneText.html(effect)}</p>` : ''}<ul class="codex-sheet-lines">${lines}</ul>`;
+        return `${effect ? `<p class="codex-sheet-effect">${this.deps.statToneText.html(this.deps._t(effect))}</p>` : ''}<ul class="codex-sheet-lines">${lines}</ul>`;
     }
 
     actionsHtml(entry) {
@@ -105,13 +113,23 @@ class UniqueCodexView {
             + `<button type="button" class="codex-hunt-button${tracked ? ' is-tracked' : ''}" data-codex-hunt="${key}" aria-pressed="${tracked}">${tracked ? this.deps._t('추적 해제') : this.deps._t('파밍 추적')}</button></div>`;
     }
 
+    disclosed(entry,stored) {
+        return stored || entry.dropOnly?.type==='uniqueIncident';
+    }
+
+    entryStatus(entry,stored) {
+        const status = this.deps._t(stored ? '등록됨' : '미등록');
+        if (entry.dropOnly?.type === 'uniqueIncident') return status + ' / ' + prizeChanceText(!!stored,this.deps._t);
+        return status + (this.isChase(entry) ? this.deps._t(', 극희귀') : '');
+    }
+
     sheetHtml(entry) {
         const stored = this.codex()[this.keyOf(entry)];
         const base = stored && stored.baseName ? this.deps._t('{baseName}, 숨겨진 티어 {hiddenTier}', { baseName: this.esc(this.deps._t(stored.baseName)), hiddenTier: this.deps.getTierBadgeHtml(stored.hiddenTier || stored.itemTier || 1, 'T') }) : this.esc(this.deps.getItemSlotDisplayLabel(null, entry.slots[0]));
-        const body = stored ? this.statsHtml(entry, stored) : '<p class="codex-sheet-note">획득하면 옵션이 공개됩니다.</p>';
+        const body = this.disclosed(entry,stored) ? this.statsHtml(entry, stored) : '<p class="codex-sheet-note">획득하면 옵션이 공개됩니다.</p>';
         return `<div class="codex-sheet${stored ? ' is-on' : ''}${this.isChase(entry) ? ' is-chase' : ''}"><div class="codex-sheet-head">`
             + `<span class="codex-art"><img src="${this.deps.getUniqueEntryVisualAsset(entry)}" alt=""></span><div><strong>${this.esc(this.deps._t(entry.name))}</strong><span>${base}</span>`
-            + `<em>${stored ? this.deps._t('등록됨') : this.deps._t('미등록')}${this.isChase(entry) ? this.deps._t(', 극희귀') : ''}</em></div></div>`
+            + `<em>${this.esc(this.entryStatus(entry,stored))}</em></div></div>`
             + `<p class="codex-sheet-source"><span>${this.deps._t('드랍처')}</span><b>${this.esc(this.deps.uniqueHuntUi.getSource(entry).label)}</b></p>${body}${this.actionsHtml(entry)}</div>`;
     }
 
@@ -145,11 +163,11 @@ class UniqueCodexView {
     }
 
     syncSubtabs() {
-        const tabs = { main: true, realm: this.deps.UNIQUE_DB.some(entry => entry.realm && this.codex()[this.keyOf(entry)]),
+        const tabs = { main: true, incident:true, realm: this.deps.UNIQUE_DB.some(entry => entry.realm && this.codex()[this.keyOf(entry)]),
             leaves: !!(this.deps.game.atlas && (this.deps.game.atlas.unlocked || this.deps.game.atlas.leaves.seen.length)) };
         if (!tabs[this.deps.game.codexSubtab]) this.deps.game.codexSubtab = 'main';
         const sidebar = this.deps.document.querySelector('#tab-codex .vertical-tab-sidebar');
-        if (sidebar) sidebar.hidden = !tabs.realm && !tabs.leaves;
+        if (sidebar) sidebar.hidden = false;
         for (const [tab, open] of Object.entries(tabs)) {
             const button = this.deps.document.getElementById(`btn-codex-${tab}`);
             if (button) Object.assign(button, { hidden: !open }).classList.toggle('active', tab === this.deps.game.codexSubtab);
@@ -191,7 +209,7 @@ class UniqueCodexView {
 
     setSubtab(tab) {
         if (!this.active) return;
-        this.deps.game.codexSubtab = ['realm', 'leaves'].includes(tab) ? tab : 'main';
+        this.deps.game.codexSubtab = ['realm', 'incident', 'leaves'].includes(tab) ? tab : 'main';
         this.render();
     }
 

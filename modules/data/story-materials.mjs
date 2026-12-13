@@ -1,0 +1,25 @@
+import { seasonToolKeys } from './season-forge.mjs';
+/** One key per hunting reward, also used for stash discovery and the developer sampler. */
+export const palmKeys = ['palmTrace2','palmTrace3','palmTrace4','palmTrace5','palmTrace6'];
+export const storyPrizes = /* @__PURE__ */ Object.freeze({sap:'sapHeart',birth:'firstPalm',sky:'skySeed'});
+export const storyMaterials = /* @__PURE__ */ (() =>
+    Object.freeze(['sapElbow', ...palmKeys, 'skyDew', ...Object.values(storyPrizes),...seasonToolKeys]))();
+export const circulation = ['store','return'];
+export const storyArmor = ['투구','갑옷','장갑','신발','방패','허리띠'];
+
+export const sapForks=['guard','edge','spring','crown'];
+export const lessonNames={
+    ember:'점화 전이',rekindle:'치명타로 점화 갱신',flare:'점화 피해 앞당기기',
+    venom:'중독 3중첩 추가 피해',drain:'중독된 적에게서 회복',frost:'냉각된 적 추가 피해',
+    arc:'감전된 적에게서 연쇄',cleave:'빈사 상태의 적 주위 타격'
+};
+export const palmLessons = /* @__PURE__ */ Object.keys(lessonNames);
+export const skyPatterns=['fire','physical','cold','chaos','lightning','blaze','storm','cycle','white'];
+export const sapBases=['sap_gate','sap_conduit'];
+export const relationKeys=['resonance','feed','discipline'];
+// Legacy saves only. Honor outstanding payments once, then remove the entry.
+export const orderTargets={
+    sap:sapBases,
+    birth:['greatsword','scimitar','shortbow','orb','flask','censer'],
+    sky:relationKeys
+};

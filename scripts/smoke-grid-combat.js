@@ -2353,6 +2353,26 @@ assert.ok(!ringCells.some(cell => cell.gx === 4 && cell.gy === 3), '고리형은
     '위습 공격은 그림이 쓸 위습 칸 → 주 대상 칸 정보를 남겨야 한다');
 }
 
+// The fourth sting is due on the expiry tick, even if the hero stops casting.
+// A lethal sting must retire its target so it cannot block room completion.
+{
+  resetGame();
+  const stats = { ...context.getPlayerStats(), baseDmg: 100 };
+  const victim = makeEnemy(72, 2, 5, { hp: 880, maxHp: 880 });
+  const survivor = makeEnemy(73, 3, 5);
+  context.game.enemies = [victim, survivor];
+  context.game.combatTimeMs = 1000;
+  const start = context.getCombatTime();
+  context.game.queenBees = [{ heir: true, nextAt: start + 1000, expiresAt: start + 4000, attacksLeft: 4, hitPct: 110 }];
+  for (let i = 1; i <= 5; i++) {
+    context.game.combatTimeMs = start + i * 1000;
+    context.runSummonAttackTick(stats);
+    assert.strictEqual(victim.hp, Math.max(0, 880 - i * 220));
+  }
+  assert.ok(!context.game.enemies.includes(victim));
+  assert.strictEqual(survivor.hp, survivor.maxHp);
+}
+
 // ── 신규 전투 룬: 시간차 판정 / 기동 / 채널 취소 / 태그 보조 ──
 {
   resetGame();
@@ -2948,7 +2968,10 @@ assert.ok(!ringCells.some(cell => cell.gx === 4 && cell.gy === 3), '고리형은
   }
 }
 // Object waves survive a fresh recovery and finish once; a nest must not turn a whole wave into wisps through correlated indices.
-for (const kind of ['nest', 'ambush']) {
+for (const [kind, legacy, waves] of [
+  ['nest', true, [3, 3]], ['ambush', true, [4]],
+  ['nest', false, [2, 2, 2]], ['ambush', false, [1, 3]]
+]) {
   const env = require('./lib/replay-fixture')(701);
   env.runtime.Math.random = () => 0.66;
   env.runtime.objectKind = kind;
@@ -2960,14 +2983,15 @@ for (const kind of ['nest', 'ambush']) {
       allowEvent:true,excludedRooms:[],quantity:1,rarity:0,chest:null});
     window.eventRow=objectRun.objects.entries.find(row=>row.kind===objectKind);
     if(!eventRow)throw Error('Object fixture did not generate its event');
+    if(${legacy})delete eventRow.procession;
     const objectMap=actExplorationMap.forRun(objectRun),objectBlocked=getGridBlockedCells();
     const beside=actExplorationMap.neighbors(objectMap,eventRow).find(cell=>!objectBlocked.has(cell.gx+','+cell.gy));
     Object.assign(game.gridPlayer,beside);actExplorationState.discover(objectRun,beside);
     if(objectKind==='nest'&&!actExplorationProgress.objects.request(eventRow.id))throw Error('Nest click rejected');
     actExplorationProgress.objects.step(objectRun,objectKind==='nest'?900:1200);`);
   const initial = JSON.parse(env.run('JSON.stringify(game.enemies.map(enemy=>[enemy.id,enemy.variantSeed,enemy.spriteVariantId,enemy.attackDelivery,enemy.gx,enemy.gy]))'));
-  assert.strictEqual(initial.length, kind === 'nest' ? 3 : 4);
-  assert(new Set(initial.map(enemy => enemy[1] % 5)).size > 1, 'one object wave cannot share a wisp residue from a duplicated index');
+  assert.strictEqual(initial.length, waves[0]);
+  if (initial.length > 1) assert(new Set(initial.map(enemy => enemy[1] % 5)).size > 1, 'one object wave cannot share a wisp residue from a duplicated index');
   const recoverObject = () => {
     env.runtime.objectSave = env.run('serializeSaveState(game)');
     const restored = buildGameRuntime();restored.objectSave = env.runtime.objectSave;
@@ -2980,18 +3004,19 @@ for (const kind of ['nest', 'ambush']) {
     env.run('game=JSON.parse(objectSave);recoverRuntimeState();window.eventRow=game.actExploration.objects.entries.find(row=>row.kind===objectKind);');
   };
   recoverObject();
-  for (let wave = 0; wave < (kind === 'nest' ? 2 : 1); wave++) {
+  for (let wave = 0; wave < waves.length; wave++) {
     env.run(`for(const enemy of [...game.enemies].filter(enemy=>enemy.explorationPack?.startsWith(eventRow.id+':'))){
-      enemy.hp=0;handleEnemyDeath(enemy,getPlayerStats());}`);
-    if (kind === 'nest' && wave === 0) {
+      applyDamageToEnemyResource(enemy,getEnemyLifeAndShield(enemy),'처치 검사','cold');handleEnemyDeath(enemy,getPlayerStats());}`);
+    if (wave + 1 < waves.length) {
       assert.strictEqual(env.run('eventRow.phase'), 'warning');
       recoverObject();
-      env.run('actExplorationProgress.objects.step(game.actExploration,900);');
-      assert.strictEqual(env.run('game.enemies.length'), 3, 'the resumed nest emits exactly its remaining wave');
+      env.run('actExplorationProgress.objects.step(game.actExploration,1200);');
+      assert.strictEqual(env.run('game.enemies.length'), waves[wave + 1], 'the resumed event emits exactly its next wave');
+      if (!legacy) assert(env.run("game.enemies[0].ele==='cold' && game.enemies[0].energyShield>0"), 'next leader inherits the killing element once after load');
     }
   }
   assert.strictEqual(env.run('eventRow.phase'), 'spent');
-  assert.strictEqual(env.run('eventRow.wave'), kind === 'nest' ? 2 : 1);
+  assert.strictEqual(env.run('eventRow.wave'), waves.length);
   const settled = env.run('serializeSaveState(game)');
   env.run('actExplorationProgress.objects.afterDeath(game.actExploration);actExplorationProgress.objects.afterDeath(game.actExploration);');
   assert.strictEqual(env.run('serializeSaveState(game)'), settled, 'repeated event completion cannot duplicate rewards');

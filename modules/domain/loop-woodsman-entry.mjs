@@ -96,6 +96,7 @@ export function* loopFlowEnterWoodsmanEchoChallenge(env, owner) {
     run.timeLeft = 30;
     run.lastTickAt = env.deps.getCombatTime();
     run.totalDamage = 0;
+    run.sources = [];
     // 잔상 안에서 다시 시작하면 처음 시작한 곳을 지킨다. 측정이므로 미리 받은 숨결(js/combat-incidents.js breathe)은 지운다.
     if (owner.currentZoneId !== env.deps.WOODSMAN_ECHO_ZONE_ID || run.returnZoneId === undefined || run.returnZoneId === null) run.returnZoneId = env.deps.getContentReturnZoneId();
     owner.incidentBreath = null;

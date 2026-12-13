@@ -1,3 +1,7 @@
+import { fieldProcession, incidentGroups, objectWaveCount } from '../common/field-groups.mjs';
+import { relics } from '../data/field-incidents.mjs';
+import { inheritWave, shieldLeader } from '../common/last-echo.mjs';
+import { encounterRoll, rollEncounterEnemy, rollEncounterGroup } from '../common/encounter-roll.mjs';
 import { objectDistance } from './exploration-object-rules.mjs';
 
 function objectSpawnCells(env, run,row,count) {
@@ -12,27 +16,86 @@ function objectSpawnCells(env, run,row,count) {
     return cells.sort((a,b)=>objectDistance(a,row)-objectDistance(b,row)).slice(0,count);
 }
 
-export function objectWaveSize(run,row) {return row.kind==='nest'?3:row.kind==='ambush'?4+(run.objects.seed%2):3+(run.objects.seed%2);}
+export function objectWaveSize(run,row) {
+    return incidentGroups(row)?.[row.wave] ?? ((row.kind==='ambush'?4:3)+run.objects.seed%2);
+}
+
+function waveRoster(recipe,row) {
+    if(row.kind==='nest')return recipe.nest[row.wave] || [recipe.ambush[0]];
+    if(row.kind==='mirror')return recipe.nest[0];
+    if(row.kind==='forge' && !row.wave)return recipe.ambush.slice().reverse();
+    if(row.kind==='bell')return recipe.ambush.slice(row.wave).concat(recipe.ambush.slice(0,row.wave));
+    return recipe.ambush;
+}
 
 /** One seed per wave: only createEnemy's group index varies. Adding index here too made every member a wisp together.
  * The saved map owns the biome, including an abyss run whose current depth might already have changed. */
 export function objectWavePlan(env, run,row,zone) {
-    if(!['nest','ambush'].includes(row.kind)||!['act','abyss'].includes(zone.type))return null;
+    if(row.kind==='sealed'||!['act','abyss'].includes(zone.type))return null;
     const act=zone.type==='act'?run.act:(run.source?.style==='act'?run.source.act:null);
     if(!Number.isInteger(act)||!Object.hasOwn(env.deps.MONSTER_COMBAT_ROLES.objectEncounters,act))throw Error('탐험 사건의 액트 생태가 잘못되었습니다.');
     const recipe=env.deps.MONSTER_COMBAT_ROLES.objectEncounters[act];
-    return {at:Math.abs(env.deps.hashSeed(`${run.objects.seed}:${row.id}:${row.wave}:${run.zoneId}:object-wave`))%100,
-        roster:row.kind==='nest'?recipe.nest[row.wave]:recipe.ambush};
+    return {at:Math.abs(env.deps.hashSeed(`${run.objects.seed}:${row.id}:${row.kind==='mirror'?0:row.wave}:${run.zoneId}:object-wave`))%100,
+        roster:waveRoster(recipe,row)};
 }
 
-export function objectWaveMarker(row,index,plan) {
+function objectWaveMarker(row,index,plan) {
     const marker={at:plan?plan.at:row.wave*11+index,count:1,boss:false,elite:false,storyStage:null};
-    if(plan)marker.packVisualId=plan.roster[index];
+    if(plan)marker.packVisualId=plan.roster[index%plan.roster.length];
     return marker;
 }
 
+export function objectCreateMember(env,zone,row,index,plan) {
+    const enemy = env.deps.createEnemy(zone,objectWaveMarker(row,index,plan),index);
+    return rollEncounterEnemy(enemy,encounterRoll(row),index);
+}
+
 export function objectCreateWave(env, run,row,zone,plan) {
-    return Array.from({length:objectWaveSize(run,row)},(_,index)=>env.deps.createEnemy(zone,objectWaveMarker(row,index,plan),index));
+    const group=Array.from({length:objectWaveSize(run,row)},(_,index)=>
+        env.deps.createEnemy(zone,objectWaveMarker(row,index,plan),index));
+    const roll=encounterRoll(row);
+    rollEncounterGroup(group,roll);
+    if(relics[row.kind] || row.kind==='nest' && row.wave>1)group.forEach(enemy=>shapeRelicWave(enemy,row));
+    if(fieldProcession(row)) dressProcession(group,row,roll);
+    return group;
+}
+
+function equipProcession(group,row) {
+    if(row.kind==='mirror' && row.wave>0)group.forEach(e=>shieldLeader(e,.3));
+    if(group.length!==1)return;
+    shieldLeader(group[0],.55);
+    group[0].damageMul*=1.15;
+}
+
+function dressProcession(group,row,roll) {
+    const lead=group[0], base=roll.base.id;
+    if(base==='gear')equipProcession(group,row);
+    if(base==='currency')for(const enemy of group) {
+        enemy.attackSpeedVar*=1.12;
+        enemy.maxHp=enemy.hp=Math.ceil(enemy.maxHp*.92);
+    }
+    if(row.wave>0 && (base==='treasure' || row.kind==='ambush'))
+        group.forEach(e=>{e.attackTimer=Math.max(e.attackTimer,.8);});
+    lead.encounterSparks=roll.base.color;
+    if(row.wave>0)inheritWave(lead,row.lastEcho);
+}
+
+function shapeRelicWave(enemy,row) {
+    const last=row.wave===objectWaveCount(row)-1;
+    if(row.kind==='mirror' && row.wave) {
+        enemy.attackSpeedVar*=1+.18*row.wave;
+        enemy.encounterSparks='#75dce1';
+    }
+    if(row.kind==='bell') {
+        enemy.attackTimer=row.wave===4?1:.2*row.wave;
+        enemy.encounterSparks='#d8abff';
+    }
+    if(last && (row.kind==='forge'||row.kind==='nest')) {
+        enemy.maxHp*=2;
+        enemy.hp=enemy.maxHp;
+        enemy.damageMul*=1.2;
+        enemy.encounterSparks='#ffc960';
+    }
 }
 
 export function* objectSpawn(env, run,row) {
@@ -46,5 +109,5 @@ export function* objectSpawn(env, run,row) {
     if(plan)env.deps.explorationPackFormation.placeRanks(enemies,{front:env.owner.gridPlayer});
     run.packs.push({key,roomId:row.roomId,stage:null,waiting:[],aliveIds:enemies.map(e=>e.id),eliteIds:[],objectId:row.id,objectWave:row.wave+1});
     env.owner.enemies.push(...enemies);row.wave++;row.phase='active';row.remainingMs=0;
-    (yield {kind:'dispatchRuntimeEvent',args:['exploration-object',{kind:'spawn',name:env.deps.state.labels[row.kind]}]});
+    (yield {kind:'dispatchRuntimeEvent',args:['exploration-object',{kind:'spawn',encounterRoll:row.encounterRoll,wave:row.wave,name:env.deps.state.name(row)}]});
 }

@@ -1,3 +1,4 @@
+import { damageBodyY } from './battlefield-body.mjs';
 import { clampNumber } from '../common/numbers.mjs';
 
 const ENEMY_SPAWN_LOOK = Object.freeze({
@@ -19,10 +20,6 @@ export class BattlefieldEventEffects {
         this.deps.tree.mobility(ctx, fx, progress, gridProj);
     }
 
-    contact(ctx, fx, t, enemyPosMap, playerPos) {
-        this.deps.tree.feedback.contact(ctx, fx, t * fx.duration, { enemies: enemyPosMap, player: playerPos });
-    }
-
     meleeContact(ctx, fx, progress, scene) {
         if (!fx.meleeContact || !(fx.damage > 0) || !scene.source || progress > 0.61) return;
         const { hero, source, tileW, tileH } = scene;
@@ -40,6 +37,68 @@ export class BattlefieldEventEffects {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(image, -width * 0.38, -tileH * 0.39, width, tileH * 0.78);
         ctx.restore();
+    }
+
+    /** The remembered steps stay on the room floor when the hero moves on. */
+    footsteps(ctx, t, playerPos) {
+        if (!playerPos || this.deps.tree.feedback.reduced()) return;
+        const scale = this.deps.heroScale;
+        ctx.save();
+        ctx.translate(Math.round(playerPos.x), Math.round(playerPos.y));
+        ctx.scale(scale,scale);
+        for (let step=0;step<6;step++) {
+            const age = t * 1.65 - step * .13;
+            if (age <= 0 || age >= 1) continue;
+            const x = -78 + step * 25, y = (step % 2) * 9 - 4;
+            ctx.globalAlpha = Math.min(1,age * 7, (1-age)*2);
+            ctx.fillStyle = '#8367b5';
+            ctx.fillRect(x-1,y-1,13,7);
+            ctx.fillStyle = '#ffe69f';
+            ctx.fillRect(x,y,3,5);
+            ctx.fillRect(x+5,y,5,5);
+            ctx.fillRect(x+10,y+1,2,3);
+            ctx.fillStyle = '#fff3cd';
+            ctx.fillRect(x+7,y-Math.round(age*22),2,3);
+        }
+        ctx.restore();
+    }
+
+    /** Two crossed growth rings and a small spiral of brass leaves, anchored to the hero. */
+    breath(ctx, t, playerPos) {
+        if (!playerPos) return;
+        const reduced = this.deps.tree.feedback.reduced();
+        const scale = this.deps.heroScale, fade = Math.min(1,t*8, (1-t)*3);
+        const x = Math.round(playerPos.x), y = Math.round(playerPos.y);
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = 0.8 * fade;
+        ctx.strokeStyle = '#b8f0c8';
+        ctx.lineWidth = 1.5;
+        const rx = reduced ? 23 : 19 + 24 * Math.sqrt(t);
+        for (const turn of [-1,1]) {
+            ctx.beginPath();
+            ctx.ellipse(0,-3,rx,rx*.28,turn*.12,0,2*Math.PI);
+            ctx.stroke();
+        }
+        if (!reduced) this.risingLeaves(ctx, t, fade);
+        ctx.restore();
+    }
+
+    risingLeaves(ctx, t, fade) {
+        const count = 7;
+        for (let i=0;i<count;i++) {
+            const angle = i * 2.4 + t * 3.8, lift = t * (56 + i % 4 * 17);
+            const x = Math.round(Math.cos(angle) * (23 + 16*t));
+            const y = Math.round(-lift + 10 * Math.sin(angle));
+            ctx.globalAlpha = fade * (.76 + .22*Math.sin(angle));
+            ctx.fillStyle = '#d9b066';
+            ctx.fillRect(x-2,y,5,3);
+            ctx.fillStyle = '#ffe59a';
+            ctx.fillRect(x,y-2,4,3);
+            ctx.fillStyle = '#fff6c8';
+            ctx.fillRect(x+2,y-3,2,2);
+        }
     }
 
     levelUp(ctx, fx, t, playerPos, now) {
@@ -106,9 +165,15 @@ export class BattlefieldEventEffects {
         ctx.restore();
     }
 
-    legacyHit(ctx, fx, progress, playerPos, enemyPosMap) {
+    legacyHit(ctx, fx, progress, view, body) {
+        const { playerPos, enemyPosMap } = view;
         if (!this.deps.atlas[fx.skillName]) this.deps.hitFx(ctx, fx, progress, playerPos, enemyPosMap);
-        this.contact(ctx, fx, progress, enemyPosMap, playerPos);
+        const at = enemyPosMap[fx.enemyId];
+        if (!at) return;
+        const height = body.enemyHeight(at);
+        this.deps.tree.feedback.contact(ctx, fx, progress * fx.duration, {
+            target: { x: at.x, y: damageBodyY(at.y, height), height }, player: playerPos
+        });
     }
 
     spawn(ctx, fx, t, enemy) {

@@ -11,7 +11,7 @@ export function buildGetSoftenedLoopDepth(depth) {
 }
 
 // 존 성격별 루프 난이도 입력값(시즌·루프 카운트)을 결정한다. HP·방어·공격 스케일이 공통으로 사용.
-//  - trial/outsideChaos 또는 zone.loopScaleExempt(데이터 플래그, 예: 버려진 날붙이 결투):
+//  - trial/outsideChaos 또는 zone.loopScaleExempt(데이터 플래그, 예: 버려진 낙과 결투):
 //    특정 조합/빌드의 실력을 시험하는 고정 관문 — 루프 인플레이션을 받지 않고
 //    zone.fixedDifficultyMul(데이터)로만 난이도를 조절한다.
 //  - act: 매 루프 레벨 1부터 다시 지나는 재성장 구간 — ACT_LOOP_SCALE_CAP까지만 세지고 이후 고정.
@@ -74,7 +74,7 @@ export function buildGetMonsterLoopGrowthScale(env, zone, kind, seasonDepth, tie
     return 1 + seasonDepth * (growth.base + tierShare * growth.tier);
 }
 
-/** 우주계 은하와 그 최종 보스(잔향체 아스트라, 벤치마크 cosmosFinal): 노드 등급으로 난이도를 올리는 별도 사다리라 예전 루프 공식을 쓴다. */
+/** 우주계 은하와 그 최종 보스(달의 존재, 아리안로드, 벤치마크 cosmosFinal): 노드 등급으로 난이도를 올리는 별도 사다리라 예전 루프 공식을 쓴다. */
 export function buildIsCosmosLadderZone(zone) {
     return !!zone && (zone.type === 'cosmos' || zone.difficultyBenchmark === 'cosmosFinal');
 }

@@ -79,10 +79,15 @@ function scaleEnemyAttackRate(c, e) {
     if (c.zone.type === 'skyTower') e.atkRate *= 1.05;
 }
 
+function advanceAttackTimer(c,e) {
+    if (!Number.isFinite(e.enemy.attackTimer) || e.enemy.attackTimer<0) e.enemy.attackTimer=0;
+    if (!e.pendingAttack) e.enemy.attackTimer+=0.1*e.atkRate;
+    if (e.enemy.storyRest && e.enemy.storyRest>c.deps.getCombatTime()) e.enemy.attackTimer=0;
+}
+
 function advanceEnemyAttackClock(c, e) {
     if (!Number.isFinite(e.atkRate) || e.atkRate <= 0) e.atkRate = 0.12;
-    if (!Number.isFinite(e.enemy.attackTimer) || e.enemy.attackTimer < 0) e.enemy.attackTimer = 0;
-    if (!e.pendingAttack) e.enemy.attackTimer += 0.1 * e.atkRate;
+    advanceAttackTimer(c,e);
     c.deps.engagement.updateMeteorHeartPhase(c.owner, e.enemy, c.zone, e.pendingAttack);
     if (e.enemy.isBoss && typeof c.deps.refreshBossPatternPreview === 'function') c.deps.refreshBossPatternPreview(e.enemy);
     e.bossPatternTelegraphReady = !!e.pendingAttack || (e.enemy.isBoss

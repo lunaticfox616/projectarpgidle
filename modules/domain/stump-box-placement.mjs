@@ -28,6 +28,7 @@ export function stumpPlaceOnBoard(env, state, id, cell) {
     const from = box.board.indexOf(id);
     if (from >= 0) box.board[from] = null;
     box.board[cell] = id;
+    if (item.color) box.storyPlanted=true;
     return true;
 }
 

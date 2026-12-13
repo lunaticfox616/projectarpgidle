@@ -1,3 +1,4 @@
+import { optionalIncidents } from '../data/field-incidents.mjs';
 import { labels, events } from './exploration-objects-values.mjs';
 
 export function propNear(a,b) {return Math.abs(a.gx-b.gx)+Math.abs(a.gy-b.gy);}
@@ -48,11 +49,13 @@ export function propIsEvent(row) {return events.includes(row.kind);}
 
 /** Standing objects take their cell: nobody walks onto a closed or opened chest, an unbroken pot, crate or nest (2026-10-05).
  * Broken pots and crates, a spent nest and ambush tracks lie on the floor. */
-export function propSolid(row) {return row.kind==='chest'||row.kind==='sealed'||(['pot','crate','nest'].includes(row.kind)&&row.phase!=='spent');}
+export function propSolid(row) {return row.kind==='chest'||row.kind==='sealed'||((['pot','crate'].includes(row.kind)||optionalIncidents.includes(row.kind))&&row.phase!=='spent');}
 
-/** The sealed chest automatic exploration walks to and opens (2026-10-05 user decision): ordinary chests, pots and crates
- * wait for a click; a sealed chest's fight is part of the hunt. Null until one is discovered. */
-export function propAutoTarget(env, run) {return (run?.objects?.entries||[]).find(e=>e.kind==='sealed'&&e.phase==='ready'&&propVisible(env, run,e))||null;}
+/** Full exploration also approaches nests and relics. Ambushes trigger by proximity. */
+export function propAutoTarget(env, run, mode=run?.mode) {
+    return run?.objects?.entries.find(e => (e.kind==='sealed' || (optionalIncidents.includes(e.kind) && mode==='full')) &&
+        e.phase==='ready' && propVisible(env,run,e)) || null;
+}
 
 export function propSolidCells(run) {return new Set((run?.objects?.entries||[]).filter(propSolid).map(propCellKey));}
 

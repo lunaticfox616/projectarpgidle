@@ -1,3 +1,5 @@
+import { storyMaterials } from '../data/story-materials.mjs';
+import { placeStoryEncounter } from '../domain/story-hunt-plan.mjs';
 // Local-only test controls. This module is excluded from release bundles.
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const SPEEDS = [1, 2, 4, 8];
@@ -388,6 +390,25 @@ export class DevTestPanel {
         ]);
     }
 
+    prepareStoryEncounter(kind,unique) {
+        const owner=this.deps.game, run=owner.actExploration;
+        const zone=this.deps.getZone(owner.currentZoneId);
+        if (run?.status!=='active' || zone.pocket || !['act','abyss','atlasMap'].includes(zone.type))
+            return this.note('일반 액트, 혼돈 또는 아틀라스 사냥터에 입장하세요.');
+        if (run.storyHunt?.active) return this.note('진행한 사건이 있습니다. 다음 지도에서 시도하세요.');
+        const c={owner,deps:{random:Math.random,stumpBox:this.deps.stumpBox}};
+        const trial={kind,unique,journal:owner.journalEntries || []};
+        const hunt=placeStoryEncounter(c,run,trial);
+        if (!hunt) return this.note('남은 일반 방이 부족합니다. 새 지도에 들어가 바로 누르세요.');
+        this.note(hunt.record?'앞 방에서 시전을 기록한 뒤 다음 방에 고치가 열립니다.':'다음 일반 무리에 사건을 배치했습니다.');
+    }
+
+    storyEncounterRow(unique) {
+        const names=unique ? ['마지막 공납','빈손','누가 뚜껑을 닫는가'] : ['황금 길의 끝','여섯 번의 탄생','함 안의 하늘'];
+        const buttons=['sap','birth','sky'].map((key,i)=>this.button(names[i],()=>this.prepareStoryEncounter(key,unique)));
+        return this.row([this.el('label',{textContent:unique?'고유 사건':'시즌 사건'}),...buttons]);
+    }
+
     combatSection() {
         const god = this.el('input', { type: 'checkbox', id: 'dtp-god', onchange: () => this.toggleGodMode(god.checked) });
         // 2026-11-19 연출 보강(보스 처치, 정예 죽음, 드랍 착지, 이야기와 보스 입장의 띠)을 끄고 켜서 같은 싸움에서 견준다. 저장하지 않는다.
@@ -402,6 +423,11 @@ export class DevTestPanel {
             this.row([this.el('label', { htmlFor: 'dtp-cinema' }, [cinema, ' 연출 보강']),
                 this.el('label', { htmlFor: 'dtp-cinema-full' }, [fullShots, ' 컷씬 전체판 고정'])]),
             this.row(SPEEDS.map(value => this.button(`×${value}`, () => this.setSpeed(value), { dataset: { speed: String(value) } }))),
+            this.storyEncounterRow(false), this.storyEncounterRow(true),
+            this.row([this.button('시즌 제작 재료 10개씩',()=>{
+                for (const key of storyMaterials) this.deps.awardCurrency(key,10);
+                this.note('제작실 재화 보관함에서 시즌을 열어 보세요.');
+            })]),
             // 잔잔한 사건(js/combat-incidents.js): 지금 싸우는 무리 곁에 슬라임을 바로 세운다
             this.row([this.el('label', { textContent: '사건' }), this.button('금빛 슬라임', () => this.spawnCritter(false)), this.button('무지갯빛 슬라임', () => this.spawnCritter(true)),
                 this.button('하품', () => this.note(this.deps.combatIncidents.testYawn() ? '세계수가 하품을 했습니다' : '지금 싸우는 몬스터가 없습니다')),

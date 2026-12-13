@@ -1,4 +1,4 @@
-// 아틀라스 패시브의 별자리 화면(개편 2026-11-24 B): 태양, 세계수, 달 세 기둥에 별 24개(천문도 표의 자리), 이음 37개, 고른 별의 설명 상자,
+// 아틀라스 패시브의 별자리 화면(개편 2026-11-24 B): 태양, 세계수, 달 세 기둥에 별과 이음, 고른 별의 설명 상자,
 // 포인트 줄. 별을 누르면 고르고, 설명 상자의 단추로 할당하거나 회수한다. 규칙은 js/atlas-passives.js가 정한다.
 
 /** 고른 별: 누른 별, 처음에는 할당한 첫 별, 없으면 세계수의 시작 별. */
@@ -28,8 +28,7 @@ export function starHtml(runtime, star, focusId) {
 /** 세 기둥의 머리(작은 표, 갈래 이름, 그 갈래가 주는 것)와 별 판: 별과 이음은 판의 백분율 자리에 선다(천문도 표의 point). */
 export function boardHtml(runtime, focusId) {
     const passives = runtime.deps.atlasPassives, esc = text => (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(text)), heads = passives.branches.map(row => {
-        const x = Math.round(row.stars.reduce((sum, id) => sum + passives.stars.get(id).point[0], 0) / row.stars.length);
-        return `<div class="side-${row.side}" style="--x:${x}%"><b>${runtime.state.HEAD_MARK[row.side]}${esc(row.name)}</b><small>${esc(runtime.state.FOCUS[row.side])}</small></div>`;
+        return `<div class="side-${row.side}"><b>${runtime.state.HEAD_MARK[row.side]}${esc(row.name)}</b><small>${esc(runtime.state.FOCUS[row.side])}</small></div>`;
     }).join('');
     return `<div class="ast-board-box"><div class="ast-heads">${heads}</div><div class="ast-board" role="group" aria-label="${(0, runtime.deps._t)('패시브 별자리')}">
             <svg class="ast-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${passives.links.map(link => linkHtml(runtime, link)).join('')}</svg>
@@ -49,9 +48,11 @@ export function pointsHtml(runtime) {
 export function detailHtml(runtime, star) {
     const passives = runtime.deps.atlasPassives, game = runtime.deps.game, status = passives.status(game, star.id), taken = status === 'taken';
     const reason = taken ? passives.refundReason(game, star.id) : passives.reason(game, star.id), esc = text => (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(text));
+    const effect = star.bonuses.huntBrood && !runtime.deps.contentProgression.isUnlocked('knitting', game)
+        ? '대군 처치 시 5% 확률로 인접한 적에게 죽은 적 최대 생명력의 15%만큼 폭발 피해. 뜨개질 해금 후 실타래 드랍률 35% 증가' : star.effect;
     const action = taken ? ['atlasPassivesUi.giveBack()', '회수'] : ['atlasPassivesUi.take()', '할당'];
     return `<section class="ast-detail side-${star.side}${star.keystone ? ' kind-keystone' : ''}" aria-live="polite"><small>${esc(branchOf(runtime, star).name)}, ${esc(runtime.state.STATUS[status])}</small>
-            <h3>${esc(star.name)}</h3><p>${esc(star.effect)}</p>${reason ? `<p class="ast-reason">${esc(reason)}</p>` : ''}
+            <h3>${esc(star.name)}</h3><p>${esc(effect)}</p>${reason ? `<p class="ast-reason">${esc(reason)}</p>` : ''}
             <button type="button" class="atlas-primary" onclick="${action[0]}" ${reason ? 'disabled' : ''}>${esc(action[1])}</button></section>`;
 }
 

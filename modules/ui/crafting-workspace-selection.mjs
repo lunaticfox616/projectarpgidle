@@ -1,3 +1,5 @@
+import { storyState } from './story-gear-actions.mjs';
+import { isJewel } from '../common/bag-item-shape.mjs';
 /** target: an option id, 'tag:<tag>' (count lines carrying the tag) or '' to clear. */
 export function workspaceSetGoal(ctx, target, tier, count=2) {
     const rule=String(target).startsWith('tag:')?{tag:target.slice(4),minCount:Number(count),minTier:Number(tier)}:{statId:target,minTier:Number(tier),minValue:0};
@@ -42,6 +44,12 @@ export function workspaceResourceState(ctx, key) {
     if(!ctx.deps.contentProgression.canOpen('item-tab-craft')||!ctx.deps.contentProgression.canDropCurrency(key))return {enabled:false,reason:(0, ctx.deps._t)('아직 해금되지 않았습니다.')};
     const locked=ctx.deps.equipmentCrafting.buildLockReason(ctx.deps.game);if(locked)return {enabled:false,reason:locked};
     const row=ctx.state.recipes.find(entry=>entry.key===key);if(!row)return null;
+    if(row.kind==='story')return storyState(ctx,selected(ctx),key);
+    if(isJewel(selected(ctx)))return {enabled:false,reason:ctx.deps._t('주얼에는 하늘 이슬만 사용할 수 있습니다.')};
+    return equipmentResourceState(ctx,row,key);
+}
+
+function equipmentResourceState(ctx,row,key) {
     if(row.kind==='finish'){
         const {reason}=ctx.handlers.finishSelection(key).plan;
         return {enabled:!reason,reason};
@@ -119,13 +127,13 @@ export function esc(ctx, value) { return (0, ctx.deps.escapeHTML)(String(value))
 /** A currency picture before its name in a heading (ORB_DB icon), or nothing. */
 export function workspaceCoin(ctx, key) { return ctx.deps.ORB_DB[key]&&ctx.deps.ORB_DB[key].icon?`<img class="cl-inline-icon" src="${esc(ctx, ctx.deps.ORB_DB[key].icon)}" alt="">`:''; }
 
-export function selected(ctx) { return (0, ctx.deps.getSelectedCraftItem)(); }
+export function selected(ctx) { return (0, ctx.deps.getSelectedCraftItem)({includeJewel:true}); }
 
 export function signature(ctx) { return JSON.stringify([ctx.state.current,ctx.state.goal,selected(ctx)?.stats]); }
 
 export function targetGame(ctx) { return {settings:{equipmentTargets:ctx.state.goal}}; }
 
-export function matches(ctx, item) { return ctx.deps.equipmentLootPolicy.matches(item,targetGame(ctx)); }
+export function matches(ctx, item) { return ctx.state.recipe.kind!=='story' && ctx.deps.equipmentLootPolicy.matches(item,targetGame(ctx)); }
 
 export function held(ctx) { return matches(ctx, selected(ctx)) && ctx.state.acknowledged!==signature(ctx); }
 

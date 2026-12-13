@@ -1,3 +1,4 @@
+import { encounterSeed, encounterRoll, expeditionSeed, rollEncounterGroup } from '../common/encounter-roll.mjs';
 import { packExplorationPackKey, packMarkExplorationPackShape, packMarkExplorationAlertPack } from './exploration-pack-rules.mjs';
 import { atlasChallenges } from '../data/atlas-challenges.mjs';
 import { dressHuntPack } from './hunt-traits.mjs';
@@ -18,6 +19,27 @@ export function packTuneExplorationEncounterEnemy(c, enemy, encounter, zone) {
     if(c.deps.atlasEncounters.hasOwnLook(encounter))c.deps.assignEnemyGridCombatProfile(enemy);
 }
 
+function dressEncounter(pack,zone,encounter) {
+    if (!encounter || zone.type !== 'atlasMap') return;
+    pack.encounterRoll = zone.pocket ? expeditionSeed(zone.atlasSeed,zone.pocket,zone.expeditionStars,zone.crown)
+        : encounterSeed(zone.atlasSeed,encounter + '/' + pack.roomId);
+    if (!zone.pocket || pack.stage!==null) rollEncounterGroup(pack.waiting,encounterRoll(pack),pack.stage);
+}
+
+// Borrow the invading monster's actual roster and combat profile. Credit remains with the host.
+function guestOfRoom(zone,room,stage,index,cells) {
+    if (stage!==null || index!==cells.length-1) return;
+    return zone.graft || zone.crown?.[Number(room.id.slice(1))-1];
+}
+
+function tuneExpeditionMember(c,enemy,zone,encounter,invader) {
+    if (!invader) return packTuneExplorationEncounterEnemy(c,enemy,encounter,zone);
+    packTuneExplorationEncounterEnemy(c,enemy,invader,zone);
+    enemy.atlasEncounter=encounter;
+    enemy.encounterSparks='#c496ff';
+    enemy.encounterOutline='#9867c8';
+}
+
 export function packCreateActExplorationPack(c, zone, room, stage, {encounter = null, formation = null} = {}) {
     const shape=c.deps.formation.prepare(zone,room,stage,encounter,formation),{key,at,cells,elite}=shape,waiting=[];
     const cast=(formation && formation.cast) || [];
@@ -25,7 +47,7 @@ export function packCreateActExplorationPack(c, zone, room, stage, {encounter = 
     cells.forEach((cell,index)=>{
         const marker={at,count:1,boss:stage!==null,elite:elite && index===0,storyStage:stage,ownLook:c.deps.atlasEncounters.hasOwnLook(encounter),packVisualId:roster[index]};
         const enemy=packCreateExplorationPackEnemy(c, zone,marker,index,cast[index]);
-        packTuneExplorationEncounterEnemy(c, enemy,encounter,zone);
+        tuneExpeditionMember(c,enemy,zone,encounter,guestOfRoom(zone,room,stage,index,cells));
         if (room.host && index === 0) {
             enemy.name = atlasChallenges[encounter][1];
             enemy.maxHp = Math.ceil(enemy.maxHp * 2);
@@ -41,6 +63,7 @@ export function packCreateActExplorationPack(c, zone, room, stage, {encounter = 
     c.deps.formation.placeRanks(waiting,formation);
     dressHuntPack(waiting,formation?.huntRule,formation?.originalCount);
     const pack={key,roomId:room.id,stage,waiting,aliveIds:waiting.map(enemy=>enemy.id),eliteIds:waiting.filter(enemy=>enemy.isElite).map(enemy=>enemy.id)};
+    dressEncounter(pack,zone,encounter);
     packMarkExplorationPackShape(pack,encounter,shape,formation);
     packMarkExplorationAlertPack(c, pack);
     c.deps.atlasFinds.dressTreasurePack(zone,pack);

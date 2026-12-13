@@ -12,8 +12,11 @@ export function passageCell(room, blocked, near) {
 }
 
 export function repositionPassages(map, sites, blocked) {
+    const occupied = new Set(blocked);
     for (const site of sites.filter(row => !row.used)) {
         const room = map.rooms.find(row => row.id === site.host);
-        if (room) Object.assign(site, passageCell(room,blocked,site));
+        if (!room) continue;
+        Object.assign(site, passageCell(room,occupied,site));
+        occupied.add(site.gx+','+site.gy);
     }
 }

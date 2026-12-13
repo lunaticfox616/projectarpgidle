@@ -33,7 +33,7 @@ function runPierceCarry(c, carry) {
         if (!target) return;
         chain.visited.add(target.id);
         const damage = resolveCarryDamage(c, carry.hitElement, target, chain.remaining);
-        const dealt = c.deps.applyDamageToEnemyResource(target, Math.max(1, damage));
+        const dealt = c.deps.applyDamageToEnemyResource(target, Math.max(1, damage), '연쇄 관통', carry.hitElement);
         recordCarryHit(c, carry, chain, target, dealt);
         advanceCarry(chain, target, dealt);
     }

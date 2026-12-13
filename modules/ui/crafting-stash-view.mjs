@@ -1,6 +1,12 @@
+import { palmKeys } from '../data/story-materials.mjs';
 import { finishHeld } from '../data/equipment-finishes.mjs';
 /** One slot: the picture, the held count in the corner, and the name, count and short effect on hover (stashTip).
 * data-info-tooltip-anchor: js/ui.js's mousemove guard keeps the card while the pointer stays on the slot. */
+function traceLabel(ctx,key) {
+    if (!palmKeys.includes(key)) return '';
+    const short=ctx.deps.ORB_DB[key].name.split('의 ')[0];
+    return '<small class="cl-hand-label">'+esc(ctx,ctx.deps._t(short))+'</small>';
+}
 export function stashCellHtml(ctx, key, picked) {
     if (!ctx.deps.craftingCatalogUi.visible(key)) return '<span class="cl-stash-cell is-blank" aria-hidden="true"></span>';
     const amount = finishHeld(ctx.deps.game.currencies,key), name = ctx.deps.craftingCatalogUi.name(key), omen = ctx.deps.CRAFT_OMENS.keys.includes(key);
@@ -8,7 +14,7 @@ export function stashCellHtml(ctx, key, picked) {
     const count = amount.toLocaleString(ctx.deps.i18n.locale), held = (0, ctx.deps._t)('보유 {currencies}', { currencies: count });
     return `<button type="button" id="cl-stash-${key}" class="cl-stash-cell${amount ? '' : ' is-empty'}${on ? ' is-on' : ''}" data-theme="${ctx.deps.craftingCatalogUi.theme(key)}"
             ${omen ? 'data-omen' : 'data-recipe'}="${key}" aria-pressed="${on}" aria-label="${esc(ctx, name)}, ${esc(ctx, held)}" data-info-tooltip-anchor="1"
-            onpointerenter="craftingStashUi.tip(event,'${key}')" onpointerleave="hideInfoTooltip()"><img src="${esc(ctx, ctx.deps.ORB_DB[key].icon)}" alt="" draggable="false">${amount ? `<b>${count}</b>` : ''}</button>`;
+            onpointerenter="craftingStashUi.tip(event,'${key}')" onpointerleave="hideInfoTooltip()"><img src="${esc(ctx, ctx.deps.ORB_DB[key].icon)}" alt="" draggable="false">${traceLabel(ctx,key)}${amount ? `<b>${count}</b>` : ''}</button>`;
 }
 
 /** The hover card of a slot, mouse only (2026-11-07 사용자: 재화별 툴팁에도 색감): the name in its own colour on its theme's tone
@@ -44,20 +50,30 @@ export function stashTabHtml(ctx, tab, current, picked) {
 }
 
 /**
-* @param {{recipe: string, omen: string}} picked the currency chosen for the craft and the armed omen ('' for none)
+* @param {{recipe: string, omen: string, jewel?:boolean}} picked the currency chosen for the craft and the armed omen ('' for none)
 * @returns {string} the tab row and the shown tab's slots (first shown: the tab of the chosen currency)
 */
 export function stashHtml(ctx, picked) {
     ctx.deps.craftingCatalogUi.capture();
-    const current = ctx.state.TABS.find(tab => tab.id === ctx.state.shownTab) || stashTabOf(ctx, picked.recipe) || ctx.state.TABS[0];
+    if (picked.jewel) return jewelStash(ctx,picked);
+    const tabs=ctx.state.TABS;
+    const current = tabs.find(tab => tab.id === ctx.state.shownTab) || stashTabOf(ctx, picked.recipe) || tabs[0];
     ctx.state.shownTab = current.id;
-    return `<div class="cl-stash-box"><div class="cl-stash-tabs" role="tablist" aria-label="${esc(ctx, (0, ctx.deps._t)('재화 보관함'))}">${ctx.state.TABS.map(tab => stashTabHtml(ctx, tab, current, picked)).join('')}</div>
+    return `<div class="cl-stash-box"><div class="cl-stash-tabs" role="tablist" aria-label="${esc(ctx, (0, ctx.deps._t)('재화 보관함'))}">${tabs.map(tab => stashTabHtml(ctx, tab, current, picked)).join('')}</div>
             <div class="cl-stash" id="cl-stash-page" role="tabpanel" aria-labelledby="cl-stash-tab-${current.id}">${current.groups.map(group => stashGroupHtml(ctx, group, picked)).join('')}</div></div>`;
 }
 
-/** Shows a tab (data-stash-tab); an unknown id is ignored. */
+function jewelStash(ctx,picked) {
+    const key='skyDew';
+    if (!ctx.deps.craftingCatalogUi.visible(key)) return '';
+    return '<div class="cl-stash-box cl-jewel-stash">'+stashCellHtml(ctx,key,picked)
+        +'<span>'+ctx.deps._t('주얼 제작')+' / '+ctx.deps.craftingCatalogUi.styledName(key)+'</span></div>';
+}
+
+/** Shows the tab of a currency or the requested tab; an unknown id is ignored. */
 export function stashShowTab(ctx, id) {
-    if (ctx.state.TABS.some(tab => tab.id === id)) ctx.state.shownTab = id;
+    const chosen=ctx.state.TABS.find(tab=>tab.id===id)||stashTabOf(ctx,id);
+    if(chosen)ctx.state.shownTab=chosen.id;
 }
 
 export function esc(ctx, value) { return (0, ctx.deps.escapeHTML)(String(value)); }

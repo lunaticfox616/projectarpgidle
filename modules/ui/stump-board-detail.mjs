@@ -1,3 +1,5 @@
+import { skyImprint } from '../domain/story-hunt-plan.mjs';
+import { motifHint } from './story-growth-lines.mjs';
 import { isSealedCell, stumpGraftHtml, stumpNumber, escStump, itemTone, stumpIcon, stumpBar, selectedItem, stumpPercent, onNursery } from './stump-board-summary.mjs';
 import { frameTipHtml } from './stump-board-markup.mjs';
 
@@ -42,10 +44,19 @@ export function stumpStoredButton(runtime, item, cell) {
     return item.color ? stumpStoredSeedButtons(runtime, item) : '';
 }
 
+function storyCenter(runtime,item,cell) {
+    const game=runtime.deps.game;
+    if (!item.color || cell<0 || !game.journalEntries?.includes('woodsman_echo')) return '';
+    const text=runtime.deps._t(game.stumpBox.storyCenter===cell?'하늘 중심 해제':'하늘 중심 지정');
+    const hint=runtime.deps.escapeHTML(motifHint(skyImprint(game,runtime.deps.stumpBox),runtime.deps._t));
+    return '<button type="button" data-stump-action="story-center" data-cell="'+cell+'">'+text+'</button><small>'+hint+'</small>';
+}
+
 export function stumpActionsHtml(runtime, item, cell) {
     const placed = runtime.deps.stumpBox.isPlaced(runtime.deps.game, item.id), back = placed ? '<button type="button" data-stump-action="unplace">보관함으로</button>' : '';
     const reason = !placed && item.color ? runtime.deps.stumpBox.compostReason(runtime.deps.game, item.id) : '';
     return `${reason ? `<p class="stump-hint">${escStump(runtime, reason)}</p>` : ''}<div class="stump-actions">${back}${placed ? '' : stumpStoredButton(runtime, item, cell)}`
+        + (placed ? storyCenter(runtime,item,cell) : '')
         + `<button type="button" data-stump-action="lock">${item.locked ? (0, runtime.deps._t)('잠금 해제') : (0, runtime.deps._t)('잠금')}</button>`
         + '<button type="button" data-stump-action="deselect">선택 해제</button></div>';
 }

@@ -1,3 +1,4 @@
+import { restoreEchoSources } from '../common/echo-sources.mjs';
 
 
 export function recordKeepIncidentCounts(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
@@ -37,12 +38,16 @@ export function recordToPositiveInt(value) {
     return num > 0 ? num : 0;
 }
 
-/** @returns {{damage:number,dps:number,seconds:number}|null} Recent measurement, or null for older/invalid records. */
+/** @returns {{damage:number,dps:number,seconds:number,sources?:Array<[string,number]>}|null} Recent measurement, or null for older/invalid records. */
 export function recordNormalizeEchoMeasurement(raw) {
     if (!raw || !Number.isFinite(raw.damage) || raw.damage < 0 || !Number.isFinite(raw.seconds) || raw.seconds <= 0 || raw.seconds > 30) return null;
     const damage = Math.floor(raw.damage);
     const dps = damage / raw.seconds;
-    return Number.isFinite(dps) ? { damage, seconds: raw.seconds, dps } : null;
+    if (!Number.isFinite(dps)) return null;
+    const sources = restoreEchoSources(raw.sources);
+    const measured = sources.reduce((total, row) => total + row[1], 0);
+    const valid = damage > 0 && Math.floor(measured) === damage;
+    return { damage, seconds: raw.seconds, dps, ...(valid ? { sources } : {}) };
 }
 
 export function recordEnsureRecordsState(env, state) {
@@ -183,7 +188,7 @@ export function recordRecordWoodsmanEchoRun(env, totalDamage, dps, state, second
     if (!g) return;
     let r = recordEnsureRecordsState(env, g);
     r.echo.previous = r.echo.last;
-    r.echo.last = recordNormalizeEchoMeasurement({ damage: totalDamage, seconds });
+    r.echo.last = recordNormalizeEchoMeasurement({ damage: totalDamage, seconds, sources: g.woodsmanEchoRun?.sources });
     r.echo.runs = recordToPositiveInt(r.echo.runs) + 1;
     r.echo.lastAt = env.deps.clockNow();
     r.echo.bestDps = Math.max(r.echo.bestDps, Math.max(0, Number(dps) || 0));

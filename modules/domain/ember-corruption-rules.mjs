@@ -78,6 +78,7 @@ export function emberResult(kind, text, extra) { return { kind, text, lines: [],
 export function emberBurn(env, item, random = Math.random) {
     const kind = emberPick(env, item, random);
     item.burned = true;
+    delete item.latent;
     item.corrupted = true;
     return env.APPLY[kind](item, random);
 }

@@ -10,7 +10,7 @@ export function bossGetOwnPatternState(env, mode, enemy, attackNumber) {
         if (mode === 'cosmosBoss') {
             return typeof env.deps.cosmosBossPattern === 'function' ? env.deps.cosmosBossPattern(enemy.cosmosBossId, attackNumber) : null;
         }
-        const plan=env.deps.authoredAtlas?.patternState(enemy.apexMechanic,attackNumber);
+        const plan=env.deps.authoredAtlas?.patternState(enemy.apexMechanic,attackNumber,enemy.graftMechanic);
         return signaturePreview(enemy,plan);
     }
 

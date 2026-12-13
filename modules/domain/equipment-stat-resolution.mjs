@@ -1,3 +1,4 @@
+import { blessingPercent } from '../common/season-gear.mjs';
 /** Resolves an item's authored stat lines. The caller supplies the already validated equipment view;
  * this module does not re-enter equipment eligibility or read a live game. */
 export function getUniqueImplicitMultiplier(item) {
@@ -84,6 +85,8 @@ class EquipmentStatResolution {
         const source = [...(item.stats || []), ...((mirror && mirror.stats) || [])];
         const stats = source.filter(Boolean).map(stat => {
             const result = this.explicitLine(stat, modifiers);
+            const bonus=blessingPercent(item,stat);
+            if (bonus) result.val=Number((result.val*(1+bonus/100)).toFixed(2));
             if (stat.extraStats) result.extraStats = stat.extraStats.map(extra => this.explicitLine(extra, modifiers));
             return result;
         });

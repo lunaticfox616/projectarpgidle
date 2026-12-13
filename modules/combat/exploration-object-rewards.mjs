@@ -1,3 +1,5 @@
+import { grantIncidentPrize } from '../domain/incident-prize-drop.mjs';
+import { encounterRoll } from '../common/encounter-roll.mjs';
 import { objectCancel, objectDistance } from './exploration-object-rules.mjs';
 import { objectRemember } from './exploration-object-setup.mjs';
 
@@ -11,7 +13,7 @@ export function* objectReward(env, run,row) {
     if(run.objects.pendingId===row.id){objectCancel(run);run.destination=null;}
     objectRemember(env, run);
     env.deps.combatLootReceipts.capture(env.owner,()=>objectPay(env, run,row,{prop,items,enemy,rng}));
-    (yield {kind:'dispatchRuntimeEvent',args:['exploration-object',{kind:'reward',name:env.deps.state.name(row),objectKind:row.kind,
+    (yield {kind:'dispatchRuntimeEvent',args:['exploration-object',{kind:'reward',encounterRoll:row.encounterRoll,name:env.deps.state.name(row),objectKind:row.kind,
         grade:row.grade,cell:{gx:row.gx,gy:row.gy}}]});
     if(!env.owner.isBackgroundCalculation)(yield {kind:'queueImportantSave',args:[220]});
 }
@@ -37,17 +39,27 @@ function objectSpillCell(env, run,row) {
 
 /** Item rolls: the map quantity plus the chest grade's extra rolls. The grade's first rolls always give an item, the first
  * `rare` of them at least rare; every item takes one drop-variant draw scaled by the grade (data/maps.js EXPLORATION_CHEST_GRADES). */
+function eventBonuses(row) {return encounterRoll(row) || {gear:0,quality:0};}
+
 function objectRollItems(env, run,row,enemy,rng) {
     const grade=env.deps.state.grade(row)||{rolls:0,guaranteed:0,rare:0,variantScale:1};
-    const quantity=run.objects.quantity*(enemy.equipmentDropMul||1),count=Math.floor(quantity)+Number(rng()<quantity%1)+grade.rolls,items=[];
+    const roll=eventBonuses(row);
+    const quantity=run.objects.quantity*(enemy.equipmentDropMul||1)+roll.gear,count=Math.floor(quantity)+Number(rng()<quantity%1)+grade.rolls,items=[];
     const zone=env.deps.getZone(run.zoneId),always=env.deps.state.isEvent(row)||!env.deps.contentProgression.canDropCurrency('magicBud');
     for(let i=0;i<count;i++) {
         if(!always&&i>=grade.guaranteed&&rng()>=.45)continue;
-        const rare=i<grade.rare||rng()<Math.min(.65,.18+run.objects.rarity/1000);
+        const rare=i<grade.rare||rng()<Math.min(.65,.18+run.objects.rarity/1000+roll.quality*.5);
         const drop=env.deps.equipmentDropVariants.expand(env.deps.generateEquipmentDrop(enemy,{zone,minimumRarity:rare?'rare':'magic'}),{rng,scale:grade.variantScale});
         items.push(...drop.items);
     }
+    addUniquePicks(env,roll,zone,enemy,items);
     return items;
+}
+
+function addUniquePicks(env,roll,zone,enemy,items) {
+    for(const slot of roll.special?.slots || []) {
+        items.push(env.deps.generateEquipmentDrop(enemy,{zone,slot,minimumRarity:'rare'}));
+    }
 }
 
 /** A pot or crate now and then holds one piece of equipment (data/maps.js EXPLORATION_PROP_LOOT), more with the map's item
@@ -58,15 +70,22 @@ function objectRollPropItems(env, run,enemy,rng) {
     return item?[item]:[];
 }
 
+function dropEventPrize(env,run,row,enemy) {
+    if(row.encounterRoll===undefined)return;
+    const roll=encounterRoll(row);
+    if(roll?.unique && roll.profile.kind===row.kind)grantIncidentPrize(env.deps,env.owner,roll,enemy,env.deps.getZone(run.zoneId));
+}
+
 function objectPay(env, run,row,drop) {
     const {prop,items,enemy,rng}=drop;
     for(const item of items)env.deps.keepEquipmentDrop(enemy,item);
+    dropEventPrize(env,run,row,enemy);
     objectPayChestContent(env, run,row,enemy,rng);
     if(prop&&rng()>=env.deps.EXPLORATION_PROP_LOOT.currencyChance)return;
     const key=env.deps.contentProgression.canDropCurrency('magicBud')?'magicBud':'formlessDew';
     if(!env.deps.contentProgression.canDropCurrency(key))return;
     const base=prop?1:env.deps.state.isEvent(row)?3:env.deps.state.grade(row).currency;
-    const scaled=base*run.objects.quantity,amount=Math.floor(scaled)+Number(rng()<scaled%1);
+    const scaled=base*run.objects.quantity+(encounterRoll(row)?.money||0),amount=Math.floor(scaled)+Number(rng()<scaled%1);
     env.deps.keepCurrencyDrop(enemy,key,amount);
 }
 

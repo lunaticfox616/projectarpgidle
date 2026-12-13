@@ -1,3 +1,4 @@
+import { openLines } from '../common/season-gear.mjs';
 import { OCEAN_WORKBENCH_OPTIONS, SEA_GIFT_RANDOM_ORB_KEYS, SEA_GIFT_RECIPES, SEA_GIFT_ITEM_EFFECT_TYPES } from '../data/ocean-workshop.mjs';
 import { finishRules } from '../data/equipment-finishes.mjs';
 
@@ -50,7 +51,7 @@ function workshopGetSeaGiftRerollRows(deps, item, category) {
 /** The most lines a sea gift adds up to: magic 2 and rare 6 (their prefix and suffix rule), else the 6-line cap. */
 function workshopGetSeaGiftLineCap(deps, item) {
     const rule = deps.EXPLICIT_AFFIX_RULES[item.rarity];
-    return rule ? Math.min(deps.EXPLICIT_AFFIX_LINE_CAP, rule.prefix + rule.suffix) : deps.EXPLICIT_AFFIX_LINE_CAP;
+    return rule ? Math.min(openLines(item,deps.EXPLICIT_AFFIX_LINE_CAP), rule.prefix + rule.suffix) : openLines(item,deps.EXPLICIT_AFFIX_LINE_CAP);
 }
 
 /** 메아리 줄은 원본과 같은 종류다. 그 종류에 자리가 없으면 같은 종류의 줄만 바꿔 끼울 수 있다. */

@@ -1,8 +1,18 @@
+import { regionDrop } from './region-drop.mjs';
 import { huntExtraChance } from './hunt-traits.mjs';
 /** Roll and deliver a kill's rewards in order. Yielded notices never grant rewards a second time.
  * Resume after each notice so unlocks, observers and receipts keep their original timing.
  * Item/content ports not yet migrated use the active game, matching LootDelivery's owner contract. */
 const isDeepChaosLootZone = zone => !!zone && zone.type === 'abyss' && Math.max(0, Math.floor(zone.depth || 0)) >= 21;
+
+function markHiveDrop(state,item,random) {
+    if (state.currentZoneId!=='beehive_run' || item.rarity!=='rare' || item.stats.length<4 || random()>=0.12) return;
+    if (item.stats.some(s=>s.lockedByHoney)) return;
+    const lines=item.stats.filter(s=>!s.lockedByRift && !s.craftSource);
+    if (!lines.length) return;
+    lines[Math.floor(random()*lines.length)].lockedByHoney=true;
+    item.hiveFixed=true;
+}
 
 class KillLoot {
     constructor(delivery, rolls, deps) { this.delivery = delivery; this.rolls = rolls; this.deps = deps; }
@@ -12,7 +22,10 @@ class KillLoot {
         const length = drop.items.length;
         for (let index = 0; index < length; index++) {
             const item = drop.items[index];
-            if ((yield* this.keepEquipment(state, enemy, item, options)) === 'kept') kept.push(item);
+            markHiveDrop(state,item,this.deps.random);
+            const other=regionDrop(this.deps,state,item,zone);
+            if(other)yield* this.keepEquipment(state,enemy,other,{guaranteedKeep:true});
+            if ((yield* this.keepEquipment(state, enemy, item, item.hiveFixed||item.regionFind?{guaranteedKeep:true}:options)) === 'kept') kept.push(item);
         }
         return kept;
     }
@@ -49,6 +62,8 @@ class KillLoot {
         const chance = huntExtraChance(enemy);
         const extra = chance > 0 ? Math.floor(chance) + Number(this.deps.random() < chance % 1) : 0;
         yield* this.rollItems(state,enemy,zone,context);
+        if (enemy.isBoss && ['abyss','chaosRealm'].includes(zone.type) && this.deps.random()<0.035)
+            yield* this.keepCurrency(state,enemy,'twistedEmber',1);
         for (let i=0;i<extra;i++) yield* this.rollItems(state,enemy,zone,{...context,extra:true});
     }
     *rollItems(state,enemy,zone,context) {
@@ -155,6 +170,7 @@ class KillLoot {
         const rolled = this.rolls.guardianFossils(state, enemy, zone);
         if (!rolled) return;
         const { floor, keys } = rolled;
+        if (this.deps.random()<0.05) keys.push('rootInvasion');
         for (const key of keys) yield* this.keepCurrency(state, enemy, key, 1);
         if (keys.includes('fossilAbyssal')) yield { action: 'fossil', deferred: context.deferred };
         const currencies = {};

@@ -1,6 +1,5 @@
 import { clampNumber } from '../common/numbers.mjs';
 import { returnArrival, returnDeparture } from './battlefield-motion.mjs';
-import { drawCocoonChoices } from './atlas-passage-floor.mjs';
 
 const MAP_MONSTERS_LEFT_HINT = 5;
 
@@ -155,7 +154,6 @@ export class BattlefieldRenderer {
         if (typeof this.deps.stageScene === 'object') this.deps.stageScene.drawMarks(ctx, gridProj);
         const exclusions = view.box.enemyOverlays.map(rect => ({ ...rect, x: rect.x - cameraShake.x, y: rect.y - cameraShake.y }));
         this.deps.drawDamage(ctx, now, this.parts.bars.exclusions(exclusions, view.compactDamageLabels), this.compactDamageBounds(view));
-        if (gridProj.cocoonChoices) drawCocoonChoices(ctx,gridProj.cocoonChoices,this.deps._t);
         const impact = this.deps.director.finishImpact(ctx);
         // Story bubbles, the narration band and the act card stay at their size: drawn without the camera, anchors through it.
         scene.screen = this.deps.director.screen(target => {
@@ -188,7 +186,8 @@ export class BattlefieldRenderer {
     monstersLeft() {
         const exploration = this.deps.explorationState;
         const run = typeof exploration === 'object' ? exploration.current(this.deps.game()) : null;
-        if (!run || !Array.isArray(run.packs)) return null;
+        // Expeditions already own the objective and remaining enemy count in the atlas HUD.
+        if (!run || run.source?.pocket || !Array.isArray(run.packs)) return null;
         return run.packs.filter(pack => pack && pack.stage === null).reduce((sum, pack) => sum + (pack.aliveIds || []).length, 0);
     }
 

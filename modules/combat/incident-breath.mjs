@@ -8,8 +8,9 @@ export function* incidentBreathe(env, key, now, forced = false) {
     const kind = B.kinds[Math.floor(incidentDraw(env, 'breath-kind', key) * B.kinds.length)];
     env.owner.incidentBreath = { kind: kind.key, until: now + B.seconds * 1000 };
     (yield { kind: 'addBattleFx', args: ['statusText', { text: kind.name, color: '#b8f0c8', duration: 700, bodyCue: true }] });
-    (yield* incidentTell(env.deps._t('세계수의 숨결: {seconds}초 동안 {text}.', { seconds: B.seconds, text: kind.text }), 'reward'));
-    (yield* incidentNote(env, 'breath'));
+    yield* incidentTell(env.deps._t('세계수의 숨결: {seconds}초 동안 {text}.', { seconds: B.seconds, text: env.deps._t(kind.text) }), 'reward');
+    yield { kind: 'addBattleFx', args: ['treeBreath', { duration: 1080 }] };
+    yield* incidentNote(env, 'breath');
     return true;
 }
 

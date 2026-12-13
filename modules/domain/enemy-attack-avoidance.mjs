@@ -1,4 +1,5 @@
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
+import { onGearAvoid } from './gear-guard.mjs';
 function rollMonsterEvade(c, e, h) {
     h.evadeChance = Math.max(0, c.pStats.evadeChance || 0);
     if (c.deps.hasKeystone('ct4') && c.owner.catalystEvadeBoostReady) {
@@ -14,6 +15,7 @@ function resolveMonsterEvade(c, e, h) {
         c.deps.addBattleFx('statusText', { text: c.deps._t('회피!'), color: '#c4e2ff', duration: 260, bodyCue: true });
         c.deps.addEvasionCombatLog(null, true);
         c.deps.recordPlayerEvadeUniqueEffects(c.pStats, h.aliveEnemies, c.deps.getCombatTime());
+        onGearAvoid(c,'evade');
         c.deps.ascendancyNodeRules.counter(c.pStats, e.enemy, 'evade', c.deps.getCombatTime());
         if (c.pStats.passiveKeystoneFlags && c.pStats.passiveKeystoneFlags.fullEvasion) {
             c.owner.passiveFullEvasionCritReady = true;
@@ -28,6 +30,14 @@ function evadeMonsterHit(c, e, h) {
     const step1 = resolveMonsterEvade(c, e, h);if (step1) return step1;
 }
 
+function onSuccessfulBlock(c) {
+    onGearAvoid(c,'block');
+    if (c.pStats.incidentRelics?.sky) (c.owner.relicGuard ??= {}).bolt = true;
+    c.deps.recoverEnergyShieldOnBlock(c.pStats);
+    c.deps.regionAffixEffects.onBlock(c.pStats, c.deps.getCombatTime());
+    c.deps.grantTalentStoneShieldOnBlock(c.pStats);
+}
+
 function blockMonsterHit(c, e, h) {
     c.deps.repelMeleeAttacker(e.enemy, c.pStats);
     h.blockRollCap = Math.max(0, Math.min(75, Number(c.pStats.blockChanceMax || 50)));
@@ -37,9 +47,7 @@ function blockMonsterHit(c, e, h) {
     if (h.gladiatorBattleLuck) h.blockRoll = Math.min(h.blockRoll, c.deps.random() * 100);
     h.wasBlocked = h.blockRoll < h.blockRollChance;
     if (h.wasBlocked) {
-        c.deps.recoverEnergyShieldOnBlock(c.pStats);
-        c.deps.regionAffixEffects.onBlock(c.pStats, c.deps.getCombatTime());
-        c.deps.grantTalentStoneShieldOnBlock(c.pStats);
+        onSuccessfulBlock(c);
         let blockedTakenPct = Math.max(0, Math.min(100, Number(c.pStats.uniqueBlockedDamageTakenPct) || 0));
         // 다 막으면 '막아냄!'(피해 없음), 일부만 막으면 받는 몫을 적는다.
         let blockText = blockedTakenPct <= 0 ? c.deps._t('막아냄!') : c.deps._t('막아냄, 피해 {blockedTakenPct}%', { blockedTakenPct });
@@ -76,6 +84,7 @@ function resolveMonsterDeflect(c, e, h) {
             c.owner.shadowStealthExpiresAt = c.deps.getCombatTime() + Math.max(1, Number(cfg.duration || 3)) * 1000;
         }
         h.deflected = true;
+        onGearAvoid(c,'deflect');
         h.deflectReducePct = Math.floor(deflectReduce);
         c.deps.ascendancyNodeRules.counter(c.pStats, e.enemy, 'deflect', c.deps.getCombatTime());
     }

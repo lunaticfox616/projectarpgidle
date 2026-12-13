@@ -10,8 +10,17 @@ export function equipmentAffixGetImmutableItemSpecialStats(env, item) {
     return [{ ...stat, statName: env.deps._t('[잠식] {statName}', { statName: stat.statName || env.deps.getStatName(stat.id) }), encroachedFinal: true }, ...ember];
 }
 
-export function equipmentAffixGetItemOccupiedExplicitModIds(env, item) {
+function booked(item) {
     let ids = new Set();
+    if(!item)return ids;
+    for(const s of item.backLines || []) ids.add(s.id);
+    for(const s of item.latent || []) ids.add(s.id);
+    for(const s of item.baseStats || []) if(s.settled) ids.add(s.id);
+    return ids;
+}
+
+export function equipmentAffixGetItemOccupiedExplicitModIds(env,item) {
+    const ids=booked(item);
     (item && Array.isArray(item.stats) ? item.stats : []).forEach(stat => {
         if (!stat) return;
         if (stat.id) ids.add(stat.id);

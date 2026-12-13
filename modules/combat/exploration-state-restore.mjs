@@ -1,7 +1,7 @@
+import { resumeStoryHunt } from './story-hunt-restore.mjs';
 import { stateValidate, stateValidSource, stateValidateDeparture } from './exploration-state-validation.mjs';
-import { stateArrive, stateValidCell } from './exploration-state-rules.mjs';
+import { releaseReserve, stateArrive, stateValidCell } from './exploration-state-rules.mjs';
 import { stateValidateEnemyBody } from './exploration-state-pack-validation.mjs';
-import { atlasExpeditions } from '../data/atlas-expeditions.mjs';
 
 export function stateCreate(env, where,packs,now=0) {
     const run=where.source ? {version:1,act:null,source:env.deps.explorationLayouts.normalize(where.source),bossStages:where.bossStages,zoneId:where.zoneId}
@@ -106,6 +106,7 @@ export function stateRestore(env, state) {
         run.packs.filter(pack=>pack.stage!==null).forEach(pack=>stateJoinCerberus(env, pack,state.enemies,map));
         stateValidate(env, run,state.enemies);
     }
+    resumeStoryHunt(env,run);
     env.deps.groundLoot.validate(run,state.combatTimeMs);
     resumeBossLoot(env,state,run);
     env.deps.actExplorationMotion.validate(run,state.gridPlayer,env.deps.actExplorationMap.forRun(run));
@@ -129,24 +130,16 @@ function validateExpeditionHome(env, state, run) {
     const home = run.home, parent = home?.main, uid = state.atlas?.run?.map.uid;
     if (!matchingParent(parent,run,uid)) throw Error('도전 구역의 복귀 지도가 잘못되었습니다.');
     stateValidate(env,parent,[]);
+    resumeStoryHunt(env,parent);
     stateValidCell(env,env.deps.actExplorationMap.forRun(parent),home);
     const map = env.deps.actExplorationMap.forRun(run);
     const ids = new Set(parent.packs.concat(run.packs).flatMap(pack => pack.aliveIds));
     for (const pack of run.packs.filter(row => row.stage === null)) {
-        const recipe = atlasExpeditions[run.source.pocket][Number(pack.roomId.slice(1))-1];
-        validateTask(env,map,pack.task,savedRecipe(recipe,pack.task));
-        validateReinforcements(env,map,pack,ids);
+        if (pack.task?.reinforcements && !pack.reserve) pack.reserve=pack.task.reinforcements;
+        restoreReinforcements(env,map,pack,ids);
+        delete pack.task;
     }
     for (const id of ids) state.nextEnemyId = Math.max(state.nextEnemyId,id+1);
-}
-
-function savedRecipe(recipe,task) {
-    // An old hatchery keeps its six living enemies and original objective.
-    if (recipe?.[4] !== 'brood') return recipe;
-    if (!task) return recipe;
-    if (!task.cocoons && task.spots?.length === 0) return ['부화실 돌파',6,0,0];
-    if (task.cocoons !== true || ![0,2].includes(task.index)) throw Error('부화실의 고치 기록이 잘못되었습니다.');
-    return recipe;
 }
 
 function matchingParent(parent,run,uid) {
@@ -154,20 +147,18 @@ function matchingParent(parent,run,uid) {
         parent.status === 'active' && run.source.seed === parent.source.seed + '/' + run.source.pocket;
 }
 
-function validateTask(env,map,task,recipe) {
-    if (!recipe || !Array.isArray(task?.spots) || task.spots.length !== recipe[2] || !Number.isInteger(task.index) || task.index<0 || task.index>task.spots.length) throw Error('도전 구역 목표 기록이 잘못되었습니다.');
-    task.label=recipe[0];task.duration=recipe[3];
-    task.elapsed=Math.min(task.duration,Math.max(0,Number(task.elapsed)||0));
-    for (const cell of task.spots) stateValidCell(env,map,cell);
+function validReserve(troops,pack) {
+    return Array.isArray(troops) && troops.length<=9 && !(pack.task && pack.aliveIds.length);
 }
 
-function validateReinforcements(env,map,pack,seen) {
-    const troops=pack.task.reinforcements;
+function restoreReinforcements(env,map,pack,seen) {
+    const troops=pack.reserve;
     if (troops===undefined) return;
-    if (!Array.isArray(troops) || troops.length>9 || pack.aliveIds.length) throw Error('도전 구역의 증원 기록이 잘못되었습니다.');
+    if (!validReserve(troops,pack)) throw Error('도전 구역의 증원 기록이 잘못되었습니다.');
     for (const enemy of troops) {
         if (!Number.isSafeInteger(enemy?.id) || seen.has(enemy.id) || enemy.explorationPack!==pack.key) throw Error('도전 구역 증원 식별자가 잘못되었습니다.');
         stateValidateEnemyBody(env,map,enemy);
         seen.add(enemy.id);
     }
+    if (!pack.aliveIds.length) releaseReserve(pack);
 }

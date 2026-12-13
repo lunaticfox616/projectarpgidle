@@ -26,7 +26,7 @@ export function objectSavedFacing(env, zone) {
 
 function objectConfiguration(env, run,zone) {
     return {seed:Math.floor(env.deps.random()*4294967296),loop:env.owner.season||1,allowEvent:zone.type!=='atlasMap',
-        excludedRooms:run.packs.filter(p=>p.encounter).map(p=>p.roomId),
+        targets:env.owner.uniqueHuntTargets,excludedRooms:run.packs.filter(p=>p.encounter).map(p=>p.roomId),
         quantity:Math.min(4,1+Math.max(0,zone.atlasLootQuantity||0)/100),
         rarity:Math.min(500,Math.max(0,zone.atlasLootRarity||0)),chest:objectChestRules(env, zone)};
 }

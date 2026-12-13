@@ -111,7 +111,7 @@ export function buildGetEnemyGuardRecord(env, trait, cosmosMods, isBoss) {
     };
 }
 
-/** The woodsman, 아스트라 and milestone pinnacles take no execute and no life-scaled damage. */
+/** The woodsman, 아리안로드 and milestone pinnacles take no execute and no life-scaled damage. */
 export function buildGetEnemyCapRecord(zone) {
     const capped = zone.type === 'outsideChaos' || zone.id === 'cosmos_astra' || !!zone.milestonePinnacle;
     return { disableExecute: capped, disableHpScaleDamage: capped };

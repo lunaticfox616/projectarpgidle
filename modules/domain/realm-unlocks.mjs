@@ -73,7 +73,7 @@ export class RealmUnlockRules {
         const inherited = !!unlocked || [cleared, bossClears].some(rows => Array.isArray(rows) && rows.length > 0);
         const journal = Array.isArray(state.journalEntries) ? state.journalEntries : [];
         const highest = Math.floor(state.underworldProgress?.highestFloor || 1);
-        return [['혼돈 밖의 나무꾼 처치', inherited || journal.includes('woodsman'), 'outside-chaos'], ['지하계 30층 도달', inherited || highest >= 30, 'map-tab-underworld']];
+        return [['혼돈 5층 돌파', inherited || journal.includes('woodsman'), 'outside-chaos'], ['지하계 30층 도달', inherited || highest >= 30, 'map-tab-underworld']];
     }
 
     isCosmosContentUnlockReady(source) {

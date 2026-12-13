@@ -1,3 +1,4 @@
+import { rareShape } from '../common/season-gear.mjs';
 import { finishRules, finishBooks, finishHeld, finishIngredients } from '../data/equipment-finishes.mjs';
 import { selected, esc } from './crafting-workspace-selection.mjs';
 import { masterwork } from '../common/masterwork.mjs';
@@ -34,10 +35,11 @@ function finishPreview(ctx, chosen) {
     if (key === 'wardCord') {
         const next = plan.lows.find(row => row.index !== low.index && masterwork.eligible(row.stat));
         return _t('기본 재화로 옵션 추가 시 {element} 옵션 제외', {element:_t(finishRules[key].variants[variant])})
-            + ' / ' + (next ? _t('황금 세공 5%: {line}', {line:lineName(ctx,next)}) : _t('황금 세공 대상 없음'));
+            + ' / ' + (next ? _t('황금 세공 5%: {line}', {line:lineName(ctx,next)}) : _t('황금 세공 대상 없음'))
+            + (next?.stat.tier>=10 ? ' / '+_t('별빛 세공 0.25% (황금 세공에 포함, 최대치의 130%)') : '');
     }
-    const counts = equipmentCrafting.affixCounts(selected(ctx)), cap = selected(ctx).rarity === 'magic' ? 1 : 3;
-    return _t('접두 {p}/{cap} → {nextP}/{cap}, 접미 {s}/{cap} → {nextS}/{cap}', {p:counts.prefix, nextP:counts.prefix+1,s:counts.suffix,nextS:counts.suffix-1,cap});
+    const counts = equipmentCrafting.affixCounts(selected(ctx)), limits = selected(ctx).rarity==='magic'?{prefix:1,suffix:1}:rareShape(selected(ctx),{prefix:3,suffix:3});
+    return _t('접두 {p}/{prefix} → {nextP}/{prefix}, 접미 {s}/{suffix} → {nextS}/{suffix}', {p:counts.prefix, nextP:counts.prefix+1,s:counts.suffix,nextS:counts.suffix-1,...limits});
 }
 
 export function finishControls(ctx) {

@@ -78,6 +78,7 @@ export function loopFlowResetLoopItems(env, owner, kept, codexReveal) {
     env.deps.currencyExchange.capture(owner);
     owner.currencies = { ...env.deps.defaultGame.currencies };
     preservedAltarMaterials.forEach(([key, value]) => { owner.currencies[key] = value; });
+    for (const [key,amount] of kept.preservedSeasonMaterials) owner.currencies[key]=amount;
     // 봉인된 장비/나무꾼의 손길 복원(루프 유지)
     // 봉인 장비도 요구 레벨과 능력치를 따른다(2026-10-31 사용자). 입던 칸에 두면 1레벨 영웅의 칸이 꺼진 채 막히므로 가방으로 돌아온다.
     owner.inventory.push(...Object.values(preservedSealedEquipment), ...preservedSealedInventory);

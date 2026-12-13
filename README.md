@@ -27,7 +27,7 @@ Android는 [android-testing.md](docs/android-testing.md), PC 실행 파일은 [d
 - 생성 파일을 저장소에서 빼기 전(2026-11-15)에 갈라진 브랜치는 main을 병합할 때 `node scripts/resolve-generated-conflicts.js`로 충돌을 정리합니다.
 - 빌드는 entry마다 import한 원본 전체를 검사합니다. 계산 원본은 브라우저와 게임 전역을 쓸 수 없고, 어댑터는 `scripts/build-modules.js`의 그 항목에 적은 전역만 씁니다. 새 전역을 쓰면 그 목록에 더해야 빌드가 통과합니다.
 - 개발 전용 코드는 `/*! @dev-only */`와 `/*! @end-dev-only */` 사이에 둡니다. 배포 빌드가 이 구간을 지웁니다.
-- 표와 언어팩의 원본은 `modules/data/*.mjs`이고 `modules/data/entries.json`이 출력 경로를 정합니다. 외국어 팩 넷은 고를 때만 불러옵니다. 대사, 패시브, 그림 가져오기 도구는 `scripts/lib/data-authoring.cjs`로 원본을 고치고 출력을 다시 만듭니다.
+- 표와 언어팩의 원본은 `modules/data/*.mjs`이고 `modules/data/entries.json`이 출력 경로를 정합니다. 다른 표의 전역을 만들지 않고 해당 출력에만 넣을 데이터 파일은 그 항목의 `privateSources`에 의존 파일까지 명시합니다. 외국어 팩 넷은 고를 때만 불러옵니다. 대사, 패시브, 그림 가져오기 도구는 `scripts/lib/data-authoring.cjs`로 원본을 고치고 출력을 다시 만듭니다.
 - 배포는 `scripts/lib/classic-bundles.js`가 HTML 순서대로 classic script를 esbuild로 묶습니다. 공개 전역과 프로퍼티 이름은 그대로 두고, tree shaking과 프로퍼티 이름 변경은 하지 않습니다. 콜백은 `Function.name`이나 `toString()`에 기대지 않습니다. 배포본 검사는 `npm run probe -- --root dist ...`입니다.
 
 ## 코드만 읽어서는 알기 어려운 규칙

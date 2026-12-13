@@ -519,16 +519,6 @@
     }
     const elementLabel = ele => w.escapeHTML(w.DAMAGE_ELEMENT_LABELS?.[ele] || ele || '');
 
-    function formatCompactMainSummary(main) {
-        const words = { melee: '근접', projectile: '투사체', pierce: '관통', chain: '연쇄',
-            aoe: '범위', blast: '범위', cleave: '범위', channeling: '집중', summon: '소환',
-            summon_attack: '소환', summon_buff: '소환', dot: '지속', spell: '주문' };
-        const keys = new Set([...(main.tags || []), main.grid?.kind, main.grid?.mode, main.targetMode]);
-        if (main.dot) keys.add('dot');
-        const summary = Object.keys(words).filter(key => keys.has(key)).map(key => words[key]);
-        return [...new Set(summary)].slice(0, 3).join(' / ') || '공격';
-    }
-
     let pendingSetSelection = null;
     function bindStarterPicker() {
         const grid = document.getElementById('loop-hero-select-grid');
@@ -551,8 +541,8 @@
             const label = w.PLAYER_CLASS_DEFS?.[classId]?.label || classId;
             const body = document.getElementById('loop-hero-select-body');
             const mutation = body.querySelector('.loop-hero-mutation');
-            document.getElementById('loop-hero-select-title').textContent = '시작 스킬 세트';
-            body.textContent = (w._t?.(label) || label) + ' / 스킬 세트 선택';
+            document.getElementById('loop-hero-select-title').textContent = w._t('시작 스킬 세트');
+            body.textContent = (w._t?.(label) || label) + ' / ' + w._t('스킬 세트 선택');
             if (mutation) body.append(mutation);
             grid.innerHTML = sets.map(({ ele, basicSkill, mainSkill }, idx) => {
                 const main = w.SKILL_DB[mainSkill];
@@ -561,13 +551,14 @@
                 const weakBadge = rule?.weak && [ele, main.ele].includes(rule.weak)
                     ? `<span class="starter-set-weak">${elementLabel(rule.weak)} 약점</span>` : '';
                 return `<button type="button" class="basic-skill-choice starter-set-choice" style="--basic-ele:${esc(basicColor)};--main-ele:${esc(mainColor)}" data-basic-element="${esc(ele)}" data-starter-main="${esc(mainSkill)}" data-class-id-set="${esc(classId)}">
-                    <div class="starter-set-head"><span class="starter-set-index">세트 ${idx + 1}</span>${weakBadge}</div>
-                    <div class="starter-set-row is-basic">${skillIcon(basicSkill)}<div><strong>${esc(basicSkill)}</strong><span class="starter-set-meta"><em class="starter-set-tag">기본</em><span class="starter-set-element">${elementLabel(ele)}</span></span></div></div>
-                    <div class="starter-set-row is-main">${skillIcon(mainSkill)}<div><strong>${esc(mainSkill)}</strong><span class="starter-set-meta"><em class="starter-set-tag is-main">주요 ${main.mainCooldownMs / 1000}초</em><span class="starter-set-element">${elementLabel(main.ele)}</span></span></div></div>
-                    <small class="starter-set-desc">${esc(formatCompactMainSummary(main))}</small></button>`;
+                    <div class="starter-set-head"><span class="starter-set-index">${esc(w._t('세트 {n}', {n:idx + 1}))}</span>${weakBadge}</div>
+                    <div class="starter-set-row is-basic">${skillIcon(basicSkill)}<div><strong>${esc(basicSkill)}</strong><span class="starter-set-meta"><em class="starter-set-tag">${esc(w._t('기본'))}</em><span class="starter-set-element">${elementLabel(ele)}</span></span></div></div>
+                    <div class="starter-set-row is-main">${skillIcon(mainSkill)}<div><strong>${esc(mainSkill)}</strong><span class="starter-set-meta"><em class="starter-set-tag is-main">${esc(w._t('주요 {s}초',{s:main.mainCooldownMs / 1000}))}</em><span class="starter-set-element">${elementLabel(main.ele)}</span></span></div></div>
+                    <canvas class="starter-set-preview" width="280" height="96" aria-hidden="true"></canvas></button>`;
             }).join('');
             grid.classList.add('is-starter-set-pick');
             grid.dataset.starterSetsRendered = offerKey(owner, classId, elements);
+            w.stageSkillVfx.examples(grid, sets, classId, Object.keys(FAMILY_TO_CLASS).find(key => FAMILY_TO_CLASS[key] === classId));
         }
         document.getElementById('loop-hero-select-overlay')?.addEventListener('click', event => {
             const card = event.target.closest?.('button.starter-set-choice[data-basic-element][data-starter-main]');

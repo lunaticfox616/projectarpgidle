@@ -11,6 +11,8 @@ const ROOT = path.resolve(__dirname, '../..');
 const bySource = new Map(entries.map(entry => [path.resolve(ROOT, entry.source), entry]));
 
 function sharedDataPlugin(owner) {
+    // Explicitly listed, non-global data may be bundled privately, including nested imports.
+    const privateSources = new Set((owner.privateSources || []).map(source => path.resolve(ROOT, source)));
     const imports = new Map(espree.parse(fs.readFileSync(path.join(ROOT, owner.source), 'utf8'),
         { ecmaVersion: 'latest', sourceType: 'module' }).body.filter(node => node.type === 'ImportDeclaration')
         .map(node => [path.resolve(ROOT, path.dirname(owner.source), node.source.value), node.specifiers.map(specifier => specifier.imported.name)]));
@@ -19,6 +21,7 @@ function sharedDataPlugin(owner) {
             const resolved = path.resolve(args.resolveDir, args.path);
             const entry = bySource.get(resolved);
             if (entry?.source === owner.source) return;
+            if (!entry && privateSources.has(resolved)) return;
             if (!entry || entries.indexOf(entry) >= entries.indexOf(owner))
                 throw new Error(`${owner.source}: data dependency must be a registered earlier table: ${args.path}`);
             for (const name of imports.get(resolved) || []) if (!entry.names.includes(name))

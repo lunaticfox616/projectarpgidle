@@ -25,7 +25,7 @@ export function* ascendNodeAfterHitRedesigned(env, owner, pStats, enemy, ...sele
 export function* ascendNodeReleaseImages(env, enemy, dealt, element, now) {
     const blow = Math.max(1, Math.floor(dealt * ascendNodeValue(env, 'bd2').perImagePct / 100 * ascendNodeImageCount(env, now)));
     env.images = { count: 0, until: 0 };
-    const extra = env.deps.applyDamageToEnemyResource(enemy, blow);
+    const extra = env.deps.applyDamageToEnemyResource(enemy, blow, undefined, element);
     (yield { kind: 'ascendancyFx', args: ['hit', { enemyId: enemy.id, color: '#cfe6ff', damage: extra, duration: 260, element, syncToSwing: false }] });
     (yield { kind: 'ascendancyFx', args: ['statusText', { enemyId: enemy.id, text: env.deps._t('잔상'), color: '#cfe6ff', duration: 600 }] });
 }
@@ -37,7 +37,7 @@ export function* ascendNodeSplashGale(env, owner, pStats, enemy, ...selection) {
     const near = (owner.enemies || []).filter(other => other !== enemy && ascendNodeLiving(other) && env.deps.hasGridCell(other) && env.deps.getGridUnitDistance(enemy, other) <= ascendNodeValue(env, 'sa3').splashCells)
         .sort((a, b) => env.deps.getGridUnitDistance(enemy, a) - env.deps.getGridUnitDistance(enemy, b))[0];
     if (!near) return;
-    const hit = env.deps.applyDamageToEnemyResource(near, dealt);
+    const hit = env.deps.applyDamageToEnemyResource(near, dealt, undefined, element);
     (yield { kind: 'ascendancyFx', args: ['hit', { enemyId: near.id, color: '#bfefff', damage: hit, duration: 240, element, syncToSwing: false }] });
     if (near.hp <= 0) env.deps.handleEnemyDeath(near, pStats);
 }

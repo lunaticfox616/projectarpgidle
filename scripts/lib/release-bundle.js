@@ -95,6 +95,19 @@ async function assertReleaseClean(destination, html) {
     }
 }
 
+// A file count alone misses a missing or renamed icon when other sets have grown.
+async function checkUniqueArt(destination) {
+    const { UNIQUE_DB, ITEM_VISUAL_ASSET_DB } = await import('../../modules/data/items.mjs');
+    const { uniqueAssets } = ITEM_VISUAL_ASSET_DB.equipmentGrid;
+    const paths = new Set();
+    for (const item of UNIQUE_DB) {
+        const asset = uniqueAssets[item.name];
+        if (!asset || paths.has(asset)) throw new Error('Missing or shared unique art for ' + item.name);
+        paths.add(asset);
+    }
+    await Promise.all([...paths].map(asset => fs.access(path.join(destination, asset))));
+}
+
 /** Applies the release rules to the copied files in destination and returns the release index.html built from html. */
 async function prepareRelease(destination, html) {
     // Local mobile builds can include the separately supplied VFX sheets.
@@ -120,6 +133,7 @@ async function prepareRelease(destination, html) {
         const count = names.filter(name => name.startsWith(prefix) && name.endsWith('.png')).length;
         if (count < minimum) throw new Error(dir + ': found ' + count + ' PNGs, expected at least ' + minimum);
     }
+    await checkUniqueArt(destination);
     await stripReleasedScripts(destination);
     const released = removeExcludedScriptTags(html).replace(STUDIO_MARKUP, '');
     if (/<!-- @(?:end-)?studio-only -->/.test(released)) throw new Error('Unclosed studio-only markup in release index.html');

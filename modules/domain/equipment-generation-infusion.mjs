@@ -1,3 +1,4 @@
+import { openLines } from '../common/season-gear.mjs';
 /** 주입 줄도 접두 3, 접미 3 가운데 제 종류 자리를 쓴다. 이미 있는 주입은 바꿔 끼우므로 빼고 센다. */
 export function gearChaosInfusionFitsAffixRoom(env, item, option) {
     const room = env.deps.equipmentCrafting.affixRoom(item, 'rare', item.chaosInfusion || null);
@@ -48,8 +49,8 @@ export function gearIsChaosInfusionEligibleItem(env, item) {
 
 function infusionLineCapacity(env, item) {
     let explicitCount = env.deps.getItemExplicitOptionCount(item);
-    if (!item.chaosInfusion && explicitCount >= env.deps.EXPLICIT_AFFIX_LINE_CAP) return { ok: false, reason: env.deps._t('추가 옵션 6줄 제한에 걸려 더 주입할 수 없습니다.') };
-    if (item.chaosInfusion && explicitCount > env.deps.EXPLICIT_AFFIX_LINE_CAP) return { ok: false, reason: env.deps._t('추가 옵션이 6줄을 초과했습니다. 기존 주입을 제거하세요.') };
+    if (!item.chaosInfusion && explicitCount >= openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP)) return { ok: false, reason: env.deps._t('추가 옵션 한도에 걸려 더 주입할 수 없습니다.') };
+    if (item.chaosInfusion && explicitCount > openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP)) return { ok: false, reason: env.deps._t('추가 옵션이 한도를 초과했습니다. 기존 주입을 제거하세요.') };
     return { ok: true, reason: env.deps._t('사용 가능') };
 }
 

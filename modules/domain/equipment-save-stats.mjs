@@ -1,3 +1,4 @@
+import { allowsLine } from '../common/season-gear.mjs';
 
 
 /** Save boundary: convert old projectile counts once; stat id records the new percent unit. */
@@ -28,7 +29,7 @@ export function equipmentSaveMigrateEquipmentAffixValue(env, stat, mod, preserve
 }
 
 export function equipmentSaveFindStoredEquipmentAffix(env, item, stat) {
-    const candidates = env.deps.MOD_DB.filter(mod => (mod.slots.includes(item.slot) || mod.retiredSlots?.includes(item.slot)) && (mod.statId || mod.id) === stat.id)
+    const candidates = env.deps.MOD_DB.filter(mod => (mod.slots.includes(item.slot) || mod.retiredSlots?.includes(item.slot) || allowsLine(item,mod)) && (mod.statId || mod.id) === stat.id)
         .map(mod => env.deps.makeDualDefenseAffixMod(item, mod));
     const extraIds = (stat.extraStats || []).map(extra => extra.id);
     return candidates.find(row => row.id === stat.sourceModId)
@@ -52,7 +53,7 @@ export function equipmentSaveMigrateEquipmentAffixBalance(env, item) {
     [...item.baseStats, ...item.stats, item.underEnchant, item.chaosInfusion].forEach((...args) => equipmentSaveMigrateEquipmentProjectileOption(env, ...args));
     if (item.rarity === 'unique') return;
     // Bench and echo lines keep their authored values, including when their stat ID also exists in MOD_DB.
-    for (const stat of item.stats.filter(stat => !stat.oceanBenchOptionId && !stat.isEchoMod)) {
+    for (const stat of item.stats.filter(stat => !stat.oceanBenchOptionId && !stat.oceanPair && !stat.isEchoMod)) {
         equipmentSaveRefitGemLevelAffix(env, item, stat);
         if (stat.affixBalanceVersion >= 2 || !stat.tier
             || stat.fossilExclusiveDrop || stat.fossilExclusiveSpore) continue;

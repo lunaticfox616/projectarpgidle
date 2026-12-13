@@ -67,7 +67,7 @@ function unlockTraitsAndInfusion(runtime) {
             locked: '전직을 고를 수 있게 되었습니다.\n‘해금’에서 전직을 열면 전직을 고르고 전직 노드를 할당할 수 있습니다.' }, 'tab-traits');
     }
     if (typeof deps.isChaosInfuserUnlocked === 'function' && takeInfusionUnlock(deps.game, deps.isChaosInfuserUnlocked())) {
-        deps.addLog(deps._t('🧪 나무꾼의 흔적을 해석해 혼돈 주입이 열렸습니다. 장비 상세의 [주입]으로 희귀 장비에 한 줄을 더할 수 있습니다.'), 'loot-unique');
+        deps.addLog(deps._t('🧪 규율의 그림자을 해석해 혼돈 주입이 열렸습니다. 장비 상세의 [주입]으로 희귀 장비에 한 줄을 더할 수 있습니다.'), 'loot-unique');
     }
 }
 

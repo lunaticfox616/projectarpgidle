@@ -1,3 +1,4 @@
+import { allowsLine, invadingId } from '../common/season-gear.mjs';
 import { equipmentAffixGetItemBaseDefenseTypes, equipmentAffixIsDefenseTypeStatAllowed, equipmentAffixIsPrimaryDualDefenseAffixMod, equipmentAffixMakeDualDefenseAffixMod } from './equipment-affix-defense.mjs';
 import { equipmentAffixGetExplicitModStatIds, equipmentAffixGetItemOccupiedExplicitModIds } from './equipment-affix-identity.mjs';
 
@@ -60,7 +61,7 @@ export function equipmentAffixGetAvailableModPoolKey(env, item) {
     const summonSlot = item.slot === '무기' || item.slot === '반지';
     return [item.slot, item.rarity === 'unique' ? 'unique' : '', equipmentAffixIsKaleidoscopeShieldItem(item) ? 'kaleidoscope' : '', env.deps.getWeaponCategoryId(item) || '',
         summonSlot && equipmentAffixHasSummonBaseStat(env, item) ? 'summon' : '', [...equipmentAffixGetItemBaseDefenseTypes(item)].join('+'),
-        equipmentAffixIsDefenseTypeStatAllowed(env, item, 'blockChancePct') ? 'block' : '', item.dropRegion || '', item.influence || '', equipmentAffixGetBaseElements(env, item.baseId).join('+')].join('|');
+        equipmentAffixIsDefenseTypeStatAllowed(env, item, 'blockChancePct') ? 'block' : '', item.dropRegion || '', item.influence || '', invadingId(item), equipmentAffixGetBaseElements(env, item.baseId).join('+')].join('|');
 }
 
 /** Stats this base never takes: deflection without evasion, spell gem levels on a shield without energy shield (the kaleidoscope
@@ -78,7 +79,7 @@ export function equipmentAffixBuildAvailableModPool(env, item) {
     const allowedSlots = equipmentAffixGetAvailableModSlotsForItem(env, item), blocked = equipmentAffixGetBlockedAvailableModStats(env, item), weaponCategory = env.deps.getWeaponCategoryId(item);
     return Object.freeze(env.deps.MOD_DB.filter(mod => equipmentAffixIsModForWeapon(env, mod, weaponCategory, item) && equipmentAffixIsModForOrigin(env, mod, item) && !blocked.has(mod.statId || mod.id)
         && equipmentAffixIsDefenseTypeStatAllowed(env, item, mod.statId || mod.id) && equipmentAffixIsPrimaryDualDefenseAffixMod(env, item, mod)
-        && allowedSlots.some(slot => mod.slots.includes(slot))).map(mod => {
+        && (allowedSlots.some(slot => mod.slots.includes(slot)) || allowsLine(item,mod))).map(mod => {
         const shaped = equipmentAffixMakeDualDefenseAffixMod(env, item, mod);
         return Object.freeze({ mod: equipmentAffixWeighModForWeaponCategory(env, shaped, weaponCategory), statIds: equipmentAffixGetExplicitModStatIds(shaped) });
     }));

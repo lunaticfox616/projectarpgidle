@@ -92,7 +92,7 @@ const STAGE_ROOM_PLANS = Object.freeze({
         beyond: Object.freeze({ mainShare: [0.8, 1], eliteOnMain: 0.8, east: 2, turn: 2, loop: 0.3 })
     }),
     /** 구역의 무대 그림(data/stage-regions.js의 지역). types 구역 종류, deep 혼돈 심화(깊이 21부터), zones 구역 id, rift 시간의 균열의
-     * 두 시대, tracks 정점 보스의 영역, rival 버려진 날들, capstone 우주의 끝, boards 고정 전장. 여기에 없는 구역은 빌려 걷는 액트 지도의 그림을 쓴다.
+     * 두 시대, tracks 정점 보스의 영역, rival 버려진 낙과들, capstone 우주의 끝, boards 고정 전장. 여기에 없는 구역은 빌려 걷는 액트 지도의 그림을 쓴다.
      * 2026-10-13 밤: 판에서 싸우던 군락지, 심해, 우주계, 대균열, 혼돈 밖, 나무꾼의 잔상, 경계 너머가 방 단위 무대에서는 제 지도를 걷는다
      * (js/content-maps.js withRooms). 그 지도의 그림은 판에 붙였던 지역 그림 그대로다. */
     regions: Object.freeze({
@@ -103,7 +103,7 @@ const STAGE_ROOM_PLANS = Object.freeze({
         rift: Object.freeze({ past: 'rift-past', future: 'rift-future' }),   // 2026-10-25 Codex: 액트 2와 6의 중정을 갈라진 시간으로 다시 그린 것
         tracks: Object.freeze({ underworld: 'underworld', sky: 'sky', ocean: 'ocean-trench', convergence: 'beyond' }),
         /** 심해의 수심 띠(2026-10-20 GPT 심해 그림 2차): bands [이 수심(m) 아래, 지역], 그 아래는 deep, 500m마다 가디언의 투기장은 arena.
-         * 지도를 지을 때의 수심으로 고른다(지도 하나는 한 띠다). 1000m의 탈라사(정점 보스)는 tracks.ocean. */
+         * 지도를 지을 때의 수심으로 고른다(지도 하나는 한 띠다). 1000m의 비포르네우스(정점 보스)는 tracks.ocean. */
         ocean: Object.freeze({ bands: Object.freeze([Object.freeze([300, 'ocean-shallow']), Object.freeze([700, 'ocean'])]), deep: 'ocean-lightless', arena: 'ocean-trench' }),
         rival: 'act-06',
         capstone: 'cosmos',

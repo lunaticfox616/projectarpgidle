@@ -10,6 +10,7 @@ import { killFlagHeavyUiAfterKill } from '../combat/kill-refresh.mjs';
 import { coreExplodeCorpse } from '../combat/core-hit-results.mjs';
 import { hitRecordKillProgress } from './kill-progression.mjs';
 import { playerGrantEliteTraitOnKill } from './player-stat-events.mjs';
+import { incidentKill } from './incident-kills.mjs';
 import { onHuntDeath } from '../domain/hunt-fields.mjs';
 import { huntMatch } from '../common/atlas-hunt.mjs';
 
@@ -18,7 +19,7 @@ function broodExplosion(env,enemy) {
     const damage = Math.max(1,Math.floor(enemy.maxHp*.15));
     for (const other of env.owner.enemies) {
         if (other.hp>0 && Math.max(Math.abs(other.gx-enemy.gx),Math.abs(other.gy-enemy.gy))<=1)
-            env.deps.applyDamageToEnemyResource(other,damage);
+            env.deps.applyDamageToEnemyResource(other,damage,'풍요의 군집');
     }
 }
 
@@ -37,6 +38,7 @@ export function* killHandleEnemyDeath(env, enemy, pStats) {
     // Rewards below change build inputs under one settlement memo revision: stats asked for until the end are not kept.
     env.deps.playerStatCache.beginEvent();
     retireKilledEnemy(env, enemy, pStats);
+    if (pStats?.incidentRelics) incidentKill(env, enemy, pStats);
     (yield* killTransferSkillDotOnDeath(env, enemy));
     const zone = env.deps.getZone(env.owner.currentZoneId);
     (yield* killCountKillForContent(env, enemy, zone, pStats));
@@ -78,11 +80,26 @@ function retireKilledEnemy(env, enemy, pStats) {
     }
 }
 
+const fatalTicks = new Set(['ignite','poison','bleed']);
+const matchingStatus = { fire:'ignite', chaos:'poison', phys:'bleed', light:'shock', cold:'chill' };
+
+function defeatStyle(enemy) {
+    const cause = enemy.defeatCause || enemy.lastHitElement || 'phys';
+    // A lethal tick can expire in this same step, before the death is announced.
+    if (fatalTicks.has(cause)) return cause;
+    const active = type => enemy.ailments?.some(a => a?.time > 0 && a.type === type);
+    if (active('freeze')) return 'freeze';
+    if (active(matchingStatus[cause])) return matchingStatus[cause];
+    if (cause === 'phys') return ['shock','ignite','poison','chill'].find(active) || cause;
+    return cause;
+}
+
 function* announceKilledEnemy(env, enemy) {
     if (enemy.atlasPhase+1<enemy.atlasPhaseCount) return;
     const storyRevive = enemy.isBoss && !enemy.chaosActRuler ? env.deps.STAGE_STORY_ART.revives[enemy.bossAssetKey] : null;
     yield { kind: 'addBattleFx', args: ['enemyDeath', {
         enemyId: enemy.id, name: enemy.name, color: env.deps.getElementColor(enemy.ele),
+        defeatStyle: enemy.isBoss ? undefined : defeatStyle(enemy),
         // Reviving bosses keep their standing fade until the story animation ends.
         duration: enemy.isBoss ? (storyRevive?.total || 1600) : (enemy.isElite ? 500 : 340),
         boss: !!enemy.isBoss, elite: !!enemy.isElite, finisher: !!enemy.isBoss && isBossFinisher(env, enemy)
@@ -105,7 +122,7 @@ function* splashOverkill(env, enemy, pStats) {
         if (!(index in victims)) continue;
         const target = victims[index];
         if (!target || target.id === enemy.id || target.hp <= 0) continue;
-        env.deps.applyDamageToEnemyResource(target, damage);
+        env.deps.applyDamageToEnemyResource(target, damage, undefined, enemy.defeatCause);
         if (target.hp <= 0) yield { kind: 'settleDeath', args: [target, pStats] };
     }
 }

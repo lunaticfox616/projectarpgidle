@@ -8,7 +8,7 @@ export function stateCurrent(state) {
 /** Elites of the ordinary rooms still alive: they seal the boss gate. A boss stage's own escort (Cerberus's heads, elites that
  * rise with the boss) never holds its own door. */
 export function stateRemainingElites(run) {
-    if (run.source?.pocket) return run.packs.filter(pack => pack.task && (pack.aliveIds.length || pack.task.index < pack.task.spots.length)).length;
+    if (run.source?.pocket) return run.packs.filter(pack => pack.stage === null && pack.aliveIds.length).length;
     return run.packs.reduce((sum,pack)=>sum+(pack.stage===null && !pack.roomId.startsWith('bonus-')?pack.eliteIds.filter(id=>pack.aliveIds.includes(id)).length:0),0);
 }
 
@@ -22,6 +22,15 @@ export function stateInArrivalGrace(env, run,now) {const at=run?env.memo.arrival
 
 /** Rooms that hold a pack: every room but the entry, the boss room (its stages) and monster-free paths. */
 export function statePackRooms(map) {return map.rooms.filter(room=>!room.host && !['entry','boss','path'].includes(room.role));}
+
+export function releaseReserve(pack) {
+    for (const next of pack.reserve) {
+        pack.aliveIds.push(next.id);
+        if (next.isElite) pack.eliteIds.push(next.id);
+        pack.waiting.push(next);
+    }
+    delete pack.reserve;
+}
 
 export function statePackPosition(map,pack) {return pack.anchor || map.rooms.find(row=>row.id===pack.roomId);}
 

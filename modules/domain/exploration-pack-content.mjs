@@ -125,7 +125,18 @@ export function packCerberusStageCast(c, stage) {
 }
 
 /** 보스 방의 한 단계. 케르베로스도 몸·이동·타격 판정이 하나인 보스다. */
+function ringBoss(c,zone,map,room,stage) {
+    const pack=packCreateActExplorationPack(c,zone,room,stage,{});
+    for(const enemy of pack.waiting.filter(e=>e.isBoss)){
+        enemy.patternMode='apex';
+        enemy.apexMechanic=zone.boardMoves[0];
+        enemy.graftMechanic=zone.boardMoves.slice(1);
+        c.deps.assignEnemyGridCombatProfile(enemy);
+    }
+    return packPlaceExplorationBoss(c,map,room,pack);
+}
 export function packCreateExplorationBossStage(c, zone, map, room, stage) {
+    if(zone.boardBoss && zone.boardMoves?.length)return ringBoss(c,zone,map,room,stage);
     // 나무꾼의 잔상: 보스 방에 서는 것은 혼돈 밖의 나무꾼으로 만든 허수아비다(판에서와 같다)
     if(zone.type==='woodsmanEcho')return packPlaceExplorationBoss(c, map,room,packCreateActExplorationPack(c, zone,room,stage,{encounter: null,
         formation: {cells:[{gx:room.gx,gy:room.gy}],cast:[{zone:c.deps.getZone(c.deps.OUTSIDE_CHAOS_ZONE_ID),marker:{at:0,boss:true},dress:c.deps.dressWoodsmanEchoDummy}]}}));

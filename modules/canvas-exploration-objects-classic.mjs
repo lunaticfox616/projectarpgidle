@@ -4,6 +4,7 @@ const native = createExplorationObjectActions({
     get actExplorationState() { return actExplorationState; },
     get actExplorationSight() { return actExplorationSight; },
     get stageObjects() { return stageObjects.renderer; },
+    get messageFrames() { return typeof messageFrames === 'undefined' ? undefined : messageFrames; },
     get stageActors() { return stageActors; },
     get targetMarks() { return targetMarks; },
     get performance() { return performance; },

@@ -1,4 +1,6 @@
 import { clampNumber } from '../common/numbers.mjs';
+import { elementContact } from './element-contact.mjs';
+import { drawRemains } from './defeat-pixels.mjs';
 import { drawBossVictoryCaption } from './boss-victory-caption.mjs';
 
 // Authored pixel trajectories. The same launch vectors are reused for every corpse.
@@ -15,6 +17,7 @@ class CombatFeedbackRenderer {
         this.sceneState = null;
         this.lastNow = 0;
         this.notice = null;
+        this.bursts = new Set();
         this.contacts = 0;
         this.fragments = 0;
         this.shardsLeft = SHARDS_PER_FRAME;
@@ -65,6 +68,7 @@ class CombatFeedbackRenderer {
             this.epoch = this.deps.battleVisualState.lootEpoch;
             this.notice = null;
         }
+        this.bursts.clear();
         this.lastNow = now; this.contacts = 0; this.fragments = 0; this.shardsLeft = SHARDS_PER_FRAME;
         if (this.notice && now >= this.notice.start + this.notice.duration) this.notice = null;
     }
@@ -160,16 +164,46 @@ class CombatFeedbackRenderer {
             count: mild ? 2 : 3 + Number(Boolean(heavy || fx.crit)), color: fx.crit ? '#ffe49b' : '#f6ebd0' };
     }
 
+    fineContact() {
+        return this.bursts.size >= 3 || this.reduced() || this.deps.hitEmphasis() === 'mild';
+    }
+
+    burstElement(fx) {
+        if (this.fineContact()) return null;
+        const skill = this.deps.SKILL_DB[fx.skillName];
+        if (!fx.crit && !fx.splitImpact && !skill?.mainCooldownMs && fx.impactTier !== 'annihilate') return null;
+        return fx.element || skill?.ele || 'phys';
+    }
+
+    skipContact(fx, age) {
+        return fx.dot || !(fx.damage > 0) || age < 0 || age >= 225 || this.contacts >= 8 || this.bursts.has(fx.enemyId);
+    }
+
     /** Tight, directional pixel marks, drawn after native skill art too. */
     contact(ctx, fx, age, positions) {
-        if (fx.dot || !(fx.damage > 0) || age < 0 || age > 150 || this.contacts >= 8) return;
-        const target = positions.enemies[fx.enemyId];
-        if (!target) return;
+        if (this.skipContact(fx, age)) return;
+        const target = positions.target;
+        const element = this.burstElement(fx);
+        if (!element && age >= 150) return;
         this.contacts++;
-        const t = age / 150, style = this.contactStyle(fx), length = style.length;
         const direction = Math.atan2(target.y - positions.player.y, target.x - positions.player.x);
         ctx.save();
-        ctx.translate(Math.round(target.x), Math.round(target.y - 18));
+        ctx.translate(Math.round(target.x), Math.round(target.y));
+        if (element) {
+            this.bursts.add(fx.enemyId);
+            elementContact(ctx, element, age, direction, {
+                strong: fx.crit || fx.splitImpact === 'main-heavy',
+                height: target.height, colors: this.deps.impactColors
+            });
+            ctx.restore();
+            return;
+        }
+        this.contactMarks(ctx,fx,age,direction);
+        ctx.restore();
+    }
+
+    contactMarks(ctx,fx,age,direction) {
+        const t = age / 150, style = this.contactStyle(fx), length = style.length;
         ctx.globalAlpha = (1 - t) * style.alpha;
         ctx.fillStyle = style.color;
         const count = style.count;
@@ -179,7 +213,6 @@ class CombatFeedbackRenderer {
             const x = Math.round(Math.cos(angle) * spread), y = Math.round(Math.sin(angle) * spread);
             ctx.fillRect(x, y, 2 + Math.round(Math.abs(Math.cos(angle)) * length * (1 - t)), 2);
         }
-        ctx.restore();
     }
 
     /** Ballistic chips, at most 10 bundles/frame, replacing circular death rays. */
@@ -205,6 +238,7 @@ class CombatFeedbackRenderer {
         if (fx.escaped || this.reduced() || !this.shardsLeft || t >= 1) return;
         const count = Math.min(this.shardsLeft, fx.boss ? 10 : fx.elite ? 8 : 6);
         this.shardsLeft -= count;
+        if (fx.defeatStyle) return drawRemains(ctx,fx,t,point,{path:SHARDS,start:Math.abs(fx.enemyId || 0)%SHARDS.length,count});
         this.drawShards(ctx,fx,t,point,count);
     }
 

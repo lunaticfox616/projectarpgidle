@@ -41,7 +41,11 @@ export function hitGetHitAilmentDamageMorePct(hit, type, appliedType) {
  * ailment keeps the stronger hit and gains a stack. */
 export function hitRefreshAilmentRow(env, row, payload, at) {
     const rowScore = Math.max(0, Number(row.ailmentDotScore) || hitGetStoredAilmentHitDamage(row));
-    if (at.type === 'ignite') row.time = at.dur;
+    if (at.type === 'ignite') {
+        row.time = at.dur;
+        delete row.flarePaid;
+        delete row.passedEmber;
+    }
     row.time = Math.max(row.time || 0, at.dur);
     row.duration = row.time;
     row.power = Math.max(row.power || 0, at.power);

@@ -1,3 +1,6 @@
+import { incidentPrizes } from '../data/incident-prizes.mjs';
+import { gearReactions } from '../data/gear-reactions.mjs';
+import { addIncidentStrike } from './incident-strikes.mjs';
 import { addStatToBucket } from '../common/stat-bucket.mjs';
 
 // Defaults are primitives; every evaluation owns its effect records and modifies only its caller's reward bucket.
@@ -37,6 +40,15 @@ const DEFAULT_EFFECTS = Object.freeze({
 });
 
 const EFFECTS = Object.freeze({
+    incidentRelic(result, context, params) {
+        const kind = params.kind;
+        if (!Object.hasOwn(incidentPrizes, kind)) return;
+        const relics = result.incidentRelics ??= {};
+        if (relics[kind]) return;
+        relics[kind] = true;
+        if (kind === 'nursery') addStatToBucket(context.reward, 'summonCap', 1);
+        addIncidentStrike(result, kind);
+    },
     "xpGainPct": (result, context, ep) => { result.uniqueXpGainPct += Number(ep.pct || 0); },
     "flatDmgPerLevel": (result, context, ep) => { result.uniqueFlatDmgPerLevel += Number(ep.perLevel || 0); },
     "esAmpAndRecoverOnCrit": (result, context, ep) => { result.uniqueEsAmpPct = Math.max(result.uniqueEsAmpPct, Number(ep.ampPct ?? 50)); result.uniqueEsRecoverOnCritPct = Math.max(result.uniqueEsRecoverOnCritPct, Number(ep.recoverPctOnCrit || 2)); },
@@ -185,6 +197,30 @@ const EFFECTS = Object.freeze({
     },
 });
 
+const reactionKeys = new Set(['shatter','combust','harvest','relay','whorl']);
+
+function equippedReaction(effect,id) {
+    const action = gearReactions.get(effect.itemName);
+    if (!action || action.id !== id || action.key !== effect.key) return;
+    if (action.key === 'rightRingSummonCap' && effect.sourceSlot !== '반지2') return;
+    return action;
+}
+
+function grantReaction(result,effect) {
+    const id = effect?.params?.reaction;
+    if (!id) return;
+    if (reactionKeys.has(id)) {
+        (result.skillReactions ??= {})[id] = true;
+        return;
+    }
+    const action = equippedReaction(effect,id);
+    if (!action) return;
+    const flags = result.skillReactions ??= {};
+    const active = flags[action.group] ??= [];
+    if (!active.includes(id)) active.push(id);
+    flags[id] = true;
+}
+
 export function createPlayerUniqueEffects(deps) {
     const evaluate = (owner, input) => {
         const context = { ...input, owner };
@@ -198,6 +234,7 @@ export function createPlayerUniqueEffects(deps) {
         }
         if (context.activeUniqueIds.has('uj_condensed_curse')) result.uniqueCurseCrownPerCursePct = Math.max(result.uniqueCurseCrownPerCursePct, 10);
         for (const effect of context.effects) {
+            grantReaction(result,effect);
             if (!effect || !effect.key || !Object.hasOwn(EFFECTS, effect.key)) continue;
             EFFECTS[effect.key](result, context, effect.params || {}, effect, deps);
         }

@@ -1,10 +1,20 @@
+import { storedPotential } from '../common/region-work.mjs';
 import { craftPickAddMod, craftRollOmenLine, craftOmenRerollOptions } from './equipment-craft-omens.mjs';
 import { craftBasicRule, craftBuildLockReason, craftGetFossilUseReason, craftKeepsKind } from './equipment-craft-rules.mjs';
 
 export function craftAddedLine(env, item, options) {
-    if (options.guaranteedStat) return options.guaranteedStat;
-    const mod = options.addedMod || craftPickAddMod(env, item, options.omen);
+    const mod = options.guaranteedStat || options.addedMod || craftPickAddMod(env, item, options.omen);
+    if (options.guaranteedStat) return mod.side && item.latent ? releaseLine(item,mod) : mod;
+    const dormant=mod && storedPotential(item,mod);
+    if (dormant) return releaseLine(item,dormant);
     return mod ? craftRollOmenLine(env, mod, env.deps.getItemCraftTier(item), options.omen) : null;
+}
+
+function releaseLine(item,row) {
+    delete item.latent;
+    const stat={...row};
+    delete stat.side;
+    return stat;
 }
 
 /** Shared item-only roll for live currency use and the crafting bench's rehearsal. Payment and saves stay with the caller.
@@ -70,13 +80,13 @@ export function craftPendingChoice(env, state) {
     const choice = state.craftChoice;
     if (!choice) return null;
     const item = craftFindCraftItem(state, choice.itemId);
-    if (item && craftSameCraftFields(env, item, choice.options[0])) return { item, options: choice.options };
+    if (item && craftSameCraftFields(env, item, choice.options[0])) return { item, options: choice.options, cocoon:choice.cocoon===true };
     state.craftChoice = null;
     return null;
 }
 
 /** Why another craft must wait now, or '': a 성화의 뿌리 pick is waiting. */
-export function craftChoiceWaitReason(env, state) { return craftPendingChoice(env, state) ? '성화의 뿌리로 굴린 결과 가운데 하나를 먼저 고르세요.' : ''; }
+export function craftChoiceWaitReason(env, state) { return craftPendingChoice(env, state) ? '제작 결과를 먼저 고르세요.' : ''; }
 
 /** Why the fossil craft (js/skills.js applyFossilChaosCraft) cannot run now, or '': the build lock, a waiting pick, then the fossil's
  * own rules (the crafting room checked the first two for it before). */
@@ -99,6 +109,7 @@ export function craftNormalizeImprint(value) {
 
 export function craftImprintBlock(env, item) {
     if (!item) return '아이템을 선택하세요.';
+    if (item.latent?.length) return '잠재 옵션을 먼저 발현하세요.';
     if (item.corrupted) return '타락한 장비는 새기거나 되돌릴 수 없습니다.';
     return craftKeepsKind(item) ? env.KEEPS_KIND : '';
 }

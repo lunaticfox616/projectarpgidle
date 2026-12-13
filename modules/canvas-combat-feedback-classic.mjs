@@ -3,6 +3,7 @@ import { createCombatFeedbackRenderer } from './rendering/combat-feedback.mjs';
 const native = createCombatFeedbackRenderer({
     get ACT_EXPLORATION_ALERT() { return ACT_EXPLORATION_ALERT; },
     get SKILL_DB() { return SKILL_DB; },
+    get impactColors() { return STAGE_SKILL_VFX.elements; },
     get SKILL_RUNE_FAMILY() { return SKILL_RUNE_FAMILY; },
     get _t() { return _t; },
     get addBattleFx() { return addBattleFx; },

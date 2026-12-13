@@ -29,14 +29,20 @@ function savedSummonItemStats(deps, item) {
     return [...(item.baseStats || []), ...(item.stats || []), ...(typeof deps.getImmutableItemSpecialStats === 'function' ? (0, deps.getImmutableItemSpecialStats)(item) : [])];
 }
 
+function equippedSummons(item, slot) {
+    if (item.uniqueEffectKey === 'incidentRelic' && item.uniqueEffectParams?.kind === 'nursery') return 1;
+    if (item.uniqueEffectKey === 'summonCapBonus' || (item.uniqueEffectKey === 'rightRingSummonCap' && slot === '반지2'))
+        return Number(item.uniqueEffectParams?.cap) || 1;
+    return 0;
+}
+
 function accumulateSavedEquipmentSummons(deps, state, bonus, statValue) {
     Object.entries((state && state.equipment) || {}).forEach(([slot, item]) => {
         if (!item) return;
         savedSummonItemStats(deps, item).forEach(stat => {
             if (stat && stat.id === 'summonCap') bonus += statValue(stat);
         });
-        if (item.uniqueEffectKey === 'summonCapBonus') bonus += Number((item.uniqueEffectParams || {}).cap) || 1;
-        if (item.uniqueEffectKey === 'rightRingSummonCap' && slot === '반지2') bonus += Number((item.uniqueEffectParams || {}).cap) || 1;
+        bonus += equippedSummons(item, slot);
     });
     return bonus;
 }

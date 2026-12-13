@@ -1,7 +1,7 @@
 
 
 // 데이터(zone.bossMods)로 선언한 고정 보스 수정자. cosmosMods와 같은 shape를 반환해
-// createEnemy의 기존 소비처를 그대로 재사용한다. (버려진 날붙이 등 시즌 보스 개성 부여용)
+// createEnemy의 기존 소비처를 그대로 재사용한다. (버려진 낙과 등 시즌 보스 개성 부여용)
 export function buildGetZoneStaticBossMods(zone, isBoss) {
     if (!isBoss || !zone || !zone.bossMods || typeof zone.bossMods !== 'object') return null;
     return zone.bossMods;

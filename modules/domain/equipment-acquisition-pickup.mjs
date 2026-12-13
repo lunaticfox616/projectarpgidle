@@ -67,11 +67,12 @@ function* publishPickupResult(env, item, result, logLoot) {
         (yield { kind: 'acquisitionLog', args: [`자동해체: <span class='loot-${item.rarity}'>[${env.deps._t(item.name)}]</span>, ${(yield { kind: 'acquisitionSalvageText', args: [result.rewards] })}`, 'loot-normal'] });
 }
 
-/** Jewels go straight into the bag (js/bag-items.js addJewel): with the bag full one is lost at any rarity (no temporary
+/** A prepaid natural ring is protected once, including when an offline or restored floor settles.
+ * Ordinary jewels go straight into the bag. With the bag full one is lost at any rarity (no temporary
  * storage). One whose rarity the auto-salvage takes is salvaged instead of kept
  * (bagItems.salvagedOnDrop); the receipt then reads stored: false with the bag not full. */
 export function* acquireReceiveJewelDrop(env, owner, jewel) {
-    if(env.deps.bagItems.salvagedOnDrop(jewel, owner))return {jewel,inventoryFull:false,stored:false,protectOverflow:false,shardGain:(yield* acquireSalvageJewelObject(env, owner, jewel,true))};
+    if(jewel.reservedRing!==true && env.deps.bagItems.salvagedOnDrop(jewel, owner))return {jewel,inventoryFull:false,stored:false,protectOverflow:false,shardGain:(yield* acquireSalvageJewelObject(env, owner, jewel,true))};
     const added=env.deps.bagItems.addJewel(jewel, owner);
     if(added.stored)env.deps.combatLootReceipts.item(owner,jewel,'jewel'); // 가방에 들어온 주얼만 지도 결과에 적는다(장비와 같다)
     return {jewel,inventoryFull:added.protectOverflow||!added.stored,...added};

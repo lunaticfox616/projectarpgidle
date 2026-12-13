@@ -129,6 +129,7 @@ function tickQueuedStageOptions(sourceCell, stage, stageOffset, attackContext, s
         restrictRandomTargets: !!stage.singleRepeat,
         primaryAilmentChance: tickStageAilmentChance(stage.primaryAilmentChance),
         talentMoonReturn: attackContext.talentMoonReturn || null,
+        storyCast: attackContext.storyCast,
         attackHitGuardCounts: attackContext.attackHitGuardCounts,
         damageTextGroupId: attackContext.damageTextGroupId ? `${attackContext.damageTextGroupId}:${stageOffset}` : '',
         hitDamageMultiplier: Math.max(0, Number(stage.damageMultiplier) || 0),

@@ -1,3 +1,4 @@
+import { optionalIncidents } from '../data/field-incidents.mjs';
 // Projection generates each reward afresh; only measured combat pace is carried forward.
 const PACK_KINDS = ['boss', 'encounter', 'elite', 'ordinary'];
 const NO_KILLS = Object.freeze({ full: 0, partial: 0, share: 0 });
@@ -18,8 +19,20 @@ export class ReplayProjection {
 
     /** A fight or rule the projection does not model: an entry-ticket boss, the woodsman, a void rift, a hunt that stops at the map's end. */
     isProjectionHeldBack(state) {
+        const hunt = state.actExploration?.storyHunt;
+        if (hunt && (!hunt.paid || hunt.remnant)) return true;
+        if (this.needsExpeditionCombat(state)) return true;
         const rift = !!(state.voidRift && state.voidRift.active);
         return !!(state.inTicketBossFight || state.woodsmanBuildLock || rift || state.settings.mapCompleteAction === 'stop');
+    }
+
+    // Hand a newly discovered entrance back to movement, keeping already resolved kills.
+    needsExpeditionCombat(state) {
+        const run = state.actExploration;
+        if (run?.zoneId !== 'atlas_map') return false;
+        if (run.source.pocket) return true;
+        const full = run.mode === 'full' || (run.mode === 'manual' && state.settings.actExplorationMode === 'full');
+        return full && state.atlas.run?.passages?.sites.some(site => !site.used);
     }
 
     isProjectionStopped(state) {
@@ -105,7 +118,7 @@ export class ReplayProjection {
         return model;
     }
 
-    /** Two maps cannot measure a rare kind, so each follows its offline rule: supply chests and nests open only by hand (never
+    /** Two maps cannot measure a rare kind, so each follows its offline rule: supply chests open only by hand (never
      * offline), pots and crates share one measured break rate, and a sealed chest or an ambush on the route uses its own rate
      * once enough were seen, else how much of the map the route covers (the ordinary packs' full-kill rate). */
     readProjectionObjectRates(cycles, packs) {
@@ -116,7 +129,9 @@ export class ReplayProjection {
         const props = total(['pot', 'crate']), coverage = (packs.ordinary || NO_KILLS).full;
         const route = kind => { const seen = total([kind]); return seen.seen >= this.deps.rules.objectSampleMin ? seen.used / seen.seen : coverage; };
         const breakRate = props.seen ? props.used / props.seen : 0;
-        return { chest: 0, nest: 0, pot: breakRate, crate: breakRate, sealed: route('sealed'), ambush: route('ambush') };
+        const full=this.owner.game.settings.actExplorationMode==='full';
+        const optional=Object.fromEntries(optionalIncidents.map(key=>[key,full ? route(key) : 0]));
+        return { chest: 0, ...optional, pot: breakRate, crate: breakRate, sealed: route('sealed'), ambush: route('ambush') };
     }
 
     /** Newest first: every cycle at the hero's newest level, and older ones only while too few or too short were measured. A hero

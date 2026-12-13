@@ -5,6 +5,8 @@ const knittingUi = createKnittingView({
     get ORB_DB() { return ORB_DB; },
     get STUMP_BOX_COLORS() { return STUMP_BOX_COLORS; },
     get _t() { return _t; },
+    get atlas() { return atlas; },
+    get atlasUi() { return atlasUi; },
     get addLog() { return addLog; },
     get console() { return console; },
     get contentProgression() { return contentProgression; },

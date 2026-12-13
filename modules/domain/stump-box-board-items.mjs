@@ -5,7 +5,7 @@ import { stumpFindItem } from './stump-box-state.mjs';
 export function stumpItemSignature(item) {
     const lines = item.harvest ? `h${item.harvest.bonus}${item.harvest.golden ? 'G' : ''}${item.harvest.lines.map(line => line.stat + line.value).join(',')}` : '';
     const absorbed = item.absorbed ? Object.entries(item.absorbed).map(([stat, value]) => stat + value).join(',') : '';
-    return `${item.id}${item.color}${item.path || ''}${item.ripe ? 'R' : ''}${item.roll}${item.golden ? 'G' : ''}${item.ancient ? 'A' : ''}${item.albino ? 'U' : ''}${lines}${absorbed}`;
+    return `${item.id}${item.color}${item.path || ''}${item.ripe ? 'R' : ''}${item.roll}${item.golden ? 'G' : ''}${item.ancient ? 'A' : ''}${item.albino ? 'U' : ''}${lines}${item.shadeColor}${item.uniqueId}${absorbed}`;
 }
 
 export function stumpSignature(box) {

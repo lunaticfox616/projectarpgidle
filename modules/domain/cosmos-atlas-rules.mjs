@@ -132,8 +132,8 @@ export class CosmosAtlasRules {
         const state = this.state.getState();
         const woodsmanCleared = Array.isArray(this.deps.game && this.deps.game.journalEntries)
             && this.deps.game.journalEntries.includes('woodsman');
-        if (!woodsmanCleared) return { stage: 'unlock', title: this.deps._t('혼돈 밖의 나무꾼 격파'), detail: this.deps._t('나무꾼을 넘은 뒤 지하계 30층에서 우주계 관문을 찾을 수 있습니다.'), targetId: null };
-        if (!this.progress.isCosmosUnlocked()) return { stage: 'unlock', title: this.deps._t('지하계 30층 도달'), detail: this.deps._t('나무꾼 이후 지하계를 내려가 우주계 관문을 여세요.'), targetId: null };
+        if (!woodsmanCleared) return { stage: 'unlock', title: this.deps._t('혼돈 5층 돌파'), detail: this.deps._t('규율의 그림자를 지나 지하계 30층에 도달하세요.'), targetId: null };
+        if (!this.progress.isCosmosUnlocked()) return { stage: 'unlock', title: this.deps._t('지하계 30층 도달'), detail: this.deps._t('지하계 30층에서 우주계 관문을 여세요.'), targetId: null };
         if (!state.cleared.includes('planet-0')) return { stage: 'entry', title: this.deps._t('시리온 관문 돌파'), detail: this.deps._t('중앙 관문을 클리어하면 첫 은하의 별길이 열립니다.'), targetId: 'planet-0' };
         for (const galaxy of GALAXY_SEQUENCE) {
             const bossId = `planet-${GALAXY_BOSS_PLANET_INDEX[galaxy]}`;
@@ -145,8 +145,8 @@ export class CosmosAtlasRules {
             return { stage: 'season', title: this.deps._t('루프 31 도달'), detail: this.deps._t('다섯 은하를 정복했습니다. 루프를 이어 최종 관문이 열리는 시점에 도달하세요.'), targetId: null };
         }
         return capstone.canChallenge
-            ? { stage: 'capstone', title: this.deps._t('잔향체 아스트라 도전'), detail: this.deps._t('다섯 은하의 준비가 끝났습니다.'), targetId: null }
-            : { stage: 'key', title: this.deps._t('표식: 잔향 확보'), detail: this.deps._t('은하 보스를 반복 처치해 아스트라 도전권을 확보하세요.'), targetId: COSMOS_CAPSTONE_BOSS_IDS[0] };
+            ? { stage: 'capstone', title: this.deps._t('아리안로드 도전'), detail: this.deps._t('다섯 은하의 준비가 끝났습니다.'), targetId: null }
+            : { stage: 'key', title: this.deps._t('표식: 잔향 확보'), detail: this.deps._t('은하 보스를 반복 처치해 아리안로드 도전권을 확보하세요.'), targetId: COSMOS_CAPSTONE_BOSS_IDS[0] };
     }
 
     cosmosGalaxyGuide(state, galaxy, bossId) {

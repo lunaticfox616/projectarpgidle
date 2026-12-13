@@ -6,6 +6,7 @@ function countInventoryRarity(owner) {
     return result;
 }
 export const PLAYER_STAT_READERS = Object.freeze({
+    bossPresent: owner => (owner.enemies||[]).some(e=>e?.isBoss && e.hp>0),
     inventoryRarity: owner => countInventoryRarity(owner),
     eliteTraitBuff: (owner, now) => {
             const buff = owner.uniqueEliteTraitBuff;

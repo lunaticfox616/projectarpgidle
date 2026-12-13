@@ -23,7 +23,7 @@ export function buildSporeSummaryHtml(runtime) {
 
 export function getCraftEmptyStateHtml(runtime) {
 
-    return `<div class="cl-empty-head"><strong>${(0, runtime.deps._t)('제작할 장비를 고르세요')}</strong><button type="button" id="craft-target-inventory-open" onclick="openCraftItemPickerOverlay('inventory')">${(0, runtime.deps._t)('인벤토리에서 고르기')}</button></div>${getCraftPickerBodyHtml(runtime, 'equip')}`;
+    return `<div class="cl-empty-head"><strong>${(0, runtime.deps._t)('제작할 장비나 주얼을 고르세요')}</strong><button type="button" id="craft-target-inventory-open" onclick="openCraftItemPickerOverlay('inventory')">${(0, runtime.deps._t)('인벤토리에서 고르기')}</button></div>${getCraftPickerBodyHtml(runtime, 'equip')}`;
 
 }
 

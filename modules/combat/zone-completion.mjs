@@ -30,7 +30,7 @@ export function* clearMarkChaosDepthClear(env, zone) {
         env.owner.woodsmanSimulatorSeenLoop = true;
         env.owner.chaosInfuserUnlocked = true;
         env.deps.unlockJournalEntry('woodsman');
-        (yield { kind: 'queueTutorialNotice', args: ['woodsman_simulator_loop', env.deps._t('나무꾼의 시뮬레이터'), env.deps._t('“다음은 더 나은 세계를 바라지.”\n정체를 드러낸 존재는 진짜 나무꾼이 아닌 시뮬레이터였다.\n더 깊은 혼돈을 돌파해야 루프가 열린다.'), 'tab-season'] });
+        (yield { kind: 'queueTutorialNotice', args: ['woodsman_simulator_loop', env.deps._t('규율의 그림자'), env.deps._t('다섯 번째 층계에 드리운 그림자가 걷혔다.\n내 발밑에서 검은 불꽃이 더 깊은 곳을 가리킨다.'), 'tab-season'] });
     }
     let capDepth = 20;
     env.owner.abyssClearedDepths = Array.isArray(env.owner.abyssClearedDepths) ? env.owner.abyssClearedDepths : [];

@@ -1,3 +1,4 @@
+import { storyMaterials } from '../data/story-materials.mjs';
 import { workspacePickResource, workspaceAcknowledgeGoal, workspaceAutoStep, workspaceChoiceHtml, workspaceChoiceClick, workspaceChange, workspaceHandleClick, workspaceVisibilityChanged, workspaceRender, workspaceOpenInventory, workspaceStopAuto, imprintMark, workspaceClearSpore, workspaceCraft, workspaceShowGoalDialog, workspaceEngrave, workspaceRestore } from './crafting-workspace-controller.mjs';
 import { workspaceResourceState, workspaceGoalReachable } from './crafting-workspace-selection.mjs';
 import { finishKeys } from '../data/equipment-finishes.mjs';
@@ -22,12 +23,18 @@ export function createCraftingWorkspace(deps) {
     return ctx.api;
 }
 
-function initialize(ctx) {
-    ctx.state.recipes = [
+function workspaceRecipes(ctx) {
+    return [
+        ...storyMaterials.map(key=>({key,kind:'story',label:ctx.deps._t(ctx.deps.ORB_DB[key].name)})),
         ...finishKeys.map(key => ({key, kind:'finish', label:ctx.deps._t(ctx.deps.ORB_DB[key].name)})),
         ...['magicBud','sapBud','formlessDew','goldenRule','blightSpore','blessing','pruningShears','fairyRing','emberBranch','burningEmberBranch','deepWhetstone','rootIron','jewelPolish','abyssCatalyst','catalystPhys','catalystFire','catalystCold','catalystLight','catalystChaos','catalystCrit','catalystSummon','enchantedHoney','venomStinger','voidChisel','ouroboros','oceanRerollShard','altarEmber','altarIchor'].map(key=>({key,kind:ctx.deps.equipmentCrafting.basicRule(ctx.deps.equipmentCrafting.resolveAction(key,'normal'))?.kind||({goldenRule:'value',blightSpore:'reset'})[key]||'special',label:(0, ctx.deps._t)(ctx.deps.ORB_DB[key].name)})),
         ...ctx.deps.FOSSIL_DB.map(row=>({key:row.key,kind:'fossil',label:row.name}))
     ];
+}
+
+function initialize(ctx) {
+    ctx.state.storyChoice='';
+    ctx.state.recipes = workspaceRecipes(ctx);
     ctx.state.root = undefined;
     ctx.state.current = null;
     ctx.state.owner = null;
@@ -53,7 +60,7 @@ function initialize(ctx) {
     ctx.state.choiceDialog = undefined;
     ctx.state.studyRun = 0;
     ctx.state.goalMatch = 'all';
-    ctx.state.CHOICE_WAIT = {enabled:false,reason:'성화의 뿌리로 굴린 결과 가운데 하나를 먼저 고르세요.'};
+    ctx.state.CHOICE_WAIT = {enabled:false,reason:'제작 결과를 먼저 고르세요.'};
     ctx.state.SPORE_LABELS = {fire:'화염',cold:'냉기',light:'번개',chaos:'카오스',damage:'피해'};
     ctx.state.STUDY_KINDS = {prefix:['접두','is-prefix'],suffix:['접미','is-suffix'],special:['특수','is-special']};
     ctx.state.STUDY_TAG_TONES = {physical:'physPctDmg',elemental:'elementalPctDmg',fire:'firePctDmg',cold:'coldPctDmg',light:'lightPctDmg',chaos:'chaosPctDmg',

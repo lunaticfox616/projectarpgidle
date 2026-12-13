@@ -351,6 +351,8 @@
 }
 
 @layer overrides {
+/* Keep the market panel's side padding inside the width of the mobile trade window. */
+body.mobile-primary-navigation #tab-auction.active :is(.market-shell, #ui-market-panel) { box-sizing: border-box; min-width: 0; }
 /* PC의 거래 창에서 경매장 칸이 보일 때: 창 몸통은 밀리지 않고 칸이 창 높이를 채워 목록만 민다(2026-11-24: 창과 목록이 겹쳐 밀리던 것을 없앤다).
    창이 아주 낮으면 칸은 520px 아래로 줄지 않고 그때만 창이 민다. */
 body.desktop-windowed-ui #tab-trade > .ui-window-body:has(#tab-auction.active #market-panel-auction:not([hidden])) { display: flex; flex-direction: column; }

@@ -1,3 +1,4 @@
+import { releaseImitation } from './story-imitation.mjs';
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
 function readMonsterStrike(c, e, h) {
     if (e.enemy.isBoss && e.bossAttacksThisTick >= 1) {
@@ -49,6 +50,7 @@ function curseFromWoodsman(c, e) {
 function releaseMonsterStrike(c, e, h) {
     if (!h.resolvingPendingAttack) {
         e.enemy.attackTimer -= 1;
+        if (e.enemy.storyCast) h.bossPattern=releaseImitation(c.owner,e.enemy,h.bossPattern,c.deps.getCombatTime());
         let delivery = c.deps.flights.delivery(c.owner, e.enemy, h.bossPattern);
         if (delivery !== 'instantTarget' && c.deps.flights.queue(c.owner, e.enemy, e.attackTarget, h.bossPattern, delivery)) return 'break';
         // 붙어서 바로 치는 보스도 놓는 순간을 알린다: 그림 보스의 공격 동작이 이때 타격 프레임을 친다(js/canvas-monster-actors.js).

@@ -295,7 +295,7 @@ const ACT_EXPLORATION_INCIDENTS = Object.freeze({
     records: Object.freeze([['critter', '금빛 수액 슬라임', false], ['stray', '길 잃은 몬스터', false], ['sleep', '잠든 무리', false], ['star', '별똥별', false],
         ['challenge', '사냥 도전', false], ['breath', '세계수의 숨결', false],
         ['rainbow', '무지갯빛 수액 슬라임', true], ['feast', '황금 수액 잔치', true], ['yawn', '세계수의 하품', true], ['lucky', '행운의 숫자', true], ['shower', '유성우', true],
-        ['luckyKill', '루프의 7,777번째 처치', true]].map(row => Object.freeze(row)))
+        ['luckyKill', '루프의 7,777번째 처치', true], ['oldStep', '먼저 걸었던 나', true]].map(row => Object.freeze(row)))
 });
 // 바닥에 떨어지는 전리품의 시간 (2026-10-13 사용자: "아이템이 바닥에 완전히 떨어지고 이름 뜨기까지의 시간을 줄이고 아이템이 완전히 떨어지고 나서
 // 캐릭터가 아이템을 줍거나 주우러 가도록 해줘"). 그림은 flightMs에 0~flightSpreadMs를 더한 동안 날아와 닿고(js/battle-ground-loot-ui.js

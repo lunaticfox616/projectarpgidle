@@ -8,7 +8,7 @@ export function gearChooseItemBase(env, slot, zoneTier, zone, weaponCategory) {
         if (base.realmBase && base.realmBase !== zoneRealm) return false;
         return baseMatchesDropLocation(base, zone);
     });
-    if (candidates.length === 0) candidates = env.deps.BASE_ITEM_DB.filter(base => base.slot === slot && !base.realmBase);
+    if (candidates.length === 0) candidates = env.deps.BASE_ITEM_DB.filter(base => base.slot === slot && !base.realmBase && !base.dropOnly);
     candidates = env.deps.keepWeaponCategoryBases(candidates, weaponCategory);
     let weights = candidates.map(base => env.deps.getBaseDropWeight(base, zoneTier));
     let totalWeight = weights.reduce((sum, w) => sum + w, 0);

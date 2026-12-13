@@ -1,3 +1,4 @@
+import { openLines } from '../common/season-gear.mjs';
 
 
 export function refineCanPayCurrencyCosts(owner, costs) {
@@ -16,7 +17,7 @@ export function refineGetVenomStingerRefusal(env, item) {
     if (item.slot !== '무기') return '독벌침은 무기에만 사용할 수 있습니다.';
     if (!['magic', 'rare', 'unique'].includes(item.rarity)) return '독벌침은 마법, 희귀, 고유 무기에만 사용할 수 있습니다.';
     const replaces = (Array.isArray(item.stats) ? item.stats : []).some(stat => stat && stat.venomStingerBonus);
-    return !replaces && env.deps.getItemExplicitOptionCount(item) >= env.deps.EXPLICIT_AFFIX_LINE_CAP ? '추가 옵션이 6줄이라 독벌침 줄을 붙일 수 없습니다.' : '';
+    return !replaces && env.deps.getItemExplicitOptionCount(item) >= openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP) ? '추가 옵션이 가득 차 독벌침 줄을 붙일 수 없습니다.' : '';
 }
 
 /** 독벌침이 굴릴 무기 공격 줄: 없는 능력치이면서, 이미 붙은 독벌침 줄을 뺀 접두 3, 접미 3 자리가 남는 종류. 지역 줄은 그 지역 장비만. */

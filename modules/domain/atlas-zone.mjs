@@ -3,6 +3,7 @@ import { atlasCoreActiveFragments } from './atlas-loadout.mjs';
 import { atlasCoreMapGameTier, atlasCoreChartRun } from './atlas-graph.mjs';
 import { atlasChallenges } from '../data/atlas-challenges.mjs';
 import { atlasExpeditions } from '../data/atlas-expeditions.mjs';
+import { doubleBloom, passageName } from '../common/encounter-roll.mjs';
 
 // ---------------------------------------------------------------- the combat zone of the open map
 export function atlasCoreEquivalentDepth(env, tier) { return env.deps.ATLAS.difficulty.baseDepth + (tier - 1) * env.deps.ATLAS.difficulty.depthPerTier; }
@@ -15,17 +16,29 @@ export function atlasCoreZone(env, state) {
     const base = env.zones.get(run), type = state.actExploration?.source?.pocket;
     if (!type || !Object.hasOwn(atlasExpeditions, type)) return base;
     const scene = state.actExploration;
-    if (!env.zones.has(scene)) env.zones.set(scene, expeditionZone(env, base, type));
+    if (!env.zones.has(scene)) env.zones.set(scene, expeditionZone(env, base, type, state));
     return env.zones.get(scene);
 }
 
-function expeditionZone(env, base, type) {
+function activeCrown(env,state,site) {
+    const {map,fragments}=state.atlas.run;
+    if (!site?.crown || map.tier!==10 || map.rarity!=='rare') return null;
+    const active=fragments.map(id=>env.deps.ATLAS.fragments.find(f=>f.id===id)?.encounter);
+    return site.crown.every(id=>active.includes(id) && env.deps.atlasEncounters.isOpen(id,state.season,state)) ? site.crown : null;
+}
+
+function expeditionZone(env, base, type, state) {
     const [region, captain, , body] = atlasChallenges[type], rule = env.deps.ATLAS.encounters[type];
-    return { ...base, name: rule.name, pocket: type, expeditionRegion: region, atlasKind: 'expedition',
+    const site=state.atlas.run.passages?.sites.find(row=>row.used && row.type===type);
+    const donor=site?.graft, crown=activeCrown(env,state,site);
+    const graft=donor && env.deps.atlasEncounters.isOpen(donor,state.season,state) ? donor : null;
+    const bloom=graft && doubleBloom(state.atlas.run,site);
+    const name=crown || bloom ? passageName(state.atlas.run,site,rule.name) : rule.name;
+    return { ...base, name, pocket: type, graft, crown, bloom, expeditionRegion: region, atlasKind: 'expedition',
         bossName: captain, bossVisualId: body, atlasStages: null, memoryTier: 0,
         atlasEncounters: [], atlasCleared: [], trialHazard: null,
         exploration: { style: 'act', act: base.exploration.act, seed: base.exploration.seed + '/' + type,
-            chain: atlasExpeditions[type].length, bossStages: 1, pocket: type } };
+            chain: atlasExpeditions[type].length, bossStages: type === 'convergence' ? 3 : 1, pocket: type } };
 }
 
 /** A node's boss rules: late fights carry their own (stages, life, damage). */
@@ -73,11 +86,11 @@ export function atlasCoreBuildZone(env, state, run, tier = atlasCoreRunGameTier(
         ...atlasCoreRewardFields(env, run),
         atlasLootQuantity: fx.quantity + bonus.quantity, atlasLootRarity: fx.rarity + bonus.rarity, atlasBossRarity: bonus.bossRarity,
         packExtra: fx.packExtra + bonus.packSize, atlasExtraElite: fx.extraElite + bonus.extraElite / 100,
-        atlasSeed: map.uid, bossName: node.boss, bossAct: node.bossAct, bossVisualId: run.board ? null : node.bossVisualId,
+        atlasSeed: map.uid, expeditionStars:run.stars, bossName: node.boss, bossAct: node.bossAct, bossVisualId: run.board ? null : node.bossVisualId,
         atlasCleared: run.cleared,
         atlasKind: node.kind, memoryTier: map.memory || 0, exploration: runExplorationSpec(env, run), ...env.deps.atlasEndgame.zoneExtras(run, node),
         ...env.deps.lootOmens.zoneFields(map),
-        ...(run.board ? { name: `${env.deps.ATLAS_BOARD.text.title}: ${run.board.name}`, boardBoss: run.board.boss,
+        ...(run.board ? { name: `${env.deps.ATLAS_BOARD.text.title}: ${run.board.name}`, boardBoss: run.board.boss, boardMoves:run.board.moves,
             bossName: run.board.boss ? env.deps.ATLAS_BOARD.text.boss.name : node.boss,
             mapHpMul: 1 + run.board.risk * .12, mapDamageMul: 1 + run.board.risk * .05,
             atlasLootQuantity: 0, atlasLootRarity: 0 } : {})

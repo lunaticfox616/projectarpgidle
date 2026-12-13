@@ -9,13 +9,15 @@
  * 처음 매긴 값이다: 얻는 곳과 쓰임으로 어림했고, 시장 교환(MARKET_EXCHANGES)의 새싹 8개 = 이슬 1개, 황금률 1개 = 이슬 30 ~ 100개를 따랐다.
  * noBuy: 팔 수만 있는 재화. 목록에 없는 재화(옛 주얼 핵, 창공 탑의 응축된 정수처럼 지갑 밖의 값)는 다루지 않는다.
  */
+import { seasonValues } from './season-forge.mjs';
 const NPC_CURRENCY_EXCHANGE = Object.freeze({
     npc: 'veila',
     sell: 0.5,
     buy: 2,
     swing: 0.1,
-    noBuy: Object.freeze(['ouroboros']),
+    noBuy: Object.freeze(['ouroboros','emptyGrace','twinSeed','rootInvasion','sapHeart','firstPalm','skySeed']),
     prices: Object.freeze({
+        ...Object.fromEntries(Object.entries(seasonValues).map(([key,dew])=>[key,['formlessDew',dew]])),
         // 기본 재화: 새싹, 이슬, 황금률은 서로를 값으로 친다
         magicBud: ['formlessDew', 0.125], sapBud: ['formlessDew', 10], formlessDew: ['goldenRule', 0.02], goldenRule: ['formlessDew', 50],
         blessing: ['formlessDew', 4], blightSpore: ['formlessDew', 4], pruningShears: ['goldenRule', 1], fairyRing: ['goldenRule', 1],

@@ -21,9 +21,9 @@ export function liveSupportActiveSkillStats(env, bonus) {
 }
 
 /** The hero's hit (js/combat-player-attack.js); ascendancy node rules read and change it on the way (js/ascendancy-node-rules.js). */
-export function liveSupportDealHit(env, enemy,stats,damage) {
+export function liveSupportDealHit(env, enemy,stats,damage,skillName) {
     const now=env.deps.getCombatTime();
-    const dealt=env.deps.applyDamageToEnemyResource(enemy,env.deps.ascendancyNodeRules.beforeHit(damage*env.deps.targetMultiplier(enemy,stats.sSkill),enemy,stats,now));
+    const dealt=env.deps.applyDamageToEnemyResource(enemy,env.deps.ascendancyNodeRules.beforeHit(damage*env.deps.targetMultiplier(enemy,stats.sSkill),enemy,stats,now),skillName);
     liveSupportAfterHit(env, enemy,stats,dealt);
     env.deps.ascendancyNodeRules.afterHit(stats,enemy,dealt,now);
     return dealt;
@@ -58,7 +58,7 @@ export function liveSupportAfterHit(env, enemy, stats, damage) {
 
 export function* liveSupportTickDots(env) {
     for (const { enemy, row, damage } of supportDotContacts(env.owner.enemies, env.deps.getCombatTime())) {
-        const dealt = env.deps.applyDamageToEnemyResource(enemy, damage);
+        const dealt = env.deps.applyDamageToEnemyResource(enemy, damage, '지속 피해', row.element);
         enemy.supportDeathSource = row.stats;
         if (dealt > 0) yield { effect: ['hit', { enemyId: enemy.id, damage: dealt, element: row.element, dot: true, noLine: true, duration: 200 }] };
         if (enemy.hp <= 0) env.deps.handleEnemyDeath(enemy, row.stats);
@@ -72,7 +72,7 @@ export function* liveSupportOnDeath(env, enemy) {
     for (const other of plan.targets) {
         const mitigation = env.deps.getEffectiveEnemyMitigation(source.sSkill.ele, env.deps.getZone(env.owner.currentZoneId).tier, other, source);
         const damage = enemy.maxHp * plan.lifePct / 100 * (1 - mitigation / 100) * env.deps.loopMutation.takenMul(other, source.sSkill.ele);
-        const dealt = env.deps.applyDamageToEnemyResource(other, damage);
+        const dealt = env.deps.applyDamageToEnemyResource(other, damage, '시체 폭발', source.sSkill.ele);
         other.supportDeathSource = source;
         yield { effect: ['hit', { enemyId: other.id, damage: dealt, element: source.sSkill.ele, noLine: true, duration: 300 }] };
         if (other.hp <= 0) env.deps.handleEnemyDeath(other, source);

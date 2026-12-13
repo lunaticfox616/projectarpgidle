@@ -15,6 +15,7 @@ export function killGrantColonyWaveCurrencies(env, completedWave) {
     const shards=1+Math.floor(completedWave/3);
     env.deps.awardCurrency('colonyShard',shards);
     if(Math.random()<0.35)env.deps.awardCurrency('formlessDew',1,'drop');
+    if(completedWave%5===0 && Math.random()<0.04)env.deps.awardCurrency('twinSeed',1,'drop');
     if(completedWave%10===0)env.deps.awardCurrency('colonyTrace',1);
     return shards;
 }

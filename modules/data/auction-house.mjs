@@ -5,10 +5,11 @@
  * 설계: docs/auction-house-plan-20261121.md(브랜치 auction-house-spec-20261121), 2026-11-22 검토로 고친 값이 여기 있다.
  */
 // 경매장 재료의 묶음(차례가 화면과 시세 열쇠의 차례다). 아래 AUCTION_HOUSE.materials의 설명을 본다.
+import { seasonValues, seasonTools, recraftKeys, gearGrowthKeys } from './season-forge.mjs';
 const MATERIAL_GROUPS = Object.freeze([
     Object.freeze({ id: 'craft', label: '특수 제작', keys: Object.freeze(['emberBranch', 'burningEmberBranch', 'voidChisel', 'venomStinger', 'enchantedHoney',
-        'oceanRerollShard', 'altarEmber', 'altarIchor']) }),
-    Object.freeze({ id: 'quality', label: '퀄리티', keys: Object.freeze(['deepWhetstone', 'rootIron', 'jewelPolish', 'abyssCatalyst']) }),
+        'oceanRerollShard', 'altarEmber', 'altarIchor', ...Object.keys(seasonTools).filter(k=>!recraftKeys.includes(k))]) }),
+    Object.freeze({ id: 'quality', label: '강화', keys: Object.freeze(['deepWhetstone', 'rootIron', 'jewelPolish', 'abyssCatalyst', ...gearGrowthKeys]) }),
     Object.freeze({ id: 'catalyst', label: '기폭제', keys: Object.freeze(['catalystPhys', 'catalystFire', 'catalystCold', 'catalystLight', 'catalystChaos',
         'catalystCrit', 'catalystSummon']) }),
     Object.freeze({ id: 'oil', label: '기름', keys: Object.freeze(['oilFire', 'oilCold', 'oilLight', 'oilChaos']) }),
@@ -16,7 +17,8 @@ const MATERIAL_GROUPS = Object.freeze([
     Object.freeze({ id: 'ticket', label: '입장권', keys: Object.freeze(['bossKeyFlame', 'bossKeyFrost', 'bossKeyStorm', 'beastKeyCerberus', 'trialKey3',
         'chaosKey', 'coreKey', 'hiveKey', 'colonyTrace']) }),
     Object.freeze({ id: 'stuff', label: '재료', keys: Object.freeze(['bossCore', 'underCopper', 'underSilver', 'underGold', 'skyEssence', 'jewelShard',
-        'runeShard', 'pollen', 'beeswax', 'sealShard', 'strongSealShard', 'radiantSealShard', 'reefFragment', 'colonyShard']) })
+        'runeShard', 'pollen', 'beeswax', 'sealShard', 'strongSealShard', 'radiantSealShard', 'reefFragment', 'colonyShard']) }),
+    Object.freeze({ id:'recraft', label:'재련', keys:Object.freeze([...recraftKeys]) })
 ]);
 
 const AUCTION_HOUSE = Object.freeze({
@@ -82,7 +84,8 @@ const AUCTION_HOUSE = Object.freeze({
     //   축복의 꽃잎, 마름병 포자: 암거래상 교환이 기준가 4보다 싼 이슬 2 ~ 4개에 판다.
     materials: Object.freeze({
         groups: MATERIAL_GROUPS,
-        keys: Object.freeze(MATERIAL_GROUPS.flatMap(group => group.keys)),
+        // UI regrouping must preserve the market's deterministic price-key order.
+        keys: Object.freeze([...MATERIAL_GROUPS.flatMap(group => group.keys).filter(key=>!Object.hasOwn(seasonValues,key)), ...Object.keys(seasonValues)]),
         bundles: Object.freeze({ deepWhetstone: 10, rootIron: 10, jewelPolish: 10, abyssCatalyst: 5, catalystPhys: 5, catalystFire: 5, catalystCold: 5,
             catalystLight: 5, catalystChaos: 5, catalystCrit: 5, catalystSummon: 5, colonyTrace: 3, underCopper: 5, skyEssence: 5, jewelShard: 5,
             runeShard: 20, pollen: 20, beeswax: 10, sealShard: 5, reefFragment: 10, colonyShard: 10 }),
@@ -91,7 +94,9 @@ const AUCTION_HOUSE = Object.freeze({
         feeRate: 0.08,
         quota: 20,      // 품목마다, 사기와 팔기 각각, 한 시세 구간에 20묶음까지(quotas에 적은 품목은 그 수)
         // 입장권은 3, 귀하고 비싼 재료는 5: 한 구간에 쌓아 두고 쓰는 물건이 아니다.
-        quotas: Object.freeze({ bossKeyFlame: 3, bossKeyFrost: 3, bossKeyStorm: 3, beastKeyCerberus: 3, trialKey3: 3, chaosKey: 3, coreKey: 3, hiveKey: 3,
+        quotas: Object.freeze({
+            ...Object.fromEntries(Object.keys(seasonValues).map(key=>[key,seasonTools[key]?.limit??5])),
+            sapElbow:15,skyDew:15,firstPalm:1,sapHeart:1,skySeed:1, bossKeyFlame: 3, bossKeyFrost: 3, bossKeyStorm: 3, beastKeyCerberus: 3, trialKey3: 3, chaosKey: 3, coreKey: 3, hiveKey: 3,
             colonyTrace: 3, altarEmber: 5, altarIchor: 5, bossCore: 5, enchantedHoney: 5, burningEmberBranch: 5, radiantSealShard: 5 }),
         // 호가: 한 구간의 거래량 Q를 min(5, Q)개의 호가로 나눈다. 사기는 지금 사는 값 x ask[k], 팔기는 지금 파는 값 x bid[k](앞에서부터 그 수만큼).
         // 첫 호가가 지금 값이라 어느 호가도 지금 사는 값보다 싸지 않고 지금 파는 값보다 비싸지 않다: 위 고리 검사와 시세 min/max의 무차익이 그대로다.

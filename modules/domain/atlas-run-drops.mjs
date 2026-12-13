@@ -1,3 +1,4 @@
+import { encounterRoll } from '../common/encounter-roll.mjs';
 import { atlasSessionNotify } from './atlas-run-events.mjs';
 import { atlasChallenges, challengeType } from '../data/atlas-challenges.mjs';
 import { discoverPassage } from './atlas-passages.mjs';
@@ -32,14 +33,17 @@ export function* atlasSessionOnKill(env, owner, enemy) {
     yield* recordKillDrops(env,owner,zone,enemy);
 }
 
+function roomOf(pack) { return pack?.encounter; }
+
 function* recordKillDrops(env,owner,zone,enemy) {
     const dice = env.deps.atlasBoard.onKill(owner, enemy, zone);
     if (dice) (yield { kind: 'atlasSessionEffectQueueImportantSave', args: [220] });   // 알림 없이 쌓인다(2026-11-10 사용자)
     (yield* atlasSessionGiveBearerOmen(env, enemy));
     (yield { kind: 'atlasSessionEffectGrantAtlasFinds', args: [zone, enemy] });
     const maps = env.deps.atlas.dropFromKill(owner, zone, enemy), fragments = env.deps.atlas.fragmentFromKill(owner, zone, enemy);
-    const room = zone && zone.type === 'atlasMap' && owner.atlas.run ? atlasSessionEmptyRoom(env, owner, enemy) : null;
-    const rewards = room ? (yield* atlasSessionClearRoom(env, owner, zone, room, maps)) : [];
+    const cleared = zone?.type === 'atlasMap' && owner.atlas.run ? atlasSessionEmptyRoom(env, owner, enemy) : null;
+    const room = roomOf(cleared);
+    const rewards = room ? (yield* atlasSessionClearRoom(env, owner, zone, {...cleared,dropCell:enemy}, maps)) : [];
     // 깨어난 뒤에는 제단의 잉걸 · 허기의 즙과 리그 조각도(보스를 잡을 때까지 런이 들고 있다, js/atlas-endgame.js).
     const late = room ? env.deps.atlasEndgame.roomItems(owner, zone, room) : [];
     if (!maps.length && !fragments.length && !room) return;
@@ -60,13 +64,22 @@ export function atlasSessionEmptyRoom(env, owner, enemy) {
     challengeFoeFell(owner, enemy);
     const pack = env.deps.atlasEncounters.emptiedPack(owner, enemy);
     if (!pack || pack.stage !== null || pack.objectId) return null;
-    if (owner.atlas.run.cleared.includes(pack.roomId) && challengeType(pack.roomId)) return null;
+    if (owner.atlas.run.cleared.includes(pack.roomId) && (pack.encounter || challengeType(pack.roomId))) return null;
     env.deps.atlas.markCleared(owner, pack.roomId);
-    return Object.hasOwn(env.deps.ATLAS.encounters, pack.encounter || '') ? pack.encounter : null;
+    return Object.hasOwn(env.deps.ATLAS.encounters, pack.encounter || '') ? pack : null;
 }
 
-export function* atlasSessionClearRoom(env, owner, zone, room, maps) {
-    const rewards = env.deps.atlasEncounters.rewards(zone, room, Math.random);
+function* payIncidentPrize(owner,zone,pack) {
+    const roll=encounterRoll(pack);
+    if(!roll?.unique || roll.profile.kind!==pack.encounter)return;
+    const cell=pack.dropCell ?? {gx:owner.gridPlayer.gx,gy:owner.gridPlayer.gy,isBoss:false,isElite:false};
+    yield {kind:'atlasSessionEffectIncidentPrize',args:[owner,roll,cell,zone]};
+}
+
+export function* atlasSessionClearRoom(env, owner, zone, pack, maps) {
+    const room = pack.encounter;
+    const rewards = env.deps.atlasEncounters.rewards(zone, room, Math.random, owner, pack);
+    yield* payIncidentPrize(owner,zone,pack);
     for (const [key, amount] of rewards) (yield { kind: 'atlasSessionEffectAwardEnemyLootCurrency', args: [key, amount] });
     const needsFallback = !rewards.length && (zone.pocket === room || zone.exploration?.challenges?.includes(room));
     if (needsFallback || Math.random() < env.deps.ATLAS.encounters[room].mapChance) maps.push(...env.deps.atlas.extraMap(owner));

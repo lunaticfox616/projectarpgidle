@@ -16,7 +16,7 @@ export function* regionStrike(env, target, pStats, { element, raw, from }) {
     const tier = (env.deps.getZone(env.owner.currentZoneId) || {}).tier || 1;
     const damage = Math.floor(Math.max(1, Math.floor(raw * (1 - env.deps.getEffectiveEnemyMitigation(element, tier, target, pStats) / 100)))
         * env.deps.loopMutation.takenMul(target, element));
-    env.deps.applyDamageToEnemyResource(target, damage);
+    env.deps.applyDamageToEnemyResource(target, damage, undefined, element);
     yield { kind: 'addBattleFx', args: ['hit', { enemyId: target.id, color: env.deps.getElementColor(element), damage, element,
         ...(from ? { stageKind: 'chainJump', chainFromEnemyId: from.id } : {}) }] };
     if (target.hp <= 0) env.deps.handleEnemyDeath(target, pStats);

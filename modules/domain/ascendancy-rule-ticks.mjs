@@ -29,7 +29,7 @@ export function* ascendNodeStrikeStorm(env, owner, pStats, now) {
     const shockStats = { ...pStats, sSkill: { ...(pStats.sSkill || {}), ele: 'light' } };
     const targets = (owner.enemies || []).filter(enemy => ascendNodeLiving(enemy) && env.deps.hasGridCell(enemy) && env.deps.getGridUnitDistance(owner.gridPlayer, enemy) <= ascendNodeValue(env, 'sa8').calmCells);
     for (const enemy of targets) {
-        const dealt = env.deps.applyDamageToEnemyResource(enemy, ascendNodeMitigatedBlow(env, owner, pStats, enemy, 'light', ascendNodeValue(env, 'sa8').stormPct));
+        const dealt = env.deps.applyDamageToEnemyResource(enemy, ascendNodeMitigatedBlow(env, owner, pStats, enemy, 'light', ascendNodeValue(env, 'sa8').stormPct), undefined, 'light');
         (yield { kind: 'ascendancyFx', args: ['hit', { enemyId: enemy.id, color: env.deps.getElementColor('light'), damage: dealt, duration: 240, element: 'light', syncToSwing: false }] });
         if (enemy.hp > 0) env.deps.applyEnemyAilmentFromHit(enemy, shockStats, dealt, false);
         else env.deps.handleEnemyDeath(enemy, pStats);
@@ -45,7 +45,7 @@ export function* ascendNodeBurst(env, owner, echo, pStats) {
     for (const enemy of targets) {
         const damage = echo.hits.reduce((best, hit) => (env.deps.getGridUnitDistance(hit, enemy) <= 1 ? Math.max(best, hit.damage) : best), 0);
         if (damage <= 0) continue;
-        const dealt = env.deps.applyDamageToEnemyResource(enemy, damage);
+        const dealt = env.deps.applyDamageToEnemyResource(enemy, damage, undefined, element);
         (yield { kind: 'ascendancyFx', args: ['hit', { enemyId: enemy.id, color: env.deps.getElementColor(element), damage: dealt, duration: 260, element, syncToSwing: false }] });
         if (enemy.hp <= 0) env.deps.handleEnemyDeath(enemy, pStats);
     }

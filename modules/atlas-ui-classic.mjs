@@ -18,6 +18,7 @@ const atlasUi = createAtlasView({
     get atlasMaps() { return atlasMaps; },
     get canPayCurrencyCosts() { return canPayCurrencyCosts; },
     get withSubjectParticle() { return withSubjectParticle; },
+    get getCurrencyInfo() { return getCurrencyInfo; },
     get ORB_DB() { return ORB_DB; },
     get payCurrencyCosts() { return payCurrencyCosts; },
     get STUMP_BOX_COLORS() { return STUMP_BOX_COLORS; },

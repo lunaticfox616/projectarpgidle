@@ -111,7 +111,7 @@ export class SocialItemCards {
     profileAffixHeaderText(item, explicit) {
         const kinds = explicit.map(st => st.kind).filter(Boolean);
         const used = kinds.length ? { prefix: kinds.filter(kind => kind === 'prefix').length, suffix: kinds.filter(kind => kind === 'suffix').length } : null;
-        return typeof this.deps.equipmentCrafting === 'object' ? this.deps.equipmentCrafting.affixHeader(item.rarity, explicit.length, used).text : this.deps._t('추가 옵션 ({length}/6)', { length: explicit.length });
+        return typeof this.deps.equipmentCrafting === 'object' ? this.deps.equipmentCrafting.affixHeader(item.rarity, explicit.length, used, item).text : this.deps._t('추가 옵션 ({length}/6)', { length: explicit.length });
     }
 
     profileExplicitStats(item) {

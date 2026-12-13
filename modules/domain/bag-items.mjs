@@ -7,6 +7,7 @@ class BagItems {
     isSpecial(item) { return ownShape(item) || (!!this.deps.wards && this.deps.wards.isWard(item)); }
     /** Unique jewel art uses its saved identity, including loose drops that do not have a bag slot yet. */
     jewelArt(item) {
+        if (item?.ringRelation) return 'assets/items/pixel-32/stories/17.png';
         const visuals = this.deps.visuals;
         return item && item.rarity === 'unique' && Object.hasOwn(visuals.uniqueJewelAssets, item.uniqueId)
             ? visuals.uniqueJewelAssets[item.uniqueId] : visuals.jewel;
@@ -59,6 +60,12 @@ class BagItems {
      * @returns {{ stored, protectOverflow, shardGain }} */
     addJewel(jewel, state) {
         asJewel(jewel);
+        if (jewel.reservedRing===true) {
+            delete jewel.reservedRing;
+            const before=state.inventory.length;
+            this.put(jewel,state,true);
+            return this.noted(state,{stored:true,protectOverflow:state.inventory.length===before,shardGain:0});
+        }
         if (this.put(jewel, state)) return this.noted(state, { stored: true, protectOverflow: false, shardGain: 0 });
         return { stored: false, protectOverflow: false, shardGain: 0 };
     }

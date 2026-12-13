@@ -119,9 +119,11 @@ const descriptions = createPlayerStatDescriptions({
     get WARRIOR_RAGE_STACK_MAX() { return WARRIOR_RAGE_STACK_MAX; }
 });
 const inputs = createPlayerStatInputs({
+    canSwapSuffix: (item,s) => ordinaryPick(s) && equipmentCrafting.storedAffixKind(item,s)==='suffix',
     itemEntries: owner => getPlayerStatSourceItemEntries(owner), resolveLists: (...args) => getResolvedEquipmentStatLists(...args),
     passiveNode: title => findAllocatedPassiveKeystone(title), keystone: (id, owner) => hasKeystone(id, owner),
     equipmentContributions: (...args) => getCombatEquipmentContributions(...args), talentEffects: () => getActiveTalentUniqueEffects(),
+    storySockets: owner => getSocketedJewels(owner),
     uniqueJewels: owner => getEquippedUniqueJewels(owner), mirroredJewels: owner => getMirroredRingJewels(owner),
     jewelStats: item => getJewelStats(item), addDefensePct: (...args) => addGlobalDefensePct(...args),
     appendKeystoneEffects: (...args) => pushBuildKeystoneUniqueEffects(...args),
@@ -296,3 +298,4 @@ function presentPlayerStatEvent(events) {
     return step.value;
 }
 safeExposeGlobals({ getAscendancyNodeStatMultipliers, collectCooldownStats, getProjectileTargetBreakdowns, collectOceanStats, applySituationalTakenReduction, grantTalentStoneShieldOnBlock, recoverEnergyShieldOnBlock, consumeLoneEvasionCounterMultiplier, advanceEnergyShieldRechargeOnCrit, triggerUniqueEnergyShieldBreakRecharge, getEquippedUniqueJewels, getLabyrinthShacklesDamageMultiplier, getAbsoluteFloorDamageRoll, getSolitaryHuntDoubleStrikeBonus, isDeferredTalentProjectileTargetEffect, applyTimedRewardStats, grantEliteTraitBuffFromEnemy, finishPlayerStats, appendPlayerDpsBreakdowns, getGemPresentation, getSupportGemPresentation, getSupportGemTier, getSkillGemLevels, getPlayerStats, equipmentStatCalculator });
+import { ordinaryPick } from './common/region-work.mjs';

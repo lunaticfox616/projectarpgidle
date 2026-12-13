@@ -48,7 +48,7 @@ function journalExplorationRoute({ deps }, id, { maxZoneId }) {
 
 function journalEndgameRoute(runtime, id, { loop }) {
     const { deps } = runtime;
-    if (/^rival_/.test(id)) return loop >= 31 ? { label: deps._t('버려진 날 보기'), tabId: 'tab-map', subtabId: 'map-explore-root-boss' } : null;
+    if (/^rival_/.test(id)) return loop >= 31 ? { label: deps._t('버려진 낙과 보기'), tabId: 'tab-map', subtabId: 'map-explore-root-boss' } : null;
     if (/^pinnacle_/.test(id)) return loop >= 31 ? { label: deps._t('최종 관문 보기'), tabId: 'tab-map', subtabId: 'map-explore-root-boss' } : null;
     if (id !== 'cosmos_astra' || loop < 31) return null;
     return journalCosmosRoute(runtime);
@@ -56,7 +56,7 @@ function journalEndgameRoute(runtime, id, { loop }) {
 
 function journalCosmosRoute({ deps }) {
     const progress = typeof deps.getCosmosCapstoneProgress === 'function' ? deps.getCosmosCapstoneProgress(deps.game.cosmosAtlas || {}) : null;
-    return progress?.canChallenge ? { label: deps._t('아스트라 도전 보기'), tabId: 'tab-map', subtabId: 'map-explore-root-boss' }
+    return progress?.canChallenge ? { label: deps._t('아리안로드 도전 보기'), tabId: 'tab-map', subtabId: 'map-explore-root-boss' }
         : { label: deps._t('우주계 진행 보기'), tabId: 'tab-map', subtabId: 'map-tab-cosmos' };
 }
 

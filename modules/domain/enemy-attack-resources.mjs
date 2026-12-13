@@ -1,4 +1,7 @@
+import { onStoryLifeLoss } from './story-gear.mjs';
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
+import { protectRelicHit, endureRelicHit, respondToRelicHit } from './incident-guard.mjs';
+import { afterGearHit } from './gear-guard.mjs';
 import { huntMatch } from '../common/atlas-hunt.mjs';
 function consumeEnergyShield(c, e, h) {
     c.owner.playerEnergyShield = Math.max(0, Math.floor(Number(c.owner.playerEnergyShield) || 0));
@@ -52,7 +55,10 @@ function losePlayerLife(c, e, h) {
         c.deps.addBattleFx('statusText', { text: c.deps._t('죽음 저항!'), color: '#d7b8ff', duration: 420 });
     }
     h.nextPlayerHp = c.deps.ascendancyNodeRules.onLifeDrop(c.pStats, c.owner.playerHp, h.nextPlayerHp, c.deps.getCombatTime());
+    endureRelicHit(c, h);
+    const lost=c.owner.playerHp-h.nextPlayerHp;
     c.owner.playerHp = h.nextPlayerHp;
+    onStoryLifeLoss(c,lost);
     if (typeof c.deps.recordPassiveKarmaLoss === 'function') {
         let playerResourceAfterHit = Math.max(0, Number(c.owner.playerHp) || 0)
                     + Math.max(0, Number(c.owner.playerEnergyShield) || 0);
@@ -136,8 +142,11 @@ function recordReceivedHit(c, e, h) {
 }
 
 export function commitEnemyHit(c, e, h) {
+    protectRelicHit(c, e.enemy, h);
     consumeHitShields(c, e, h);
     losePlayerLife(c, e, h);
+    if (c.pStats.skillReactions) afterGearHit(c, e.enemy, h);
+    if (c.pStats.incidentRelics) respondToRelicHit(c, h);
     triggerReceivedHit(c, e, h);
     recordReceivedHit(c, e, h);
 }

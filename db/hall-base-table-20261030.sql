@@ -3,7 +3,7 @@
 --   표를 비우고 다시 채우므로 여러 번 실행해도 같다. 게임의 베이스(BASE_ITEM_DB)가 바뀌면 다시 만들어 다시 실행한다.
 --   한 묶음이라 중간에 실패하면 표는 이전 그대로다. 표가 비어 있는 동안 베이스 줄은 장비가 들고 온 범위로만 검사하는데, saveVersion 20
 --   세이브의 베이스 줄은 범위를 들고 오지 않으므로 그동안은 값 천만·티어 20 검사만 받는다(거절은 없다).
--- 행: 1155개.
+-- 행: 1192개.
 
 begin;
 
@@ -1184,6 +1184,43 @@ insert into public.hall_base_table (base_id, stat_id, min_val, max_val) values
     ('gen__armor_energyShield_t20_4', 'resAll', 7, 10),
     ('gen__evasion_energyShield_t20_4', 'evasion', 169, 254),
     ('gen__evasion_energyShield_t20_4', 'energyShield', 247, 370),
-    ('gen__evasion_energyShield_t20_4', 'resAll', 7, 10);
+    ('gen__evasion_energyShield_t20_4', 'resAll', 7, 10),
+    ('cocoon_greatsword', 'flatDmg', 28, 42),
+    ('cocoon_greatsword', 'aspd', 6, 9),
+    ('cocoon_greatsword', 'baseBlockChance', 5, 5),
+    ('cocoon_scimitar', 'flatDmg', 28, 42),
+    ('cocoon_scimitar', 'crit', 4, 6),
+    ('cocoon_shortbow', 'flatDmg', 25, 38),
+    ('cocoon_shortbow', 'projectilePctDmg', 14, 21),
+    ('cocoon_shortbow', 'projectileExtraChance', 40, 60),
+    ('cocoon_censer', 'flatDmg', 26, 39),
+    ('cocoon_censer', 'lightPctDmg', 11, 16),
+    ('cocoon_censer', 'regen', 0.3, 0.5),
+    ('cocoon_orb', 'flatDmg', 18, 27),
+    ('cocoon_orb', 'summonPctDmg', 20, 31),
+    ('cocoon_orb', 'summonHpPct', 14, 21),
+    ('cocoon_flask', 'flatDmg', 25, 38),
+    ('cocoon_flask', 'potionPctDmg', 16, 24),
+    ('cocoon_flask', 'aoePctDmg', 8, 12),
+    ('palm_greatsword', 'flatDmg', 28, 42),
+    ('palm_greatsword', 'aspd', 6, 9),
+    ('palm_greatsword', 'baseBlockChance', 5, 5),
+    ('palm_scimitar', 'flatDmg', 28, 42),
+    ('palm_scimitar', 'crit', 4, 6),
+    ('palm_shortbow', 'flatDmg', 25, 38),
+    ('palm_shortbow', 'projectilePctDmg', 14, 21),
+    ('palm_shortbow', 'projectileExtraChance', 40, 60),
+    ('palm_censer', 'flatDmg', 26, 39),
+    ('palm_censer', 'lightPctDmg', 11, 16),
+    ('palm_censer', 'regen', 0.3, 0.5),
+    ('palm_orb', 'flatDmg', 18, 27),
+    ('palm_orb', 'summonPctDmg', 20, 31),
+    ('palm_orb', 'summonHpPct', 14, 21),
+    ('palm_flask', 'flatDmg', 25, 38),
+    ('palm_flask', 'potionPctDmg', 16, 24),
+    ('palm_flask', 'aoePctDmg', 8, 12),
+    ('sap_conduit', 'evasion', 62, 93),
+    ('sap_gate', 'flatHp', 25, 38),
+    ('sap_gate', 'dr', 1, 2);
 
 commit;

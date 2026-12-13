@@ -1,5 +1,11 @@
 export function flowerWallet(runtime) { return runtime.state.FLOWER_COLORS.flatMap(color => [runtime.deps.stumpBox.storedFlowerCount(runtime.deps.game, color, false), runtime.deps.stumpBox.storedFlowerCount(runtime.deps.game, color, true)]); }
 
+export function atlasSpoilsLine(runtime,roll) {
+    if(!roll?.unique)return '';
+    const {atlasEncounters,game,getCurrencyInfo,_t}=runtime.deps;
+    return atlasEncounters.uniqueSpoils(roll,game).map(([key,n])=>_t(getCurrencyInfo(key).name)+' '+n).join(', ');
+}
+
 export function ledger(runtime) { return runtime.deps.game.atlas; }
 
 /** 열린 싸움이 선 천문도의 노드: 보스 자리가 치르는 싸움은 그 자리(기억 싸움과 원정 판은 제 노드). 열린 것이 없으면 null. */

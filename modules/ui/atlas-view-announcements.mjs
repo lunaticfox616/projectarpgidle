@@ -1,9 +1,11 @@
-import { nodeName, mapName, tierLabel } from './atlas-view-model.mjs';
+import { prizeHint } from '../common/incident-prize.mjs';
+import { encounterRoll, encounterTitle, doubleBloom, passageName } from '../common/encounter-roll.mjs';
+import { atlasSpoilsLine, nodeName, mapName, tierLabel } from './atlas-view-model.mjs';
 import { lostRewards } from './atlas-view-results.mjs';
 
 export function dropsText(runtime, detail) {
     const parts = [];
-    if (detail.room) parts.push(`${detail.golden ? `${runtime.deps.ATLAS.goldenRoom.prefix} ` : ''}${runtime.deps.ATLAS.encounters[detail.room].name} 정리: ${detail.rewards.map(([key, n]) => `${(0, runtime.deps._t)(runtime.deps.ORB_DB[key].name)} ${n}`).join(', ') || (0, runtime.deps._t)('보상 없음')}`);
+    if (detail.room) parts.push(`${detail.golden ? `${runtime.deps.ATLAS.goldenRoom.prefix} ` : ''}${runtime.deps.ATLAS.encounters[detail.room].name} 정리: ${detail.rewards.map(([key, n]) => `${(0, runtime.deps._t)(runtime.deps.getCurrencyInfo(key).name)} ${n}`).join(', ') || (0, runtime.deps._t)('보상 없음')}`);
     if (detail.maps.length) parts.push(detail.maps.map(map => mapName(runtime, map)).join(', '));
     if (detail.fragments.length) parts.push(`각인 ${detail.fragments.map(id => runtime.deps.atlas.fragment(id).name).join(', ')}`);
     // 깨어난 뒤 제단 · 리그 방의 재료(js/atlas-endgame.js roomItems): 보스를 잡아야 보관함에 들어온다.
@@ -55,10 +57,35 @@ function clearTier(runtime, detail) {
     return tierLabel(runtime, detail.tier, !detail.board && !detail.memory?.spoils && runtime.deps.atlas.node(detail.nodeId)?.kind === 'map');
 }
 
+function expeditionName(runtime,type,roll,site) {
+    const {ATLAS,_t}=runtime.deps;
+    const name=site?.crown?_t('검은 대관식'):_t(ATLAS.encounters[type].name);
+    if (!site?.graft) return encounterTitle(roll,name,_t);
+    return _t('겹뿌리 원정 / {host} × {guest}',{host:name,guest:_t(ATLAS.encounters[site.graft].name)});
+}
+
+function expeditionNotice(runtime,type) {
+    const {game,_t}=runtime.deps;
+    const roll=encounterRoll(game.actExploration?.packs[0]);
+    const site=game.atlas.run.passages?.sites.find(row=>row.type===type);
+    const crown=site?.crown, bloom=doubleBloom(game.atlas.run,site);
+    const title=expeditionName(runtime,type,roll,site);
+    if(!roll?.unique)return title;
+    const extra=atlasSpoilsLine(runtime,roll);
+    return [bloom && _t('겹꽃이 핀 밤'),title,_t(roll.special.rule),prizeHint(roll,game,_t,crown || bloom),extra && _t('추가 전리품')+' '+extra].filter(Boolean).join(' / ');
+}
+
+function passageNotice(runtime,type) {
+    const {game,ATLAS,_t}=runtime.deps, run=game.atlas.run;
+    const site=run.passages?.sites.find(row=>row.type===type);
+    const name=_t(passageName(run,site,ATLAS.encounters[type].name));
+    return _t('바닥이 갈라져 {name} 입구가 열렸습니다. 바닥의 틈을 눌러 들어가세요.',{name});
+}
+
 export function announce(runtime, detail) {
     const text = {
-        passage: () => runtime.deps._t('바닥이 갈라져 {name} 입구가 열렸습니다. 바닥의 틈을 눌러 들어가세요.', {name:runtime.deps._t(runtime.deps.ATLAS.encounters[detail.type].name)}),
-        expedition: () => runtime.deps._t('{name}에 들어왔습니다. 안쪽의 목표를 마치면 원래 지도로 돌아갑니다.', {name:runtime.deps._t(runtime.deps.ATLAS.encounters[detail.type].name)}),
+        passage: () => passageNotice(runtime,detail.type),
+        expedition: () => expeditionNotice(runtime,detail.type),
         board: () => detail.message,
         omen: () => (0, runtime.deps._t)('🔮 뿌리를 품은 몬스터에게서 {name}를 얻었습니다.', { name: (0, runtime.deps._t)(runtime.deps.ORB_DB[detail.key].name) }),
         complete: () => `🗺️ ${detail.name} ${clearTier(runtime, detail)} 완료${detail.first ? (0, runtime.deps._t)(', 첫 완료') : ''}${detail.bonus ? (0, runtime.deps._t)(', 보너스 달성') : ''}${detail.drops ? (0, runtime.deps._t)(', 지침 {drops}개', { drops: detail.drops }) : ''}`

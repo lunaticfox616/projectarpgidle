@@ -1,3 +1,4 @@
+import { storyMaterials } from '../data/story-materials.mjs';
 import { finishHeld, finishKeys } from '../data/equipment-finishes.mjs';
 import { stripDecorativeEmoji } from '../common/text.mjs';
 /** 수확 계열의 식물(그 색의 꽃, 열매, 덩굴, 뿌리)이 없을 때의 말. */
@@ -35,20 +36,24 @@ export function catalogList(ctx) {
     catalogCapture(ctx);
     const query=ctx.state.query.normalize('NFC').toLocaleLowerCase(ctx.deps.i18n.locale);
     const keys=Object.keys(ctx.deps.ORB_DB).filter(ctx.handlers.listed)
-        .filter(key=>(ctx.state.category==='all'||catalogGroup(ctx, key)===ctx.state.category)&&(!ctx.state.ownedOnly||finishHeld(ctx.deps.game.currencies,key)>0))
+        .filter(key=>(ctx.state.category==='all'||catalogGroup(ctx, key)===ctx.state.category)&&(ctx.state.jewelOnly||!ctx.state.ownedOnly||finishHeld(ctx.deps.game.currencies,key)>0))
         .filter(key=>!query||[name(ctx,key),ctx.deps._t(catalogSummary(ctx,key)),ctx.deps._t(ctx.deps.ORB_DB[key].desc)].join(' ').normalize('NFC').toLocaleLowerCase(ctx.deps.i18n.locale).includes(query));
     ctx.state.dialog.querySelector('.cl-resource-list').innerHTML=keys.map(ctx.handlers.catalogCard).join('')||`<p class="cl-resource-empty">${ctx.deps._t('해당하는 재화가 없습니다.')}</p>`;
     ctx.state.dialog.querySelector('.cl-resource-count').textContent=(0, ctx.deps._t)('{length}종', { length: keys.length });
+}
+
+function canOpenResource(ctx,key) {
+    return ctx.state.recipes.some(row=>row.key===key) || /^(spore|fossil)/.test(key);
 }
 
 export function catalogSelect(ctx, key) {
     if(!listed(ctx, key))return;
     ctx.state.inspected=key;catalogList(ctx);
     const detail=ctx.state.dialog.querySelector('.cl-resource-detail');
-    const available=ctx.state.recipes.some(row=>row.key===key)||/^(spore|fossil)/.test(key);
+    const available=canOpenResource(ctx,key);
     const label=['fossil','fossilPrimal','fossilAncientPrimal'].includes(key)?ctx.deps._t('정제/복원 열기'):ctx.deps._t('제작실에서 선택');
     const state=ctx.state.useState(key), blocked=state&&!state.enabled;
-    detail.innerHTML=`<div><strong>${styledName(ctx, key)}</strong><p>${catalogDescription(ctx, key)}</p>${blocked?`<small class="cl-use-reason">${esc(ctx, state.reason)}</small>`:''}</div>${available?`<button type="button" data-apply ${blocked&&!finishKeys.includes(key)?'disabled':''}>${label}</button>`:''}`;
+    detail.innerHTML=`<div><strong>${styledName(ctx, key)}</strong><p>${catalogDescription(ctx, key)}</p>${blocked?`<small class="cl-use-reason">${esc(ctx, state.reason)}</small>`:''}</div>${available?`<button type="button" data-apply ${blocked&&!finishKeys.includes(key)&&!storyMaterials.includes(key)?'disabled':''}>${label}</button>`:''}`;
     detail.hidden=false;
     const selectedCard=ctx.state.dialog.querySelector(`[data-resource="${key}"]`);
     if(selectedCard){selectedCard.focus({preventScroll:true});selectedCard.scrollIntoView({block:'nearest',inline:'nearest'});}
@@ -61,7 +66,7 @@ export function catalogRenderNavigation(ctx) {
     ctx.state.dialog.querySelector('#cl-catalog-title').textContent=title;
     if(ctx.state.craftingOnly&&ctx.state.category==='omen')ctx.state.category='all';
     ctx.state.dialog.querySelectorAll('[data-category]').forEach(tab=>{
-        tab.hidden=ctx.state.craftingOnly&&tab.dataset.category==='omen';
+        tab.hidden=ctx.state.jewelOnly || (ctx.state.craftingOnly&&tab.dataset.category==='omen');
         tab.setAttribute('aria-pressed',String(tab.dataset.category===ctx.state.category));
     });
 }
@@ -70,11 +75,13 @@ export function catalogOpen(ctx, available, callback, settings={}) {
     ctx.state.recipes=available;ctx.state.onSelect=callback;ctx.state.active=settings.active||'';ctx.state.inspected='';
     ctx.state.craftingOnly=!!settings.craftingOnly;
     ctx.state.methods=!!settings.methods;
-    if(ctx.state.methods)ctx.state.category='all';
+    ctx.state.jewelOnly=!!settings.jewelOnly;
+    if(ctx.state.methods||ctx.state.jewelOnly)ctx.state.category='all';
     ctx.state.useState=settings.useState;
     ctx.state.openerId=ctx.deps.document.activeElement?.id||'cl-inventory-open';
     catalogCapture(ctx);if(!ctx.state.dialog)catalogCreate(ctx);
     catalogRenderNavigation(ctx);
+    ctx.state.dialog.querySelector('.cl-resource-tools label').hidden=ctx.state.jewelOnly;
     ctx.state.query='';ctx.state.dialog.querySelector('input[type="search"]').value='';
     ctx.state.dialog.querySelector('.cl-resource-detail').hidden=true;catalogList(ctx);ctx.state.dialog.querySelector('.cl-resource-list').scrollTop=0;if(!ctx.state.dialog.open)ctx.state.dialog.showModal();
     catalogSelectOpeningResource(ctx, settings.inspect);
@@ -117,7 +124,7 @@ export function esc(ctx, value) { return (0, ctx.deps.escapeHTML)(String(value))
 
 export function name(ctx, key) { return stripDecorativeEmoji((0, ctx.deps._t)(ctx.deps.ORB_DB[key].name)); }
 
-export function listed(ctx, key) { return catalogVisible(ctx, key)&&(!ctx.state.craftingOnly||!ctx.state.separateMaterials.has(key)); }
+export function listed(ctx, key) { return (!ctx.state.jewelOnly || key==='skyDew')&&catalogVisible(ctx, key)&&(!ctx.state.craftingOnly||!ctx.state.separateMaterials.has(key)); }
 
 export function styledName(ctx, key) {
     const localizedName = esc(ctx, (0, ctx.deps._t)(ctx.deps.ORB_DB[key].name));

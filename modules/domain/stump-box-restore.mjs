@@ -186,6 +186,8 @@ export function stumpRestoreCodex(env, raw, box) {
 /** Save boundary (idempotent; mergeDefaults runs it on every load, cloud apply and replay commit): repairs the box,
  * then grants it to saves that already cleared act 10 or reached loop 2. The repaired box is in place first, because
  * the unlocks (seal cells, graft ranks) read its journal. */
+function storyCell(cell,count) {return Number.isInteger(cell) && cell>=0 && cell<count ? cell : null;}
+
 export function stumpRestore(env, state) {
     stumpInvalidatePlacementUndo(env, state);
     const raw = state.stumpBox, box = stumpEmpty(env);
@@ -195,6 +197,8 @@ export function stumpRestore(env, state) {
         box.via = typeof raw.via === 'string' ? raw.via : null;
         // 둘째 시작 씨앗의 영수증은 옛 저장에서 수액의 것이었다(2026-11-04)
         box.starter = { seed: !!(raw.starter && raw.starter.seed), second: !!(raw.starter && (raw.starter.second || raw.starter.sap)) };
+        box.storyPlanted=raw.storyPlanted===true;
+        box.storyCenter=storyCell(raw.storyCenter,env.CELLS);
         stumpRestoreItems(env, raw, box, stumpRollCeiling(env, state));
         box.nextId = Math.max(Number.isSafeInteger(raw.nextId) ? raw.nextId : 1, ...box.items.map(item => item.id + 1), 1);
         stumpRestoreHarvest(env, raw.harvest, box, raw.version);

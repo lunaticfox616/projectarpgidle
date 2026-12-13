@@ -105,7 +105,12 @@
     }
     .ab-badge.is-here { top: auto; right: auto; bottom: 0; left: 50%; transform: translateX(-50%); color: #2a2010; background: var(--ab-brass-2); border-color: #f2dc9f; }
 
-    /* 종류: 테두리 색으로만 구분 */
+    .ab-grain { display: block; width: 80%; height: 80%; image-rendering: pixelated; object-fit: contain; }
+    .ab-grains { display: flex; gap: 4px 8px; flex-wrap: wrap; justify-content: space-between; margin-block: 8px 4px; }
+    .ab-grains span { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--ab-text-2); }
+    .ab-grains b { color: var(--ab-brass-2); }
+    .ab-dice .ab-grain, .ab-grains .ab-grain { width: 22px; height: 22px; }
+    .ab .ab-aim { width: 100%; min-height: 40px; margin-top: 6px; color: var(--ab-brass-2); }
     .ab .k-boost .ab-node, .ab .k-claim .ab-node { border-color: var(--ab-brass); color: var(--ab-brass-2); }
     .ab .k-risk .ab-node { border-color: var(--ab-risk); background: var(--ab-risk-deep); color: #e9a184; }
     .ab .k-rest .ab-node { border-color: var(--ab-rest); color: var(--ab-rest); }

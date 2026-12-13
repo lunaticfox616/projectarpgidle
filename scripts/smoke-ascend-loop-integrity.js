@@ -60,8 +60,13 @@ async function main() {
     run(`game=mergeDefaults({heroSelectionInitialized:true,selectedClassId:'warrior',season:4,loopCount:4});
         game.ascendClass='warrior';game.ascendKeystones=['w2'];game.ascendKeystonePoints=4;
         game.cosmosTwinKeystones=['a3'];game.warriorRhythmStacks=5;game.warriorRhythmExpiresAt=999;
+        game.currencies.sapElbow=6;game.currencies.palmTrace4=1;game.currencies.skySeed=1;
+        game.craftingWorkspace.orders={sky:'feed'};
+        game.craftingWorkspace.lessons=['flare'];
         triggerSeasonReset();`);
     assert.deepEqual(json('[game.ascendKeystones,game.ascendKeystonePoints,game.cosmosTwinKeystones,game.warriorRhythmStacks]'), [[],0,[],0]);
+    assert.deepEqual(json('[game.currencies.sapElbow,game.currencies.palmTrace4,game.currencies.skySeed,game.craftingWorkspace.orders,game.craftingWorkspace.lessons]'),
+        [6,1,1,{sky:'feed'},['flare']], 'materials, old prepaid hunts and learned traits survive a loop');
     console.log('smoke-ascend-loop-integrity passed');
 }
 main().catch(error => { console.error(error); process.exitCode=1; });

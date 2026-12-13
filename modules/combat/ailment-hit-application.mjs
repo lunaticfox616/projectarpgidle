@@ -138,7 +138,7 @@ function burstFullCatalystAilments(env, enemy, pStats) {
         ail.time = 0;
     });
     if (burst > 0) {
-        env.deps.applyDamageToEnemyResource(enemy, burst);
+        env.deps.applyDamageToEnemyResource(enemy, burst, '파열 용해');
         env.owner.catalystBurstReadyAt = now + 1000;
     }
 }

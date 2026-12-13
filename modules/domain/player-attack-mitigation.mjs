@@ -1,3 +1,4 @@
+import { incidentStrike } from './incident-strikes.mjs';
 import { CURSE_ELEMENT_SHRED_KEYS } from './enemy-mitigation.mjs';
 
 // Ordered combat stages. c is cast-local; h is contact-local; dependencies are explicit at the classic boundary.
@@ -282,4 +283,5 @@ export function mitigatePlayerContact(c, h) {
     applyHunterVulnerability(c, h);
     refreshHitCurse(c, h);
     applyFirstStrikeAndDistance(c, h);
+    if(c.pStats.incidentStrikes && h.dmg>0)incidentStrike(c,h);
 }

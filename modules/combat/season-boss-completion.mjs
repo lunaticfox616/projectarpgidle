@@ -17,11 +17,11 @@ export function* clearFinishSeasonBossEncounter(env, zone) {
 export function* clearNoteRivalBladeKill(env, zone, firstRootBossClear) {
     env.deps.markLoopSpecialBossKill(zone.id);
     if (zone.journalId && firstRootBossClear && typeof env.deps.unlockJournalEntry === 'function') env.deps.unlockJournalEntry(zone.journalId);
-    if (zone.capstoneRival) return (yield { kind: 'finishSay', args: [env.deps._t('🗡️ 완성작이 무릎 꿇었습니다. 버려진 날이 벼려진 날을 이겼습니다.'), 'loot-unique'] });
+    if (zone.capstoneRival) return (yield { kind: 'finishSay', args: [env.deps._t('완성작이 무릎을 꿇었습니다. 고치 안에서 아홉 목소리가 울립니다.'), 'loot-unique'] });
     let killedRivals = (env.owner.loopProgressCurrent && Array.isArray(env.owner.loopProgressCurrent.specialBosses)) ? env.owner.loopProgressCurrent.specialBosses : [];
     let remaining = env.deps.SEASON_BOSS_ZONES.filter(rival => rival.rivalBlade && !rival.capstoneRival && !killedRivals.includes(rival.id)).length;
-    if (remaining > 0) (yield { kind: 'finishSay', args: [env.deps._t('🗡️ 버려진 날 격파! 이번 루프에 남은 날: {remaining}개 (모두 꺾으면 「완성작」이 나타납니다)', { remaining }), 'season-up'] });
-    else (yield { kind: 'finishSay', args: [env.deps._t('🗡️ 다섯 날이 모두 꺾였습니다. 「일곱 번째 날 - 완성작」이 결투를 기다립니다.'), 'loot-unique'] });
+    if (remaining > 0) (yield { kind: 'finishSay', args: [env.deps._t('버려진 낙과 격파! 이번 루프에 남은 낙과 {remaining}명', { remaining }), 'season-up'] });
+    else (yield { kind: 'finishSay', args: [env.deps._t('다섯 낙과가 잠들고 제7호 낙과 「완성작」이 깨어났습니다.'), 'loot-unique'] });
 }
 
 /** After a root boss: with repeat on and a key left, spend it and fight again; else back to the auto progress zone. */

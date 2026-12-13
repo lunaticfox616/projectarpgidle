@@ -1,3 +1,4 @@
+import { beginStoryCast } from './story-actions.mjs';
 // Ordered combat stages. c is cast-local; h is contact-local; dependencies are explicit at the classic boundary.
 
 function startAttack(c) {
@@ -9,22 +10,6 @@ function startAttack(c) {
     if (!c.isStageReplay && typeof c.deps.isTalentPlayerAttackDisabled === 'function' && c.deps.isTalentPlayerAttackDisabled()) return false;
     c.skillName = c.options.skillName || c.owner.activeSkill;
     c.channelContinuationRequested = !c.isStageReplay && c.deps.consumeCombatChannelContinuation(c.skillName);
-}
-
-function tickQueenBees(c) {
-    if (!c.isStageReplay && Array.isArray(c.owner.queenBees) && c.owner.queenBees.length > 0) {
-        let now = c.deps.getCombatTime();
-        c.owner.queenBees = c.owner.queenBees.filter(bee => bee && (bee.expiresAt || 0) > now && (bee.attacksLeft || 0) > 0);
-        c.owner.queenBees.forEach(bee => {
-            if (now < (bee.nextAt || 0)) return;
-            bee.nextAt = now + 1000;
-            bee.attacksLeft = Math.max(0, Math.floor((bee.attacksLeft || 0) - 1));
-            let target = (c.owner.enemies || []).find(e => e && e.hp > 0);
-            if (!target) return;
-            let beeDmg = Math.max(1, Math.floor((c.pStats.baseDmg || 1) * ((bee.hitPct || 125) / 100)));
-            c.deps.applyDamageToEnemyResource(target, beeDmg);
-        });
-    }
 }
 
 function prepareTalentAttack(c) {
@@ -170,6 +155,7 @@ function readTalentAttackMultiplier(c) {
 function queueInitialCast(c) {
     if (!c.isStageReplay) {
         c.deps.queuePlayerAttackSequence(c.pStats, c.pendingStages, {
+            storyCast: beginStoryCast(c),
             skillName: c.skillName, forcedCrit: c.isCrit, forcedElement: c.swingElement, stageCount: c.stageCount,
             talentAttackMultiplier: c.talentAttackMul, attackDamageMultiplier: c.colosseumStrikeMul,
             talentMoonReturn: c.talentMoonReturn, attackHitGuardCounts: c.attackHitGuardCounts, passiveKarmaContext: c.passiveKarmaContext,
@@ -248,7 +234,6 @@ function createHitTracking(c) {
 // Called once in the original order; false cancels only this cast/contact.
 export function preparePlayerCast(c) {
     if (startAttack(c) === false) return false;
-    tickQueenBees(c);
     prepareTalentAttack(c);
     prepareColosseumStrike(c);
     if (selectAttackTargets(c) === false) return false;

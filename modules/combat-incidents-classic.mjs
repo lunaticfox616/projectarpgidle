@@ -1,5 +1,6 @@
 import { incidentDressPacks } from './combat/incident-packs.mjs';
 import { incidentGlazeOf } from './rendering/incident-colors.mjs';
+import { tickStoryHunt, killStoryHunt } from './combat/story-hunts.mjs';
 import { incidentTick } from './combat/incident-room.mjs';
 import { incidentOnKill } from './combat/incident-rewards.mjs';
 import { incidentNoteDamage } from './combat/incident-lucky-damage.mjs';
@@ -44,7 +45,21 @@ const deps = {
     get getRealmEquipmentHiddenTierCap() { return getRealmEquipmentHiddenTierCap; },
     get generateUniqueItem() { return generateUniqueItem; },
     get keepEquipmentDrop() { return keepEquipmentDrop; },
+    get MOD_DB() { return MOD_DB; },
+    get getAvailableMods() { return getAvailableMods; },
+    get rollAffixValueInTierRange() { return rollAffixValueInTierRange; },
+    get getItemCraftTier() { return getItemCraftTier; },
+    get pickWeightedMod() { return pickWeightedMod; },
+    get rollAffixValue() { return rollAffixValue; },
+    get BASE_ITEM_DB() { return BASE_ITEM_DB; },
+    get createItemFromBase() { return createItemFromBase; },
+    get generateJewelDrop() { return generateJewelDrop; },
+    get receiveJewelDrop() { return receiveJewelDrop; },
+    get placeFloorItem() { return placeFloorItem; },
+    get talismans() { return talismans; },
+    get stumpBox() { return stumpBox; },
     get pickParticle() { return pickParticle; },
+    get getGridBlockedCells() { return getGridBlockedCells; },
     get canPlaceGridFootprint() { return canPlaceGridFootprint; }
 };
 const env = { get owner() { return game; }, deps, runtime: createIncidentState() };
@@ -57,8 +72,8 @@ function runIncidentCommands(commands) {
 const combatIncidents = Object.freeze({
     dressPacks(zone, map, packs) { return incidentDressPacks(env, zone, map, packs); },
     glazeOf(enemy) { return incidentGlazeOf(env, enemy); },
-    tick() { return runIncidentCommands(incidentTick(env)); },
-    onKill(enemy, zone) { return runIncidentCommands(incidentOnKill(env, enemy, zone)); },
+    tick() { tickStoryHunt(env); return runIncidentCommands(incidentTick(env)); },
+    onKill(enemy, zone) { runIncidentCommands(killStoryHunt(env,enemy,zone)); return runIncidentCommands(incidentOnKill(env, enemy, zone)); },
     noteDamage(enemy, dealt) { return runIncidentCommands(incidentNoteDamage(env, enemy, dealt)); },
     testSpawn(rainbow = false) { return incidentTestSpawn(env, rainbow); },
     testYawn() { return runIncidentCommands(incidentTestYawn(env)); },

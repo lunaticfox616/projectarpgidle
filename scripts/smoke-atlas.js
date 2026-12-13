@@ -985,7 +985,8 @@ for(const mode of ['abandon','outside-abandon','last-portal-defeat']) {
 {
     const {run: closeMap}=fixture(846);
     closeMap(`game=mergeDefaults({...game,season:50});game.maxZoneId=29;game.currentZoneId=29;game.loopProgressCurrent.chaos20Cleared=true;
-        game.settings.showDeathNotice=false;game.settings.mapCompleteAction='stop';game.settings.autoSalvageEnabled=false;atlas.sync(game);game.atlas.sextant=true;`);
+        game.settings.showDeathNotice=false;game.settings.mapCompleteAction='stop';game.settings.autoSalvageEnabled=false;
+        game.settings.autoEquipEmptySlots=false;atlas.sync(game);game.atlas.sextant=true;`);
     assert.equal(closeMap('atlasRun.open(game.atlas.stash[0].uid)'),'');
     closeMap(`var mapRun=game.actExploration, ground=actExplorationState.groundLoot, bossPack=mapRun.packs.find(pack=>pack.stage===0);
         var bossRoom=actExplorationMap.forRun(mapRun).rooms.find(room=>room.id===bossPack.roomId);
@@ -1007,7 +1008,7 @@ for(const mode of ['abandon','outside-abandon','last-portal-defeat']) {
     closeMap('game=mergeDefaults(JSON.parse(serializeSaveState(game)));');
     assert.equal(closeMap('game.currencies.sapBud')-before[0],7,'floor currency is paid');
     assert.equal(closeMap('game.currencies.magicBud')-before[1],16,'the boss room floor and the held boss currency are paid once');
-    assert.equal(closeMap('game.inventory.some(item=>item.id===bossDrop.id)'),true,'the held boss equipment is delivered');
+    assert.equal(closeMap('game.inventory.filter(item=>item.id===bossDrop.id).length'),1,'the held boss equipment is delivered exactly once');
     assert.equal(closeMap('game.atlas.lastResult.loot.currencies.magicBud'),16,'the receipt matches what was paid');
     assert.equal(closeMap('game.atlas.lastResult.closeReason'),'abandoned','the result records a closed map');
 }

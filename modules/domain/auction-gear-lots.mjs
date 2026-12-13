@@ -100,7 +100,7 @@ function auctionBaseCost(env, baseId) {
 export function auctionBaseWorth(env, item) {
     const rule = GEAR.base, cost = auctionBaseCost(env, item.baseId);
     const quality = Math.max(0, Math.floor(Number(item.quality) || 0)) * Math.max(...GEAR.quality.materials.map(auctionMaterialBase));
-    return (cost.rank >= rule.goodRank ? cost.dew * rule.good : 0) + (item.exceptionalBase ? cost.dew * rule.exceptional : 0) + quality;
+    return (cost.rank >= rule.goodRank ? cost.dew * rule.good * (item.twinSplit ? 0.5 : 1) : 0) + (item.exceptionalBase ? cost.dew * rule.exceptional : 0) + quality;
 }
 
 /** The average place of a unique's variable lines in their roll ranges (valMin..valMax as the generator stamped them): 0 at the bottom, 1 at

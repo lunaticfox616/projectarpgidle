@@ -14,9 +14,9 @@ class CurrencyDropRules {
             [6, enemy => enemy.isBoss, mul => 0.018 * mul, 'blessing', 1],
             [6, enemy => enemy.isElite, mul => 0.004 * mul, 'blessing', 1],
             [6, (enemy, zone) => enemy.isBoss && zone.type === 'abyss' && Number(zone.id) >= 19, () => 0.0125, 'beastKeyCerberus', 1],
-            // 버려진 날붙이 도전권 (루프 31+): 심층 콘텐츠 보스가 드랍한다. 루프당 결투 6회(다섯 날 + 완성작)를 노린 넉넉한 확률.
+            // 버려진 낙과 도전권 (루프 31+): 심층 콘텐츠 보스가 드랍한다. 루프당 결투 6회(다섯 낙과 + 완성작)를 노린 넉넉한 확률.
             [31, (enemy, zone) => enemy.isBoss && this.isDeepRivalKeyZone(zone), mul => 0.10 * mul, 'rivalKey', 1],
-            // 잔향체 아스트라 도전권 (루프 31+): 우주계 은하 보스(planet-45~49)가 드랍한다.
+            // 아리안로드 도전권 (루프 31+): 우주계 은하 보스(planet-45~49)가 드랍한다.
             [31, (enemy, zone) => enemy.isBoss && zone.type === 'cosmos', () => 0.15, 'cosmosSovereignKey', 1]
         ]);
         this.underworldRules = Object.freeze([

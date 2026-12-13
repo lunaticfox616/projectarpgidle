@@ -28,6 +28,6 @@ const explorationObjects={
     name(row) {return part0.propName({deps,memo}, row);},
     solid(row) {return part0.propSolid(row);},
     solidCells(run) {return part0.propSolidCells(run);},
-    autoTarget(run) {return part0.propAutoTarget({deps,memo}, run);}
+    autoTarget(run,mode) {return part0.propAutoTarget({deps,memo}, run,mode);}
 };
 actExplorationState.objects=explorationObjects;

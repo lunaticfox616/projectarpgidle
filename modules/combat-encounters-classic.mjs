@@ -86,6 +86,7 @@ const deps = {
     get atlasFinds() { return atlasFinds; },
     get bossVariants() { return typeof bossVariants === 'undefined' ? undefined : bossVariants; },
     get combatIncidents() { return combatIncidents; },
+    get stumpBox() { return stumpBox; },
     get createEnemy() { return createEnemy; },
     get dressWoodsmanEchoDummy() { return dressWoodsmanEchoDummy; },
     get findFreeGridCell() { return findFreeGridCell; },
