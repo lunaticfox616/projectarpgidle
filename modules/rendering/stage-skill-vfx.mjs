@@ -243,5 +243,9 @@ export function createStageSkillVfx(deps) {
     const assets = createStageSkillSheets(deps);
     const instance = new StageSkillVfx(deps, assets);
     return Object.freeze({ ready: assets.vfxReady, play: instance.vfxPlay.bind(instance), paint: instance.vfxPaint.bind(instance), watch: instance.vfxWatch.bind(instance), draw: instance.vfxDraw.bind(instance), tick: instance.vfxTick.bind(instance), stamp: instance.vfxStamp.bind(instance), now: instance.vfxNow, projection: instance.vfxProjection, clipOf: assets.vfxClipOf, picture: assets.vfxPicture,
+        clipHeight: ref => {
+            const clip = assets.vfxClipOf(ref);
+            return clip ? assets.vfxClipBox(ref.split('@')[0]).h * (clip.sc || 1) : 0;
+        },
         clipWidth: assets.vfxClipWidth, clipLength: assets.vfxClipLength, keepStrips: (owner, refs) => assets.vfxKeepStrips(owner, refs, instance.live), clear: instance.vfxClear.bind(instance), dispose: () => { instance.vfxClear(); assets.dispose(); }, HIT: instance.HIT });
 }

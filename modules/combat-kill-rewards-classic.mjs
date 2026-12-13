@@ -60,6 +60,15 @@ export const drops = createEnemyDropRolls({ ROOM_INVADER, SUPPORT_GEM_DB, FOSSIL
 });
 
 export const loot = createKillLoot(delivery, drops, {
+    get getAvailableMods() { return getAvailableMods; },
+    get rollAffixValueInTierRange() { return rollAffixValueInTierRange; },
+    get getItemCraftTier() { return getItemCraftTier; },
+    get getFossilExclusivePool() { return getFossilExclusivePool; },
+    get pickWeightedMod() { return pickWeightedMod; },
+    get createItemFromBase() { return createItemFromBase; },
+    get BASE_ITEM_DB() { return BASE_ITEM_DB; },
+    get equipmentCrafting() { return equipmentCrafting; },
+    get rollAffixValue() { return rollAffixValue; },
     get orbKeys() { return ORB_DB; },
     random: () => Math.random(), get variants() { return equipmentDropVariants; },
     get generateEquipment() { return generateEquipmentDrop; }, get rootWeapon() { return getRootMonsterWeapon; },
@@ -166,6 +175,10 @@ const rewardDeps = {
     get mobilitySkill() { return mobilitySkill; },
     get SKILL_DB() { return SKILL_DB; },
     get getPlayerHpCap() { return getPlayerHpCap; },
+    get getGridUnitDistance() { return getGridUnitDistance; },
+    get getPlayerEnergyShieldRecoveryCap() { return getPlayerEnergyShieldRecoveryCap; },
+    get getPlayerRecoveryHpCap() { return getPlayerRecoveryHpCap; },
+    get canTalentCardApplyEnemyAilment() { return canTalentCardApplyEnemyAilment; },
     get getPlayerStats() { return getPlayerStats; },
     get runPassiveTreeAutoInvest() { return typeof runPassiveTreeAutoInvest === 'undefined' ? undefined : runPassiveTreeAutoInvest; },
     get actExplorationState() { return actExplorationState; },

@@ -1,3 +1,4 @@
+import { restoreTriad } from './atlas-triad.mjs';
 import { atlasCoreRenameSavedIds, atlasCoreNodeList, atlasCoreNormalizeRun, atlasCoreNormalizeFragments, atlasCoreNormalizeMemory } from './atlas-restore-values.mjs';
 import { atlasCoreDefaults } from './atlas-state.mjs';
 import { atlasAutoUnlocked } from './atlas-auto.mjs';
@@ -54,7 +55,7 @@ export function atlasCoreNormalize(env, state) {
     const { done, bonus } = clearedNodes(env, raw), run = atlasCoreNormalizeRun(env, raw.run, validMap, state.combatTimeMs);
     const epoch = env.deps.atlasEpoch.normalize(raw.epoch);
     const next = { ...atlasCoreDefaults(env), unlocked: raw.unlocked === true || journeyUnlocked, sextant: raw.sextant === true, completed: done, bonus,
-        passives: [], epoch,
+        passives: [], triad: restoreTriad(raw.triad), epoch,
         stash: restoreStash(env, raw, validMap),
         fragments: atlasCoreNormalizeFragments(env, raw.fragments), run, lastResult: atlasCoreNormalizeResult(env, raw.lastResult), endgame: env.deps.atlasEndgame.normalize(raw.endgame, pinnacleDone),
         memory: atlasCoreNormalizeMemory(env, raw.memory), leaves: env.deps.memoryLeaves.normalize(raw.leaves), board: env.deps.atlasBoard.normalize(raw.board), tally: atlasCoreNormalizeTally(raw.tally),

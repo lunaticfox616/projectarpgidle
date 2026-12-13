@@ -1,3 +1,6 @@
+import { uniqueIncidents } from '../data/unique-incidents.mjs';
+import { encounterProfiles } from '../data/encounter-profiles.mjs';
+import { fieldProcessions } from '../data/field-incidents.mjs';
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
 
 /** Owns screen state and subscriptions. Saves and domain rules are supplied by the application. */
@@ -25,7 +28,7 @@ class UniqueHuntView {
 });
         this.UNIQUE_HUNT_SOURCE_IDS = Object.freeze({
     grand_breach_run: { label: '대균열', mapSubtab: 'map-tab-zones', exploreSubtab: 'map-explore-voidrift' },
-    cosmos_astra: { label: '잔향체 아스트라', mapSubtab: 'map-tab-cosmos' }
+    cosmos_astra: { label: '달의 존재, 아리안로드', mapSubtab: 'map-tab-cosmos' }
 });
         this.UNIQUE_HUNT_COSMOS_BOSSES = Object.freeze({
     'planet-45': '에니프론', 'planet-46': '하말리스', 'planet-47': '디프다르',
@@ -48,9 +51,17 @@ class UniqueHuntView {
     getUniqueHuntSource(entry) {
         const drop = entry?.dropOnly;
         if (!drop || typeof drop !== 'object') return this.tierSource(entry);
+        if(drop.type==='uniqueIncident')return this.prizeSource(drop.id);
         const source = this.sourceForDrop(drop, entry);
         if (drop.type === 'labyrinth' && Number(drop.minFloor) > 0) source.label += this.deps._t(' {floor}층+', { floor: Math.floor(drop.minFloor) });
         return source;
+    }
+
+    prizeSource(kind) {
+        const area=encounterProfiles[kind], field=!!uniqueIncidents[kind].slots;
+        let label=this.deps._t(field?'탐험':'아틀라스')+' / '+this.deps._t(area.names[2]);
+        if (Object.hasOwn(fieldProcessions,kind)) label+=' / '+this.deps._t('추적 중 해금된 사건 우선 추첨 50%');
+        return {label,mapSubtab:'map-tab-zones',exploreSubtab:field?'map-explore-hunting':'map-explore-worldtree'};
     }
 
     sourceForDrop(drop, entry) {

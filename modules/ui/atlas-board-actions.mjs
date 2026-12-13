@@ -1,3 +1,4 @@
+import { ringGrains,ringGrainIndex } from '../data/region-work.mjs';
 /** 아래에서 위로 굽이쳐 오르는 길. 짝수 줄은 왼쪽에서 오른쪽, 홀수 줄은 반대로. */
 export function cell(runtime, i, cols, rows) {
     const r = Math.floor(i / cols), k = i % cols;
@@ -29,10 +30,10 @@ export function rules(runtime, open) { runtime.state.rulesOpen = !!open; }
 
 export function save(runtime) { (0, runtime.deps.queueImportantSave)(0); runtime.deps.atlasUi.refresh(); }
 
-export function roll(runtime) {
+export function roll(runtime,target) {
     const block = runtime.deps.atlas.lockReason(runtime.deps.game) || runtime.deps.atlasRun.blockReason();
     if (block) return (0, runtime.deps.addLog)(block, 'attack-monster');
-    const result = runtime.deps.atlasBoard.roll(runtime.deps.game);
+    const result = runtime.deps.atlasBoard.roll(runtime.deps.game,undefined,target);
     if (result.reason) return (0, runtime.deps.addLog)(result.reason, 'attack-monster');
     for (const [key, n] of result.rewards) (0, runtime.deps.awardCurrency)(key, n);
     runtime.state.inspected = null; runtime.state.movedAt = runtime.deps.Date.now(); save(runtime);
@@ -61,7 +62,7 @@ export function headHtml(runtime, b) {
                 <div class="ab-meter is-boost"><dt>${esc(runtime, runtime.state.T.boost)}</dt><dd><b>+${b.boost}%</b></dd></div>
                 <div class="ab-meter is-tier"><dt>${esc(runtime, runtime.state.T.tier)}</dt><dd><b>${esc(runtime, runtime.state.T.tierValue(runtime.deps.atlasBoard.tierFor(b)))}</b></dd></div>
             </dl>
-            <div class="ab-dice${b.dice ? '' : ' is-zero'}" role="group" aria-label="${esc(runtime, runtime.state.T.aria.dice(b.dice))}"><span>${esc(runtime, runtime.state.T.dice)}</span><b>${b.dice}</b></div>
+            <div class="ab-dice${b.dice ? '' : ' is-zero'}" role="group" aria-label="${esc(runtime, runtime.state.T.aria.dice(b.dice))}"><img class="ab-grain" src="assets/ui/currency/season/heartwood-die.png" width="22" height="22" alt=""><span>${esc(runtime, runtime.state.T.dice)}</span><b>${b.dice}</b></div>
         </header>`;
 }
 
@@ -75,6 +76,37 @@ export function tileClasses(runtime, t, i, b, reach) {
     return cls.join(' ');
 }
 
+function grainIcon(g) {
+    return '<img class="ab-grain" src="assets/ui/currency/season/'+g.icon+'.png" alt="">';
+}
+function tileIcon(runtime,t,i,b) {
+    if(t.kind==='map')return grainIcon(ringGrains[ringGrainIndex(runtime.state.B.tiles,i,b.lap)]);
+    return '';
+}
+function grainDetail(runtime,t,i,b) {
+    const d=runtime.deps;
+    if(t.kind==='map'){
+        const grain=ringGrains[ringGrainIndex(runtime.state.B.tiles,i,b.lap)];
+        return d._t('완주 시 {item} +1 / 문지기 기술  {attack}',{item:d.getCurrencyInfo(grain.key).name,attack:d._t(grain.attack)});
+    }
+    if(t.kind!=='boss')return effectText(runtime,t.kind);
+    const moves=ringGrains.filter((_,i)=>b.grains[i]).map(g=>d._t(g.attack));
+    return moves.length?moves.join(' / '):effectText(runtime,'boss');
+}
+function grainBank(runtime,b) {
+    const {deps:d}=runtime;
+    const list=ringGrains.map((g,i)=>'<span>'+grainIcon(g)+esc(runtime,d._t(g.name))+' <b>'+b.grains[i]+'</b></span>');
+    const text=b.grains.every(n=>n>0)?d._t('완주 보너스  뒤집힌 나이테 1개'):d._t('세 결을 모아 완주하면 뒤집힌 나이테 +1');
+    return '<div class="ab-grains">'+list.join('')+'</div><p class="ab-hint">'+esc(runtime,text)+'</p>';
+}
+function aimHtml(runtime,b) {
+    const index=runtime.state.inspected, dist=index-b.position;
+    if(b.aimed || b.position===23)return '';
+    if(dist<1 || dist>6)return '<p class="ab-hint">'+runtime.deps._t('한 바퀴에 한 번, 앞쪽 6칸 중 하나를 눌러 지정 이동')+'</p>';
+    const label=runtime.deps._t('{n}칸 지정 이동   주사위 1개',{n:dist});
+    return '<button type="button" class="ab-link ab-aim" onclick="atlasBoardUi.roll('+index+')">'+esc(runtime,label)+'</button>';
+}
+
 export function tileHtml(runtime, t, i, b, reach) {
     const d = i - b.position, here = d === 0, inReach = d > 0 && i <= reach, step = b.trail.indexOf(i);
     const pos = runtime.state.LAYOUTS.map(([c, r]) => { const p = cell(runtime, i, c, r); return `--c${c}:${p.col};--r${c}:${p.row}`; }).join(';');
@@ -82,7 +114,7 @@ export function tileHtml(runtime, t, i, b, reach) {
     const leaf = t.kind === 'boss' ? `<svg class="ab-leaf" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ab-g-leaf"/></svg>` : '';
     return `<li class="${tileClasses(runtime, t, i, b, reach)}" style="${pos};--step:${Math.max(0, step)}">
             <button type="button" onclick="atlasBoardUi.inspect(${i})" aria-label="${esc(runtime, runtime.state.T.aria.tile(i + 1, t.name, kindName(runtime, t.kind), here))}"${here ? ' aria-current="step"' : ''}${i === runtime.state.inspected ? ' aria-pressed="true"' : ''}>
-                ${badge}<span class="ab-node">${leaf}</span><span class="ab-name">${esc(runtime, (0, runtime.deps._t)(t.name))}</span>
+                ${badge}<span class="ab-node">${leaf}${tileIcon(runtime,t,i,b)}</span><span class="ab-name">${esc(runtime, (0, runtime.deps._t)(t.name))}</span>
             </button></li>`;
 }
 
@@ -100,9 +132,9 @@ export function focusHtml(runtime, b) {
     const i = runtime.state.inspected ?? b.position, t = runtime.state.B.tiles[i], d = i - b.position;
     const where = d === 0 ? runtime.state.T.here : d > 0 ? runtime.state.T.ahead(d) : runtime.state.T.behind(-d);
     return `<div class="ab-focus k-${t.kind}">
-            <span class="ab-node" aria-hidden="true"></span>
+            <span class="ab-node" aria-hidden="true">${tileIcon(runtime,t,i,b)}</span>
             <div><p class="ab-focus-meta">${esc(runtime, kindName(runtime, t.kind))}<span>${esc(runtime, where)}</span></p>
-                <h4>${esc(runtime, (0, runtime.deps._t)(t.name))}</h4><p class="ab-focus-effect">${esc(runtime, effectText(runtime, t.kind))}</p></div>
+                <h4>${esc(runtime, (0, runtime.deps._t)(t.name))}</h4><p class="ab-focus-effect">${esc(runtime, grainDetail(runtime,t,i,b))}</p></div>
             ${d ? `<button type="button" class="ab-link" onclick="atlasBoardUi.inspect(null)">${esc(runtime, runtime.state.T.backToCurrent)}</button>` : ''}
         </div>`;
 }
@@ -118,7 +150,7 @@ export function rollHtml(runtime, b, moving) {
     const atBoss = b.position === runtime.state.LAST;
     return `<div class="ab-act"><div class="ab-roll-row">${dieHtml(runtime, b.lastRoll, moving)}
             <button type="button" class="ab-cta" onclick="atlasBoardUi.roll()"${blocked ? ' disabled' : ''}><span>${esc(runtime, atBoss ? runtime.state.T.rollBoss : runtime.state.T.roll)}</span><small>${esc(runtime, atBoss ? runtime.state.T.rollCostOnly : runtime.state.T.rollMeta)}</small></button></div>
-            ${blocked ? `<p class="ab-hint is-blocked">${esc(runtime, blocked)}</p>` : ''}</div>`;
+            ${blocked ? `<p class="ab-hint is-blocked">${esc(runtime, blocked)}</p>` : aimHtml(runtime,b)}</div>`;
 }
 
 export function choiceHtml(runtime, b) {
@@ -151,6 +183,7 @@ export function bankHtml(runtime, b) {
     if (b.gear) rows.push(`<li class="is-gear"><span>${esc(runtime, runtime.state.T.gear)}</span><b>${b.gear}</b></li>`);
     return `<section class="ab-bank" aria-labelledby="ab-bank-title">
             <header><h4 id="ab-bank-title">${esc(runtime, runtime.state.T.bankTitle)}</h4><small${b.promise ? ' class="is-oath"' : ''}>${esc(runtime, b.promise ? runtime.state.T.bankOath(runtime.state.B.promise.rewardPct) : runtime.state.T.bankHint)}</small></header>
+            ${grainBank(runtime,b)}
             ${rows.length ? `<ul>${rows.join('')}</ul>` : `<p class="ab-empty">${esc(runtime, runtime.state.T.bankEmpty)}</p>`}</section>`;
 }
 

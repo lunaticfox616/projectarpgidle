@@ -1,3 +1,4 @@
+import { lessonNames } from '../data/story-materials.mjs';
 import { awayProgressLimits } from '../domain/away-progress.mjs';
 import { highlightStrip } from '../rendering/loot-highlights.mjs';
 
@@ -107,6 +108,7 @@ export class AwaySettlementView {
         const summary = result.summary || {};
         const limits = result.limits || this.limits(this.deps.game);
         const body = this.renderBackgroundStoryLine() + this.renderBackgroundResultTiles(summary) + this.renderBackgroundResultLoot(summary) + this.renderBackgroundResultAtlas(summary.atlas) + this.deps.knittingUi.offlineHtml(summary.knitting)
+            + this.renderStoryHunts(summary.storyHunts)
             + this.renderBackgroundResultCurrencies(summary.currencies) + this.renderBackgroundResultGrowth(summary) + this.renderBackgroundResultNotes(result, summary, limits);
         const close = "hideItemTooltip();document.getElementById('background-combat-result-overlay').remove()";
         overlay.innerHTML = `<div class="background-combat-result-card" role="dialog" aria-modal="true" aria-labelledby="background-result-title">${this.renderBackgroundResultHeader(result, limits)}`
@@ -146,6 +148,19 @@ export class AwaySettlementView {
         const style = tile.color ? ` style="--tile-tone:${tile.color}"` : '';
         const size = tile.value.length > 9 ? ' long' : '';
         return `<div class="background-result-tile ${tile.tone || ''}${size}"${style}><span>${this.deps._t(tile.label)}</span><strong>${tile.value}</strong>${tile.note ? `<small>${this.deps._t(tile.note)}</small>` : ''}</div>`;
+    }
+    renderStoryHunts(hunts) {
+        if (!hunts) return '';
+        const t=this.deps._t;
+        const label={sap:'황금 길의 끝',birth:'여섯 번의 탄생',sky:'함 안의 하늘'};
+        const coins=Object.keys(label).filter(key=>hunts[key]>0).map(key=>
+            '<span class="background-result-coin">'+t(label[key])+' ×'+hunts[key]+'</span>');
+        if (!coins.length) return '';
+        for (const id of hunts.learned||[]) {
+            if (Object.hasOwn(lessonNames,id)) coins.push('<span class="background-result-coin">'+t('새 기억  {name}',{name:t(lessonNames[id])})+'</span>');
+        }
+        if (hunts.unique) coins.push('<span class="background-result-coin">'+t('고유 사건')+' ×'+hunts.unique+'</span>');
+        return '<section class="background-result-section"><h3>'+t('시즌 사건 완료')+'</h3><div class="background-result-wallet">'+coins.join('')+'</div></section>';
     }
     renderBackgroundResultLoot(summary) {
         const gains = summary.rarityGains || {};

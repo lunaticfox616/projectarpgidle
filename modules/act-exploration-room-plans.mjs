@@ -235,7 +235,7 @@ function chooseRoomPlan(rules, where, wanted) {
 
 // ---------------------------------------------------------------- region art
 const actRegionName = act => 'act-' + String(act).padStart(2, '0');
-/** 보스 구역의 지역: 정점은 그 영역, 버려진 날은 무너진 중정, 우주의 끝은 우주계. */
+/** 보스 구역의 지역: 정점은 그 영역, 버려진 낙과는 무너진 중정, 우주의 끝은 우주계. */
 function bossRegionName(zone, rule) {
     if (zone.pinnacleTrack) return rule.tracks[zone.pinnacleTrack] || '';
     return zone.rivalBlade ? rule.rival : zone.cosmosCapstone ? rule.capstone : '';

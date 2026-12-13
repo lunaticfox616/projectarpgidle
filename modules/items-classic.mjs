@@ -62,6 +62,7 @@ const rules = createItemRules({
     get updateItemName() { return updateItemName; },
 });
 const visuals = createItemVisuals({
+    get ORB_DB() { return ORB_DB; },
     get ITEM_VISUAL_ASSET_DB() { return typeof ITEM_VISUAL_ASSET_DB === 'undefined' ? undefined : ITEM_VISUAL_ASSET_DB; },
     get bagItems() { return bagItems; },
     get stumpBox() { return stumpBox; },
@@ -159,7 +160,7 @@ const getBaseUpgradeCost = rules.getBaseUpgradeCost;
 const upgradeSelectedItemBase = (...args) => consumeDomainCommands(rules.upgradeSelectedItemBase(game, ...args), effects);
 const closeBaseUpgradeOverlay = (...args) => consumeDomainCommands(rules.closeBaseUpgradeOverlay(game, ...args), effects);
 const getBaseUpgradeRefusal = rules.getBaseUpgradeRefusal;
-const confirmSelectedItemBaseUpgrade = (...args) => consumeDomainCommands(rules.confirmSelectedItemBaseUpgrade(game, ...args), effects);
+const confirmSelectedItemBaseUpgrade = (index=visuals.upgradeIndex()) => consumeDomainCommands(rules.confirmSelectedItemBaseUpgrade(game, index), effects);
 const getItemDisplayName = rules.getItemDisplayName;
 const craftingResultLedger = createCraftResultLedger(snapshotCraftResultItem);
 window.GameModules = window.GameModules || {};

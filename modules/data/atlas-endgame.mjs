@@ -3,7 +3,7 @@
 // 리그 우두머리. 싸움은 아틀라스 지도 장치 런 그대로다(포털 · 보관 · 정산, js/atlas-run.js) — 다만 지도석 대신 재료를 바친다.
 // 재료(items)와 진행(처치, 마름, 목격)은 루프를 넘어 남고 시대 재생 때 사라진다. 수치는 모두 첫 제안값이다.
 const ATLAS_ENDGAME = Object.freeze({
-    // 후반부 재료. 지역 수호자 가위 조각 다섯(정원사), 마름 조각 넷(장로), 초대장(나이테), 잉걸(대사제), 허기의 즙(혈맥의 케르눈노스),
+    // 후반부 재료. 지역 수호자 가위 조각 다섯(정원사), 마름 조각 넷(장로), 초대장(나이테), 잉걸(괴브니우), 허기의 즙(혈맥의 케르눈노스),
     // 리그 조각 넷(지도 속 방에서).
     items: Object.freeze({
         shearRoots: Object.freeze({ name: '뿌리 가위 조각', from: '수호자 「검은 뿌리」' }),
@@ -161,7 +161,7 @@ const ATLAS_ENDGAME = Object.freeze({
                 Object.freeze({ name: '검은 불꽃의 화로', bossAct: 1, mechanic: 'hymn' }),
                 Object.freeze({ name: '화로의 괴브니우', bossAct: 1, mechanic: 'blackSun' })
             ]),
-            rewards: Object.freeze([['goldenRule', 3], ['emberBranch', 6], ['magicBud', 30], ['omenPyre', 1]]), unique: '대사제의 성화 장갑'
+            rewards: Object.freeze([['goldenRule', 3], ['emberBranch', 6], ['magicBud', 30], ['omenPyre', 1]]), unique: '괴브니우의 성화 장갑'
         }),
         Object.freeze({
             id: 'apex_devourer', name: '혈맥의 케르눈노스', domain: '자립하는 혈맥의 심장', act: 3, bossAct: 2, bodyVisual: 'apex_devourer', ele: 'chaos', tier: 20,
@@ -173,7 +173,7 @@ const ATLAS_ENDGAME = Object.freeze({
                 Object.freeze({ name: '자립의 군집', bossAct: 2, bodyVisual: 'apex_devourer', mechanic: 'tendril' }),
                 Object.freeze({ name: '혈맥의 군주', bossAct: 2, bodyVisual: 'apex_devourer', mechanic: 'hunger' })
             ]),
-            rewards: Object.freeze([['goldenRule', 3], ['formlessDew', 16], ['sapBud', 4], ['omenHunger', 1]]), unique: '갉는 자의 이빨띠'
+            rewards: Object.freeze([['goldenRule', 3], ['formlessDew', 16], ['sapBud', 4], ['omenHunger', 1]]), unique: '케르눈노스의 이빨띠'
         }),
         Object.freeze({
             "id": "pinnacle_underking",
@@ -544,7 +544,7 @@ const ATLAS_ENDGAME = Object.freeze({
     // 나이테를 엮는 자는 깨어난 뒤의 후반부 보스(수호자 · 정점 · 사도 · 최종 보스 · 리그 우두머리) 처치를 목격한다.
     // per번마다 초대장 하나(재료 한도까지). 싸움의 메아리는 가장 최근에 목격한 보스들이다(keep개를 기억, 생명력 × echoHpMul).
     witness: Object.freeze({ per: 5, keep: 6, echoHpMul: 0.6 }),
-    // 제단: 깨어난 뒤 지도마다 chance %로 붉은 제단(대사제)과 푸른 제단(혈맥의 케르눈노스) 방이 콘텐츠 방과 따로 altarLimit개까지 생긴다
+    // 제단: 깨어난 뒤 지도마다 chance %로 붉은 제단(괴브니우)과 푸른 제단(혈맥의 케르눈노스) 방이 콘텐츠 방과 따로 altarLimit개까지 생긴다
     // (data/atlas.js encounters, js/atlas-encounters.js roll). 방을 비우면 그 재료.
     altars: Object.freeze({
         redAltar: Object.freeze({ item: 'ember', amount: Object.freeze([2, 0.12]) }),

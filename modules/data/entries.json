@@ -333,6 +333,7 @@
   },
   {
     "source": "modules/data/items.mjs",
+    "privateSources": ["modules/data/incident-equipment.mjs", "modules/data/incident-prizes.mjs", "modules/data/gear-reactions.mjs", "modules/data/season-forge.mjs"],
     "output": "data/items.js",
     "names": [
       "EQUIPMENT_BASE_DROP_CHANCES",
@@ -399,6 +400,7 @@
   },
   {
     "source": "modules/data/currency-exchange.mjs",
+    "privateSources": ["modules/data/season-forge.mjs"],
     "output": "data/currency-exchange.js",
     "names": [
       "NPC_CURRENCY_EXCHANGE"
@@ -520,6 +522,7 @@
   },
   {
     "source": "modules/data/unique-equipment.mjs",
+    "privateSources": ["modules/data/incident-prizes.mjs"],
     "output": "data/unique-equipment.js",
     "names": [
       "UNIQUE_EQUIPMENT_RULES"

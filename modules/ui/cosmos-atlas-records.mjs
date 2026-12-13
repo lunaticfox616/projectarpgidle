@@ -65,7 +65,7 @@ export function renderSummary(view) {
                 <span>G${row.galaxy}</span>${view.deps.escapeHTML(view.deps._t(row.name))}<b>${row.cleared ? '✓' : '○'}</b>
             </button>`).join('');
         const capstoneAction = capstone.ready
-            ? `<button type="button" class="cosmos-capstone-action" data-cosmos-action="capstone-panel">${view.deps._t('잔향체 아스트라 위치 열기')}</button>`
+            ? `<button type="button" class="cosmos-capstone-action" data-cosmos-action="capstone-panel">${view.deps._t('달의 존재, 아리안로드 위치 열기')}</button>`
             : '';
         view.ui.summary.innerHTML = `
             <div class="cosmos-summary-metrics">
@@ -77,7 +77,7 @@ export function renderSummary(view) {
             <div class="cosmos-progress-overview"><div class="cosmos-galaxy-progress">${galaxyProgress}</div>
                 <div class="cosmos-resource-line"><span>${view.deps._t('행성 {planetsCleared}/50, 소행성 {asteroidsCleared}/75', { planetsCleared, asteroidsCleared })}</span><span>보스 유물 ${(state.bossRelics || []).length}, 우주석 ${view.state.getEquippedCosmosStoneCount(state)}/${view.state.hasSixthCosmosStoneUnlock() ? 6 : 5}</span></div></div>
             <details class="cosmos-capstone-card ${capstoneState}" data-ui-disclosure="cosmos-capstone">
-                <summary class="cosmos-capstone-head"><span>${view.deps._t('최종 관문')}</span><strong>${view.deps._t('잔향체 아스트라 {clearedCount}/{total}, 표식 {keyCount}', { clearedCount: capstone.clearedCount, total: capstone.total, keyCount: capstone.keyCount })}</strong></summary>
+                <summary class="cosmos-capstone-head"><span>${view.deps._t('최종 관문')}</span><strong>${view.deps._t('달의 존재, 아리안로드 {clearedCount}/{total}, 표식 {keyCount}', { clearedCount: capstone.clearedCount, total: capstone.total, keyCount: capstone.keyCount })}</strong></summary>
                 <div class="cosmos-capstone-bosses">${capstoneBosses}</div>
                 <p>${view.deps.escapeHTML(capstoneMessage)}</p>
                 <div class="cosmos-capstone-footer"><span>${view.deps._t('표식: 잔향')} <b>${capstone.keyCount}</b></span>${capstoneAction}</div>
@@ -122,7 +122,7 @@ function cosmosCapstoneStatus(capstone) {
         const capstoneMessage = !capstone.eligibleSeason
             ? '루프 31부터 다섯 은하 보스를 같은 루프에 격파하면 최종 관문이 열립니다.'
             : (capstone.canChallenge
-                ? '표식과 격파 조건을 모두 갖췄습니다. 잔향체 아스트라에 도전할 수 있습니다.'
+                ? '표식과 격파 조건을 모두 갖췄습니다. 아리안로드에게 도전할 수 있습니다.'
                 : (capstone.ready
                     ? '격파 조건 완료, 은하 보스를 반복 처치해 「표식: 잔향」을 확보하세요.'
                     : `이번 루프 미격파: ${capstone.missing.map(row => row.name).join(', ')}`));

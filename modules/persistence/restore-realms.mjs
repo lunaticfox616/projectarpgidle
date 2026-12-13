@@ -1,3 +1,4 @@
+import { restoreEchoSources } from '../common/echo-sources.mjs';
 import { clampFiniteNumber } from './saved-number.mjs';
 import { normalizeLoopGateFlags } from './saved-settings.mjs';
 import { normalizeSkillSlotsSave } from './saved-gems.mjs';
@@ -42,6 +43,7 @@ export function restoreEchoAndLoopRecords(deps, context) {
     context.merged.woodsmanEchoRun.timeLeft = clampFiniteNumber(context.merged.woodsmanEchoRun.timeLeft, 0, 0, 30);
     context.merged.woodsmanEchoRun.duration = 30;
     context.merged.woodsmanEchoRun.lastTickAt = clampFiniteNumber(context.merged.woodsmanEchoRun.lastTickAt, 0, 0);
+    context.merged.woodsmanEchoRun.sources = restoreEchoSources(context.merged.woodsmanEchoRun.sources);
     context.merged.woodsmanEchoRun.totalDamage = Math.floor(clampFiniteNumber(context.merged.woodsmanEchoRun.totalDamage, 0, 0));
     context.merged.woodsmanEchoRun.bestDps = clampFiniteNumber(context.merged.woodsmanEchoRun.bestDps, 0, 0);
     context.merged.loopProgressBase = { ...(deps.defaultGame.loopProgressBase || {}), ...(context.merged.loopProgressBase || {}) };

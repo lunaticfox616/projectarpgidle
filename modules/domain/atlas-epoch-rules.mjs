@@ -24,7 +24,7 @@ export function atlasEraRebirth(env, state) {
     const epoch = atlasEraLedger(state), gained = atlasEraEssenceFor(env, state);
     epoch.count += 1;
     epoch.essence += gained;
-    Object.assign(state.atlas, { sextant: false, completed: [], bonus: [], passives: [], seeds: 0, stash: [], fragments: {}, lastResult: null, starterSeason: 0 });
+    Object.assign(state.atlas, { sextant: false, completed: [], bonus: [], triad: [], passives: [], seeds: 0, stash: [], fragments: {}, lastResult: null, starterSeason: 0 });
     env.deps.atlasEndgame.reset(state); // 후반부(깨어남 · 처치 · 재료 · 마름 · 목격)도 처음부터
     env.deps.atlas.setLoadout(state, state.atlas.loadout); // a slot bought with the old wheel is gone
     return '';

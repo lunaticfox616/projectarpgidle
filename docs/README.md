@@ -8,6 +8,7 @@
 
 | 주제 | 시작 문서 |
 | --- | --- |
+| 시즌 사냥 | [황금 길의 끝, 여섯 번의 탄생, 함 안의 하늘](story-seasons.md). 참여 조건, 전용 장비와 시즌 제작, 자동 사냥과 정산. |
 | 저장·전당·채팅 감사 수정(2026-11-07) | [서버 적용 묶음](../db/system-hardening-20261107.sql). 기존 서버에 별도 실행해야 반영된다. 거래 후 과거 복구, 복제 전시·소켓 내용물 복제·잘못된 수치 차단, 잠금 안의 구매·신고 한도, 삭제와 독립인 채팅 제한 및 첨부 배열 상한 검증. 클라이언트는 계정 전환 뒤 늦은 응답 폐기, 손상 저장 원본 보존, 저장 revision/전송 지문 검증, 요청 시간제한과 선택 언어팩 로딩. [채팅 갱신 계약](chat-refresh-20260914.md), [CI 설치·권한](browser-ci.md#설치와-배포-권한-2026-11-07) |
 | 콘텐츠 진행·해금 | [현재 진행 구조](content-progression.md), 정의는 [해금 카탈로그](../data/content-progression.js) |
 | 능력치 계산 | [플레이어 능력치 파이프라인](player-stats-pipeline.md), 계산에 입력을 더할 때는 그 문서의 작업 규칙 |
@@ -18,7 +19,7 @@
 | 저장과 방치 성능 | [방치 성능](offline-performance.md), 두 탭 보호는 [game-tab-guard-ui.js](../js/game-tab-guard-ui.js)의 머리말, 새 판의 저장을 옛 판이 받지 않는 [게임 판 표식](github-publish-20261001.md#게임-판-표식과-옛-판-보호-2026-10-28), 장비 줄의 범위와 이름을 빼고 저장하는 [item-save-slim.js](../js/item-save-slim.js)의 머리말 |
 | 탐험·바닥 줍기 | [현재 보상·진행 계약](act-exploration-integration.md) |
 | 옆에서 보는 무대, 방 탐색 | [무대 문서](stage-view-20261011.md), [그리기 성능](stage-render-performance-20261013.md) |
-| 이야기, 대사 | [스토리 바이블](story-bible.md), 글은 [이야기 데이터](../data/story-journal.js). 새 묶음은 `node scripts/import-story-pack.cjs <폴더> --write`, 대사를 고칠 때는 `npm run story:edit` (표 파일로 내보내고 넣기, 설치 없이 브라우저로 여는 다른 컴퓨터용 묶음도 된다) |
+| 이야기, 대사 | [스토리 바이블](story-bible.md), 글은 [이야기 데이터](../modules/data/story-journal.mjs). 새 묶음은 `node scripts/import-story-pack.cjs <폴더> --write`, 대사를 고칠 때는 `npm run story:edit` (표 파일로 내보내고 넣기, 설치 없이 브라우저로 여는 다른 컴퓨터용 묶음도 된다) |
 | 적 공격, 보스 싸움 거리 | [적 공격 계약](enemy-attack-system.md) |
 | 탐험 상자·파괴물 | [클릭 조작, 배치와 후반 사건](exploration-objects-20261005.md) |
 | 아틀라스·특수 콘텐츠 지도 | [현재 구현(천문도)·후반 보스·루프 34 원정 보드](atlas-pinnacles-20261002.md), [초기 아틀라스 설계 이력](atlas-endgame-20260930.md) |

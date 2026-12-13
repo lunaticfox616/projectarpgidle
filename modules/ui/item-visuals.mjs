@@ -60,14 +60,40 @@ function itemVisualBaseStepClass(info) {
     return ratio >= 2 / 3 ? 'base-step-high' : ratio >= 1 / 3 ? 'base-step-mid' : 'base-step-low';
 }
 
+function seasonPayment(deps,body,season) {
+    const t=deps._t, doc=deps.document;
+    const name=season.keys.length>1?t('손금'):t(deps.ORB_DB[season.keys[0]].name);
+    const price=doc.createElement('div');
+    price.textContent=t('{name} 필요 {amount}개  보유 {held}개',{name,amount:season.amount,held:season.held});
+    body.append(price);
+    if (season.held<season.amount) {price.textContent+='  '+t('부족');price.className='cl-use-reason';return;}
+    const list=doc.createElement('select'),summary=doc.createElement('div');
+    list.id='upgrade-material';
+    list.className='game-dialog-btn';
+    list.setAttribute('aria-label',t('승급 효과'));
+    season.options.forEach((row,i)=>{
+        const option=doc.createElement('option'),r=row.replace;
+        option.value=String(i);
+        option.textContent=r?deps.getStatName(r.from)+' → '+deps.getStatName(r.id)+' '+deps.formatSignedValue(r.id,r.val):t('기본 승급');
+        list.append(option);
+    });
+    const show=()=>{summary.textContent=Object.entries(season.options[Number(list.value)].spend)
+        .map(([k,n])=>t(deps.ORB_DB[k].name)+' '+n).join(', ');};
+    if (season.options.length>1) body.append(list);
+    list.addEventListener('change',show);
+    body.append(summary);
+    show();
+}
+
 function itemVisualShowBaseUpgrade(deps, currentBase, nextBase, cost) {
     let titleEl = deps.document.getElementById('base-upgrade-title');
     let bodyEl = deps.document.getElementById('base-upgrade-body');
     if (titleEl) titleEl.innerText = `${deps._t(currentBase.name)} → ${deps._t(nextBase.name)}`;
     if (bodyEl) {
-        let curStats = (currentBase.baseStats || []).map(stat => `${deps.getStatName(stat.id)} ${deps.formatSignedValue(stat.id, stat.baseMin || stat.base)}~${deps.formatValue(stat.id, stat.baseMax || stat.base)}`).join(' / ');
-        let nextStats = (nextBase.baseStats || []).map(stat => `${deps.getStatName(stat.id)} ${deps.formatSignedValue(stat.id, stat.baseMin || stat.base)}~${deps.formatValue(stat.id, stat.baseMax || stat.base)}`).join(' / ');
-        bodyEl.innerHTML = `${deps._t('현재 베이스:')} <strong>${deps._t(currentBase.name)}</strong><br><span style="color:var(--copy-muted);">${curStats || deps._t('없음')}</span><br><br>${deps._t('업그레이드 베이스:')} <strong>${deps._t(nextBase.name)}</strong><br><span style="color:#ffd08a;">${nextStats || deps._t('없음')}</span><br><br>${deps._t('비용: 형체 없는 이슬 {formlessDew}', { formlessDew: cost.formlessDew })}${cost.goldenRule > 0 ? deps._t(' + 황금률 {goldenRule}', { goldenRule: cost.goldenRule }) : ''}<br><span style="color:var(--copy-muted);">${deps._t('총 이슬 가치 {totalDewValue}', { totalDewValue: cost.totalDewValue })}</span>`;
+        const stats=base=>(base.baseStats||[]).map(stat=>deps.getStatName(stat.id)+' '+deps.formatSignedValue(stat.id,stat.baseMin||stat.base)+'~'+deps.formatValue(stat.id,stat.baseMax||stat.base)).join(' / ');
+        const curStats=stats(currentBase), nextStats=stats(nextBase);
+        bodyEl.innerHTML = `${deps._t('현재 베이스:')} <strong>${deps._t(currentBase.name)}</strong><br><span style="color:var(--copy-muted);">${curStats || deps._t('없음')}</span><br><br>${deps._t('업그레이드 베이스:')} <strong>${deps._t(nextBase.name)}</strong><br><span style="color:#ffd08a;">${nextStats || deps._t('없음')}</span><br><br>${cost.season?'':`${deps._t('비용: 형체 없는 이슬 {formlessDew}', { formlessDew: cost.formlessDew })}${cost.goldenRule > 0 ? deps._t(' + 황금률 {goldenRule}', { goldenRule: cost.goldenRule }) : ''}<br><span style="color:var(--copy-muted);">${deps._t('총 이슬 가치 {totalDewValue}', { totalDewValue: cost.totalDewValue })}</span>`}`;
+        if (cost.season) seasonPayment(deps,bodyEl,cost.season);
     }
     let overlay = deps.document.getElementById('base-upgrade-overlay');
     if (overlay) overlay.showModal();
@@ -84,6 +110,7 @@ export function createItemVisuals(deps) {
         getUniqueEntryVisualAsset: (...args) => itemVisualUniqueAsset(deps, ...args),
         getDualSlotDisplayLabel: itemVisualDualSlotLabel,
         getBaseStepClassName: itemVisualBaseStepClass,
+        upgradeIndex: () => Number(deps.document.getElementById('upgrade-material')?.value||0),
         showBaseUpgrade: (...args) => itemVisualShowBaseUpgrade(deps, ...args),
         closeBaseUpgrade: (...args) => itemVisualCloseBaseUpgrade(deps, ...args)
     });

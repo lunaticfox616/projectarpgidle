@@ -21,6 +21,8 @@ const deps={
     get equipmentDropVariants(){return equipmentDropVariants;},
     get generateEquipmentDrop(){return generateEquipmentDrop;},
     get EXPLORATION_PROP_LOOT(){return EXPLORATION_PROP_LOOT;},
+    get generateUniqueItem(){return generateUniqueItem;},
+    get levelProgression(){return levelProgression;},
     get keepEquipmentDrop(){return keepEquipmentDrop;},
     get keepCurrencyDrop(){return keepCurrencyDrop;},
     get atlasEncounters(){return atlasEncounters;},

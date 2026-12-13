@@ -8,7 +8,7 @@ export const seasonNodeIcons = {
 };
 export const journalHintById = {
     prologue: '게임 시작',
-    woodsman: '혼돈 밖의 나무꾼 처치',
+    woodsman: '혼돈 5층 돌파',
     woodsman_echo: '혼돈 밖에서 나무꾼 완전 격파',
     meteor_fall: '운석 낙하 지점 첫 정산',
     beehive_queen: '벌집 원정에서 여왕 격파',
@@ -18,16 +18,16 @@ export const journalHintById = {
     sky_tower_10: '창공의 탑 10층 클리어',
     time_rift_fusion: '시간의 균열에서 유물 1회 융합',
     colony_wave_10: '군락지 웨이브 10 클리어',
-    rival_overheat: '버려진 두 번째 날 「과열」 격파',
-    rival_dull: '버려진 세 번째 날 「무딤」 격파',
-    rival_glutton: '버려진 네 번째 날 「탐식」 격파',
-    rival_afterimage: '버려진 다섯 번째 날 「잔영」 격파',
-    rival_backedge: '버려진 여섯 번째 날 「역린」 격파',
-    rival_masterwork: '일곱 번째 날 「완성작」 격파',
-    cosmos_astra: '우주계의 잔향체 아스트라 격파',
-    pinnacle_underking: '지하계 30층 이후 지핵군주 모르그란 격파',
-    pinnacle_leviathan: '심해 1000m 이후 무광해의 포식자 탈라사 격파',
-    pinnacle_sky: '창공의 탑 30층 이후 빈 왕좌의 집행자 카엘룸 격파',
-    pinnacle_observer: '세 영역의 지배자와 아스트라 격파 후 경계의 관측자 베일라 격파'
+    rival_overheat: '제2호 낙과 「과열」 격파',
+    rival_dull: '제3호 낙과 「응고」 격파',
+    rival_glutton: '제4호 낙과 「탐식」 격파',
+    rival_afterimage: '제5호 낙과 「허상」 격파',
+    rival_backedge: '제6호 낙과 「역류」 격파',
+    rival_masterwork: '제7호 낙과 「완성작」 격파',
+    cosmos_astra: '우주계에서 아리안로드 격파',
+    pinnacle_underking: '지하계 30층 이후 태양의 존재, 벨라-루 격파',
+    pinnacle_leviathan: '심해 1000m 이후 심연의 비포르네우스 격파',
+    pinnacle_sky: '창공의 탑 30층 이후 창공의 엘라하 격파',
+    pinnacle_observer: '경계의 관측자 베일라 격파'
 };
-export const categoryOrder = ['스토리', '세계의 흔적', '기억의 잎', '탐험 기록', '버려진 날', '우주계 기록', '최종 관문', '숨겨진 기록'];
+export const categoryOrder = ['스토리', '세계의 흔적', '기억의 잎', '탐험 기록', '버려진 낙과', '우주계 기록', '최종 관문', '숨겨진 기록'];

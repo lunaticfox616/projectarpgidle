@@ -1,12 +1,37 @@
 import { summonGetSummonHitDamageInfo } from './summon-hit-roll.mjs';
+import { companionContact } from '../domain/gear-companions.mjs';
 import { summonGetSummonAttackIntervalMs } from './summon-damage-rules.mjs';
+
+function relicSummonHit(env, stats, summon, damage) {
+    const gear = stats.incidentRelics;
+    if (!gear || damage <= 0) return damage;
+    if (gear.battleTrials && env.owner.relicGuard?.bannerUntil > env.deps.getCombatTime())
+        damage = Math.floor(damage * 1.25);
+    if (!gear.nursery) return damage;
+    summon.relicGrowth = ((summon.relicGrowth || 0) + 1) % 4;
+    if (summon.relicGrowth) return damage;
+    summon.hp = Math.min(summon.maxHp, summon.hp + Math.floor(summon.maxHp * .15));
+    return damage * 2;
+}
+
+function summonContactDamage(env, summon, pStats, target, hit) {
+    let damage = Math.floor(Math.max(0, hit.damage || 0) * env.deps.ascendancyNodeRules.summonHitMultiplier(pStats)) + env.deps.ascendancyNodeRules.takeSharedBlow(summon);
+    damage = relicSummonHit(env, pStats, summon, damage);
+    if (summon.branchDamage>0) {
+        if (pStats.storyGear?.branch) damage+=Math.min(pStats.maxHp*0.06,summon.branchDamage);
+        delete summon.branchDamage;
+    }
+    const actions = pStats.skillReactions?.summon;
+    if (!actions || damage <= 0) return damage;
+    return Math.floor(damage * companionContact(env.owner, summon, target, hit, actions));
+}
 
 export function* summonResolveSummonHit(env, summon, pStats, target, options) {
     const { canGrantCritStack, multiplier } = options;
     let hit = summonGetSummonHitDamageInfo(env, summon, pStats, target);
     env.deps.summonSupports.scaleContact(hit, multiplier);
-    let damage = Math.floor(Math.max(0, hit.damage || 0) * env.deps.ascendancyNodeRules.summonHitMultiplier(pStats)) + env.deps.ascendancyNodeRules.takeSharedBlow(summon);
-    let dealt = env.deps.applyDamageToEnemyResource(target, damage);
+    const damage = summonContactDamage(env, summon, pStats, target, hit);
+    let dealt = env.deps.applyDamageToEnemyResource(target, damage, '소환수', hit.element);
     let leech = env.deps.summonSupports.inheritedLeech(pStats);
     if (dealt > 0 && leech > 0) summon.hp = Math.min(summon.maxHp || 1, summon.hp + (dealt * leech / 100));
     if (canGrantCritStack && hit.crit && pStats.uniqueSummonCritAspdStacks) {
@@ -35,7 +60,27 @@ export function summonGetSummonPierceTargets(env, target, enemies) {
         && env.deps.getGridUnitDistance(target, enemy) <= 1);
 }
 
+// The last blow falls exactly on expiresAt. Advance the scheduled deadline, never the hero's cast timer.
+function tickQueenBees(env, stats) {
+    const swarm = env.owner.queenBees;
+    const now = env.deps.getCombatTime();
+    const queen = swarm.find(bee => bee.heir && bee.attacksLeft > 0 && bee.expiresAt > now - 1000);
+    for (const bee of swarm) {
+        if (bee.nextAt > now || bee.attacksLeft <= 0 || bee.expiresAt <= now - 1000) continue;
+        const target = env.owner.enemies.find(enemy => enemy.hp > 0);
+        if (!target) break;
+        const power = bee === queen ? 2 : 1;
+        const damage = Math.max(1, Math.floor(stats.baseDmg * bee.hitPct * power / 100));
+        bee.nextAt += 1000;
+        bee.attacksLeft--;
+        env.deps.applyDamageToEnemyResource(target, damage, '소환수', 'phys');
+        if (target.hp <= 0) env.deps.handleEnemyDeath(target, stats);
+    }
+    env.owner.queenBees = swarm.filter(bee => bee.attacksLeft > 0 && bee.expiresAt > now);
+}
+
 export function* summonRunSummonAttackTick(env, pStats) {
+    if (env.owner.queenBees?.length) tickQueenBees(env, pStats);
     if (env.deps.hasKeystone('sb5')) return;
     let now = env.deps.getCombatTime();
     yield* summonLandSummonAttacks(env, pStats, now);

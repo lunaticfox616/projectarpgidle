@@ -1,6 +1,16 @@
 import { atlasCoreNormalizeBonus, atlasCorePortalCap } from './atlas-bonuses.mjs';
 import { atlasCoreChartRun } from './atlas-graph.mjs';
-import { atlasExpeditions } from '../data/atlas-expeditions.mjs';
+import { atlasExpeditions, expeditionSignatures } from '../data/atlas-expeditions.mjs';
+
+function siteGraft(row) {
+    if (row.type==='convergence' && Array.isArray(row.crown) && row.crown.length===2 &&
+        row.crown[0]!==row.crown[1] && row.crown.every(id=>typeof id==='string' && Object.hasOwn(expeditionSignatures,id))) {
+        return {crown:row.crown.slice()};
+    }
+    if (typeof row.graft!=='string' || row.type===row.graft) return {};
+    return Object.hasOwn(expeditionSignatures,row.type) && Object.hasOwn(expeditionSignatures,row.graft)
+        ? {graft:row.graft} : {};
+}
 
 function restorePassages(raw) {
     if (!raw) return {};
@@ -9,7 +19,7 @@ function restorePassages(raw) {
         if (!row || !Object.hasOwn(atlasExpeditions,row.type) || seen.has(row.type) || !tried.includes(row.host)) continue;
         if (![row.gx,row.gy].every(n => Number.isSafeInteger(n) && n >= 0)) continue;
         seen.add(row.type);
-        sites.push({type:row.type,host:row.host,gx:row.gx,gy:row.gy,used:row.used === true});
+        sites.push({type:row.type,host:row.host,gx:row.gx,gy:row.gy,used:row.used === true,...siteGraft(row)});
     }
     return {passages:{tried,sites,countdowns:restoreCountdowns(raw.countdowns,tried)}};
 }

@@ -32,7 +32,8 @@ export function* acquireRecordEquipmentAcquisition(env, owner, item) {
     env.deps.freshGearIds.push(item.id);
     if (env.deps.freshGearIds.length > 40) env.deps.freshGearIds.shift();
     env.deps.combatLootReceipts.item(owner,item);
-    highlights.gear(owner,item);
+    const key = acquireGetUniqueCodexKeyByItem(env, item);
+    highlights.gear(owner,item,key && !owner.uniqueCodex?.[key]);
     return (yield* acquireRecordUniqueAcquisition(env, owner, item));
 }
 
@@ -42,6 +43,7 @@ export function* acquireRecordUniqueAcquisition(env, owner, item) {
     if (typeof env.deps.uniqueHuntRuntime === 'undefined') return true;
     let target = env.deps.uniqueHuntRuntime.complete(item, owner);
     if (!target) return true;
+    highlights.record(owner,'target',item.name);
     (yield { kind: 'acquisitionLog', args: [env.deps._t("🎯 파밍 목표 획득: <span class='loot-unique'>[{name}]</span>", { name: env.deps._t(item.name) }), 'loot-unique', { item, toast: true }] });
     return true;
 }

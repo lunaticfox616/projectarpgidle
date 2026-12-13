@@ -1,5 +1,6 @@
 // 천문도 카드들이 함께 쓰는 조각: 지도 기운의 줄과 칩, 각인의 도움말, 지침 제작 단추와 꽃, 보스 자리의 다음 입장 비용 칩.
 import { ledger, TICKET } from './atlas-view-model.mjs';
+import { expeditionSignatures } from '../data/atlas-expeditions.mjs';
 
 /** 지도 기운(js/loot-omens.js): 이름, 무엇이 잘 나오는지, 세기(지도석 희귀도와 타락). 기운이 없는 예전 지도석은 빈칸. */
 export function omenHtml(runtime, map) {
@@ -18,6 +19,7 @@ export function omenChipHtml(runtime, map) {
 /** 각인의 도움말: 반드시 생기는 방, 아니면 효과(ATLAS.effectLabels). */
 export function fragmentText(runtime, fragment) {
     const room = fragment.encounter ? runtime.deps.ATLAS.encounters[fragment.encounter].name : '';
+    if (Object.hasOwn(expeditionSignatures,fragment.encounter)) return runtime.deps._t('{name} 입구가 열립니다. 다른 원정 각인을 함께 넣으면 두 지역의 적과 기술이 섞이는 겹뿌리 원정이 됩니다.',{name:runtime.deps._t(room)});
     if (room) return `${room}${room.endsWith('방') ? '' : (0, runtime.deps._t)(' 방')}이 반드시 생긴다`;
     const labels = runtime.deps.ATLAS.effectLabels, label = ([key, value]) => (labels[key][1] === 'on' ? labels[key][0] : `${labels[key][0]} +${value}${labels[key][1]}`);
     return Object.entries(fragment.effect).map(label).join(', ');

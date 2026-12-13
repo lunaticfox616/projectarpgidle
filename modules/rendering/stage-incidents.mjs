@@ -1,3 +1,4 @@
+import { drawStoryHunt } from './story-hunt-scene.mjs';
 /**
  * 잔잔한 사건의 그림(js/combat-incidents.js): 별똥별. 처음 들어선 방의 빈 칸에 별 하나가 오른쪽 위에서 비스듬히 떨어지고(fallMs), 닿은
  * 자리에서 네 갈래 빛이 퍼졌다가 사라진다(burstMs, 둘 다 data/act-exploration-maps.js ACT_EXPLORATION_INCIDENTS.star). 바닥 효과 층에서
@@ -25,13 +26,22 @@ class StageIncidents {
             ctx.lineTo(Math.round(x + ux * b), Math.round(y + uy * b));
             ctx.stroke();
         }
-        const glow = Math.round(9 * k), head = Math.round(4 * k);
-        ctx.globalAlpha = 0.35;
+        this.drawCore(ctx, Math.round(x), Math.round(y), k);
+    }
+
+    drawCore(ctx, x, y, k) {
+        const r = Math.round(5 * k);
+        ctx.globalAlpha = .34;
         ctx.fillStyle = this.STAR.glow;
-        ctx.fillRect(Math.round(x) - glow, Math.round(y) - glow, glow * 2, glow * 2);
+        ctx.beginPath();
+        ctx.arc(x,y,r*2.4,0,2*Math.PI);
+        ctx.fill();
         ctx.globalAlpha = 1;
         ctx.fillStyle = this.STAR.head;
-        ctx.fillRect(Math.round(x) - head, Math.round(y) - head, head * 2, head * 2);
+        ctx.fillRect(x-2*r,y-1,4*r,2);
+        ctx.fillRect(x-1,y-2*r,2,4*r);
+        ctx.fillRect(x-r,y-2,2*r,4);
+        ctx.fillRect(x-2,y-r,4,2*r);
     }
 
     /** 닿은 자리: 네 갈래 빛이 10에서 46점까지 뻗으며 옅어지고, 그 사이 대각선으로 반짝임. k: 크기 배율. */
@@ -42,6 +52,11 @@ class StageIncidents {
         ctx.fillStyle = this.STAR.ray;
         ctx.fillRect(cx - reach, cy - Math.floor(thick / 2), reach * 2, thick);
         ctx.fillRect(cx - Math.floor(thick / 2), cy - reach, thick, reach * 2);
+        ctx.strokeStyle = this.STAR.glow;
+        ctx.lineWidth = 2 * k;
+        ctx.beginPath();
+        ctx.ellipse(cx,cy,reach,reach*.36,0,0,Math.PI*2);
+        ctx.stroke();
         const twinkle = Math.round(reach * 0.5);
         ctx.globalAlpha = fade * 0.75;
         for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) ctx.fillRect(cx + dx * twinkle - 1, cy + dy * twinkle - 1, dot, dot);
@@ -52,13 +67,15 @@ class StageIncidents {
 
     /** 바닥 효과 층: battleFx의 'fallingStar'(js/combat-incidents.js dropStar)마다. view: { now, gridProj } */
     ground(ctx, view) {
+        drawStoryHunt(ctx,view,this.deps);
         const { fallMs, burstMs } = this.deps.ACT_EXPLORATION_INCIDENTS.star, k = Math.min(1.6, Math.max(1, (Number(view.gridProj.tileW) || 40) / 40));
         for (const fx of this.deps.battleFx) {
             if (fx.type !== 'fallingStar' || !fx.cell || view.now < fx.start || view.now - fx.start >= fallMs + burstMs) continue;
             const end = view.gridProj.cellToScreen(fx.cell.gx, fx.cell.gy), age = view.now - fx.start;
             if (!end) continue;
             ctx.save();
-            if (age < fallMs) this.drawFall(ctx, end, age / fallMs, k);
+            if (this.deps.reduced()) this.drawCore(ctx, Math.round(end.x), Math.round(end.y), k);
+            else if (age < fallMs) this.drawFall(ctx, end, age / fallMs, k);
             else this.drawBurst(ctx, end, (age - fallMs) / burstMs, k);
             ctx.restore();
         }

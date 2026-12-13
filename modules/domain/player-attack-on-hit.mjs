@@ -1,4 +1,8 @@
+import { storyContact } from './story-actions.mjs';
 // Ordered combat stages. c is cast-local; h is contact-local; dependencies are explicit at the classic boundary.
+import { afterRelicHit } from './incident-after-hit.mjs';
+import { reactToContact } from './skill-reactions.mjs';
+import { gearContact } from './gear-strikes.mjs';
 import { activeAtlasRun } from '../common/atlas-hunt.mjs';
 
 function atlasContactDamage(c,h) {
@@ -18,7 +22,7 @@ function dealContactDamage(c, h) {
         ? 0.20 * c.deps.getPreciseTalentRatio('hero3__assassin') : 0;
     h.normalDamage = h.moonShadowRatio > 0 ? Math.floor(h.dmg * (1 - h.moonShadowRatio)) : h.dmg;
     h.normalDamage += atlasContactDamage(c,h);
-    h.dealtToEnemy = c.deps.supports.dealHit(h.targetEnemy, c.pStats, h.normalDamage);
+    h.dealtToEnemy = c.deps.supports.dealHit(h.targetEnemy, c.pStats, h.normalDamage, c.skillName);
 }
 
 function showConditionalFeedback(c, h) {
@@ -53,7 +57,7 @@ function triggerRiftWave(c, h) {
         let waveDamage = Math.max(1, Math.floor(h.dealtToEnemy * Math.max(0, Number(c.pStats.uniqueRiftWaveOnHit.damagePct) || 0) / 100));
         (c.owner.enemies || []).forEach(otherEnemy => {
             if (!otherEnemy || otherEnemy.hp <= 0 || otherEnemy.id === h.targetEnemy.id) return;
-            let waveDealt = c.deps.applyDamageToEnemyResource(otherEnemy, waveDamage);
+            let waveDealt = c.deps.applyDamageToEnemyResource(otherEnemy, waveDamage, undefined, 'chaos');
             if (waveDealt > 0) {
                 c.deps.addBattleFx('hit', { enemyId: otherEnemy.id, color: '#a879ff', damage: waveDealt, duration: 210, element: 'chaos', syncToSwing: true });
                 if (otherEnemy.hp <= 0) c.deps.handleEnemyDeath(otherEnemy, c.pStats);
@@ -119,7 +123,7 @@ function detonateHexbowCurse(c, h) {
         let splash = Math.max(1, Math.floor(h.dmg * 0.2));
         (c.owner.enemies || []).forEach(e => {
             if (!e || e.hp <= 0) return;
-            c.deps.applyDamageToEnemyResource(e, splash);
+            c.deps.applyDamageToEnemyResource(e, splash, undefined, 'chaos');
             c.deps.addBattleFx('hit', { enemyId: e.id, color: c.deps.getElementColor('chaos'), damage: splash, duration: 220, syncToSwing: true });
             if (e.hp <= 0) c.deps.handleEnemyDeath(e, c.pStats);
         });
@@ -226,9 +230,22 @@ function executeGladiator(c, h) {
     }
 }
 
+function needShield(c,actions) {return c.pStats.incidentRelics?.sealed || actions?.strike || c.pStats.storyGear?.action===3;}
+
+function resolveContactReactions(c,h) {
+    const actions=c.pStats.skillReactions;
+    if (needShield(c,actions)) h.relicShield=h.targetEnemy.energyShield;
+    dealContactDamage(c, h);
+    if (!(h.dealtToEnemy>0)) return;
+    storyContact(c,h);
+    if (actions?.strike) gearContact(c,h,actions.strike);
+    if (actions) reactToContact(c,h);
+    if (c.pStats.incidentRelics) afterRelicHit(c, h);
+}
+
 // Called once in the original order; false cancels only this cast/contact.
 export function applyPlayerContact(c, h) {
-    dealContactDamage(c, h);
+    resolveContactReactions(c,h);
     showConditionalFeedback(c, h);
     dealShadowDamage(c, h);
     triggerRiftWave(c, h);

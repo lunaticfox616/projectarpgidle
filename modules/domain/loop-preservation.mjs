@@ -1,5 +1,7 @@
 
 
+import { storyMaterials } from '../data/story-materials.mjs';
+
 export function loopFlowCollectLoopSealedBagItems(owner) {
     return [...(owner.inventory || []), ...(owner.equipmentTemporaryStorage || [])]
         .filter(item => item && item.loopSealed).map(item => JSON.parse(JSON.stringify(item)));
@@ -50,5 +52,7 @@ export function loopFlowCaptureLoopKeptItems(env, owner) {
     let preservedWoodsmanTouch = Math.max(0, Math.floor((owner.currencies && owner.currencies.ouroboros) || 0));
     let preservedAltarMaterials = env.deps.atlasEndgame.loopKeptCurrencies(owner);
     let preservedWoodsmanTouchSeen = !!owner.woodsmanTouchSeen;
-    return { preservedSealedEquipment, preservedSealedInventory, preservedWoodsmanTouch, preservedAltarMaterials, preservedWoodsmanTouchSeen };
+    const preservedSeasonMaterials=storyMaterials.filter(key=>Number.isSafeInteger(owner.currencies[key]) && owner.currencies[key]>0)
+        .map(key=>[key,owner.currencies[key]]);
+    return { preservedSeasonMaterials, preservedSealedEquipment, preservedSealedInventory, preservedWoodsmanTouch, preservedAltarMaterials, preservedWoodsmanTouchSeen };
 }

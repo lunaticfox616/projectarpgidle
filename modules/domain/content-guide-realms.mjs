@@ -70,8 +70,8 @@ export function unlockGuideCosmosGuide(env, state) {
     let highest = Math.max(1, unlockGuideCount(state.underworldProgress && state.underworldProgress.highestFloor) || 1);
     return unlockGuideGuide({
         id: 'cosmos', title: env.deps._t('우주계'),
-        description: env.deps._t('나무꾼의 정체를 확인하고 지하계 30층에 도달하면 우주계가 영구적으로 나타납니다.'),
-        requirements: [unlockGuideRequirement('나무꾼 처치 기록', journal.has('woodsman')), unlockGuideRequirement('지하계 30층', highest >= 30, Math.min(highest, 30), 30)],
+        description: env.deps._t('혼돈 5층을 돌파하고 지하계 30층에 도달하면 우주계가 영구적으로 나타납니다.'),
+        requirements: [unlockGuideRequirement('규율의 그림자 기록', journal.has('woodsman')), unlockGuideRequirement('지하계 30층', highest >= 30, Math.min(highest, 30), 30)],
         actionLabel: highest < 30 ? '지하계 보기' : '지도 보기', actionTabId: 'tab-map', actionSubtabId: highest < 30 ? 'map-tab-underworld' : 'map-tab-zones'
     });
 }
@@ -85,10 +85,10 @@ export function unlockGuideAstraGuide(env, state) {
     let keys = unlockGuideCount(state.currencies && state.currencies.cosmosSovereignKey);
     let ready = loop >= 31 && gate.met && keys > 0;
     return unlockGuideGuide({
-        id: 'astra', title: env.deps._t('잔향체 아스트라'),
+        id: 'astra', title: env.deps._t('달의 존재, 아리안로드'),
         description: env.deps._t('다섯 은하 보스를 이번 루프에 격파하고 표식: 잔향을 준비하세요.'),
         requirements: [unlockGuideRequirement('루프 31', loop >= 31, Math.min(loop, 31), 31), unlockGuideRequirement('은하 보스', gate.met, gate.current, gate.target), unlockGuideRequirement('표식: 잔향', keys > 0, Math.min(keys, 1), 1)],
-        actionLabel: ready ? '아스트라 도전' : '우주계 보기', actionTabId: 'tab-map', actionSubtabId: ready ? 'map-explore-root-boss' : 'map-tab-cosmos'
+        actionLabel: ready ? '아리안로드 도전' : '우주계 보기', actionTabId: 'tab-map', actionSubtabId: ready ? 'map-explore-root-boss' : 'map-tab-cosmos'
     });
 }
 

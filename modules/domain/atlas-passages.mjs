@@ -1,12 +1,35 @@
-import { atlasExpeditions } from '../data/atlas-expeditions.mjs';
+import { atlasExpeditions, expeditionSignatures } from '../data/atlas-expeditions.mjs';
 import { atlasSessionNotify } from './atlas-run-events.mjs';
 import { passageCell } from './atlas-passage-cells.mjs';
+import { hashSeed } from '../common/numbers.mjs';
+
+// Resolve once at discovery, without consuming any combat or loot rolls.
+function passageGuests(env,owner,type) {
+    const {ATLAS,atlasEncounters}=env.deps, chart=owner.atlas.run;
+    const open=id=>Object.hasOwn(expeditionSignatures,id) && atlasEncounters.isOpen(id,owner.season,owner);
+    const forced=[...new Set(chart.fragments.map(id=>ATLAS.fragments.find(f=>f.id===id)?.encounter).filter(open))];
+    if (type==='convergence') {
+        return chart.map.tier===10 && chart.map.rarity==='rare' && forced.length>=2 ? {crown:forced.slice(0,2)} : {};
+    }
+    if (!Object.hasOwn(expeditionSignatures,type)) return {};
+    const graft=graftedRoot(chart,type,forced,open);
+    return graft ? {graft} : {};
+}
+
+function graftedRoot(chart,type,forced,open) {
+    const partner=forced.includes(type) && forced.find(id=>id!==type);
+    if (partner) return partner;
+    const seed=hashSeed('graft/'+chart.map.uid+'/'+type)>>>0;
+    if (seed%100 >= (chart.overdrive ? 24 : 12)+(chart.stars?.twinRoots ? 24 : 0)) return;
+    const pool=Object.keys(expeditionSignatures).filter(id=>id!==type && open(id));
+    if (pool.length) return pool[Math.floor(seed/100)%pool.length];
+}
 
 // One discovery roll during combat in each ordinary hunting room. Preserve the
 // per-map odds as the number of eligible rooms varies. An inscription guarantees a discovery.
 function pickExpedition(env, owner, zone, count) {
     const {atlasEncounters: rules, ATLAS} = env.deps, run = owner.atlas.run;
-    const found = new Set(run.passages.sites.map(site => site.type));
+    const found = new Set(run.passages.sites.filter(site => site.type !== 'convergence').map(site => site.type));
     const eligible = type => Object.hasOwn(atlasExpeditions, type) && !found.has(type) && rules.isOpen(type, owner.season, owner);
     const forced = run.fragments.map(id => ATLAS.fragments.find(row => row.id === id)?.encounter).filter(eligible);
     if (forced.length) return forced[Math.floor(Math.random() * forced.length)];
@@ -42,15 +65,30 @@ export function* discoverPassage(env, owner, zone, enemy) {
     const rooms = env.deps.atlasEncounters.hostRooms(env.deps.actExplorationMap.forRun(run));
     const room = rooms.find(row => row.id === pack.roomId);
     if (!room || !discoveryDue(ledger,pack)) return;
-    const type = pickExpedition(env, owner, zone, rooms.length);
-    if (!type) return;
-    // Open within a few steps of the hero and away from the kill's loot labels.
-    const hero=owner.gridPlayer, dx=Math.sign(hero.gx-enemy.gx) || 1;
-    const near={gx:hero.gx+2*dx,gy:hero.gy-1};
-    const cell = passageCell(room, env.deps.actExplorationState.objects.solidCells(run), near);
+    const ordinary = pickExpedition(env, owner, zone, rooms.length);
+    if (judgmentDue(owner, zone, env.deps.ATLAS.highTier)) {
+        yield* openPassage(env, owner, room, enemy, 'convergence');
+    }
+    if (ordinary) yield* openPassage(env, owner, room, enemy, ordinary);
+}
+
+function judgmentDue(owner,zone,tier) {
+    const run = owner.atlas.run;
+    return owner.atlas.triad?.length === 3 && zone.atlasKind === 'map' && run.map.tier >= tier &&
+        !run.board && !run.map.memory && !run.passages.sites.some(site => site.type === 'convergence');
+}
+
+function* openPassage(env,owner,room,enemy,type) {
+    const run = owner.actExploration, chart = owner.atlas.run;
+    const hero = owner.gridPlayer, dx = Math.sign(hero.gx-enemy.gx) || 1;
+    const blocked = new Set(env.deps.actExplorationState.objects.solidCells(run));
+    const same = chart.passages.sites.filter(site => site.host === room.id);
+    for (const site of same) blocked.add(site.gx+','+site.gy);
+    const near = {gx:hero.gx+(same.length ? -2 : 2)*dx,gy:hero.gy+(same.length ? 1 : -1)};
+    const cell = passageCell(room,blocked,near);
     if (!cell) return;
-    ledger.sites.push({ type, host: room.id, ...cell, used: false, openedAt:run.motionTimeMs });
-    owner.atlas.run.golden.push(...env.deps.atlasEncounters.golden([type], owner.atlas.run.bonus, owner.atlas.run.map.uid));
+    chart.passages.sites.push({ type, host: room.id, ...cell, used:false, openedAt:run.motionTimeMs, ...passageGuests(env,owner,type) });
+    if (type !== 'convergence') chart.golden.push(...env.deps.atlasEncounters.golden([type], chart.bonus, chart.map.uid));
     yield* atlasSessionNotify(env, {kind:'passage', type});
     yield {kind:'atlasSessionEffectQueueImportantSave', args:[220]};
 }
@@ -63,6 +101,7 @@ function availableSite(owner,type) {
 }
 
 export function* atlasSessionEnterPassage(env, owner, type) {
+    if (type === 'convergence' && owner.atlas.triad?.length !== 3) return false;
     const main = owner.actExploration, site = availableSite(owner,type);
     if (!site) return false;
     const {gx, gy} = owner.gridPlayer;

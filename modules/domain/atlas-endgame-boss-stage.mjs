@@ -64,10 +64,19 @@ export function atlasLateTuneStage(env, enemy, zone, stage) {
 }
 
 /** Pattern state of a late boss's special (js/combat-patterns.js 'apex' mode): every n-th attack, the rest are its warning. */
-export function atlasLatePatternState(env, mechanicId, attackNumber) {
+export function atlasLatePatternState(env, mechanicId, attackNumber, graft) {
     const rule = env.E.mechanics[mechanicId];
     if (!rule) return null;
     const n = Math.max(1, Math.floor(Number(attackNumber) || 1)), special = n % rule.every === 0;
+    if (!special || !graft) return atlasCastPlan(env,mechanicId,rule,n,special);
+    const guests=Array.isArray(graft) ? graft : [graft];
+    const cast=n/rule.every, key=guests[(cast-1)%(guests.length+1)-1];
+    const mode=typeof key==='string' && Object.hasOwn(env.E.mechanics,key) ? key : mechanicId;
+    const plan=env.E.mechanics[mode], round=Math.ceil(cast/(guests.length+1));
+    return {...atlasCastPlan(env,mode,plan,round*plan.every,true),attackNumber:n};
+}
+
+function atlasCastPlan(env,mechanicId,rule,n,special) {
     return { mode: mechanicId, patternMode: 'apex', label: rule.name,
         damageMul: special ? rule.damageMul : 1, isSpecial: special, attackNumber: n,
         telegraphKind: rule.telegraph, warningMs: env.deps.COMBAT_GRID_CONFIG.bossPatternWarningMs, recoveryMs: 0,

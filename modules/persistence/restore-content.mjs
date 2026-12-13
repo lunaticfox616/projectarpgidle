@@ -137,7 +137,7 @@ function restoreCodexLedgers(deps, context) {
 }
 
 function restoreCodexPreferences(deps, context) {
-    context.merged.codexSubtab = (context.merged.codexSubtab === 'realm') ? 'realm' : 'main';
+    context.merged.codexSubtab = ['realm','incident'].includes(context.merged.codexSubtab) ? context.merged.codexSubtab : 'main';
     context.merged.codexSelectedSlot = (0, deps.getCodexSlotOrder)().includes(context.merged.codexSelectedSlot) ? context.merged.codexSelectedSlot : '무기';
     context.merged.uniqueCodexCompletedRewardClaimed = !!context.merged.uniqueCodexCompletedRewardClaimed;
     if (!context.merged.gemEnhanceUnlocked && (((context.merged.currencies || {}).bossCore || 0) > 0 || ((context.merged.currencies || {}).skyEssence || 0) > 0)) context.merged.gemEnhanceUnlocked = true;

@@ -273,7 +273,7 @@ const STUMP_BOX_TALISMAN_CODEX = Object.freeze({ every: 5, storage: 2 });
 // 능력치와 부적 자신의 줄 +pctPerRank%. 마름병 포자 refundSpores개로 한 단계 되돌린다(점수는 돌아온다). 수치는 9단계에서 맞춘다.
 // startLoop를 바꾸면 data/maps.js 로드맵의 루프 18 줄도 함께 고친다.
 // 단계당 +10%(9단계 측정: +6%는 옛 가지치기 피해 +6~18% · 생명력 +3~13%의 절반에 못 미쳤다).
-// journalPoints(2026-10-07 해금 1차 C2): 저널 하나마다 더하는 점수(정점 보스 4개 +3, 버려진 날 6개 +2, 최대 +24).
+// journalPoints(2026-10-07 해금 1차 C2): 저널 하나마다 더하는 점수(정점 보스 4개 +3, 버려진 낙과 6개 +2, 최대 +24).
 const STUMP_BOX_GRAFT = Object.freeze({ startLoop: 18, pointsPerLoop: 3, maxRank: 5, pctPerRank: 10, refundSpores: 1,
     journalPoints: Object.freeze({ pinnacle_underking: 3, pinnacle_leviathan: 3, pinnacle_sky: 3, pinnacle_observer: 3,
         rival_overheat: 2, rival_dull: 2, rival_glutton: 2, rival_afterimage: 2, rival_backedge: 2, rival_masterwork: 2 }) });

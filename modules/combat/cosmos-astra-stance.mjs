@@ -7,7 +7,7 @@ export function* hitApplyCosmosAstraStance(env, enemy) {
     let stance = COSMOS_ASTRA_STANCES[idx];
     if (enemy.astraStanceIdx !== idx) {
         enemy.astraStanceIdx = idx;
-        (yield { kind: 'addLog', args: [env.deps._t('🌌 아스트라의 표식이 바뀝니다: {name}', { name: env.deps._t(stance.name) }), 'attack-monster', { noToast: true }] });
+        (yield { kind: 'addLog', args: [env.deps._t('🌌 아리안로드의 표식이 바뀝니다: {name}', { name: env.deps._t(stance.name) }), 'attack-monster', { noToast: true }] });
     }
     applyStanceDefenses(enemy, base, stance);
     applyStanceOffense(enemy, base, stance);

@@ -46,6 +46,7 @@ const rules = createEquipmentAffixRules({
     get atlas() { return atlas; }
 });
 const normalization = createEquipmentNormalization({
+    get getListedAffixTierRange() { return rules.getListedAffixTierRange; },
     get getStatName() { return getStatName; },
     get MOD_DB() { return MOD_DB; },
     get makeDualDefenseAffixMod() { return rules.makeDualDefenseAffixMod; },

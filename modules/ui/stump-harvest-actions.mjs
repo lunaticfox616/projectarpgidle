@@ -53,7 +53,8 @@ export function announceRecipes(runtime) {
     const names = found.map(recipe => (0, runtime.deps._t)(recipe.name)).join(', ');
     runtime.deps.game.noti.stump = true;
     (0, runtime.deps.addLog)((0, runtime.deps._t)('🧩 새 조합법: {names}', { names }), 'loot-rare');
-    (0, runtime.deps.showGameToast)((0, runtime.deps._t)('새 조합법: {names}', { names }), { tone: 'success' });
+    const message = found.length > 1 ? runtime.deps._t('새 조합법 {n}개 발견', { n: found.length }) : runtime.deps._t('새 조합법: {names}', { names });
+    (0, runtime.deps.showGameToast)(message, { tone: 'success', duration: 2000 });
 }
 
 /** Once, when journal pages first add graft points (C2). */
@@ -61,7 +62,7 @@ export function announceGraftJournal(runtime) {
     const points = runtime.deps.stumpBox.graftJournalPoints(runtime.deps.game);
     if (!runtime.deps.stumpBox.graftOpen(runtime.deps.game) || points <= 0) return;
     (0, runtime.deps.queueTutorialNotice)('unlock_stump_graft_journal', (0, runtime.deps._t)('저널 접붙이기 점수'),
-        (0, runtime.deps._t)('정점 보스와 버려진 날의 저널이 접붙이기 점수를 더합니다(정점 +3, 버려진 날 +2, 지금 +{points}).', { points }), 'tab-stump');
+        (0, runtime.deps._t)('정점 보스와 버려진 낙과의 저널이 접붙이기 점수를 더합니다(정점 +3, 버려진 낙과 +2, 지금 +{points}).', { points }), 'tab-stump');
 }
 
 /** A new loop (js/stump-box.js regress): what the scars ate, what bred, what the seal cells kept, and how many items went. */

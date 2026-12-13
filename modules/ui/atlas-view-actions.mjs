@@ -64,7 +64,7 @@ export function pickMap(runtime, map) {
 
 /** 고른 것의 카드를 보인다(휴대폰에서는 천문도 아래로 내려 간다). */
 export function revealDevice(runtime) {
-    runtime.deps.document.querySelector('#ui-atlas .as-pick')?.scrollIntoView({ block: 'nearest' });
+    runtime.deps.document.querySelector('#ui-atlas .as-pick')?.scrollIntoView({ block: 'center' });
 }
 
 export function revealStash(runtime) {

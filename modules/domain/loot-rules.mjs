@@ -5,7 +5,7 @@ import { huntRarity } from './hunt-traits.mjs';
 class LootRules {
     constructor(tables, deps) {
         this.tables = tables; this.deps = deps;
-        this.codexKeys = new Set(tables.UNIQUE_DB.filter(entry => !entry.realmCodexOnly).map(entry => `${entry.slots[0]}|${entry.name}`));
+        this.codexKeys = new Set(tables.UNIQUE_DB.filter(entry => !entry.realmCodexOnly && entry.dropOnly?.type !== 'uniqueIncident').map(entry => `${entry.slots[0]}|${entry.name}`));
     }
     getCodexBonusPct(state) {
         if (!this.deps.isUnlocked('codex', state)) return 0;

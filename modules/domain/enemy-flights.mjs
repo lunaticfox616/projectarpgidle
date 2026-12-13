@@ -1,6 +1,6 @@
 /** Released attack queues keep their original objects, source identity and visual references across restore. */
 function deliveryOf(c, enemy, bossPattern) {
-    return c.deps.enemyAttackRules.delivery(enemy, bossPattern);
+    return bossPattern?.storyDelivery || c.deps.enemyAttackRules.delivery(enemy, bossPattern);
 }
 
 function getEnemyCombatTargetType(c, target) {

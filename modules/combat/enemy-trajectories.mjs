@@ -72,10 +72,18 @@ export function attackConfigureFlight(attack, cells, duration) {
         return [{...attack.sourceCell,offsetMs:0}, {...attack.targetCell,offsetMs:duration}];
     }
 
+function storyArea(attack) { return attack.bossPattern?.storyDelivery==='magicCell'; }
+
 export function attackTrajectory(env, attack, enemy, duration) {
         if (Number.isFinite(attack.bossPattern?.castStartedAt)) attack.castStartAt = attack.bossPattern.castStartedAt;
         enemy.attackCast = attack.delivery === 'patternArea' ? {startAt:attack.castStartAt,finishAt:attack.at,
             isSpecial:attack.bossPattern.isSpecial !== false,label:attack.bossPattern.label} : null;
+        if (storyArea(attack)) {
+            attack.groundCell=true;
+            duration=Math.max(520,duration);
+            attack.at=env.deps.getCombatTime()+duration;
+            return {duration};
+        }
         if (attack.delivery !== 'projectileCell') {
             const role = env.deps.MONSTER_COMBAT_ROLES.of(enemy);
             if (attack.delivery === 'magicCell' && role?.flightMs) {

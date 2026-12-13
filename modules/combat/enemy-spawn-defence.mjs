@@ -31,7 +31,7 @@ export function buildGetEnemyArmourAndEvasion(zone, loopInputs, rank) {
     return { baseArmor, baseEvasion: Math.floor(baseEvasion * rank.wispDefense.evasionMul) };
 }
 
-/** The boundary's bonuses, the zone's element ward, the pattern preview, cosmos modifiers, 아스트라's base, the exclusive trait
+/** The boundary's bonuses, the zone's element ward, the pattern preview, cosmos modifiers, 아리안로드's base, the exclusive trait
  * and the woodsman. */
 export function buildApplySpawnDefences(env, enemy, zone, spawn) {
     const { cosmosMods, cosmosExclusiveTrait } = spawn.mods;

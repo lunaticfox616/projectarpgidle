@@ -45,9 +45,9 @@ export const GOAL_NOTICE_RULES = [
         },
         build(env, g) {
             let progress = nextGoalGetAstraProgress(g);
-            if (progress.canChallenge) return nextGoalBuildNotice(env, env.deps._t('잔향체 아스트라 도전'), 'tab-map', 'map-explore-root-boss');
-            if (progress.ready) return nextGoalBuildNotice(env, env.deps._t('아스트라 도전권(표식: 잔향) 획득'), 'tab-map', 'map-tab-cosmos');
-            return nextGoalBuildNotice(env, env.deps._t('아스트라 조건, 은하 보스 {done}/{total} 처치', { done: progress.clearedCount, total: progress.total }), 'tab-map', 'map-tab-cosmos');
+            if (progress.canChallenge) return nextGoalBuildNotice(env, env.deps._t('아리안로드 도전'), 'tab-map', 'map-explore-root-boss');
+            if (progress.ready) return nextGoalBuildNotice(env, env.deps._t('아리안로드 도전권(표식: 잔향) 획득'), 'tab-map', 'map-tab-cosmos');
+            return nextGoalBuildNotice(env, env.deps._t('아리안로드 조건, 은하 보스 {done}/{total} 처치', { done: progress.clearedCount, total: progress.total }), 'tab-map', 'map-tab-cosmos');
         }
     },
     {

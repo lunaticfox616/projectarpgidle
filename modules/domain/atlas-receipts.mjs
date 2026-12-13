@@ -80,13 +80,19 @@ function normalizeGiven(env, raw, failed) {
         stars: failed ? null : atlasCoreNormalizeStarGains(env, raw.stars) };
 }
 
+function chartAwards(env, raw, failed) {
+    if (failed) return {};
+    const overdrive = restoredOverdrive(env,raw.overdrive);
+    const triad = [1,2,3].includes(raw.triad) ? {triad:raw.triad} : {};
+    return overdrive ? { ...triad, overdrive } : triad;
+}
+
 export function atlasCoreNormalizeResult(env, raw) {
     if (!raw || !env.BY_ID.has(raw.nodeId) || !['complete', 'failed'].includes(raw.outcome)) return null;
     const count = value => Math.max(0, Math.min(env.deps.ATLAS.stashCap, Math.floor(Number(value) || 0)));
     const failed = raw.outcome === 'failed';
-    const overdrive = !failed && restoredOverdrive(env,raw.overdrive);
     return { nodeId: raw.nodeId, tier: Math.max(1, Math.min(env.deps.ATLAS.tierCap, Math.floor(Number(raw.tier) || 1))), outcome: raw.outcome,
-        closeReason: failureCloseReason(raw, failed), ...(overdrive ? {overdrive} : {}),
+        ...chartAwards(env, raw, failed), closeReason: failureCloseReason(raw, failed),
         first: raw.first === true, bonus: raw.bonus === true, drops: count(raw.drops), lost: count(raw.lost), fragments: count(raw.fragments),
         lostFragments: Math.min(env.deps.ATLAS.fragmentRules.held, count(raw.lostFragments)),
         lostMaterials: failed ? atlasCoreNormalizeResultMaterials(env, raw.lostMaterials, env.deps.ATLAS_ENDGAME.itemCap * 10) : [],

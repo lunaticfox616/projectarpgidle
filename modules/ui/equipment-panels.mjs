@@ -164,8 +164,8 @@ export function renderEquipmentInventoryGrid(runtime, layout, rows) {
 export function renderEquipmentInspectorActions(runtime, item, slot, presetProtected) {
     let primaryAction = slot ? `equipmentInventoryInteraction.focus(null);unequipItem('${slot}')` : `equipmentInventoryInteraction.cancelCarry();equipItemById(${item.id})`;
     let craftAction = slot ? `equipmentInventoryInteraction.focus(null);switchItemSubtab('item-tab-craft');selectForCrafting('${slot}',true)` : `equipmentInventoryInteraction.focus(null);craftSelectInventoryItemById(${item.id})`;
-    // 단추 줄(2026-10-10 개편): 장착, 잠금, 제작실, 해체, 그다음 주입, 소켓, 기름. 주얼, 코어, 액막이는 제작실부터 받지 않는다(js/bag-items.js).
-    let craft = !runtime.deps.bagItems.isSpecial(item) && runtime.deps.contentProgression.canOpen('item-tab-craft') ? `<button data-content-action="craft" onclick="${craftAction}"><span class="px-center">${(0, runtime.deps._t)('제작실')}</span></button>` : '';
+    // 단추 줄(2026-10-10 개편): 장착, 잠금, 제작실, 해체, 그다음 주입, 소켓, 기름. 주얼은 제작실에서 하늘 이슬만 받는다.
+    let craft = (!runtime.deps.bagItems.isSpecial(item) || runtime.deps.bagItems.isJewel(item)) && runtime.deps.contentProgression.canOpen('item-tab-craft') ? `<button data-content-action="craft" onclick="${craftAction}"><span class="px-center">${(0, runtime.deps._t)('제작실')}</span></button>` : '';
     let tools = runtime.deps.bagItems.isSpecial(item) ? '' : `${runtime.deps.chaosInfusionUi.actionHtml(item, slot)}${runtime.deps.equipmentSocketsUi.actionHtml(item, slot)}${runtime.deps.gardenOilsUi.actionHtml(item, slot)}`;
     return `<button class="equipment-card-primary" onclick="${primaryAction}"><span class="px-center">${slot ? (0, runtime.deps._t)('장착 해제') : runtime.deps.bagItems.isJewel(item) ? (0, runtime.deps._t)('끼우기') : (0, runtime.deps._t)('장착')}</span></button>
         ${slot ? craft : renderEquipmentInventoryProtectionActions(runtime, item, presetProtected, craft)}${tools}`;

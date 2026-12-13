@@ -35,7 +35,7 @@ export function* castApplySkillGemDot(env, command,targets) {
     for (const enemy of targets) {
         const stats=command.stats,mitigation=env.deps.getEffectiveEnemyMitigation('chaos',env.deps.getZone(env.owner.currentZoneId).tier,enemy,stats);
         const attackMultiplier=command.attackOptions?.attackDamageMultiplier ?? 1;
-        const damage=env.deps.applyDamageToEnemyResource(enemy,Math.floor(Math.max(1,Math.floor(stats.baseDmg*stats.dotDamageScale*attackMultiplier*(1-mitigation/100)))*env.deps.loopMutation.takenMul(enemy,'chaos')));
+        const damage=env.deps.applyDamageToEnemyResource(enemy,Math.floor(Math.max(1,Math.floor(stats.baseDmg*stats.dotDamageScale*attackMultiplier*(1-mitigation/100)))*env.deps.loopMutation.takenMul(enemy,'chaos')),undefined,'chaos');
         yield { kind: 'addBattleFx', args: ['hit',{enemyId:enemy.id,damage,element:'chaos',color:env.deps.getElementColor('chaos'),duration:240,
             noLine:true,dot:true,resolvedSkillContact:true}] };
         if (enemy.hp<=0) env.deps.handleEnemyDeath(enemy,stats);

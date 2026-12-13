@@ -1,3 +1,4 @@
+import { showStarterExamples } from './rendering/starter-skill-sample.mjs';
 import { createStageSkillVfx } from './rendering/stage-skill-vfx.mjs';
 
 const native = createStageSkillVfx({
@@ -15,6 +16,10 @@ const native = createStageSkillVfx({
 });
 const stageSkillVfx = Object.freeze({
     ready: () => native.ready(game),
+    examples: (grid, sets, classId, stance) => showStarterExamples(grid, sets, { classId, stance }, {
+        actors: stageActors, kit: stageSkillKit, vfx: stageSkillVfx,
+        sheets: STAGE_CHARACTERS, roster: MONSTER_STAGE_ROSTER, image: src => stageAssetRetry.image(src, () => grid.isConnected)
+    }),
     play: native.play,
     paint: native.paint,
     watch: native.watch,
@@ -26,6 +31,7 @@ const stageSkillVfx = Object.freeze({
     clipOf: native.clipOf,
     picture: native.picture,
     clipWidth: native.clipWidth,
+    clipHeight: native.clipHeight,
     clipLength: native.clipLength,
     keepStrips: (refs) => native.keepStrips(game, refs),
     clear: native.clear,

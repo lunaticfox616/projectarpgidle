@@ -15,6 +15,7 @@ export function talismanNormalizeLine(env, raw) {
 export function talismanUniqueFields(raw) {
     const out = {};
     if (raw.rarity === 'unique' && typeof raw.uniqueId === 'string') out.uniqueId = raw.uniqueId;
+    if (['fire','cold','physical','lightning','chaos'].includes(raw.shadeColor)) out.shadeColor=raw.shadeColor;
     if (typeof raw.uniqueEffect === 'string' && raw.uniqueEffect) out.uniqueEffect = raw.uniqueEffect.slice(0, 160);
     return out;
 }
@@ -45,7 +46,7 @@ export function talismanNormalizeTalisman(env, raw) {
     const special = raw.rarity === 'unique' && env.SPECIALS.has(raw.special) ? raw.special : null;
     if (!lines.length && !special) return null;
     const talisman = { name: String(raw.name || '부적').slice(0, 40), rarity: raw.rarity, lines, ...talismanUniqueFields(raw), ...talismanSpecialFields(env, raw, special) };
-    if (lines.some(line => line.wax)) talisman.waxed = true;
+    if (lines.some(line => line.wax)) return { ...talisman, waxed: true };
     return talisman;
 }
 

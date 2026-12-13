@@ -1,5 +1,6 @@
 // 천문도 아래 띠의 첫 카드(아틀라스 개편 D1): 고른 것. 지도는 입장 상자(포털, 장비 상자, 형체 없는 이슬, 소모, 별 효과, 각인), 보스 자리는
 // 상대와 열쇠와 비용, 피나클 장치는 외부 피나클 둘, 시작 육분의는 네 시작 길, 열린 탐사는 포털과 보류한 것. 주 단추는 띠의 as-go가 그린다.
+import { triadGoal, triadTrials } from '../domain/atlas-triad.mjs';
 import { ledger, selectedMap, runningNode, heldLate, entryTerms, starChances, dewChoice, chartRun } from './atlas-view-model.mjs';
 import { gateCostChips, fragmentText } from './atlas-view-map.mjs';
 
@@ -70,13 +71,36 @@ export function fragmentsHtml(runtime) {
 }
 
 /** 지도 카드: 머리(T 등급, 이름, 상태), 권역과 지도 보스, 입장 상자. 잠긴 지도도 기준 값을 보인다(주 단추 자리에 여는 조건). */
+function triadHtml(runtime, node) {
+    const { ATLAS, _t } = runtime.deps, goal = triadGoal(node, ATLAS.highTier);
+    if (!goal) return '';
+    const marks = ledger(runtime).triad;
+    if (marks.length === 3) return `<p class="as-line as-triad"><b>${esc(runtime,_t('세 별의 심판'))}</b>
+        <span>${marks.map(side=>esc(runtime,_t(triadTrials[side].name))).join(' → ')}</span>
+        <span>${esc(runtime,_t('T8 이상 사냥 중 입구 발견 / 실패해도 별 유지'))}</span></p>
+        <p class="as-line as-triad"><small>${esc(runtime,_t('검은 대관식 / T10 희귀 지침과 서로 다른 원정 각인 2개'))}</small></p>`;
+    const condition = marks.includes(node.side) ? _t('이 권역은 완료했습니다') : _t(goal.rule);
+    const progress = Object.entries(triadTrials).map(([side, trial]) =>
+        (marks.includes(side) ? '✓ ' : '○ ') + esc(runtime, _t(trial.name))).join(' &nbsp; ');
+    return `<p class="as-line as-triad"><small>${esc(runtime, _t('세 별의 약속'))} ${marks.length}/3</small>
+        <span>${progress}</span></p><p class="as-line as-triad"><span>${esc(runtime, _t(goal.name))} / ${esc(runtime,condition)}</span></p>
+        <p class="as-line as-triad"><small>${esc(runtime,_t('세 권역 달성 시 상급 장비 상자 2개 추가'))}</small></p>`;
+}
+
+function trackedThreadHtml(runtime, node) {
+    const { game, knitting, _t } = runtime.deps, row = knitting.tracked(game);
+    if (!row?.homes.includes('node:' + node.id)) return '';
+    const count = game.knitting.counts[row.id] || 0;
+    return `<p class="as-line"><small>${esc(runtime, _t(count >= row.set ? '실타래 완성' : '추적'))}</small><b>${esc(runtime, _t(row.name))} ${count}/${row.set}</b></p>`;
+}
+
 export function mapCardHtml(runtime, node) {
     const game = runtime.deps.game, map = selectedMap(runtime), dew = dewChoice(runtime, map), terms = entryTerms(runtime, node, dew.on);
     const chances = starChances(runtime, node, dew.on, terms.stars), list = (0, runtime.deps.escapeHTML)(chances.join(', '));
     const stars = chances.length ? `<p class="as-line as-stars" data-tip="${list}"><small>${esc(runtime, runtime.deps._t('별 효과'))}</small><span>${list}</span></p>` : '';
     const head = { lead: tierPlateHtml(runtime, node), name: node.name, plate: plateHtml(runtime, runtime.deps.atlas.status(game, node.id)), sub: [whereOf(runtime, node), (0, runtime.deps._t)('보스 {name}', { name: (0, runtime.deps._t)(node.boss) })] };
     return `<section class="as-card as-pick pick-map side-${node.side}" aria-label="${esc(runtime, runtime.deps._t(node.name))}">${headHtml(runtime, head)}
-            <div class="as-card-body">${dewToggleHtml(runtime, dew)}<div class="as-stats">${statHtml(runtime, 'rift', '포털', terms.portals)}${statHtml(runtime, 'shield', '장비 상자', terms.boxes)}</div>
+            <div class="as-card-body">${triadHtml(runtime, node)}${trackedThreadHtml(runtime, node)}${dewToggleHtml(runtime, dew)}<div class="as-stats">${statHtml(runtime, 'rift', '포털', terms.portals)}${statHtml(runtime, 'shield', '장비 상자', terms.boxes)}</div>
             ${costHtml(runtime, node, dew, terms.stars)}${fragmentsHtml(runtime)}${stars}</div></section>`;
 }
 
@@ -152,7 +176,7 @@ export function runCardHtml(runtime, run) {
     const boxes = chart ? statHtml(runtime, 'shield', '장비 상자', entryTerms(runtime, node, run.dew === true).boxes) : '';
     return `<section class="as-card as-pick pick-run" aria-label="${esc(runtime, runtime.deps._t('열린 지도'))}">${runHeadHtml(runtime, run, node, chart)}
             <div class="as-card-body"><div class="as-stats"><div class="as-stat as-portals">${icon(runtime, 'rift')}<small>${esc(runtime, runtime.deps._t('남은 포털'))}</small><b><span class="as-pips" aria-hidden="true">${pips}</span>${run.portals}/${total}</b></div>${boxes}</div>
-            ${chart ? runStoneHtml(runtime, run) : ''}<p class="as-line as-held"><small>${esc(runtime, runtime.deps._t('보스를 잡으면 받음'))}</small><span>${held}</span></p></div></section>`;
+            ${chart ? triadHtml(runtime,node) + runStoneHtml(runtime, run) : ''}<p class="as-line as-held"><small>${esc(runtime, runtime.deps._t('보스를 잡으면 받음'))}</small><span>${held}</span></p></div></section>`;
 }
 
 /** 열린 탐사 카드의 머리: 천문도 지도는 T 등급, 다른 싸움은 열린 지도 판. 이름(원정 판은 그 이름), 권역, 탐사 중. */

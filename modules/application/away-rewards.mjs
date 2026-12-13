@@ -53,7 +53,7 @@ function combatGains(deps, before, after, metrics) {
 
 /** Build the result card's accounting from the same snapshots used by the replay; never apply rewards here. */
 export function backgroundRewardSummary(deps, before, after, metrics) {
-    return {...combatGains(deps,before,after,metrics),...inventoryGains(before,after),
+    return {storyHunts:metrics?.storyHunts,...combatGains(deps,before,after,metrics),...inventoryGains(before,after),
         currencies:currencyGains(deps,before,after),highlights:deps.equipmentLootPolicy.collectHighlights(before,after),
         masteryGains:typeof deps.weaponMastery==='object' && before && after ? deps.weaponMastery.gains(before,after) : [],
         knitting:deps.knitting.gainedBetween(before.knitting,after.knitting),atlas:backgroundAtlasGains(deps.memoryLeaves,before,after)};

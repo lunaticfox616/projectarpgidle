@@ -15,7 +15,7 @@ export function loopFlowQueueLoopArrivalNotices(env, owner) {
         if (owner.season === notice.loop) env.deps.queueTutorialNotice('exploration_event_' + kind, notice.title, notice.body);
     });
     if (owner.season === 31 && typeof env.deps.queueTutorialNotice === 'function') {
-        env.deps.queueTutorialNotice('unlock_rival_blades', env.deps._t('버려진 날붙이들'), env.deps._t('나무꾼이 벼리다 버린 다른 날들이 당신을 찾아옵니다.\n‘지도 → 탐험 → 강대한 적’에서 결투에 도전하세요.\n도전권 [표식: 버려진 날]은 심층 보스가 떨어뜨립니다.\n한 루프 안에 다섯 날을 모두 꺾으면 「완성작」이 모습을 드러냅니다.'), 'tab-map');
+        env.deps.queueTutorialNotice('unlock_rival_blades', env.deps._t('버려진 낙과'), env.deps._t('아홉 삽목이 먼저 빚은 낙과들이 당신을 찾아옵니다.\n‘지도 → 탐험 → 강대한 적’에서 결투에 도전하세요.\n도전권 [표식: 버려진 낙과]는 심층 보스가 떨어뜨립니다.\n한 루프 안에 다섯 낙과를 모두 꺾으면 「완성작」이 모습을 드러냅니다.'), 'tab-map');
     }
 }
 

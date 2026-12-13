@@ -1,3 +1,7 @@
+import { prizeHint } from '../common/incident-prize.mjs';
+import { relics } from '../data/field-incidents.mjs';
+import { fieldProcession, incidentGroups } from '../common/field-groups.mjs';
+import { encounterRoll, encounterTitle, encounterTip, uniqueSpoilText } from '../common/encounter-roll.mjs';
 import { createExplorationObjectView } from '../rendering/exploration-objects.mjs';
 
 // Canvas returns one frame's hit areas; DOM changes wait until the frame is complete.
@@ -15,7 +19,16 @@ class ExplorationObjectActions {
         this.onObject = this.logObject.bind(this);
     }
 
-    append(owner, actors, view) { this.pending = this.renderer.append(owner, actors, view); }
+    append(owner, actors, view) {
+        this.pending=this.renderer.append(owner,actors,view);
+        const messages=this.deps.messageFrames;
+        if (!messages?.isActive())return;
+        for(const {row,actor} of this.pending.rows) {
+            if (!this.deps.actExplorationState.objects.isEvent(row))continue;
+            const edge=messages.actionCeiling(actor.point.x,actor.y-this.buttonSize(view.gridProj)*.5);
+            if (Number.isFinite(edge) && edge>50)actor.labelY=Math.min(edge-14,actor.y-view.gridProj.tileW*1.15);
+        }
+    }
 
     /** Apply DOM changes after drawing, to avoid forced style updates between Canvas calls. */
     flushButtons(owner) {
@@ -26,7 +39,7 @@ class ExplorationObjectActions {
         this.syncActOnePassage(owner);
         if(!run?.objects)return;
         const shown=new Set();
-        for(const {row,point} of rows){this.button(owner, row,point,p);shown.add(row.id);}
+        for(const {row,point,actor} of rows){this.button(owner,row,point,p,actor.labelY);shown.add(row.id);}
         for(const [id,node] of this.buttons)if(!shown.has(id)){node.remove();this.buttons.delete(id);}
     }
 
@@ -60,14 +73,34 @@ class ExplorationObjectActions {
         this.actOnePassage = button;
     }
 
-    button(owner, row,point,p) {
+    action(row) {
+        if(relics[row.kind])return this.deps._t(relics[row.kind].action);
+        if(['pot','crate'].includes(row.kind))return this.deps._t('부수기');
+        return row.kind==='nest'?this.deps._t('건드리기'):this.deps._t('열기');
+    }
+
+    eventTip(row,owner) {
+        const t=this.deps._t, groups=incidentGroups(row);
+        const hint=fieldProcession(row)?.[1] || relics[row.kind]?.hint;
+        return [hint && t(hint),groups && t('적 출현 순서')+'  '+groups.join(' → '),
+            fieldProcession(row) && t('마지막 적을 쓰러뜨린 속성을 다음 선봉이 이어받습니다.'),
+            encounterTip(encounterRoll(row),t),prizeHint(encounterRoll(row),owner,t)].filter(Boolean).join('\n');
+    }
+
+    buttonSize(p) {
+        return Math.max(30,p.tileW*(this.deps.stageActors.mobileArt ? .72 : .9));
+    }
+
+    button(owner,row,point,p,labelY) {
         if(!this.layer)return;
         let node=this.buttons.get(row.id);
         if(!node) {
             node=this.deps.document.createElement('button');node.type='button';node.className='exploration-object-action';
             node.dataset.objectId=row.id;
-            const action=['pot','crate'].includes(row.kind)?'부수기':row.kind==='nest'?'건드리기':'열기';
-            const name=this.deps.actExplorationState.objects.name(row);
+            const action=this.action(row);
+            const name=encounterTitle(encounterRoll(row),this.deps._t(this.deps.actExplorationState.objects.name(row)),this.deps._t);
+            const tip=this.eventTip(row,owner);
+            if (tip) node.dataset.tip=tip;
             node.setAttribute('aria-label',`${name} ${action}`);
             const text=this.deps.document.createElement('span');text.textContent=`${name} ${action}`;node.appendChild(text);
             node.addEventListener('click',event=>{event.stopPropagation();this.deps.request(row.id);});
@@ -76,8 +109,9 @@ class ExplorationObjectActions {
             node.addEventListener('pointerleave',hot(false));node.addEventListener('blur',hot(false));
             this.layer.appendChild(node);this.buttons.set(row.id,node);
         }
-        const size=Math.max(30,p.tileW*(this.deps.stageActors.mobileArt ? 0.72 : 0.9)),x=Math.round(point.x-size/2),y=Math.round(point.y+p.actorGroundOffsetY-size);
-        this.positionButton(node, { x, y, width: size, height: size });
+        const size=this.buttonSize(p),x=Math.round(point.x-size/2),y=Math.round(point.y+p.actorGroundOffsetY-size);
+        this.positionButton(node, labelY===undefined ? {x,y,width:size,height:size} :
+            {x:Math.round(point.x)-54,y:Math.round(labelY)-26,width:108,height:38});
         node.disabled=owner.combatHalted||owner.playerHp<=0||owner.moveTimer>0;
     }
 
@@ -89,6 +123,14 @@ class ExplorationObjectActions {
     logObject(event) {
         const {kind,name,objectKind}=event.detail;
         if(objectKind==='pot'||objectKind==='crate')return;
+        const roll=encounterRoll({encounterRoll:event.detail.encounterRoll});
+        if(roll?.unique) {
+            if(kind==='spawn' && event.detail.wave>1)return;
+            const t=this.deps._t, reward=uniqueSpoilText(roll,t);
+            const label=kind==='spawn'?t(roll.name)+' / '+t(roll.special.rule):t('고유 사건 완료')+' / '+t(roll.name);
+            this.deps.addLog(label+' / '+t('추가 전리품')+' '+reward,'loot-magic',{noToast:kind==='spawn'});
+            return;
+        }
         this.deps.addLog(kind==='spawn'?this.deps._t('{name}에서 몬스터가 나타났습니다.', { name }):this.deps._t('{name}의 전리품을 획득했습니다.', { name }),kind==='spawn'?'attack-monster':'loot-magic',{noToast:true});
     }
 

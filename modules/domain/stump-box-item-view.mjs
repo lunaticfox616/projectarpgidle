@@ -23,6 +23,8 @@ export function stumpLineText(env, stat, value) {
 }
 
 export function stumpIconPath(env, item) {
+    if (item.uniqueId==='storyLid') return 'assets/items/pixel-32/stories/18.png';
+    if (item.shadeColor) return 'assets/items/pixel-32/stories/16.png';
     if (item.albino) return `assets/items/stump-albino-v1/${stumpYieldKind(item)}-${item.color}.png`;
     if (item.family === 'scar' && stumpIsMature(item)) return 'assets/items/stump-albino-v1/scar-ember.png';
     const icon = env.deps.STUMP_BOX_STAGES[stumpStageOf(env, item)].icon, suffix = item.family === 'talisman' ? item.rarity : item.color;

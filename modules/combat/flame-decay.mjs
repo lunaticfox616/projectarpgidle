@@ -32,7 +32,7 @@ export function* hitBurstFlameDecay(env, enemy, burstDamage, pStats) {
     const near = (env.owner.enemies || []).filter(other => other && other !== enemy && other.hp > 0 && env.deps.hasGridCell(other) && env.deps.getGridUnitCells(other).some(reach))
         .sort((a, b) => env.deps.getGridUnitDistance(enemy, a) - env.deps.getGridUnitDistance(enemy, b));
     for (const other of near) {
-        const damage = env.deps.applyDamageToEnemyResource(other, hitFlameDecayMitigated(env, other, burstDamage, pStats));
+        const damage = env.deps.applyDamageToEnemyResource(other, hitFlameDecayMitigated(env, other, burstDamage, pStats), undefined, 'fire');
         (yield { kind: 'addBattleFx', args: ['hit', { enemyId: other.id, damage, element: 'fire', color: env.deps.getElementColor('fire'), duration: 240, noLine: true }] });
     }
     enemy.flameDecayBurstAt = env.deps.getCombatTime(); // 무대 연출이 그 자리에서 폭발을 그린다(js/canvas-stage-skill-rules.js)
@@ -45,7 +45,7 @@ export function* hitDetonateFlameDecay(env, enemy, hitDamage, pStats) {
     const dot = enemy.dotState, burst = Math.max(1, Math.floor(hitDamage * FLAME_DECAY_BURST.pct / 100));
     const ticks = Math.floor(dot.timeLeft / Math.max(0.02, Number(dot.tickInterval) || env.deps.DOT_TICK_INTERVAL));
     hitClearFlameDecay(enemy);
-    const damage = env.deps.applyDamageToEnemyResource(enemy, hitFlameDecayMitigated(env, enemy, ticks * (dot.rawTickDamage || 0) + burst, pStats));
+    const damage = env.deps.applyDamageToEnemyResource(enemy, hitFlameDecayMitigated(env, enemy, ticks * (dot.rawTickDamage || 0) + burst, pStats), undefined, 'fire');
     (yield { kind: 'addBattleFx', args: ['hit', { enemyId: enemy.id, damage, element: 'fire', color: env.deps.getElementColor('fire'), duration: 240, noLine: true }] });
     const spread = (yield* hitBurstFlameDecay(env, enemy, burst, pStats)).filter(other => other.hp > 0 && !hitIsFlameDecayLit(other)).slice(0, FLAME_DECAY_BURST.spread);
     for (const other of spread) { hitApplyEnemyDotFromHit(env, other, hitDamage, pStats); hitMarkFlameDecayLit(env, other, hitDamage); }

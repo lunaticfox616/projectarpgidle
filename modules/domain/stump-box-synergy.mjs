@@ -92,6 +92,35 @@ export function stumpSynergyTags(env, cells, groups) {
     return Object.fromEntries(Object.entries(tags).map(([id, set]) => [id, env.SYNERGY_ORDER.filter(name => set.has(name))]));
 }
 
+function lidLinks(env,box,cells,{stopped,links},cell) {
+    for (const gap of stumpNeighbors(env,cell)) {
+        if (box.board[gap]!==null) continue;
+        const around=stumpNeighbors(env,gap).filter(i=>cells[i]);
+        for (const i of around) {
+            if (!stopped.has(i)) continue;
+            const feeder=around.find(j=>j!==i && cells[j].color===env.FEEDER[cells[i].color]);
+            if (feeder===undefined) continue;
+            stopped.delete(i);
+            links.push([i,feeder]);
+            return;
+        }
+    }
+}
+
+function supportPlants(env,box,cells,stopped,links) {
+    const charms=box.board.map(id=>id===null ? null : stumpFindItem(box,id));
+    charms.forEach((item,cell)=>{
+        if (item?.ripe && item.uniqueId==='storyLid') lidLinks(env,box,cells,{stopped,links},cell);
+    });
+    charms.forEach((item,cell)=>{
+        if (!item?.ripe || !item.shadeColor) return;
+        const plant=[...stopped.keys()].find(k=>cells[k]?.color===item.shadeColor);
+        if (plant===undefined) return;
+        stopped.set(cell,stopped.get(plant));
+        stopped.delete(plant);
+    });
+}
+
 /** The board's 오행 and synergies now: suppressed ids, stoppedBy (id → { color, counter }), synergy (id → tags),
  * groups (resonance, kin and discipline lines, feed cell pairs) and resonant (colours with a resonance line). */
 export function stumpBoardEffects(env, box) {
@@ -99,8 +128,9 @@ export function stumpBoardEffects(env, box) {
     if (env.effectsMemo.key === key && env.effectsMemo.box === box) return env.effectsMemo.value;
     const cells = stumpSynergyCells(box), resonance = stumpResonanceLines(env, cells);
     const { stopped, links } = stumpFiveElements(env, cells, new Set(resonance.flatMap(line => line.cells)));
+    if (stopped.size) supportPlants(env,box,cells,stopped,links);
     const discipline = stumpDisciplineLines(env, cells, stopped).map(line => ({ axis: line.axis, cells: line.cells }));
-    const groups = { resonance, kin: stumpKinLines(env, cells, stopped), discipline, feed: links }, idOf = cell => cells[cell].item.id;
+    const groups = { resonance, kin: stumpKinLines(env, cells, stopped), discipline, feed: links }, idOf = cell => box.board[cell];
     const value = { suppressed: new Set([...stopped.keys()].map(idOf)),
         stoppedBy: Object.fromEntries([...stopped].map(([cell, why]) => [idOf(cell), why])),
         synergy: stumpSynergyTags(env, cells, groups), groups, resonant: new Set(resonance.map(line => line.color).filter(Boolean)) };

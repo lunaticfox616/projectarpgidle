@@ -45,6 +45,7 @@ function tickRecordEvasionDance(owner, dance, at) {
 }
 
 const TICK_IMPLEMENTED_UNIQUE_EFFECTS = [
+        'incidentRelic',
         'xpGainPct','flatDmgPerLevel','esAmpAndRecoverOnCrit','invertShockTaken','alwaysShock',
         'projectileDoubleStrikePct','projectilePatternMode','hitApplyChaosResDown','corpseExplodeOnKill','instantLeechAndDoubleDamage',
         'riderCompass','maxRollBonusHit','ceilingSmashDouble','minRollEqualsMaxRoll','hpToPhysPct','immuneIgnite',

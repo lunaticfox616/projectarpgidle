@@ -18,7 +18,7 @@ function createContentProgressChecks(deps) {
         beyond: owner => [['경계의 관측자 처치, 그리고 루프 50 또는 세계수 씨앗 4개', deps.isBeyondBoundaryUnlockRequirementMet(owner)]],
         cube: owner => [['지하계 10층 클리어', owner.underworldProgress.highestFloor >= 11]],
         talent: owner => [['재능 개화', deps.hasPermanentTalentTabUnlock(owner)]],
-        woodsman: owner => [['나무꾼 조우 또는 기록', !!owner.woodsmanSimulatorSeenLoop || owner.woodsmanDefeatAttempts > 0 || owner.journalEntries.includes('woodsman')]],
+        woodsman: owner => [['규율의 그림자 조우 또는 기록', !!owner.woodsmanSimulatorSeenLoop || owner.woodsmanDefeatAttempts > 0 || owner.journalEntries.includes('woodsman')]],
         stump: owner => [['액트 10 클리어', !!(owner.stumpBox && owner.stumpBox.acquired) || deps.stumpBox.eligible(owner)]]
     };
 }

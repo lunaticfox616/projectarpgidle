@@ -1,3 +1,5 @@
+import { preferPotential } from '../common/region-work.mjs';
+import { openLines } from '../common/season-gear.mjs';
 
 
 export function craftGoalResultRarity(env, item, recipe) { return env.deps.equipmentCrafting.basicRule(env.deps.equipmentCrafting.resolveAction(recipe.key,item.rarity))?.rarity || 'rare'; }
@@ -10,7 +12,7 @@ export function craftGoalKeptStats(env, item, recipe, omen = null) {
 export function craftGoalRollPool(env, item, recipe, mode, omen) {
     const kept = craftGoalKeptStats(env, item, recipe, omen);
     const occupied = kept.length + (item.chaosInfusion ? 1 : 0);
-    const magic = craftGoalResultRarity(env, item,recipe) === 'magic', cap = magic ? env.deps.EXPLICIT_AFFIX_RULES.magic.prefix + env.deps.EXPLICIT_AFFIX_RULES.magic.suffix : env.deps.EXPLICIT_AFFIX_LINE_CAP;
+    const magic = craftGoalResultRarity(env, item,recipe) === 'magic', cap = magic ? env.deps.EXPLICIT_AFFIX_RULES.magic.prefix + env.deps.EXPLICIT_AFFIX_RULES.magic.suffix : openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP);
     if (occupied >= cap) return [];
     // Prefix 3 and suffix 3 (magic 1 and 1): only kinds with room after the kept lines can appear.
     const candidates = goalCandidates(env,item,recipe,kept,magic);
@@ -19,10 +21,8 @@ export function craftGoalRollPool(env, item, recipe, mode, omen) {
     const maxRolled = Math.max(kept.length, cap === 2 ? 2 : 5) - occupied;
     if (recipe.kind === 'reroll' && maxRolled <= 0 && mode === 'none') return [];
     pool = craftGoalFilterSpore(env, pool,item,recipe,mode,maxRolled);
-    if (recipe.kind === 'fossil') {
-        pool = craftGoalFossilPool(env, item,recipe,pool,maxRolled);
-    }
-    return pool;
+    if (recipe.kind === 'fossil') return craftGoalFossilPool(env, item,recipe,pool,maxRolled);
+    return recipe.kind === 'add' ? preferPotential(item,pool) : pool;
 }
 
 function goalCandidates(env,item,recipe,kept,magic) {
@@ -38,7 +38,7 @@ const [mode, maxRolled] = selection;
 
 export function craftGoalFossilPool(env, item, recipe, pool, maxRolled) {
     if(env.deps.equipmentCrafting.getFossilBlockReason(item,recipe.key))return [];
-    if(recipe.key==='fossilRift')return env.deps.EXPLICIT_AFFIX_LINE_CAP-craftGoalKeptStats(env, item,recipe).filter(stat=>stat.id!=='fossilRiftBlank').length-(item.chaosInfusion?1:0)>2?pool:[];
+    if(recipe.key==='fossilRift')return openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP)-craftGoalKeptStats(env, item,recipe).filter(stat=>stat.id!=='fossilRiftBlank').length-(item.chaosInfusion?1:0)>2?pool:[];
     const candidate={...item,stats:craftGoalKeptStats(env, item,recipe),chaosInfusion:null};
     const guaranteed=recipe.key==='fossilOld'
         ? env.deps.getFossilExclusivePool(candidate).map(mod=>({...mod,fixedValue:true}))
@@ -59,10 +59,10 @@ export function craftGoalEligible(env, item, recipe) {
 export function craftGoalGet(env, item, recipe, mode, omen = null) {
     if(!craftGoalEligible(env, item,recipe))return [];
     if (recipe.kind === 'value') return [];
-    const pool = craftGoalRollPool(env, item, recipe, mode, omen), cap = env.deps.getItemCraftTier(item);
+    const pool = craftGoalRollPool(env, item, recipe, mode, omen);
     const rows = pool.flatMap(mod => [mod,...(mod.compound || [])].map(stat => ({
         id: stat.statId || stat.id, name: env.deps.getStatName(stat.statId || stat.id),
-        maxTier: stat.fixedValue ? 0 : Math.min(cap, stat.tierValues?.length || 20)
+        maxTier: craftGoalMaxTierFor(env,item,stat)
     })));
     const unique=new Map();
     rows.forEach(row=>{if(!unique.has(row.id)||unique.get(row.id).maxTier<row.maxTier)unique.set(row.id,row);});
@@ -72,17 +72,26 @@ export function craftGoalGet(env, item, recipe, mode, omen = null) {
 /** Tags this craft can still roll, with how many lines can carry one (kept lines plus distinct rollable stats) and the best tier. */
 export function craftGoalTags(env, item, recipe, mode, omen = null) {
     if (!craftGoalEligible(env, item, recipe) || recipe.kind === 'value') return [];
-    const pool = craftGoalRollPool(env, item, recipe, mode, omen), kept = craftGoalKeptStats(env, item, recipe, omen), cap = env.deps.getItemCraftTier(item);
+    const pool = craftGoalRollPool(env, item, recipe, mode, omen), kept = craftGoalKeptStats(env, item, recipe, omen);
     return Object.keys(env.deps.AFFIX_TAG_LABELS).map(tag => {
         const rows = pool.filter(mod => env.deps.getAffixTags(mod).includes(tag)), held = kept.filter(stat => env.deps.getAffixTags(stat).includes(tag));
-        const tiers = [...rows.map(mod => mod.fixedValue ? 0 : Math.min(cap, mod.tierValues?.length || 20)), ...held.map(stat => Number(stat.tier) || 0)];
+        const tiers = [...rows.map(mod => craftGoalMaxTierFor(env,item,mod)), ...held.map(stat => Number(stat.tier) || 0)];
         const rollable = new Set(rows.map(mod => mod.statId || mod.id)).size;
-        return { id: tag, name: env.deps.AFFIX_TAG_LABELS[tag], rollable, maxTier: Math.max(0, ...tiers), maxCount: Math.min(env.deps.EXPLICIT_AFFIX_LINE_CAP, held.length + rollable) };
+        return { id: tag, name: env.deps.AFFIX_TAG_LABELS[tag], rollable, maxTier: Math.max(0, ...tiers), maxCount: Math.min(openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP), held.length + rollable) };
     }).filter(row => row.rollable > 0);
 }
 
 /** The live pool, including blocked groups, using the same base, influence and prefix/suffix admission as actual rolls. */
-export function craftGoalMaxTierFor(env, item, mod) { return mod.fixedValue ? 0 : Math.min(env.deps.getItemCraftTier(item), mod.tierValues?.length || 20); }
+export function craftGoalMaxTierFor(env, item, mod) {
+    if (mod.potentialTier) return mod.potentialTier;
+    return mod.fixedValue ? 0 : Math.min(env.deps.getItemCraftTier(item), mod.tierValues?.length || 20);
+}
+
+function catalogueWeights(env,item,recipe,pool,omen) {
+    if (recipe.kind === 'fossil') return env.deps.weighFossilTagMods(pool, recipe.key);
+    if (pool[0]?.potentialTier) return pool;
+    return env.deps.equipmentCrafting.weighOmenPool(item, pool, omen);
+}
 
 export function craftGoalCatalogue(env, item, recipe, mode, omen = null) {
     if (!craftGoalEligible(env, item, recipe) || recipe.kind === 'value') return [];
@@ -91,7 +100,7 @@ export function craftGoalCatalogue(env, item, recipe, mode, omen = null) {
     const all = [...new Map([...candidates, ...pool].map(mod => [mod.id, mod])).values()];
     const kept = craftGoalKeptStats(env, item, recipe, omen), occupied = new Set(kept.flatMap(env.deps.getExplicitModStatIds));
     const room = env.deps.equipmentCrafting.affixRoom({ ...item, stats: kept }, craftGoalResultRarity(env, item,recipe));
-    const weights = recipe.kind === 'fossil' ? env.deps.weighFossilTagMods(pool, recipe.key) : env.deps.equipmentCrafting.weighOmenPool(item, pool, omen);
+    const weights = catalogueWeights(env,item,recipe,pool,omen);
     const weightOf = mod => Math.max(0.01, Number(mod.weight) || 1), total = weights.reduce((sum, mod) => sum + weightOf(mod), 0);
     return all.map(mod => {
         const allowed = ids.has(mod.id), maxTier = craftGoalMaxTierFor(env, item, mod);

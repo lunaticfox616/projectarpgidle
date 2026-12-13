@@ -1,21 +1,25 @@
+import { storyRecovery, tickStoryRecovery } from '../domain/story-gear.mjs';
 
 
 /** The tick's recovery: life regen (under a bloom trial's suppression), act rest, the delayed guard heal, leech, recoup, and the
  * energy shield. */
+function regenActive(stats) {return stats.storyGear?.storeRate || stats.storyGear?.rate || stats.storyGear?.branch;}
+
 export function tickRecoverPlayerTick(env, pStats) {
     const recoveryHpCap = env.deps.getPlayerRecoveryHpCap(pStats);
-    if (env.owner.playerHp > 0 && env.owner.playerHp < recoveryHpCap) {
+    if (env.owner.playerHp>0 && (env.owner.playerHp<recoveryHpCap || regenActive(pStats))) {
         const bloomRegenMul = Math.max(0.05, 1 - Math.max(0, Math.min(0.95, env.owner.bloomTrialRegenSuppress || 0)));
-        env.owner.playerHp = Math.min(recoveryHpCap, env.owner.playerHp + (pStats.maxHp * (pStats.regen / 100)) * 0.1 * bloomRegenMul);
+        storyRecovery(env.owner,pStats,recoveryHpCap,pStats.maxHp*pStats.regen*0.001*bloomRegenMul);
     }
     env.deps.applyActRestRecovery(pStats, recoveryHpCap);
     if ((env.owner.delayedGuardHealPool || 0) > 0) {
         const tickHeal = Math.max(0, (env.owner.delayedGuardHealPool / 4) * 0.1);
-        env.owner.playerHp = Math.min(recoveryHpCap, env.owner.playerHp + tickHeal);
+        storyRecovery(env.owner,pStats,recoveryHpCap,tickHeal);
         env.owner.delayedGuardHealPool = Math.max(0, env.owner.delayedGuardHealPool - tickHeal);
     }
     env.deps.tickPlayerLeech(pStats, 0.1);
     env.deps.tickPlayerRecoup(pStats, 0.1);
+    if (pStats.storyGear) tickStoryRecovery(env,pStats);
     tickRechargeEnergyShieldTick(env, pStats);
 }
 

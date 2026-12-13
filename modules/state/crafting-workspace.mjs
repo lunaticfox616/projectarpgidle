@@ -1,17 +1,21 @@
+import { recraftKeys,gearGrowthKeys } from '../data/season-forge.mjs';
+import { storyMaterials, orderTargets, palmLessons } from '../data/story-materials.mjs';
 import { finishKeys, finishHeld } from '../data/equipment-finishes.mjs';
 /** Saved crafting preferences and resource discovery; no UI or current-game access. */
 class CraftingWorkspaceState {
   constructor(deps) {
     this.deps = deps;
-    this.basic = ['magicBud', 'sapBud', 'formlessDew', 'goldenRule', 'blessing', 'blightSpore', 'pruningShears', 'fairyRing'];
-    this.special = ['emberBranch', 'burningEmberBranch', 'ouroboros', 'deepWhetstone', 'rootIron', 'jewelPolish', 'abyssCatalyst', 'catalystPhys', 'catalystFire', 'catalystCold', 'catalystLight', 'catalystChaos', 'catalystCrit', 'catalystSummon', 'enchantedHoney', 'venomStinger', 'voidChisel', 'oceanRerollShard', 'altarEmber', 'altarIchor', 'memoryImprint'];
+    this.basic = [...recraftKeys,'magicBud', 'sapBud', 'formlessDew', 'goldenRule', 'blessing', 'blightSpore', 'pruningShears', 'fairyRing'];
+    this.special = ['emberBranch', 'burningEmberBranch', 'ouroboros', 'enchantedHoney', 'venomStinger', 'voidChisel', 'oceanRerollShard', 'altarEmber', 'altarIchor', 'memoryImprint'];
+    this.quality = [...gearGrowthKeys,'deepWhetstone', 'rootIron', 'jewelPolish', 'abyssCatalyst', 'catalystPhys', 'catalystFire', 'catalystCold', 'catalystLight', 'catalystChaos', 'catalystCrit', 'catalystSummon'];
     this.materials = ['fossil', 'fossilPrimal', 'fossilAncientPrimal'];
     this.separate = Object.freeze([...this.materials, ...this.deps.CRAFT_OMENS.keys, 'memoryImprint']);
   }
 
   group(key) {
-      if (finishKeys.includes(key)) return 'special';
+      if (this.quality.includes(key))return 'quality';
       if (this.basic.includes(key)) return 'basic';
+      if (storyMaterials.includes(key) || finishKeys.includes(key)) return 'special';
       if (this.deps.CRAFT_OMENS.keys.includes(key)) return 'omen';
       if (this.materials.includes(key) || this.deps.FOSSIL_DB.some(row => row.key === key)) return 'fossil';
       return this.special.includes(key) ? 'special' : '';
@@ -23,7 +27,13 @@ class CraftingWorkspaceState {
       const source = value && typeof value === 'object' ? value : {};
       const seen = Array.isArray(source.discovered) ? source.discovered : [];
       const discovered = [...new Set([...seen, ...finishKeys.filter(key => finishHeld(currencies,key)>0), ...Object.keys(currencies).filter(key => currencies[key] > 0)].filter(key => this.group(key)))];
-      return { discovered, goal: this.normalizeGoal(source.goal) };
+      const orders = {};
+      for (const [kind, targets] of Object.entries(orderTargets)) {
+          const target = source.orders?.[kind];
+          if (targets.includes(target)) orders[kind] = target;
+      }
+      const lessons=Array.isArray(source.lessons)?palmLessons.filter(id=>source.lessons.includes(id)):[];
+      return { discovered, orders, lessons, goal: this.normalizeGoal(source.goal) };
   }
 
   /** One option ({statId}) or a tag count ({tag, minCount}, data/affix-tags.js), with a minimum tier. */

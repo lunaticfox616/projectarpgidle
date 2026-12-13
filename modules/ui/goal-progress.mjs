@@ -60,7 +60,7 @@ export function nextGoalGetPinnacleJourney(env, g) {
     const cleared = new Set(Array.isArray(g.clearedRootBosses) ? g.clearedRootBosses : []);
     const next = zones.find(zone => !cleared.has(zone.id));
     if (!next) return { complete: true };
-    // 최종 관문의 조건인 네 수호자(아스트라 포함)를 센다. 셋만 세어 3/3 옆에 관문 조건 3/4가 함께 보였다.
+    // 최종 관문의 조건인 네 수호자(아리안로드 포함)를 센다. 셋만 세어 3/3 옆에 관문 조건 3/4가 함께 보였다.
     const guardians = (zones.find(zone => zone.pinnacleCapstone) || {}).requiresPinnacles || [];
     const guardiansCleared = guardians.filter(id => cleared.has(id)).length;
     return { complete: false, next, gate: env.deps.getSeasonBossProgressGate(next, g), guardiansCleared, guardianTotal: guardians.length };

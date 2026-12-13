@@ -65,5 +65,5 @@ export function craftPickerUnmount(ctx) {
 
 export function craftPickerItem(ctx, key) { return (ctx.deps.game.inventory || []).find(row => ctx.deps.equipmentInventoryGridRuntime.getItemKey(row) === key); }
 
-/** Why a bag item cannot be picked here, or '': the caller's rule, else jewels, cores and wards are not craft targets (js/bag-items.js). */
-export function craftPickerBlock(ctx, item) { return ctx.state.pick.blocked ? ctx.state.pick.blocked(item) : ctx.deps.bagItems.isSpecial(item) ? (0, ctx.deps._t)('주얼, 코어, 액막이는 고를 수 없습니다.') : ''; }
+/** Why a bag item cannot be picked here, or '': the caller's rule, else cores and wards are not craft targets (js/bag-items.js). */
+export function craftPickerBlock(ctx, item) { return ctx.state.pick.blocked ? ctx.state.pick.blocked(item) : ctx.deps.bagItems.isSpecial(item) && !ctx.deps.bagItems.isJewel(item) ? (0, ctx.deps._t)('코어와 액막이는 고를 수 없습니다.') : ''; }

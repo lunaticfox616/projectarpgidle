@@ -69,7 +69,7 @@ export function galaxyChipsHtml(runtime) {
 }
 
 export function routeFooter(runtime, plan, unlocked) {
-    if (!unlocked) return '<p class="cosmos-route-notice">나무꾼 격파, 지하계 30층 도달 후 해금</p>';
+    if (!unlocked) return `<p class="cosmos-route-notice">${(0, runtime.deps._t)('혼돈 5층 돌파, 지하계 30층 도달 후 해금')}</p>`;
     const retry = Math.ceil(runtime.deps.cosmosRouteRuntime.retryRemaining(runtime.deps.game) / 1000);
     if (retry) return `<p class="cosmos-route-notice" role="status">${(0, runtime.deps._t)('재도전까지')} <b data-route-retry>${retry}</b>${(0, runtime.deps._t)('초, 일반 사냥 가능')}</p>`;
     if (runtime.deps.cosmosRouteRuntime.active(runtime.deps.game)) return `<footer class="cosmos-route-footer"><span data-route-progress></span><div>

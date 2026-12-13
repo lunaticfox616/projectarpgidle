@@ -50,6 +50,30 @@ assert.strictEqual(salvageContext.formatSalvageRewardSummary({ alteration: 1, tr
     // 제작 연구(js/crafting-goal-options.js rehearse): practice rolls a copy only. Nothing in the save changes and no item id is taken,
     // so a practice result can never become a second item or cost anything (2026-10-18 check).
     const { run: runGame } = require('./lib/replay-fixture')(41);
+    // The displayed bounds are snapped to the roll step. A valid low roll must
+    // survive storage and stay reserved through rerolls until a single addition.
+    const dormant = runGame(`(() => {
+        const item = createItemFromBase(BASE_ITEM_DB.find(b=>b.id==='iron_greatsword'),'rare',12);
+        item.stats = [];
+        item.latent = ['physPctDmg','crit'].map(id=>{
+            const mod = getAvailableMods(item).find(m=>m.id===id);
+            const stat = rollAffixValueInTierRange(mod,8,8);
+            return {...stat,side:mod.type,val:stat.valMin};
+        });
+        game.inventory = [item];
+        const restored = mergeDefaults(JSON.parse(serializeSaveState(game))).inventory[0];
+        const recipe = {key:'sapBud',kind:'add'};
+        const available = craftingGoalOptions.catalogue(restored,recipe,'none').filter(row=>row.allowed);
+        const reserved = restored.latent?.every(s=>available.some(m=>m.id===s.id && m.maxTier===s.tier && m.share===.5));
+        const blocked = !getAvailableMods(restored).some(m=>item.latent.some(s=>s.id===m.id));
+        const expected = item.latent.find(s=>s.side==='suffix');
+        equipmentCrafting.applyBasic(restored,'exalted',{omen:{effect:'side',side:'suffix'}});
+        const [actual] = restored.stats;
+        game.inventory = [];
+        return reserved && blocked && available.length===2 && !restored.latent &&
+            restored.stats.length===1 && actual.id===expected.id && actual.val===expected.val;
+    })()`);
+    assert.ok(dormant,'stored potentials and simulated weights must agree with the single released line');
     // Bulk salvage of visible grades must recheck protection after an asynchronous confirmation.
     const salvagePending = runGame(`(() => {
         game.inventory=[];

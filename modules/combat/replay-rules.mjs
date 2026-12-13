@@ -97,6 +97,8 @@ export class ReplayRules {
     /** estimated: some maps were projected (realMs of real combat measured their pace, projectedMs followed it). */
     finishCombatReplay(replay) {
         let stopReason = replay.game.backgroundStopReason;
+        replay.metrics.storyHunts=replay.game.backgroundStoryHunts;
+        delete replay.game.backgroundStoryHunts;
         let projectedMs = replay.projection ? replay.projection.projectedMs : 0;
         for (let field of ['isBackgroundCalculation', 'backgroundKillMix', 'backgroundStopReason', 'backgroundProjecting', 'backgroundDefeatLaysNoMap']) delete replay.game[field];
         return { game: replay.game, runtime: replay.runtime, steps: replay.processedMs / 100,

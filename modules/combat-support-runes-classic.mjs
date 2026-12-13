@@ -61,7 +61,7 @@ window.GameModules.combat.supports = Object.freeze({
     splitConversion: shapes.splitConversion,
     lockState: shapes.lockState,
     igniteDuration: shapes.igniteDuration,
-    dealHit(enemy, stats, damage) { return part0.liveSupportDealHit(env, enemy, stats, damage); },
+    dealHit(enemy, stats, damage, skillName) { return part0.liveSupportDealHit(env, enemy, stats, damage, skillName); },
     deferAttack(stats, options) { return part0.liveSupportDeferAttack(env, stats, options); },
     retire(enemy) { return runSupportEffects(part0.liveSupportRetire(env, enemy)); },
     expectedMultiplier: shapes.expectedMultiplier,

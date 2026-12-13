@@ -1,3 +1,4 @@
+import { socketLink } from './story-channels.mjs';
 import { asJewel, jewels as bagJewels } from '../common/bag-item-shape.mjs';
 import { putBagItem, takeBagItem } from './bag-storage.mjs';
 const ACCESSORY_SLOTS = new Set(['반지', '목걸이', '허리띠']);
@@ -73,15 +74,15 @@ class EquipmentSockets {
     voidRows(item) {
         const record = item.voidSocket || {}, jewel = record.jewel || null, harvest = record.harvest || null;
         if (!this.hasVoidSocket(item) && !jewel && !harvest) return [];
-        return [{ kind: 'void', index: 0, jewel, harvest, accepts: this.isAccessory(item) ? this.harvestKinds(item) : [], fused: record.fused === true }];
+        return [{ kind: 'void', index: 0, jewel, harvest, skyLink:socketLink(item), accepts: this.isAccessory(item) ? this.harvestKinds(item) : [], fused: record.fused === true }];
     }
     storedRows(item) {
         const rows = this.voidRows(item);
-        if (item.corruptionSocket) rows.push({ kind: 'corrupt', index: 0, jewel: item.corruptionSocket.jewel || null, harvest: null, accepts: [] });
+        if (item.corruptionSocket) rows.push({ kind: 'corrupt', index: 0, skyLink: '', fused: false, jewel: item.corruptionSocket.jewel || null, harvest: null, accepts: [] });
         const abyss = Array.isArray(item.abyssSockets) ? item.abyssSockets : [];
-        abyss.forEach((socket, index) => rows.push({ kind: 'abyss', index, jewel: (socket && socket.jewel) || null, harvest: null, accepts: [] }));
+        abyss.forEach((socket, index) => rows.push({ kind: 'abyss', index, skyLink: '', fused: false, jewel: (socket && socket.jewel) || null, harvest: null, accepts: [] }));
         const harvest = Array.isArray(item.harvestSockets) ? item.harvestSockets : [];
-        harvest.forEach((socket, index) => rows.push({ kind: 'harvest', index, jewel: null, harvest: (socket && socket.harvest) || null,
+        harvest.forEach((socket, index) => rows.push({ kind: 'harvest', index, skyLink: '', fused: false, jewel: null, harvest: (socket && socket.harvest) || null,
             accepts: socket && socket.accepts ? [socket.accepts] : [] }));
         return rows;
     }
@@ -129,6 +130,7 @@ class EquipmentSockets {
 
     label(row) {
         if (row.kind === 'harvest') return this.deps.translate('{label} 소켓', { label: this.tables.stages[row.accepts[0]].label });
+        if (row.skyLink) return this.deps.translate('겹나이테 홈');
         if (row.kind === 'void') return row.fused ? '융합 소켓' : this.deps.translate('홈');
         return row.kind === 'corrupt' ? '타락 소켓' : this.deps.translate('홈');
     }

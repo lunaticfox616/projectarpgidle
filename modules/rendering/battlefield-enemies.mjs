@@ -63,6 +63,21 @@ export class BattlefieldEnemies {
         this.deps.drawSprite(ctx, enemy, pose.x, pose.y, pose.scale * boss, !!pose.flash, pose.now);
     }
 
+    insignia(ctx,entry,state) {
+        if(entry.enemy.encounterSparks)this.sparks(ctx,entry,state,entry.enemy.encounterSparks);
+        if(entry.enemy.encounterBearer)this.crown(ctx,entry,state);
+    }
+
+    crown(ctx, entry, state) {
+        const tile=state.gridProj?.tileW || 32, dot=Math.max(1,Math.round(tile/24));
+        const x=Math.round(entry.x)-4*dot, y=Math.round(entry.y-tile*1.45);
+        ctx.fillStyle='#342132';
+        ctx.fillRect(x-dot,y,11*dot,6*dot);
+        ctx.fillStyle='#ffc960';
+        ctx.fillRect(x,y+3*dot,9*dot,2*dot);
+        for(const dx of [0,4,8])ctx.fillRect(x+dx*dot,y+(dx===4?0:dot),dot,3*dot);
+    }
+
     sparks(ctx, entry, state, color) {
         const tile = (state.gridProj && state.gridProj.tileW) || 32, dot = Math.max(1, Math.round(tile / 16));
         const seed = Math.abs(entry.enemy.id || 0) * 97;
@@ -94,7 +109,7 @@ export class BattlefieldEnemies {
         ctx.globalAlpha = eased * this.deps.ambush.alphaOf(enemy, state.now) * this.deps.bossMoves.shiftAlpha(enemy);
         this.sprite(ctx, entry, state, { y: entry.y - (1 - eased) * (enemy.isBoss ? 28 : 18),
             scale: scale * state.gridUnitScale * spawnScale, spawnScale, ...awakened });
-        if (enemy.encounterSparks) this.sparks(ctx, entry, state, enemy.encounterSparks);
+        this.insignia(ctx,entry,state);
         ctx.restore();
         observer.globe(ctx, enemy, awakening);
         observer.caption(ctx, entry, awakening);

@@ -230,6 +230,7 @@ const resolver=createMonsterAttackResolver({
     get recordPassiveKarmaLoss() { return typeof recordPassiveKarmaLoss === 'undefined' ? undefined : recordPassiveKarmaLoss; },
     get trackHiddenJournalPlayerDamage() { return trackHiddenJournalPlayerDamage; },
     get addPlayerRecoupInstance() { return addPlayerRecoupInstance; },
+    get getPlayerEnergyShieldRecoveryCap() { return getPlayerEnergyShieldRecoveryCap; },
     get recordIncomingDamage() { return recordIncomingDamage; },
     get getElementColor() { return getElementColor; },
     get getPlayerHpCap() { return getPlayerHpCap; },

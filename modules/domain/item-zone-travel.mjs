@@ -83,7 +83,7 @@ function prepareContentTravel(env, owner, id, zone) {
 
 function prepareSeasonBossTravel(env, owner, zone) {
     if ((owner.season || 1) < (zone.reqSeason || 2)) {
-        return zone.rivalBlade ? '버려진 날붙이들은 루프 31부터 당신을 찾아옵니다.'
+        return zone.rivalBlade ? '버려진 낙과들은 루프 31부터 당신을 찾아옵니다.'
             : (zone.milestonePinnacle ? '아틀라스 최종 관문은 루프 31부터 모습을 드러냅니다.' : '아직 뿌리 보스가 잠겨 있습니다.');
     }
     const gate = env.deps.getSeasonBossProgressGate(zone, owner);

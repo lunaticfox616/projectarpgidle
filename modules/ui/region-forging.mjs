@@ -1,0 +1,61 @@
+import { forgeWindows,workLoops } from '../data/region-work.mjs';
+import { lineText } from '../common/region-work.mjs';
+
+const kinds={
+    count:['줄 증감','일반 옵션 한 줄을 추가하거나 잃습니다. 각각 50%입니다.'],
+    edge:['극값','무작위 일반 옵션 한 줄이 최솟값 또는 최댓값이 됩니다. 각각 50%입니다.'],
+    tier:['등급 변동','무작위 일반 옵션 한 줄의 등급이 한 단계 올라가거나 내려갑니다. 각각 50%입니다.'],
+    base:['기본 옵션 교체','보조 기본 옵션 한 줄을 임의 옵션으로 바꿔 고정합니다.']
+};
+const colors={fire:'화염',cold:'냉기',light:'번개',chaos:'카오스',damage:'피해'};
+export function specialTitle(item,c,t) {
+    if(c.kind)return t(kinds[c.kind][0]);
+    if(c.region==='birth')return t('보스전 접미어 새김');
+    const label=c.mode?t('수확 교체')+' '+t(colors[c.mode]):t('기본 옵션으로 옮기기');
+    return label+'  '+lineText(item.stats[c.index]);
+}
+
+export function specialPreview(d,item,c) {
+    const t=d._t;
+    if(c.kind){
+        const before=c.kind==='base'?item.baseStats:item.stats;
+        return [before.map(lineText).join(' / '),t(kinds[c.kind][1])+' '+t('타락 유지, 장비당 한 번')];
+    }
+    if(c.region==='birth')return [(item.backLines||[]).map(lineText).join(' / ')||t('일반 접미어만 적용 중'),
+        t('보스가 살아 있는 동안 일반 접미어 최대 {n}줄을 새로 뽑은 접미어로 대체합니다. 기존 보스용 옵션은 사라집니다.',{n:c.n})];
+    const line=item.stats[c.index];
+    if(c.mode)return [lineText(line),t('같은 쪽의 {tier}등급 수확 옵션 중 하나로 교체합니다.',{tier:line.tier})+' '+c.candidates.map(name=>t(name)).join(' / ')];
+    return [lineText(line),t('수치 그대로 빈 기본 옵션에 고정합니다. 추가 옵션 한 칸이 비며 같은 효과는 다시 붙지 않습니다.')];
+}
+
+export function workNotes(item,t) {
+    const lines=[];
+    const find=forgeWindows.find(([key])=>key===item.regionFind);
+    if(find)lines.push(t(find[1])+'  '+t(find[2]));
+    if(item.blankBase)lines.push(t('빈 기본 옵션  고동치는 심재와 황금 관절 3개로 한 줄 정착 가능'));
+    if(item.baseStats?.some(s=>s.settled))lines.push(t('고정된 기본 옵션'));
+    if(item.emberWorked)lines.push(t('타락 재세공 완료'));
+    if(item.dualBirth)lines.push(t('최초의 손자국으로 보스전 접미어 새김 가능'));
+    if(item.backLines?.length)lines.push(t('보스 생존 중 일반 접미어를 순서대로 대체')+'  '+item.backLines.map(lineText).join(' / '));
+    return lines.concat(latentNotes(item,t));
+}
+function latentNotes(item,t) {
+    const lines=[];
+    if(item.latent?.length) {
+        for(const s of item.latent)lines.push((s.side==='prefix'?t('잠재 접두어'):t('잠재 접미어'))+'  '+lineText(s)+'  T'+s.tier);
+        lines.push(item.latent.length===1
+            ? t('해당 쪽에 빈칸이 있을 때 수액 봉오리를 쓰면 이 옵션이 발현됩니다.')
+            : t('수액 봉오리로 빈칸에 맞는 한 줄 발현. 양쪽이 비면 각 50%, 나머지는 사라집니다. 허기의 뿌리로 방향 지정 가능.'));
+    }
+    return lines;
+}
+
+export function workList(d) {
+    const t=d._t,esc=d.escapeHTML;
+    const rows=forgeWindows.map(([key,name,detail])=>{
+        const n=workLoops[key];
+        const label=n>d.game.season+1?t('아직 알 수 없음'):t(name)+'  '+t(detail);
+        return '<div>'+esc(t('루프 {n}',{n})+'  '+label)+'</div>';
+    });
+    return '<details><summary>'+t('지역 장비와 제작 해금')+'</summary>'+rows.join('')+'</details>';
+}

@@ -5,7 +5,7 @@ export function atlasBoardRuleCount(v, max = 1000000) { return Math.min(max, Mat
 export function atlasBoardRuleTile(env, pos) { return env.C.tiles[pos]; }
 
 export function atlasBoardRuleDefaults() { return { version: 2, started: false, dice: 0, position: 0, lap: 0, risk: 0, boost: 0,
-    bank: {}, gear: 0, pending: null, choice: false, promise: false, serial: 0, lastRoll: 0, trail: [], message: '' }; }
+    bank: {}, grains:[0,0,0], aimed:false, gear: 0, pending: null, choice: false, promise: false, serial: 0, lastRoll: 0, trail: [], message: '' }; }
 
 export function atlasBoardRuleLedger(state) { return state.atlas.board; }
 
@@ -18,6 +18,8 @@ export function atlasBoardRuleNormalize(env, raw) {
         bank: Object.fromEntries(env.keys.map(key => [key, atlasBoardRuleCount(s.bank?.[key])]).filter(([, n]) => n)),
         gear: atlasBoardRuleCount(s.gear, env.C.tiles.length), promise: s.promise === true, serial: atlasBoardRuleCount(s.serial, 1000000000), lastRoll: atlasBoardRuleCount(s.lastRoll, 6),
         message: typeof s.message === 'string' ? s.message.slice(0, 220) : '' };
+    out.grains=ringGrains.map((_,i)=>atlasBoardRuleCount(s.grains?.[i],out.position));
+    out.aimed=s.aimed===true;
     atlasBoardRuleRestorePending(env, out, s);
     out.trail = (Array.isArray(s.trail) ? s.trail : []).filter(n => Number.isInteger(n) && n >= 0 && n < 24).slice(-6);
     return out;
@@ -46,7 +48,7 @@ export function atlasBoardRuleReason(env, state) {
     if (state.atlas.run) return env.deps.atlas.runOpenReason(state);
     if (b.pending) return '도착한 지도를 클리어하면 다시 굴릴 수 있습니다.';
     if (b.choice) return '갈림길에서 먼저 선택하세요.';
-    return b.dice > 0 ? '' : '주사위가 없습니다. 혼돈 20 이상 또는 8등급 이상 지도에서 길잡이를 처치하세요.';
+    return b.dice > 0 ? '' : '주사위가 없습니다. 원정 밖 아틀라스 지도의 일반 몬스터와 정예를 처치하세요.';
 }
 
 export function atlasBoardRulePayout(env, b, share, bonusPct = 0) {
@@ -60,11 +62,18 @@ export function atlasBoardRulePayout(env, b, share, bonusPct = 0) {
     return rewards;
 }
 
-export function atlasBoardRuleRoll(env, state, random = Math.random) {
+function stepCount(b,random,target) {
+    if(target===undefined)return 1+Math.min(5,Math.floor(random()*6));
+    if(b.aimed || !Number.isInteger(target) || target>23 || target<=b.position || target>b.position+6)return 0;
+    b.aimed=true;
+    return target-b.position;
+}
+export function atlasBoardRuleRoll(env, state, random = Math.random,target) {
     atlasBoardRuleSync(env, state);
     const why = atlasBoardRuleReason(env, state);
     if (why) return { reason: why, rewards: [] };
-    const b = atlasBoardRuleLedger(state), value = 1 + Math.min(5, Math.floor(random() * 6));
+    const b = atlasBoardRuleLedger(state), value = stepCount(b,random,target);
+    if(!value)return {reason:'지금은 그 칸을 지정할 수 없습니다.',rewards:[]};
     const from = b.position;
     b.dice -= 1; b.position = Math.min(23, from + value); b.lastRoll = value;
     b.trail = Array.from({ length: b.position - from }, (_, i) => from + i + 1);
@@ -129,6 +138,7 @@ export function atlasBoardRulePlan(env, state) {
     if (!atlasBoardRuleUnlocked(env, state) || !p) return null;
     const t = atlasBoardRuleTile(env, p.position), boss = t.kind === 'boss';
     return { id: p.id, node: atlasBoardRuleNodeOf(env, t), boss, name: t.name, tier: atlasBoardRuleTierFor(b),
+        moves:boss?ringGrains.filter((_,i)=>b.grains[i]>0).map(g=>g.move):[],
         risk: b.risk, boost: b.boost, diceFound: boss && p.diceFound === true };
 }
 
@@ -154,7 +164,12 @@ export function atlasBoardRuleComplete(env, state, run) {
     for (const [key, value] of Object.entries(env.C.baseRewards)) b.bank[key] = (b.bank[key] || 0) + Math.ceil(value * scale);
     b.gear += 1;
     b.pending = null;
-    if (!run.boss) { b.message = env.T.messages.clear; return { rewards: [], gear: 0, boss: false }; }
+    if (!run.boss) {
+        const index=ringGrainIndex(env.C.tiles,b.position,b.lap);
+        b.grains[index]++;
+        b.message=env.T.messages.clear+'  '+env.deps._t('{name}의 결 +1',{name:env.deps._t(ringGrains[index].name)});
+        return { rewards: [], gear: 0, boss: false };
+    }
     return atlasBoardRuleSettleBoss(env, b, run);
 }
 
@@ -162,6 +177,9 @@ export function atlasBoardRuleSettleBoss(env, b, run) {
     b.bank.goldenRule = (b.bank.goldenRule || 0) + 1;
     const dice = run.diceFound ? Math.min(1, env.C.diceCap - b.dice) : 0;
     const result = { rewards: atlasBoardRulePayout(env, b, 1, b.promise ? env.C.promise.rewardPct : 0), gear: b.gear, boss: true, dice };
+    for(const [i,grain] of ringGrains.entries())if(b.grains[i])result.rewards.push([grain.key,b.grains[i]]);
+    if(b.grains.every(n=>n>0))result.rewards.push(['reversedRing',1]);
+    b.grains=[0,0,0]; b.aimed=false;
     b.dice += dice;
     b.position = 0; b.lap += 1; b.risk = 0; b.boost = 0; b.gear = 0; b.trail = []; b.promise = false;
     b.message = env.T.messages.complete(b.lap) + (dice ? ' ' + env.T.messages.diceFound : '');
@@ -183,3 +201,4 @@ export function atlasBoardRuleOnKill(env, state, enemy, zone, random = Math.rand
     b.dice += n;
     return n;
 }
+import { ringGrains,ringGrainIndex } from '../data/region-work.mjs';

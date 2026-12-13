@@ -76,6 +76,8 @@ export function skillGetGridDensityScore(env, candidate, candidates, profile, at
 export function skillSelectGridPrimaryCandidate(env, candidates, profile, attackerCell, options) {
     let inRange = candidates.filter(row => skillIsGridPrimaryInReach(env, row, profile, attackerCell));
     if (inRange.length === 0) return null;
+    const urgent = inRange.find(row => row.enemy.storyPriority);
+    if (urgent) return urgent;
     let preferredId = options && options.preferredEnemyId;
     let preferred = inRange.find(row => String(row.enemy.id) === String(preferredId));
     if (preferred) return preferred;

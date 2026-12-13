@@ -1,3 +1,4 @@
+import { encounterRoll, encounterSeed, rollEncounterGroup } from '../common/encounter-roll.mjs';
 
 
 // c.owner is the current game state, supplied for each call; deps are legacy domain services.
@@ -82,7 +83,25 @@ export function packMarkExplorationAmbushRooms(c, zone, map, packs) {
             pack.waiting.forEach(enemy=>{enemy.encounterOutline=c.deps.ACT_EXPLORATION_AMBUSH.outline;});
         }
     }
+    if (c.owner.season >= 2) packs.forEach(pack => fieldVariant(pack,zone.atlasSeed));
     return packs;
+}
+
+function incidentSource(pack) {
+    if(pack.ambush)return 'raid';
+    if(pack.sleep)return 'sleep';
+    if(pack.waiting.some(enemy=>enemy.stray))return 'stray';
+}
+
+function fieldVariant(pack,seed) {
+    if (pack.encounter || pack.stage !== null || !pack.waiting.length) return;
+    const kind = incidentSource(pack);
+    if (!kind) return;
+    pack.encounterRoll = encounterSeed(seed ?? pack.aliveIds[0],pack.key,kind);
+    const roll = encounterRoll(pack);
+    rollEncounterGroup(pack.waiting,roll);
+    const vanguard = pack.waiting.find(enemy=>enemy.encounterBearer) ?? pack.waiting[0];
+    vanguard.encounterRoll = pack.encounterRoll;
 }
 
 /** The packs a room's 습격 takes when its own pack's roll falls under the chance, else none. */

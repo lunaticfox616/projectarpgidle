@@ -1,3 +1,4 @@
+import { storyRecovery } from './story-gear.mjs';
 /** Recovery mutates only the supplied owner. dt and durationSec are seconds; queue amounts are resource points.
  * The classic boundary supplies keystone and life-cap policies until combat consumers migrate. No owner is retained. */
 function getPlayerHitLeechPercent(pStats) {
@@ -77,9 +78,14 @@ function recoverInstantLeech(owner, rawAmount, pStats, target, deps) {
     }
     let hpCap = deps.lifeCap(pStats);
     let before = Math.max(0, Number(owner.playerHp) || 0);
-    owner.playerHp = Math.min(hpCap, before + instantAmount);
+    storyRecovery(owner,pStats,hpCap,instantAmount,true);
     let recovered = Math.max(0, owner.playerHp - before);
     return recovered;
+}
+
+function pourLeech(owner,stats,shield,cap,tick) {
+    if (shield) owner.playerEnergyShield=Math.min(cap,(owner.playerEnergyShield||0)+tick);
+    else if (!stats?.leechKeepFullLife || owner.playerHp<cap) storyRecovery(owner,stats,cap,tick,true);
 }
 
 function consumeLeechTick(owner, instance, tick, limits, stats) {
@@ -90,7 +96,7 @@ function consumeLeechTick(owner, instance, tick, limits, stats) {
     if (!shield || cap > 0) {
         const field = shield ? 'playerEnergyShield' : 'playerHp';
         const before = Math.max(0, Number(owner[field]) || 0);
-        owner[field] = Math.min(cap, before + tick);
+        pourLeech(owner,stats,shield,cap,tick);
         gained = Math.max(0, owner[field] - before);
         consumed = gained > 0 || !(stats && stats.leechKeepFullLife) ? tick : 0;
     }
@@ -142,7 +148,7 @@ function tickRecoup(owner, pStats, dt, deps) {
         let tick = Math.min(inst.remaining, inst.rate * dt);
         if (tick <= 0) return;
         let before = Math.max(0, Number(owner.playerHp) || 0);
-        owner.playerHp = Math.min(hpCap, before + tick);
+        storyRecovery(owner,pStats,hpCap,tick);
         healed += Math.max(0, owner.playerHp - before);
         inst.remaining = Math.max(0, inst.remaining - tick);
         if (inst.remaining > 0) next.push(inst);

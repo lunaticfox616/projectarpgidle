@@ -1,3 +1,6 @@
+import { objectWaveCount } from '../common/field-groups.mjs';
+import { validEcho } from '../common/last-echo.mjs';
+import { encounterRoll } from '../common/encounter-roll.mjs';
 import { propGrade, propCellKey, propIsEvent, propActive } from './exploration-prop-rules.mjs';
 import { kinds, warningMs } from './exploration-objects-values.mjs';
 
@@ -5,8 +8,15 @@ import { kinds, warningMs } from './exploration-objects-values.mjs';
 function propValidateRowShape(env, row,ids) {
     if(!row || !kinds.includes(row.kind) || typeof row.id!=='string' || ids.has(row.id))throw Error('잘못된 탐험 오브젝트 식별자');
     if(row.kind==='chest'?!propGrade(env, row):row.grade!==undefined)throw Error('잘못된 보급 상자 등급');
+    if (!propIsEvent(row) || !encounterRoll(row)) delete row.encounterRoll;
+    restoreProcession(row);
     propValidatePhase(row);
     ids.add(row.id);
+}
+
+function restoreProcession(row) {
+    if (row.procession!==1 || row.encounterRoll===undefined) delete row.procession;
+    if (!row.procession || !validEcho(row.lastEcho)) delete row.lastEcho;
 }
 
 function propValidateRow(env, run,row,ids,cells) {
@@ -20,7 +30,7 @@ function propValidateRow(env, run,row,ids,cells) {
 
 function propValidatePhase(row) {
     if(!['ready','warning','active','spent'].includes(row.phase))throw Error('잘못된 탐험 오브젝트 상태');
-    if(!Number.isInteger(row.wave)||row.wave<0||row.wave>(row.kind==='nest'?2:1))throw Error('잘못된 탐험 오브젝트 차수');
+    if(!Number.isInteger(row.wave)||row.wave<0||row.wave>objectWaveCount(row))throw Error('잘못된 탐험 오브젝트 차수');
     if(!Number.isFinite(row.remainingMs)||row.remainingMs<0||row.remainingMs>Math.max(...Object.values(warningMs)))throw Error('잘못된 탐험 오브젝트 시계');
     propValidateOrdinaryPhase(row);
 }

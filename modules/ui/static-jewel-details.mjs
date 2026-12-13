@@ -1,3 +1,4 @@
+import { storyItemLine } from './story-gear-lines.mjs';
 const JEWEL_TONES = [
     [['firePctDmg', 'resF', 'igniteChance'], '#ff9a76'],
     [['coldPctDmg', 'resC', 'freezeChance'], '#8fd3ff'],
@@ -49,5 +50,5 @@ export function createJewelRangeTooltipHtml(runtime, jewel) {
     let uniqueLine = jewel.rarity === 'unique' && (0, runtime.deps.getJewelUniqueEffectText)(jewel) ? `<div class="tooltip-line" style="color:#d7b8ff;">${(0, runtime.deps._t)('✨ 고유 효과: {jewel}', { jewel: (0, runtime.deps.escapeHTML)((0, runtime.deps.getJewelUniqueEffectText)(jewel)) })}</div>` : '';
     let keystoneLine = getCosmosKeystoneTooltipLine(runtime, jewel);
     let main = `<div class="tooltip-title">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(jewel.name || '주얼'))}</div>${uniqueLine}${keystoneLine}${fixedTierLine}${tierLine}${lines || (0, runtime.deps._t)('<div class="tooltip-line">옵션 정보 없음</div>')}`;
-    return main;
+    return main+storyItemLine(jewel,runtime.deps._t);
 }

@@ -73,29 +73,20 @@ export function stateDestination(env, run,from,mode=run.mode) {
     if(run.destination || mode==='manual')return run.destination;
     const expedition = atlasDestination(env,run,mode);
     if (expedition) return expedition;
-    const sealedChest=env.deps.objects.autoTarget(run);
-    return sealedChest ? {gx:sealedChest.gx,gy:sealedChest.gy} : stateNearestPack(env, run,from,mode);
+    const event=env.deps.objects.autoTarget(run,mode);
+    return event ? {gx:event.gx,gy:event.gy} : stateNearestPack(env, run,from,mode);
 }
 
 function atlasDestination(env,run,mode) {
     if (run.zoneId !== 'atlas_map') return null;
     if (run.source.pocket) {
-        const pack = run.packs.find(row => row.task && (row.task.index < row.task.spots.length || row.aliveIds.length));
-        if (pack) return expeditionDestination(env,run,pack);
+        const pack = run.packs.find(row => row.stage === null && row.aliveIds.length);
+        if (pack) return statePackPosition(env.deps.actExplorationMap.forRun(run),pack);
     } else if (mode === 'full') {
         const site = env.owner.atlas.run?.passages?.sites.find(row => !row.used);
         if (site) return site;
     }
     return null;
-}
-
-function expeditionDestination(env,run,pack) {
-    if (pack.aliveIds.length) return statePackPosition(env.deps.actExplorationMap.forRun(run),pack);
-    const {task} = pack;
-    if (!task.cocoons) return task.spots[task.index];
-    const hero = env.owner.gridPlayer;
-    const distance = at => Math.hypot(at.gx-hero.gx,at.gy-hero.gy);
-    return task.spots.reduce((nearest,at) => distance(at)<distance(nearest) ? at : nearest);
 }
 
 /** The pack automatic exploration walks to next: every ordinary pack in 전체 탐색, elites and boss stages in 직행. */

@@ -142,7 +142,7 @@ export function bossCardHtml(runtime, zone, hideReward) {
 }
 
 /** 목록(2026-11-08 사용자): 선행 조건을 아직 못 채운 보스는 이름을 감추려 아예 빼고(격파한 적이 있으면 둔다), 위가 약하고 아래로 갈수록 세다.
-* 묶음은 진행 순(뿌리 보스, 버려진 날붙이, 경계의 수호자, 최종 관문)이고 묶음 안은 tier 순이다. 입장 가능 여부는 카드의 상태와 단추가 말한다. */
+* 묶음은 진행 순(뿌리 보스, 버려진 낙과, 경계의 수호자, 최종 관문)이고 묶음 안은 tier 순이다. 입장 가능 여부는 카드의 상태와 단추가 말한다. */
 export function bossGroupsHtml(runtime, zones) {
     const cleared = Array.isArray(runtime.deps.game.clearedRootBosses) ? runtime.deps.game.clearedRootBosses : [];
     const met = zones.filter(zone => cleared.includes(zone.id) || runtime.deps.explorationAtlasUi.bossEntry(zone).gate.met).sort((a, b) => (a.tier || 0) - (b.tier || 0));
@@ -150,7 +150,7 @@ export function bossGroupsHtml(runtime, zones) {
     const hideReward = met.every(zone => runtime.deps.levelProgressionUi.rewardHint(zone));
     const cards = list => list.map(zone => ({ html: bossCardHtml(runtime, zone, hideReward) }));
     const groups = [['rootBosses', '뿌리 보스', zone => !zone.rivalBlade && !zone.cosmosCapstone && !zone.milestonePinnacle],
-        ['rivalBosses', '버려진 날붙이', zone => zone.rivalBlade], ['pinnacleBosses', '경계의 수호자', zone => (zone.cosmosCapstone || zone.milestonePinnacle) && !zone.pinnacleCapstone],
+        ['rivalBosses', '버려진 낙과', zone => zone.rivalBlade], ['pinnacleBosses', '경계의 수호자', zone => (zone.cosmosCapstone || zone.milestonePinnacle) && !zone.pinnacleCapstone],
         ['finalGate', '최종 관문', zone => zone.pinnacleCapstone]].map(([key, title, test]) => [key, title, met.filter(test)]).filter(([, , list]) => list.length);
     const done = met.filter(zone => cleared.includes(zone.id)).length;
     const head = `<header class="map-list-head"><strong>${(0, runtime.deps._t)('강대한 적')}</strong>${hideReward ? `<em>${(0, runtime.deps._t)('모든 보스 보상 감소')}</em>` : ''}<b>${(0, runtime.deps._t)('격파')} ${done}/${met.length}</b>${bar(runtime, done, met.length)}</header>`;

@@ -120,6 +120,9 @@
      shows-floating-pip and shows-folded-pip are body marks (modules/browser/body-marks.mjs) of a preview that is on screen (is-shown,
      js/mobile-battle-preview.js updateVisibility) and not docked. Reading its inline display here ([style*=...] inside body:has) made
      every inline style change on the page re-check this rule: 3 ms each on a phone (2026-12-11). */
+  /* 기록은 전적 패널 안에서 스크롤하므로 마지막 측정값도 작은 전투 화면 위로 올릴 수 있게 한다. */
+  body.shows-floating-pip #ui-records-body { padding-bottom: calc(clamp(144px, 42vw, 192px) * 9 / 16 + 24px); }
+  body.shows-folded-pip #ui-records-body { padding-bottom: 64px; }
   body.shows-floating-pip:not(.shows-tab-items) {
     padding-bottom: calc(clamp(144px, 42vw, 192px) * 9 / 16 + 24px);
   }

@@ -16,6 +16,8 @@ const BLOCKING_SHEETS = Object.freeze([
     (document, live) => [...live.tutorials].some(overlay => overlay.classList.contains('active')),
     document => !!document.getElementById('background-combat-result-overlay'),
     document => activeTab(document, 'tab-settings'),
+    document => activeTab(document, 'tab-auction') && !document.getElementById('market-panel-auction')?.hidden
+        && document.getElementById('ah-tab-materials')?.getAttribute('aria-selected')==='true',
     document => activeTab(document, 'tab-traits') && !!document.getElementById('tab-traits').querySelector('.ascend-detail:not(.is-empty)'),
     document => activeTab(document, 'tab-items') && !!document.getElementById('tab-items').querySelector('.shop-info:not(:empty)')
 ]);

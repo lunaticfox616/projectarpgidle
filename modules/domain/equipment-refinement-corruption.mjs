@@ -55,6 +55,7 @@ export function refineRerollTaintedLine(env, item) {
  */
 export function refineCorruptCraftedItem(env, owner, item) {
     const kind = refinePickTaintedOutcome(env, owner, item);
+    delete item.latent;
     item.corrupted = true;
     if (kind === 'addMod') {
         item.stats.push(env.deps.rollAffixValue(env.deps.pickWeightedMod(env.deps.getAvailableMods(item)), env.deps.getItemCraftTier(item)));

@@ -75,6 +75,19 @@ assert.deepEqual(graph.hosts, [['sun1', 'sunWarmQuarry'], ['sun4'], ['inner1', '
 
 // Ancient paths must not unlock a final encounter by killing only one subordinate.
 {
+    const {run: boardRun}=fixture(731);
+    boardRun(`game.season=55;game.maxZoneId=29;game.currentZoneId=29;game.chaosRealm.unlocked=true;
+        game.loopProgressCurrent.chaos20Cleared=true;atlas.sync(game);atlasBoard.sync(game);
+        game.atlas.board.position=22;game.atlas.board.grains=[1,1,1];atlasBoard.roll(game,()=>0);`);
+    assert.equal(boardRun('atlasRun.openBoard()'),'');
+    boardRun('game=mergeDefaults(JSON.parse(serializeSaveState(game)));');
+    assert.equal(boardRun('new Set(game.atlas.run.board.moves).size'),3);
+    const payout = boardRun('Object.fromEntries(atlas.complete(game).board.rewards)');
+    for (const id of ['sapElbow','palmTrace2','skyDew','reversedRing']) assert.equal(payout[id],1);
+    assert.ok(boardRun('game.atlas.board.grains.every(n=>n===0)'));
+    assert.equal(boardRun('atlas.complete(game)'),null,'the same expedition must not pay twice');
+}
+{
     const { run: gate } = fixture(86);
     // 예전 수호자의 처치 기록(endgame.kills)이 고대 존재의 조건을 잇는다: 천문도로 옮겨도 그 기록은 남는다.
     gate("game.atlas.endgame.kills.pinnacle=1;for(const id of ['roots_g','garden_g','canopy_g','sanctum_g'])game.atlas.endgame.kills[id]=1;");
@@ -985,7 +998,8 @@ for(const mode of ['abandon','outside-abandon','last-portal-defeat']) {
 {
     const {run: closeMap}=fixture(846);
     closeMap(`game=mergeDefaults({...game,season:50});game.maxZoneId=29;game.currentZoneId=29;game.loopProgressCurrent.chaos20Cleared=true;
-        game.settings.showDeathNotice=false;game.settings.mapCompleteAction='stop';game.settings.autoSalvageEnabled=false;atlas.sync(game);game.atlas.sextant=true;`);
+        game.settings.showDeathNotice=false;game.settings.mapCompleteAction='stop';game.settings.autoSalvageEnabled=false;
+        game.settings.autoEquipEmptySlots=false;atlas.sync(game);game.atlas.sextant=true;`);
     assert.equal(closeMap('atlasRun.open(game.atlas.stash[0].uid)'),'');
     closeMap(`var mapRun=game.actExploration, ground=actExplorationState.groundLoot, bossPack=mapRun.packs.find(pack=>pack.stage===0);
         var bossRoom=actExplorationMap.forRun(mapRun).rooms.find(room=>room.id===bossPack.roomId);
@@ -1007,7 +1021,7 @@ for(const mode of ['abandon','outside-abandon','last-portal-defeat']) {
     closeMap('game=mergeDefaults(JSON.parse(serializeSaveState(game)));');
     assert.equal(closeMap('game.currencies.sapBud')-before[0],7,'floor currency is paid');
     assert.equal(closeMap('game.currencies.magicBud')-before[1],16,'the boss room floor and the held boss currency are paid once');
-    assert.equal(closeMap('game.inventory.some(item=>item.id===bossDrop.id)'),true,'the held boss equipment is delivered');
+    assert.equal(closeMap('game.inventory.filter(item=>item.id===bossDrop.id).length'),1,'the held boss equipment is delivered exactly once');
     assert.equal(closeMap('game.atlas.lastResult.loot.currencies.magicBud'),16,'the receipt matches what was paid');
     assert.equal(closeMap('game.atlas.lastResult.closeReason'),'abandoned','the result records a closed map');
 }

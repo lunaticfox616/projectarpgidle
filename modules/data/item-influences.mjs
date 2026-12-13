@@ -1,7 +1,7 @@
 // 영향 장비와 뒤바뀐 고유(2026-10-10 사용자 /goal: "부위별 좀 더 다양한 옵션이 붙으면 ... 지역 수호자랑 마름 사도 영향을 받은 아이템
 // 들도 ... 테두리 및 툴팁 박스 테두리에 영향을 받았다는 것을 알 수 있게 ... 수호자랑 마름 사도는 베이스 옵션 말고 추가 옵션들 중에 전용
 // 옵션 ... 기억 던전에도 뒤바뀐 고유 ... 바뀐 옵션은 알기 쉽게").
-// 붉은 제단(검은 태양의 대사제)과 푸른 제단(세계수를 갉는 자)의 영향은 베이스 옵션 한 줄을 그 제단의 줄로 바꾼다: 제작실에서 성화 잉걸,
+// 붉은 제단(화로의 괴브니우)과 푸른 제단(혈맥의 케르눈노스)의 영향은 베이스 옵션 한 줄을 그 제단의 줄로 바꾼다: 제작실에서 성화 잉걸,
 // 허기의 즙을 쓰거나, 제단 방의 몬스터가 떨어뜨린 장비가 가끔 달고 나온다. 줄은 부위마다 다르다.
 // 지역 수호자와 마름 사도의 영향은 그 장비의 추가 옵션 풀에 전용 줄을 더한다(세계수 기운과 같은 방식, data/region-affixes.js):
 // 그 보스의 보상 장비는 모두, 그 싸움터의 장비는 가끔 영향을 띠고 떨어질 때 전용 줄 하나를 단다. 줄 수는 그대로다(사용자: 줄을
@@ -12,9 +12,9 @@
 // found: 어디서 얻는지 한 줄. feeds: 그 콘텐츠가 바칠 재료를 대는 최종 보스(아틀라스 최종 보기의 그 카드에 found 줄이 붙는다,
 // 수호자는 수호자 노드에도). 툴팁에서 설명을 뺐으니 처음 보는 사람이 찾아갈 곳이다.
 const ITEM_INFLUENCES = Object.freeze({
-    red: Object.freeze({ name: '태양', label: '태양 아이템', source: '검은 태양의 대사제', tone: '#ff7a45', line: 'base', stack: 'altar', currency: 'altarEmber', room: 'redAltar',
+    red: Object.freeze({ name: '태양', label: '태양 아이템', source: '화로의 괴브니우', tone: '#ff7a45', line: 'base', stack: 'altar', currency: 'altarEmber', room: 'redAltar',
         found: '붉은 제단 장비, 성화 잉걸로 새김', feeds: 'apex_archbishop' }),
-    blue: Object.freeze({ name: '허기', label: '허기 아이템', source: '세계수를 갉는 자', tone: '#3fd6c6', line: 'base', stack: 'altar', currency: 'altarIchor', room: 'blueAltar',
+    blue: Object.freeze({ name: '허기', label: '허기 아이템', source: '혈맥의 케르눈노스', tone: '#3fd6c6', line: 'base', stack: 'altar', currency: 'altarIchor', room: 'blueAltar',
         found: '푸른 제단 장비, 허기의 즙으로 새김', feeds: 'apex_devourer' }),
     guardian: Object.freeze({ name: '수호자', label: '수호자 아이템', source: '지역 수호자', tone: '#dfe9f6', line: 'explicit',
         found: '지역 수호자 보상 장비', feeds: 'apex_gardener' }),

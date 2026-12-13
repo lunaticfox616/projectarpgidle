@@ -12,7 +12,7 @@ const CHRONICLE = Object.freeze({
         { id: 'loops', name: '완료 루프', weight: 2, goal: 100, hint: '루프를 마칠 때마다 하나씩 오릅니다(100이 끝).' },
         { id: 'harvest', name: '수확 일지', weight: 1, hint: '그루터기 함에서 꽃, 열매, 호박을 네 색씩 키웁니다.' },
         { id: 'fishing', name: '낚시', weight: 1, hint: '바다에서 처음 낚은 어종이 기록됩니다.' },
-        { id: 'variants', name: '보스 변형', weight: 1, hint: '루프 33부터 나오는 변이체를 종류별로 잡습니다.' },
+        { id: 'variants', name: '보스 변이체', weight: 1, hint: '보스 변이체를 종류별로 한 번씩 처치하세요.' },
         { id: 'memory', name: '기억 던전', weight: 1, goal: 5, hint: '기억 던전에서 이긴 가장 높은 단계입니다.' },
         { id: 'epochs', name: '시대 재생', weight: 1, goal: 5, hint: '아틀라스 시대 재생 횟수입니다.' }
     ].map(Object.freeze)),

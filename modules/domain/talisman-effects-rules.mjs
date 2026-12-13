@@ -128,6 +128,10 @@ export function charmSignature(box) {
 export function charmEvaluate(env, box, state) {
     const awake = box.board.map((id, cell) => ({ item: charmItemAt(box, cell), cell })).filter(entry => charmIsAwake(entry.item));
     const off = charmRepelled(env, box, awake);
+    if (awake.some(row=>row.item.shadeColor)) {
+        const stopped=env.deps.stumpBox.evaluate(state).suppressed;
+        for (const {item} of awake) if (stopped.has(item.id)) off.add(item.id);
+    }
     const repulsion = awake.some(({ item }) => item.special === 'cosmosRepulsion');
     const result = { stats: {}, conditions: [], bossFinalDmgBonusPct: 0, suppressed: off, amplified: new Set() };
     awake.forEach(({ item, cell }) => {

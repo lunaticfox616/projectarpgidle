@@ -1,3 +1,4 @@
+import { combatStoryStats } from '../domain/story-gear.mjs';
 import { summonEnsureSummonRuntime, summonTickSummonRecovery } from './summon-lifecycle.mjs';
 
 export function cycleMarkPlayerMovementCompleted(env) {
@@ -17,7 +18,7 @@ export function* cyclePrepareCombatTick(env, nowMs) {
     (yield { kind: 'releaseThirdRingAtCycle', args: [] }); // 세 번째 손가락이 사라진 반지3의 반지는 가방으로
     env.deps.tickWoodsmanCurse();
     if (typeof env.deps.trackRecordBests === 'function') env.deps.trackRecordBests();
-    const pStats = env.deps.getPlayerStats(false);
+    const pStats = combatStoryStats(env.owner,env.deps.getPlayerStats(false),env.deps.getCombatTime());
     if (typeof env.deps.enforceTalentCombatState === 'function') env.deps.enforceTalentCombatState(pStats);
     env.owner.playerHp = Math.min(env.owner.playerHp, env.deps.getPlayerRecoveryHpCap(pStats));
     env.deps.refreshRealmDeathWard(pStats);

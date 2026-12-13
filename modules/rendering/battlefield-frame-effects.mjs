@@ -2,6 +2,7 @@ import { clampNumber } from '../common/numbers.mjs';
 import { bodyCueFromFx, damageBodyY } from './battlefield-body.mjs';
 import { combatScreenPoint } from './combat-effect-geometry.mjs';
 import { hitShot, paintShotImpact } from './enemy-shot.mjs';
+import { drawSkillReaction, drawEmberCell } from './skill-reactions.mjs';
 
 /** Consume each existing effect once for sounds/numbers; paint it until its existing visual expiry. */
 export class BattlefieldFrameEffects {
@@ -12,14 +13,18 @@ export class BattlefieldFrameEffects {
             playerSwing: (ctx, fx, t, v) => deps.tree.swing(ctx, fx, v.now, v.gridProj),
             playerMobility: (ctx, fx, t, v) => events.mobility(ctx, fx, t, v.gridProj),
             combatTravel: (ctx, fx, t, v) => travel.draw(ctx, fx, { now: v.now, projection: v.gridProj, playerPos: v.playerPos, enemyPosMap: v.enemyPosMap }),
-            hit: (ctx, fx, t, v) => events.legacyHit(ctx, fx, t, v.playerPos, v.enemyPosMap),
+            hit: (ctx, fx, t, v) => events.legacyHit(ctx, fx, t, v, parts.body),
             playerHit: (ctx, fx, t, v) => {
                 events.meleeContact(ctx, fx, t, { hero: v.playerPos, source: v.enemyPosMap[fx.enemyId], tileW: v.gridProj.tileW, tileH: v.gridProj.tileH });
                 this.shotContact(ctx, fx, v);
             },
+            treeBreath: (ctx, fx, t, v) => events.breath(ctx, t, v.playerPos),
+            oldStep: (ctx, fx, t, v) => events.footsteps(ctx, t, combatScreenPoint(v.gridProj, fx.cell, v.playerPos)),
             levelUp: (ctx, fx, t, v) => events.levelUp(ctx, fx, t, v.playerPos, v.now),
             objectReward: (ctx, fx, t, v) => deps.tree.feedback.object(ctx, fx, t, v.gridProj),
             phaseBreak: (ctx, fx, t, v) => this.phaseFlash(ctx,t,v),
+            skillReaction: (ctx,fx,t,v) => drawSkillReaction(ctx,fx,t,v.gridProj,deps.tree.feedback.reduced()),
+            emberCell: (ctx,fx,t,v) => drawEmberCell(ctx,fx,t,v.gridProj),
             ambushBlink: (ctx, fx, t, v) => deps.ambush.draw(ctx, fx, v.now, v.gridProj),
             enemySpawn: (ctx, fx, t, v) => events.spawn(ctx, fx, t, v.enemyPosMap[fx.enemyId]),
             enemyDeath: (ctx, fx, t, v) => deps.director.silhouette(ctx, fx.enemyId,

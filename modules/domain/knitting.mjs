@@ -39,6 +39,13 @@ export function createKnitting(deps) {
         visible: (...args) => threadVisible(env, ...args),
         gainedBetween: (...args) => threadGainedBetween(env, ...args),
         structureProblems: (...args) => threadStructureProblems(env, ...args),
+        tracked: state => state.knitting?.tracked && deps.contentProgression.isUnlocked('knitting', state)
+            ? env.byId.get(state.knitting.tracked) : null,
+        track(state, id) {
+            if (!state.knitting.seen.includes(id) || !env.byId.has(id) || !deps.contentProgression.isUnlocked('knitting', state)) return false;
+            state.knitting.tracked = state.knitting.tracked === id ? null : id;
+            return true;
+        },
         row: id => env.byId.get(id),
         validId: id => env.byId.has(id),
         pick: threadPick

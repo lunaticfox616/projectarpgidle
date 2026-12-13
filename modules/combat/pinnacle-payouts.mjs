@@ -30,7 +30,7 @@ function clearPinnacleFirstCurrency(env, zone) {
     return rewardName ? `, ${rewardName} +${amount}` : '';
 }
 
-/** A root boss's rewards: a milestone pinnacle's, 아스트라's, else its currency (half the time; a capstone rival's on its first
+/** A root boss's rewards: a milestone pinnacle's, 아리안로드's, else its currency (half the time; a capstone rival's on its first
  * clear) and a 40% unique, half of them its own (data/items.js ROOT_BOSS_UNIQUE_RULES, data/maps.js signatureUnique). */
 export function* clearGrantSeasonBossRewards(env, zone, firstRootBossClear) {
     if (zone.milestonePinnacle) return (yield* clearGrantMilestonePinnacleClearRewards(env, zone, firstRootBossClear));
@@ -51,7 +51,7 @@ export function clearPickRootBossUniqueName(env, zone) {
 
 export function* clearGrantCosmosCapstoneRewards(env, zone, firstRootBossClear) {
     if (zone.journalId && firstRootBossClear && typeof env.deps.unlockJournalEntry === 'function') env.deps.unlockJournalEntry(zone.journalId);
-    (yield { kind: 'finishSay', args: [env.deps._t('🌌 잔향체가 흩어졌습니다. 다섯 별의 메아리가 마침내 잠잠해집니다.'), 'loot-unique'] });
+    (yield { kind: 'finishSay', args: [env.deps._t('🌌 아리안로드가 은빛 차륜을 멈춥니다. 별들 사이로 길이 열립니다.'), 'loot-unique'] });
     env.deps.awardCurrency(zone.reward || 'goldenRule', 2, 'drop');
     (yield* clearRollCosmosAstraUniqueDrop(env, zone));
 }

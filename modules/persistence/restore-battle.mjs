@@ -29,9 +29,13 @@ export function restoreEnemyRecords(deps, context) {
 /** Passage reinforcements and the suspended main map retain their own already-validated enemy shape. */
 function restoreWaitingHuntData(run) {
     for (const pack of run.packs) {
-        if (Array.isArray(pack.task?.reinforcements)) pack.task.reinforcements = pack.task.reinforcements.map(normalizeSavedHuntData);
+        const waiting = pack.reserve ?? pack.task?.reinforcements;
+        if (Array.isArray(waiting)) pack.reserve = waiting.map(normalizeSavedHuntData);
     }
-    const pending = run.home?.main?.packs;
+    restoreParentPacks(run.home?.main?.packs);
+}
+
+function restoreParentPacks(pending) {
     if (!Array.isArray(pending)) return;
     for (const pack of pending) {
         if (Array.isArray(pack?.waiting)) pack.waiting = pack.waiting.map(normalizeSavedHuntData);

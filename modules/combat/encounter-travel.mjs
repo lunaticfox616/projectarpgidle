@@ -39,6 +39,7 @@ export function* flowStartMoving(env, isTown) {
     env.owner.encounterIndex = 0;
     env.owner.runProgress = 0;
     env.owner.playerAilments = [];
+    leaveRelics(env.owner);
     env.owner.playerLeechInstances = [];
     env.owner.gladiatorSwiftOpeningReady = true;
     env.owner.gladiatorSwiftGuardReady = true;
@@ -46,6 +47,14 @@ export function* flowStartMoving(env, isTown) {
     env.deps.resetWoodsmanCurse();
     closeDepartedVoidRift(env.owner.voidRift);
     flowPrepareActExplorationArrival(env);
+}
+
+function leaveRelics(owner) {
+    owner.queenBees = [];
+    for (const summon of owner.summons || []) delete summon.relicGrowth;
+    if (!owner.relicGuard) return;
+    const {endureReady, rewindReady, shellReady} = owner.relicGuard;
+    owner.relicGuard = {endureReady, rewindReady, shellReady};
 }
 
 function closeDepartedVoidRift(v) {

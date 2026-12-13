@@ -2,14 +2,14 @@ import { isFrameTabVisible, frameTabs } from './message-frame-queries.mjs';
 import { followGoalDrawer, renderFrame, renderBar } from './message-frame-presentation.mjs';
 import { createFrameResizeAxis } from './message-frame-geometry.mjs';
 import { rememberHome, syncFrames, showFrameTab, showPhoneTab, resetFrames, disposeMessageFrames } from './message-frame-mount.mjs';
-import { frameBoxOnStage, fadeFramesOverHero, stageCoveredFrom } from './message-frame-occlusion.mjs';
+import { frameBoxOnStage, fadeFramesOverHero, stageCoveredFrom, actionCeiling } from './message-frame-occlusion.mjs';
 import { readFrameState } from './message-frame-store.mjs';
 import { listenMessage, syncMessageOwner } from './message-frame-lifetime.mjs';
 
 /** Owns this screen's transient state. deps reads the current game after save replacement. */
 export function createMessageFramesView(deps) {
     const runtime = { deps, state: { owner: deps.game, pointer: null, clickTimer: null }, handlers: {}, api: null, active: true, listeners: [] };
-    const handlers = { isFrameTabVisible, followGoalDrawer, renderFrame, rememberHome, frameBoxOnStage, syncFrames, showFrameTab, showPhoneTab, resetFrames, fadeFramesOverHero, stageCoveredFrom };
+    const handlers = { isFrameTabVisible, followGoalDrawer, renderFrame, rememberHome, frameBoxOnStage, syncFrames, showFrameTab, showPhoneTab, resetFrames, fadeFramesOverHero, stageCoveredFrom, actionCeiling };
     for (const [name, handler] of Object.entries(handlers)) runtime.handlers[name] = handler.bind(undefined, runtime);
     initialize(runtime);
     runtime.handlers.frameResizeAxis = createFrameResizeAxis();
@@ -24,7 +24,7 @@ export function createMessageFramesView(deps) {
 function messageFramesApi(runtime) {
     const calls = { sync: runtime.handlers.syncFrames, showTab: runtime.handlers.showFrameTab, showPhoneTab: runtime.handlers.showPhoneTab,
         isTabVisible: runtime.handlers.isFrameTabVisible, isActive: () => runtime.state.mounted, reset: runtime.handlers.resetFrames,
-        heroAt: runtime.handlers.fadeFramesOverHero, coveredFrom: runtime.handlers.stageCoveredFrom };
+        heroAt: runtime.handlers.fadeFramesOverHero, coveredFrom: runtime.handlers.stageCoveredFrom, actionCeiling: runtime.handlers.actionCeiling };
     const api = {};
     for (const [name, handler] of Object.entries(calls)) api[name] = (...args) => {
         if (!runtime.active) return name === 'coveredFrom' ? args[1] : false;

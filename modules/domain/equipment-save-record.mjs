@@ -1,3 +1,5 @@
+import { cleanRegionWork } from '../common/region-work.mjs';
+import { cleanSeasonGear } from '../common/season-gear.mjs';
 import { equipmentSaveRenameAndExpandItemLines, equipmentSaveMigrateEquipmentBlockBases, equipmentSaveSyncStoredUniqueEffect } from './equipment-save-identity.mjs';
 import { equipmentSaveNormalizeStatRecord, equipmentSaveCoerceFiniteNumber, equipmentSaveMigrateEquipmentAffixBalance } from './equipment-save-stats.mjs';
 import { equipmentSaveMigrateUniqueEquipmentIdentity, equipmentSaveNormalizeBelt, equipmentSaveMigrateWeaponBaseDamage } from './equipment-save-bases.mjs';
@@ -23,6 +25,8 @@ export function equipmentSaveNormalizeItem(env, item) {
     equipmentSaveSyncStoredUniqueEffect(env, item);
     item.locked = !!item.locked;
     equipmentSaveMigrateWeaponBaseDamage(env, item);
+    cleanSeasonGear(item);
+    cleanRegionWork(item,env.deps);
     equipmentSaveMigrateEquipmentAffixBalance(env, item);
     equipmentSaveNormalizeItemHallFlags(item);
     env.deps.equipmentCrafting.restoreFinishSlots(item);

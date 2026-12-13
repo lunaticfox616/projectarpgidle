@@ -1,3 +1,4 @@
+import { openLines } from '../common/season-gear.mjs';
 import { gearGetChaosInfuserOptionsForItem, gearRollChaosInfusionOption } from './equipment-generation-infusion.mjs';
 import { gearPickRandomMods } from './equipment-mod-selection.mjs';
 
@@ -44,7 +45,7 @@ export function gearRerollExplicitMods(env, item, rarity, zoneTier, options = {}
     let count = 0;
     if (rarity === 'magic') count = Math.random() < 0.5 ? 1 : 2;
     if (rarity === 'rare') count = 4 + Math.floor(Math.random() * 2);
-    count = Math.max(0, count - env.deps.getItemExplicitOptionCount(item));
+    count = Math.max(0, Math.min(count, openLines(item,6)) - env.deps.getItemExplicitOptionCount(item));
     let mods = gearPickRandomMods(env, env.deps.getAvailableMods(item).filter(mod => !side || env.deps.equipmentCrafting.affixKind(mod) === side), count, env.deps.equipmentCrafting.affixRoom(item, rarity), options.weigh);
     mods.forEach(mod => item.stats.push(rollLine(mod)));
     env.deps.updateItemName(item);

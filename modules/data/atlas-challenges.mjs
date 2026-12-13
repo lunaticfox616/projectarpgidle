@@ -1,5 +1,6 @@
 // [stage region, miniboss name, legacy side-room rule, live expedition miniboss sprite].
 export const atlasChallenges = Object.freeze({
+    convergence: ['cosmos', '세 별의 수호자', 'fracture', 'atlas-canopy-8'],
     hive: ['beehive', '왕실 육아실의 문지기', 'swarm', 'hive-royal'],
     meteor: ['meteor', '낙성의 파수자', 'fracture', 'meteor-sentinel'],
     breach: ['void', '균열의 포식자', 'drain', 'breach-veil'],

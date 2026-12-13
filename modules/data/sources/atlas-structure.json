@@ -2952,13 +2952,14 @@
             "parent": "sunWard",
             "name": "태양 제련",
             "point": [
-              31,
+              30,
               57.5
             ],
             "bonuses": {
+              "forgeFocus": 1,
               "gradeChance": 15
             },
-            "effect": "태양 지도 장비 상자의 상급 승급 확률 +15%p"
+            "effect": "태양 지도 장비 상자의 상급 승급 확률 +15%p. 일반 원정에서 장비형 비중이 약 67%가 됩니다."
           },
           {
             "id": "sunGild",
@@ -2983,10 +2984,11 @@
               89
             ],
             "bonuses": {
+              "reinforced": 1,
               "highTierChestChance": 12,
               "gradeChance": 10
             },
-            "effect": "태양 지도 상급 상자 승급 확률 +10%p. T8 이상에서 장비 상자 추가 획득 확률 +12%p."
+            "effect": "태양 지도 상급 상자 승급 확률 +10%p. T8 이상에서 장비 상자 추가 획득 확률 +12%p. 일반 원정의 전투 방마다 적 2명 추가."
           },
           {
             "id": "starBrood",
@@ -3004,7 +3006,7 @@
             "id": "starAsh",
             "name": "재와 불씨",
             "point": [
-              25,
+              16,
               68
             ],
             "bonuses": {
@@ -3077,7 +3079,7 @@
             "parent": "moonPortal",
             "name": "은빛 직조",
             "point": [
-              69,
+              70,
               57.5
             ],
             "bonuses": {
@@ -3094,9 +3096,10 @@
               57.5
             ],
             "bonuses": {
+              "cacheFocus": 1,
               "dewKeep": 15
             },
-            "effect": "달 지도 입장 시 형체없는 이슬을 보존할 확률 +15%p"
+            "effect": "달 지도 입장 시 형체 없는 이슬을 보존할 확률 +15%p. 일반 원정에서 보물형 비중이 약 67%가 됩니다."
           },
           {
             "id": "moonTide",
@@ -3121,10 +3124,11 @@
               89
             ],
             "bonuses": {
+              "rareRoots": 1,
               "dewChance": 10,
               "dewChestChance": 12
             },
-            "effect": "달 지도 이슬 획득 확률 +10%p. 이슬로 강화하면 장비 상자 추가 획득 확률 +12%p."
+            "effect": "달 지도 이슬 획득 확률 +10%p. 이슬로 강화하면 장비 상자 추가 획득 확률 +12%p. 일반 원정의 고유 등급 확률 3% → 6%."
           },
           {
             "id": "starThorns",
@@ -3142,7 +3146,7 @@
             "id": "starBlood",
             "name": "역류하는 혈관",
             "point": [
-              76,
+              84,
               68
             ],
             "bonuses": {
@@ -3215,20 +3219,21 @@
             "parent": "treePortal",
             "name": "뿌리 보호",
             "point": [
-              40,
+              39,
               68
             ],
             "bonuses": {
+              "sapFocus": 1,
               "firstChest": 1
             },
-            "effect": "세계수의 각 지도 첫 완료 시 장비 상자 1개 추가"
+            "effect": "세계수의 각 지도 첫 완료 시 장비 상자 1개 추가. 일반 원정에서 재화형 비중이 약 67%가 됩니다."
           },
           {
             "id": "treeCanopy",
             "parent": "treeDeepRoot",
             "name": "높은 가지",
             "point": [
-              60,
+              61,
               68
             ],
             "bonuses": {
@@ -3259,16 +3264,17 @@
               89
             ],
             "bonuses": {
+              "twinRoots": 1,
               "alidadeChance": 12,
               "tierChance": 10
             },
-            "effect": "완료한 세계수 지침의 추가 획득 확률 +12%p. 연결된 상위 티어 지침의 획득 확률 +10%p."
+            "effect": "완료한 세계수 지침의 추가 획득 확률 +12%p. 연결된 상위 티어 지침의 획득 확률 +10%p. 겹뿌리 발생 확률 +24%p. 합류한 지역의 기본 재료를 2개 얻습니다."
           },
           {
             "id": "starGiant",
             "name": "거인 사냥꾼",
             "point": [
-              42,
+              50,
               15.5
             ],
             "bonuses": {
@@ -3280,7 +3286,7 @@
             "id": "starEdge",
             "name": "경계 침식",
             "point": [
-              52,
+              50,
               57.5
             ],
             "bonuses": {
@@ -3572,13 +3578,14 @@
         "parent": "sunWard",
         "name": "태양 제련",
         "point": [
-          31,
+          30,
           57.5
         ],
         "bonuses": {
+          "forgeFocus": 1,
           "gradeChance": 15
         },
-        "effect": "태양 지도 장비 상자의 상급 승급 확률 +15%p",
+        "effect": "태양 지도 장비 상자의 상급 승급 확률 +15%p. 일반 원정에서 장비형 비중이 약 67%가 됩니다.",
         "side": "solar",
         "branchName": "태양",
         "neighbors": [
@@ -3618,10 +3625,11 @@
           89
         ],
         "bonuses": {
+          "reinforced": 1,
           "highTierChestChance": 12,
           "gradeChance": 10
         },
-        "effect": "태양 지도 상급 상자 승급 확률 +10%p. T8 이상에서 장비 상자 추가 획득 확률 +12%p.",
+        "effect": "태양 지도 상급 상자 승급 확률 +10%p. T8 이상에서 장비 상자 추가 획득 확률 +12%p. 일반 원정의 전투 방마다 적 2명 추가.",
         "side": "solar",
         "branchName": "태양",
         "neighbors": [
@@ -3716,7 +3724,7 @@
         "parent": "moonPortal",
         "name": "은빛 직조",
         "point": [
-          69,
+          70,
           57.5
         ],
         "bonuses": {
@@ -3740,9 +3748,10 @@
           57.5
         ],
         "bonuses": {
+          "cacheFocus": 1,
           "dewKeep": 15
         },
-        "effect": "달 지도 입장 시 형체없는 이슬을 보존할 확률 +15%p",
+        "effect": "달 지도 입장 시 형체 없는 이슬을 보존할 확률 +15%p. 일반 원정에서 보물형 비중이 약 67%가 됩니다.",
         "side": "lunar",
         "branchName": "달",
         "neighbors": [
@@ -3781,10 +3790,11 @@
           89
         ],
         "bonuses": {
+          "rareRoots": 1,
           "dewChance": 10,
           "dewChestChance": 12
         },
-        "effect": "달 지도 이슬 획득 확률 +10%p. 이슬로 강화하면 장비 상자 추가 획득 확률 +12%p.",
+        "effect": "달 지도 이슬 획득 확률 +10%p. 이슬로 강화하면 장비 상자 추가 획득 확률 +12%p. 일반 원정의 고유 등급 확률 3% → 6%.",
         "side": "lunar",
         "branchName": "달",
         "neighbors": [
@@ -3883,13 +3893,14 @@
         "parent": "treePortal",
         "name": "뿌리 보호",
         "point": [
-          40,
+          39,
           68
         ],
         "bonuses": {
+          "sapFocus": 1,
           "firstChest": 1
         },
-        "effect": "세계수의 각 지도 첫 완료 시 장비 상자 1개 추가",
+        "effect": "세계수의 각 지도 첫 완료 시 장비 상자 1개 추가. 일반 원정에서 재화형 비중이 약 67%가 됩니다.",
         "side": "interior",
         "branchName": "세계수",
         "neighbors": [
@@ -3902,7 +3913,7 @@
         "parent": "treeDeepRoot",
         "name": "높은 가지",
         "point": [
-          60,
+          61,
           68
         ],
         "bonuses": {
@@ -3948,10 +3959,11 @@
           89
         ],
         "bonuses": {
+          "twinRoots": 1,
           "alidadeChance": 12,
           "tierChance": 10
         },
-        "effect": "완료한 세계수 지침의 추가 획득 확률 +12%p. 연결된 상위 티어 지침의 획득 확률 +10%p.",
+        "effect": "완료한 세계수 지침의 추가 획득 확률 +12%p. 연결된 상위 티어 지침의 획득 확률 +10%p. 겹뿌리 발생 확률 +24%p. 합류한 지역의 기본 재료를 2개 얻습니다.",
         "side": "interior",
         "branchName": "세계수",
         "neighbors": [
@@ -3981,7 +3993,7 @@
         "id": "starAsh",
         "name": "재와 불씨",
         "point": [
-          25,
+          16,
           68
         ],
         "bonuses": {
@@ -4015,7 +4027,7 @@
         "id": "starBlood",
         "name": "역류하는 혈관",
         "point": [
-          76,
+          84,
           68
         ],
         "bonuses": {
@@ -4032,7 +4044,7 @@
         "id": "starGiant",
         "name": "거인 사냥꾼",
         "point": [
-          42,
+          50,
           15.5
         ],
         "bonuses": {
@@ -4049,7 +4061,7 @@
         "id": "starEdge",
         "name": "경계 침식",
         "point": [
-          52,
+          50,
           57.5
         ],
         "bonuses": {

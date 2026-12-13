@@ -1,7 +1,6 @@
 import { progressCanMove, progressCollectingLoot, progressWalkStep, progressWalkToLoot, progressPickUp } from './exploration-progress-loot.mjs';
 import { progressRecordVisitedInscription } from './exploration-progress-lifecycle.mjs';
 import { progressRunMode, progressWaitsForAutoGrace, COMMAND_GIVE_UP_STEPS } from './exploration-progress-rules.mjs';
-import { hiveBroods } from '../data/atlas-expeditions.mjs';
 
 export function* progressAdvance(env, stats) {
     const run=env.deps.actExplorationState.current(env.owner);
@@ -83,7 +82,7 @@ function* progressOnFloor(env,run,stats) {
 function* visitAtlasFloor(env, run) {
     if (run.zoneId !== 'atlas_map' || run.status !== 'active') return false;
     const cell = env.owner.gridPlayer, at = spot => spot && spot.gx === cell.gx && spot.gy === cell.gy;
-    if (run.source?.pocket) return advanceObjective(run,at);
+    if (run.source?.pocket) return false;
     const sites = env.owner.atlas.run?.passages?.sites;
     const site = sites?.find(row => !row.used && at(row));
     if (!site || !wantsToEnter(env,run,at)) return false;
@@ -92,46 +91,6 @@ function* visitAtlasFloor(env, run) {
 
 function wantsToEnter(env,run,at) {
     return at(run.destination) || (progressRunMode(env,run) === 'full' && !env.deps.actExplorationDoors.fightingHere(run));
-}
-
-function advanceObjective(run,at) {
-    const pack = run.packs.find(row => row.task && (row.aliveIds.length || row.task.index < row.task.spots.length));
-    if (!pack || pack.aliveIds.length) return false;
-    const task = pack.task;
-    const index = objectiveSpotIndex(run,task,at);
-    if (index < 0) {task.elapsed=0;return false;}
-    if (at(run.destination)) run.destination = null;
-    task.elapsed += 20;
-    if (task.elapsed >= task.duration) {
-        if (task.cocoons) breakCocoon(run,task,index);
-        else completeFloorAction(pack);
-    }
-    return true;
-}
-
-function objectiveSpotIndex(run,task,at) {
-    if (!task.cocoons) return at(task.spots[task.index]) ? task.index : -1;
-    return run.destination && !at(run.destination) ? -1 : task.spots.findIndex(at);
-}
-
-function breakCocoon(run,task,index) {
-    const boss = run.packs.find(row => row.stage === 0);
-    task.broken = hiveBroods[index].id;
-    task.index = task.spots.length;
-    task.elapsed = 0;
-    boss.waiting = boss.waiting.filter(enemy => enemy.brood !== task.broken);
-    boss.aliveIds = boss.waiting.map(enemy => enemy.id);
-    boss.eliteIds = boss.waiting.filter(enemy => enemy.isElite).map(enemy => enemy.id);
-}
-
-function completeFloorAction(pack) {
-    const task = pack.task;
-    task.elapsed = 0;
-    task.index++;
-    if (task.index !== task.spots.length || !task.reinforcements) return;
-    const waiting = task.reinforcements;
-    delete task.reinforcements;
-    Object.assign(pack,{waiting, aliveIds:waiting.map(row => row.id), eliteIds:waiting.filter(row => row.isElite).map(row => row.id)});
 }
 
 function progressAdvanceMovement(env, run,stats) {

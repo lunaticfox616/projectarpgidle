@@ -186,6 +186,7 @@ class RecordsView {
             echo.changePct === null ? this.deps._t('{value}초 측정', { value: echo.last.seconds % 1 < 0.05 ? Math.round(echo.last.seconds) : echo.last.seconds.toFixed(1) }) : this.deps._t('이전 대비 {value}{changePct}%', { value: echo.changePct >= 0 ? '+' : '', changePct: echo.changePct.toFixed(1) }), this.TONE.damage) : '';
         return `<section class="records-section">
             <div class="records-section-title">${this.deps._t('나무꾼의 잔상')}<span>${this.deps._t('30초 허수아비 측정')}</span></div>
+            ${this.echoSources(echo.last)}
             <div class="records-stat-row">
                 ${recent}
                 ${this.statCard('attack', '최고 DPS', this.formatCount(echo.bestDps), '', this.TONE.damage)}
@@ -193,6 +194,16 @@ class RecordsView {
                 ${this.statCard('', '측정 횟수', this.deps._t('{runs}회', { runs: this.formatCount(echo.runs) }), this.deps._t('마지막 {lastAt}', { lastAt: this.formatDate(echo.lastAt) }), this.TONE.time)}
             </div>
         </section>`;
+    }
+
+    echoSources(last) {
+        if (!last?.sources?.length || !last.damage) return '';
+        const { _t, escapeHTML } = this.deps;
+        const rows = [...last.sources].sort((a,b) => b[1] - a[1]);
+        const html = rows.map(([key, value]) =>
+            `<div class="records-section-title">${escapeHTML(_t(key))}<span>${this.formatCount(value)} (${(value * 100 / last.damage).toFixed(1)}%)</span></div>`
+        ).join('');
+        return `<div class="records-note">${html}</div>`;
     }
 
     buildRecordsHtml(view) {

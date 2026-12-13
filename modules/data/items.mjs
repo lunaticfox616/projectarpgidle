@@ -1,3 +1,6 @@
+import { seasonTools } from './season-forge.mjs';
+import { incidentEquipment } from './incident-equipment.mjs';
+import { gearReactions } from './gear-reactions.mjs';
 // 처치 한 번의 장비 기대 개수(몬스터 등급별 기본값). 지역 · 아틀라스 수량 · 특성 배율이 곱해지고(js/loot.js getEquipmentDropChances),
 // 1을 넘으면 정수 부분은 확정, 소수 부분은 확률로 한 개 더 떨어진다(2026-10-05 사용자 결정, rollEquipmentDrop).
 // 떨어진 장비마다 희귀도는 EQUIPMENT_DROP_RARITY_THRESHOLDS(등급별) × 아틀라스 희귀도로 따로 정한다.
@@ -160,6 +163,10 @@ const ITEM_VISUAL_ASSET_DB = Object.freeze({
         basePath: undefined,
         defaultFallback: undefined,
         uniqueAssets: Object.freeze({
+            '가장 낮은 가지': 'assets/items/pixel-32/stories/14.png',
+            '놓지 않은 손': 'assets/items/pixel-32/stories/15.png',
+            ...Object.fromEntries(incidentEquipment.map(({name, dropOnly}) =>
+                [name, 'assets/items/pixel-32/unique/incident/' + dropOnly.id + '.png'])),
             "첫 계약": "assets/items/pixel-32/unique/001.png",
             "무리의 서약": "assets/items/pixel-32/unique/002.png",
             "묘지종 사령 오브": "assets/items/pixel-32/unique/003.png",
@@ -276,12 +283,12 @@ const ITEM_VISUAL_ASSET_DB = Object.freeze({
             "만화경": "assets/items/pixel-32/unique/114.png",
             "무한한 허기": "assets/items/pixel-32/unique/115.png",
             "거울 반지": "assets/items/pixel-32/unique/116.png",
-            "아스트라의 파편": "assets/items/pixel-32/unique/117.png",
+            "아리안로드의 파편": "assets/items/pixel-32/unique/117.png",
             "정원사의 가지 왕관": "assets/items/pixel-32/unique/118.png",
             "장로의 썩은 심장": "assets/items/pixel-32/unique/119.png",
             "엮인 나이테": "assets/items/pixel-32/unique/120.png",
-            "대사제의 성화 장갑": "assets/items/pixel-32/unique/121.png",
-            "갉는 자의 이빨띠": "assets/items/pixel-32/unique/122.png",
+            "괴브니우의 성화 장갑": "assets/items/pixel-32/unique/121.png",
+            "케르눈노스의 이빨띠": "assets/items/pixel-32/unique/122.png",
             "금고지기의 열쇠꾸러미": "assets/items/pixel-32/unique/123.png",
             "넘치는 시약병": "assets/items/pixel-32/unique/124.png",
             "갈라지는 증류병": "assets/items/pixel-32/unique/125.png",
@@ -324,9 +331,9 @@ const ITEM_VISUAL_ASSET_DB = Object.freeze({
             "감기는 덩굴손": "assets/items/pixel-32/unique/162.png",
             "풍작의 갑주": "assets/items/pixel-32/unique/163.png",
             "야수왕의 세 목줄": "assets/items/pixel-32/unique/164.png",
-            "모르그란의 용광로 흉갑": "assets/items/pixel-32/unique/165.png",
-            "탈라사의 해구 이빨": "assets/items/pixel-32/unique/166.png",
-            "빈 왕좌의 관": "assets/items/pixel-32/unique/167.png",
+            "벨라-루의 용광로 흉갑": "assets/items/pixel-32/unique/165.png",
+            "비포르네우스의 해구 이빨": "assets/items/pixel-32/unique/166.png",
+            "엘라하의 왕관": "assets/items/pixel-32/unique/167.png",
             "관측자의 마지막 기록": "assets/items/pixel-32/unique/168.png",
             "창공 사서의 두건": "assets/items/pixel-32/unique/169.png",
             "별을 엮는 손": "assets/items/pixel-32/unique/170.png",
@@ -458,6 +465,20 @@ const ITEM_VISUAL_ASSET_DB = Object.freeze({
             "두 번 맨 매듭": "assets/items/pixel-v2/ward/unique-ward-240bd6edec6a.png"
         }),
         baseAssets: Object.freeze({
+            cocoon_greatsword: 'assets/items/pixel-32/stories/0.png',
+            cocoon_scimitar: 'assets/items/pixel-32/stories/1.png',
+            cocoon_shortbow: 'assets/items/pixel-32/stories/2.png',
+            cocoon_censer: 'assets/items/pixel-32/stories/3.png',
+            cocoon_orb: 'assets/items/pixel-32/stories/4.png',
+            cocoon_flask: 'assets/items/pixel-32/stories/5.png',
+            palm_greatsword: 'assets/items/pixel-32/stories/6.png',
+            palm_scimitar: 'assets/items/pixel-32/stories/7.png',
+            palm_shortbow: 'assets/items/pixel-32/stories/8.png',
+            palm_censer: 'assets/items/pixel-32/stories/9.png',
+            palm_orb: 'assets/items/pixel-32/stories/10.png',
+            palm_flask: 'assets/items/pixel-32/stories/11.png',
+            sap_conduit: 'assets/items/pixel-32/stories/12.png',
+            sap_gate: 'assets/items/pixel-32/stories/13.png',
             "sap_vest": "assets/items/pixel-32/armor/chest/duelist_vest_t3.png",
             "oath_plate": "assets/items/pixel-32/armor/chest/guardian_cuirass_t5.png",
             "covenant_plate": "assets/items/pixel-32/armor/chest/guardian_cuirass_t6_alt.png",
@@ -993,6 +1014,10 @@ const ARM_GUARD_BASE_LEGACY_NAMES = Object.freeze({
     '월식 방패': 'gen__evasion_energyShield_t20_4'
 });
 const RENAMED_UNIQUES = Object.freeze({
+    '아스트라의 파편': '아리안로드의 파편',
+    '모르그란의 용광로 흉갑': '벨라-루의 용광로 흉갑',
+    '탈라사의 해구 이빨': '비포르네우스의 해구 이빨',
+    '빈 왕좌의 관': '엘라하의 왕관',
     // 2026-11-04 호박석이 뿌리가 되어(그루터기 함) 그 소켓의 허리띠 이름도 바꿨다. 효과 키 amberTime은 그대로다.
     '호박에 갇힌 시간': '뿌리에 얽힌 시간',
     // 2026-10-23 무기 이름을 대분류에 맞춤(사용자 "무기 6종에 맞지 않는 분류도 다 바꿀 필요가 있음")
@@ -1010,7 +1035,8 @@ const RENAMED_UNIQUES = Object.freeze({
     '영겁의 마도서': '영겁의 오브',
     '메아리의 주문서': '메아리의 오브',
     '현자의 불꽃 증류기': '현자의 불꽃 플라스크',
-    '총주교의 성화 장갑': '대사제의 성화 장갑', '포식자의 이빨띠': '갉는 자의 이빨띠',
+    '총주교의 성화 장갑': '괴브니우의 성화 장갑', '포식자의 이빨띠': '케르눈노스의 이빨띠',
+    '대사제의 성화 장갑': '괴브니우의 성화 장갑', '갉는 자의 이빨띠': '케르눈노스의 이빨띠',
     '찌그러진 생존 방패': '찌그러진 생존 완갑',
     '철벽의 심장판': '철벽의 팔고리',
     '접이식 방패': '접이식 완갑',
@@ -1052,7 +1078,7 @@ const UNIQUE_DB = [
     { name: "생존자의 외투", slots: ["갑옷"], reqTier: 1, uniqueEffect: "적 1명일 때 받는 피해 감소 +4%", uniqueEffectKey: "uniqueTakenReduceWhen1Enemy", uniqueEffectParams: { pct: 4 }, stats: [{ id: "evasion", min: 40, max: 100 }, { id: "flatHp", min: 40, max: 65 }, { id: "move", min: 4, max: 7 }, { id: 'resAll', min: 15.3, max: 17.5 }, { id: 'pctHp', min: 22.7, max: 25.9 }] },
     { name: "종탑지기의 낡은 갑옷", slots: ["갑옷"], reqTier: 4, uniqueEffect: "생명력의 10%만큼을 에너지 보호막으로 획득", uniqueEffectKey: "lifePctAsEnergyShield", uniqueEffectParams: { pct: 10 }, stats: [{ id: "armor", min: 120, max: 180 }, { id: "energyShield", min: 90, max: 140 }, { id: "resAll", min: 7, max: 12 }, { id: "dr", min: 3, max: 5 }, { id: 'energyShieldPct', min: 30.7, max: 34.9 }, { id: 'armorPct', min: 30.7, max: 34.9 }] },
     { name: "별무리", slots: ["갑옷"], reqTier: 8, uniqueEffect: "연속 타격 +8%, 스킬 타겟 수 +1", uniqueEffectKey: "dsAndTargetAnyBonus", uniqueEffectParams: { ds: 8, target: 1 }, stats: [{ id: "armor", min: 120, max: 180 }, { id: "evasion", min: 120, max: 180 }, { id: "resAll", min: 10, max: 16 }, { id: "critDmg", min: 18, max: 30 }, { id: "aspd", min: 6, max: 10 }] },
-    { name: "맹독 외투", slots: ["갑옷"], reqTier: 9, uniqueEffect: "중독 피해 25% 증폭", uniqueEffectKey: "poisonDamageMorePct", uniqueEffectParams: { pct: 25 }, stats: [{ id: "evasion", min: 130, max: 200 }, { id: "poisonChance", min: 12, max: 20 }, { id: "chaosPctDmg", min: 18, max: 28 }, { id: "resChaos", min: 10, max: 16 }, { id: "dotPctDmg", min: 10, max: 18 }] },
+    { name: "맹독 외투", slots: ["갑옷"], reqTier: 9, syncEffectOnLoad: true, uniqueEffect: "중독 피해 25% 증폭" + "\n화염 적중 시 중독 1개를 소모해 남은 피해 중 최대 1초분을 대상과 2칸 내 다른 적 둘에게 화염으로 줍니다.", uniqueEffectKey: "poisonDamageMorePct", uniqueEffectParams: { reaction: 'combust', pct: 25 }, stats: [{ id: "evasion", min: 130, max: 200 }, { id: "poisonChance", min: 12, max: 20 }, { id: "chaosPctDmg", min: 18, max: 28 }, { id: "resChaos", min: 10, max: 16 }, { id: "dotPctDmg", min: 10, max: 18 }] },
     { name: "조류의 수호흉갑", slots: ["갑옷"], reqTier: 11, uniqueEffect: "동결에 면역", uniqueEffectKey: "immuneFreeze", stats: [{ id: "flatHp", min: 90, max: 135 }, { id: "resC", min: 16, max: 24 }, { id: "dotTakenDamageReducePct", min: 8, max: 12 }, { id: "regen", min: 1.0, max: 1.6 }, { id: "resAll", min: 8, max: 14 }] },
     { name: "숨은 칼날 장갑", slots: ["장갑"], reqTier: 1, uniqueEffect: "최소 피해 보정 +5%", uniqueEffectKey: "uniqueMinDmgRoll", uniqueEffectParams: { pct: 5 }, stats: [{ id: "aspd", min: 8, max: 12 }, { id: "evasion", min: 35, max: 60 }, { id: "crit", min: 2, max: 4 }, { id: 'ds', min: 23.3, max: 26.5 }, { id: 'regen', min: 0.73, max: 0.84 }] },
     { name: "보호장갑", slots: ["장갑"], reqTier: 4, uniqueEffect: "막기 확률 +4%", uniqueEffectKey: "uniqueBlockChance", uniqueEffectParams: { chance: 4 }, stats: [{ id: "armor", min: 55, max: 90 }, { id: "energyShield", min: 45, max: 80 }, { id: "resAll", min: 5, max: 9 }, { id: "dr", min: 2, max: 4 }, { id: 'pctHp', min: 22.7, max: 25.9 }, { id: 'energyShieldPct', min: 30.7, max: 34.9 }] },
@@ -1062,8 +1088,8 @@ const UNIQUE_DB = [
     { name: "추적자", slots: ["신발"], reqTier: 4, uniqueEffect: "적에게 다가가는 동안 이동 속도 +40%", uniqueEffectKey: "pursuitMoveSpeed", uniqueEffectParams: { pct: 40 }, syncEffectOnLoad: true, stats: [{ id: "move", min: 14, max: 20 }, { id: "evasion", min: 70, max: 110 }, { id: "energyShield", min: 60, max: 100 }, { id: "resPen", min: 3, max: 5 }, { id: 'evasionPct', min: 30.7, max: 34.9 }, { id: 'flatHp', min: 76.7, max: 87.3 }] },
     { name: "명사수의 경보", slots: ["신발"], reqTier: 8, uniqueEffect: "투사체 스킬 타겟 수 +1", uniqueEffectKey: "projectileTargetBonus", uniqueEffectParams: { target: 1 }, stats: [{ id: "move", min: 16, max: 22 }, { id: "evasion", min: 100, max: 160 }, { id: "crit", min: 5, max: 8 }, { id: "projectilePctDmg", min: 18, max: 28 }, { id: 'projectileExtraChance', min: 50, max: 50 }] },
     { name: "태양의 불길", slots: ["신발"], reqTier: 10, uniqueEffect: "점화 피해 25% 증폭", uniqueEffectKey: "igniteDamageMorePct", uniqueEffectParams: { pct: 25 }, stats: [{ id: "move", min: 18, max: 24 }, { id: "resF", min: 14, max: 22 }, { id: "firePctDmg", min: 20, max: 32 }, { id: "igniteChance", min: 10, max: 18 }, { id: "aspd", min: 8, max: 12 }] },
-    { name: "핏빛 톱날", slots: ["무기"], reqTier: 1, uniqueEffect: "출혈 중인 적에게 주는 피해 +10%", uniqueEffectKey: "realmBleedingEnemyDamageMore", uniqueEffectParams: { morePct: 10 }, stats: [{ id: "flatDmg", min: 12, max: 18 }, { id: "leech", min: 0.8, max: 1.2 }, { id: "minDmgRoll", min: 4, max: 7 }, { id: "aspd", min: 4, max: 7 }, { id: 'elementalPctDmg', min: 30, max: 34.3 }, { id: 'physPctDmg', min: 30, max: 34.3 }] },
-    { name: "순풍의 장화", slots: ["신발"], reqTier: 1, uniqueEffect: "투사체 공격 시 8% 확률로 투사체 +1", uniqueEffectKey: "projectileExtraShotChance", uniqueEffectParams: { chance: 8, shots: 1 }, stats: [{ id: "move", min: 14, max: 18 }, { id: "projectilePctDmg", min: 8, max: 12 }, { id: "aspd", min: 3, max: 6 }, { id: "evasionPct", min: 6, max: 10 }, { id: 'resPen', min: 6, max: 6.9 }, { id: 'energyShieldPct', min: 30.7, max: 34.9 }] },
+    { name: "핏빛 톱날", slots: ["무기"], reqTier: 1, syncEffectOnLoad: true, uniqueEffect: "출혈 중인 적에게 주는 피해 +10%" + "\n물리 주요 스킬 적중 시 출혈의 남은 시간 중 최대 1초를 소모해 그 피해를 즉시 줍니다.", uniqueEffectKey: "realmBleedingEnemyDamageMore", uniqueEffectParams: { reaction: 'harvest', morePct: 10 }, stats: [{ id: "flatDmg", min: 12, max: 18 }, { id: "leech", min: 0.8, max: 1.2 }, { id: "minDmgRoll", min: 4, max: 7 }, { id: "aspd", min: 4, max: 7 }, { id: 'elementalPctDmg', min: 30, max: 34.3 }, { id: 'physPctDmg', min: 30, max: 34.3 }] },
+    { name: "순풍의 장화", slots: ["신발"], reqTier: 1, syncEffectOnLoad: true, uniqueEffect: "투사체 공격 시 8% 확률로 투사체 +1" + "\n감전된 적에게 투사체 적중 시 3칸 내 감전된 다른 적에게 적중 피해의 35%가 최대 두 번 연쇄합니다.", uniqueEffectKey: "projectileExtraShotChance", uniqueEffectParams: { reaction: 'relay', chance: 8, shots: 1 }, stats: [{ id: "move", min: 14, max: 18 }, { id: "projectilePctDmg", min: 8, max: 12 }, { id: "aspd", min: 3, max: 6 }, { id: "evasionPct", min: 6, max: 10 }, { id: 'resPen', min: 6, max: 6.9 }, { id: 'energyShieldPct', min: 30.7, max: 34.9 }] },
     { name: "도둑의 반지", slots: ["반지"], reqTier: 2, uniqueEffect: "카오스 피해의 4%를 즉시 생명력으로 흡수", uniqueEffectKey: "realmChaosDamageInstantLeech", uniqueEffectParams: { pct: 4 }, stats: [{ id: "leech", min: 1.4, max: 2.0 }, { id: "chaosPctDmg", min: 14, max: 22 }, { id: "resAll", min: 5, max: 9 }, { id: "move", min: 4, max: 7 }, { id: "crit", min: 1, max: 3 }] },
     { name: "군단 지휘관의 투구", slots: ["투구"], reqTier: 3, uniqueEffect: "연속 타격 +3%, 스킬 대상 수 +1", uniqueEffectKey: "dsAndTargetAnyBonus", uniqueEffectParams: { ds: 3, target: 1 }, stats: [{ id: "flatHp", min: 38, max: 50 }, { id: "aoePctDmg", min: 10, max: 16 }, { id: "dr", min: 3, max: 5 }, { id: "resAll", min: 5, max: 8 }, { id: 'regen', min: 0.73, max: 0.84 }, { id: 'crit', min: 3.7, max: 4.2 }] },
     { name: "사냥개의 발톱", slots: ["장갑"], reqTier: 4, uniqueEffect: "최소 피해 보정 +5%", uniqueEffectKey: "uniqueMinDmgRoll", uniqueEffectParams: { pct: 5 }, stats: [{ id: "aspd", min: 12, max: 18 }, { id: "ds", min: 8, max: 12 }, { id: "minDmgRoll", min: 3, max: 6 }, { id: "crit", min: 2, max: 4 }, { id: 'flatHp', min: 76.7, max: 87.3 }, { id: 'meleePctDmg', min: 30, max: 34.3 }] },
@@ -1083,7 +1109,7 @@ const UNIQUE_DB = [
     { name: "균열추", slots: ["무기"], reqTier: 14, uniqueEffect: "적 처치 시 초과 피해를 주변 적에게 전달", uniqueEffectKey: "overkillSplash", stats: [{ id: "flatDmg", min: 34, max: 44 }, { id: "aoePctDmg", min: 24, max: 32 }, { id: "crit", min: 6, max: 10 }, { id: 'resPen', min: 7.1, max: 7.9 }, { id: 'elementalPctDmg', min: 35.3, max: 39.6 }] },
     { name: "여명의 결속", slots: ["허리띠"], reqTier: 15, uniqueEffect: "생명력 재생 속도 +15%, 생명력 재생 +1%", uniqueEffectKey: "realmRegenRateAndRegen", uniqueEffectParams: { regenRatePct: 15, regen: 1 }, stats: [{ id: "pctHp", min: 16, max: 24 }, { id: "regen", min: 1.0, max: 1.6 }, { id: "resAll", min: 8, max: 12 }, { id: 'evasionPct', min: 36, max: 40.3 }, { id: 'dr', min: 17.3, max: 19.5 }] },
     { name: "화염 군주의 숨결", slots: ["목걸이"], reqTier: 12, uniqueEffect: "점화 피해 20% 증폭", uniqueEffectKey: "igniteDamageMorePct", uniqueEffectParams: { pct: 20 }, stats: [{ id: "firePctDmg", min: 20, max: 30 }, { id: "resF", min: 18, max: 26 }] },
-    { name: "서리 여제의 인장", slots: ["반지"], reqTier: 12, uniqueEffect: "동결에 면역", uniqueEffectKey: "immuneFreeze", stats: [{ id: "coldPctDmg", min: 20, max: 30 }, { id: "resC", min: 18, max: 26 }] },
+    { name: "서리 여제의 인장", slots: ["반지"], reqTier: 12, syncEffectOnLoad: true, uniqueEffect: "동결에 면역" + "\n내려베기로 동결을 깨면 2칸 내 다른 적 최대 넷에게 적중 피해의 55%를 냉기로 줍니다.", uniqueEffectKey: "immuneFreeze", uniqueEffectParams: { reaction: 'shatter' }, stats: [{ id: "coldPctDmg", min: 20, max: 30 }, { id: "resC", min: 18, max: 26 }] },
     { name: "폭풍 군단장의 칼날", slots: ["무기"], reqTier: 13, uniqueEffect: "타격이 항상 감전을 부여", uniqueEffectKey: "alwaysShock", stats: [{ id: "lightPctDmg", min: 24, max: 34 }, { id: "crit", min: 8, max: 12 }] },
     { name: "창공의 사슬", slots: ["허리띠"], reqTier: 14, uniqueEffect: "이동 속도 +8%, 공격/시전 속도 +6%", uniqueEffectKey: "cosmosSpeedBurst", uniqueEffectParams: { move: 8, aspd: 6 }, stats: [{ id: "move", min: 14, max: 20 }, { id: "elementalPctDmg", min: 20, max: 30 }] },
     { name: "타락한 심장석", slots: ["갑옷"], reqTier: 15, uniqueEffect: "받는 카오스 피해 10% 감소", uniqueEffectKey: "chaosTakenDamageReducePct", uniqueEffectParams: { pct: 10 }, stats: [{ id: "pctHp", min: 20, max: 30 }, { id: "chaosPctDmg", min: 28, max: 40 }, { id: "resChaos", min: 18, max: 26 }, { id: "flatHp", min: 90, max: 130 }, { id: 'resPen', min: 7.1, max: 7.9 }, { id: 'resAll', min: 18, max: 20.1 }] },
@@ -1121,7 +1147,7 @@ const UNIQUE_DB = [
     { name: "용맥 수호", slots: ["장갑"], reqTier: 13, uniqueEffect: "타격 시 20% 확률로 2초간 수호(최대생명력 8% 보호막, 중첩 불가)", uniqueEffectKey: "dragonVeinGuard", uniqueEffectParams: { chance: 20, duration: 2, hpPct: 8 }, stats: [{ id: "flatHp", min: 70, max: 100 }, { id: "regen", min: 0.9, max: 1.4 }, { id: "minDmgRoll", min: 5, max: 9 }, { id: 'meleePctDmg', min: 35.3, max: 39.6 }, { id: 'dr', min: 17.3, max: 19.5 }] },
     { name: "운명의 쌍현", slots: ["목걸이"], reqTier: 14, dropOnly: { type: 'cosmos' }, uniqueEffect: "최소/최대 피해 보정을 높은 값으로 통일, 치확의 20%만큼 추가 상승", uniqueEffectKey: "fateTwinRollSync", uniqueEffectParams: { critToRollPct: 20 }, stats: [{ id: "minDmgRoll", min: 7, max: 11 }, { id: "maxDmgRoll", min: 7, max: 11 }, { id: "crit", min: 8, max: 12 }, { id: 'critDmg', min: 54.7, max: 61.1 }, { id: 'resAll', min: 18, max: 20.1 }] },
 
-    { name: "불씨 군주의 보행", slots: ["신발"], reqTier: 11, uniqueEffect: "점화 피해를 받지 않음", uniqueEffectKey: "immuneIgnite", stats: [{ id: "move", min: 16, max: 22 }, { id: "resF", min: 18, max: 26 }, { id: "igniteDamageMultiplierPct", min: 30, max: 30 }, { id: "dr", min: 4, max: 7 }, { id: 'aspd', min: 16, max: 18.1 }, { id: 'regen', min: 0.8, max: 0.91 }] },
+    { name: "불씨 군주의 보행", slots: ["신발"], reqTier: 11, syncEffectOnLoad: true, uniqueEffect: "점화 피해를 받지 않음" + "\n화염 적중 위치에 3초 동안 불씨를 남깁니다. 1칸 안에 적중한 회오리는 불씨를 소모해 대상과 주변 두 적에게 적중 피해의 60%를 화염으로 줍니다.", uniqueEffectKey: "immuneIgnite", uniqueEffectParams: { reaction: 'whorl' }, stats: [{ id: "move", min: 16, max: 22 }, { id: "resF", min: 18, max: 26 }, { id: "igniteDamageMultiplierPct", min: 30, max: 30 }, { id: "dr", min: 4, max: 7 }, { id: 'aspd', min: 16, max: 18.1 }, { id: 'regen', min: 0.8, max: 0.91 }] },
     { name: "빙결파수 장화", slots: ["신발"], reqTier: 12, uniqueEffect: "냉각/동결 면역, 냉각 효율 +50%", uniqueEffectKey: "frostSentinelBoots", uniqueEffectParams: { chillEffectPct: 50 }, stats: [{ id: "move", min: 15, max: 21 }, { id: "resC", min: 20, max: 28 }, { id: "energyShield", min: 80, max: 130 }, { id: "regen", min: 0.8, max: 1.3 }, { id: 'armorPct', min: 36, max: 40.3 }, { id: 'crit', min: 4.3, max: 4.9 }] },
     { name: "감전추적 경갑", slots: ["신발"], reqTier: 13, uniqueEffect: "감전 면역, 감전 효율 +25%, 감전 적 타격 시 번개 낙뢰(내부쿨 0.5초)", uniqueEffectKey: "shockTracerGreaves", uniqueEffectParams: { shockEffectPct: 25, strikeDamagePct: 500, icdSec: 0.5 }, stats: [{ id: "move", min: 18, max: 24 }, { id: "resL", min: 20, max: 30 }, { id: "aspd", min: 10, max: 15 }, { id: "crit", min: 6, max: 10 }, { id: 'coldPctDmg', min: 26.7, max: 29.9 }, { id: 'flatHp', min: 90, max: 100.7 }] },
     { name: "독기 유영화", slots: ["신발"], reqTier: 14, uniqueEffect: "중독 피해 배율 +30%, 중독 최대 중첩 +1", uniqueEffectKey: "venomStride", uniqueEffectParams: { poisonMorePct: 30, poisonExtraStack: 1 }, stats: [{ id: "move", min: 16, max: 22 }, { id: "resChaos", min: 18, max: 28 }, { id: "leech", min: 1.0, max: 1.6 }, { id: "chaosPctDmg", min: 20, max: 30 }, { id: 'armorPct', min: 36, max: 40.3 }, { id: 'dotPctDmg', min: 26.7, max: 29.9 }] },
@@ -1145,13 +1171,13 @@ const UNIQUE_DB = [
     { name: "만화경", slots: ["방패"], reqTier: 20, ultraRare: true, dropOnly: { type: 'chaosRealm' }, uniqueEffect: "추가 옵션 0개로 드랍, 모든 부위 옵션 등장 가능, 추가 옵션 6개 이하이면 잿불가지 계속 사용 가능, 모든 추가 옵션 효과 2배", uniqueEffectKey: "kaleidoscopeShield", uniqueEffectParams: { explicitStatMultiplier: 2, allowAllSlotMods: true, taintedMaxOptions: 6 }, stats: [] },
     { name: "무한한 허기", slots: ["허리띠"], reqTier: 20, ultraRare: true, dropOnly: { type: 'underworld' }, uniqueEffect: "정예 몬스터 처치 시 해당 적의 특성 중 하나를 30초간 획득", uniqueEffectKey: "stealEliteTrait", uniqueEffectParams: { duration: 30 }, stats: [{ id: "flatHp", min: 140, max: 210 }, { id: "pctHp", min: 24, max: 36 }, { id: "dr", min: 10, max: 16 }, { id: "resAll", min: 16, max: 24 }, { id: "move", min: 10, max: 16 }, { id: "aspd", min: 12, max: 18 }] },
     { name: "거울 반지", slots: ["반지"], reqTier: 20, ultraRare: true, dropOnly: { type: 'cosmos' }, uniqueEffect: "반대편 반지의 모든 효과를 복사", uniqueEffectKey: "mirrorOppositeRing", stats: [] },
-    { name: "아스트라의 파편", slots: ["목걸이"], reqTier: 30, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'cosmos_astra', bossDropChance: 0.08 }, uniqueEffect: "장착한 다른 고유(유니크) 장비 1개당 모든 피해 +5% (최대 8개)", uniqueEffectKey: "astraUniqueConvergence", uniqueEffectParams: { pctPerUnique: 5, capCount: 8 }, stats: [{ id: "flatHp", min: 150, max: 220 }, { id: "resAll", min: 16, max: 24 }, { id: "critDmg", min: 50, max: 75 }, { id: "resPen", min: 10, max: 16 }, { id: "energyShield", min: 100, max: 160 }] },
+    { name: "아리안로드의 파편", slots: ["목걸이"], reqTier: 30, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'cosmos_astra', bossDropChance: 0.08 }, uniqueEffect: "장착한 다른 고유(유니크) 장비 1개당 모든 피해 +5% (최대 8개)", uniqueEffectKey: "astraUniqueConvergence", uniqueEffectParams: { pctPerUnique: 5, capCount: 8 }, stats: [{ id: "flatHp", min: 150, max: 220 }, { id: "resAll", min: 16, max: 24 }, { id: "critDmg", min: 50, max: 75 }, { id: "resPen", min: 10, max: 16 }, { id: "energyShield", min: 100, max: 160 }] },
     // 아틀라스 후반부 최종 보스와 금고지기의 보상(data/atlas-endgame.js): 자연 드롭은 없고 그 보스가 준다(첫 처치는 반드시).
     { name: "정원사의 가지 왕관", slots: ["투구"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "모든 스킬룬 레벨 +2", uniqueEffectKey: "uniqueGemLevelBonus", uniqueEffectParams: { level: 2 }, stats: [{ id: "flatHp", min: 120, max: 180 }, { id: "resAll", min: 14, max: 20 }, { id: "energyShieldPct", min: 28, max: 40 }, { id: "critDmg", min: 40, max: 60 }] },
     { name: "장로의 썩은 심장", slots: ["목걸이"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "타격 시 적 카오스 저항 -3% (최대 12중첩)", uniqueEffectKey: "hitApplyChaosResDown", uniqueEffectParams: { perHit: 3, maxStacks: 12 }, stats: [{ id: "chaosPctDmg", min: 30, max: 45 }, { id: "resChaos", min: 20, max: 30 }, { id: "flatHp", min: 100, max: 150 }, { id: "leech", min: 0.8, max: 1.4 }] },
     { name: "엮인 나이테", slots: ["반지"], reqTier: 22, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "반대편 반지의 모든 효과를 복사", uniqueEffectKey: "mirrorOppositeRing", stats: [] },
-    { name: "대사제의 성화 장갑", slots: ["장갑"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "점화 피해 40% 증폭", uniqueEffectKey: "igniteDamageMorePct", uniqueEffectParams: { pct: 40 }, stats: [{ id: "firePctDmg", min: 30, max: 45 }, { id: "resF", min: 20, max: 30 }, { id: "aspd", min: 8, max: 12 }, { id: "flatHp", min: 80, max: 120 }] },
-    { name: "갉는 자의 이빨띠", slots: ["허리띠"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "흡혈의 15% 즉시 적용, 8% 확률로 2배 피해", uniqueEffectKey: "instantLeechAndDoubleDamage", uniqueEffectParams: { instantLeechPct: 15, doubleDamageChance: 8 }, stats: [{ id: "flatHp", min: 120, max: 180 }, { id: "leech", min: 1, max: 1.6 }, { id: "resChaos", min: 15, max: 25 }, { id: "armorPct", min: 20, max: 30 }] },
+    { name: "괴브니우의 성화 장갑", slots: ["장갑"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "점화 피해 40% 증폭", uniqueEffectKey: "igniteDamageMorePct", uniqueEffectParams: { pct: 40 }, stats: [{ id: "firePctDmg", min: 30, max: 45 }, { id: "resF", min: 20, max: 30 }, { id: "aspd", min: 8, max: 12 }, { id: "flatHp", min: 80, max: 120 }] },
+    { name: "케르눈노스의 이빨띠", slots: ["허리띠"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "흡혈의 15% 즉시 적용, 8% 확률로 2배 피해", uniqueEffectKey: "instantLeechAndDoubleDamage", uniqueEffectParams: { instantLeechPct: 15, doubleDamageChance: 8 }, stats: [{ id: "flatHp", min: 120, max: 180 }, { id: "leech", min: 1, max: 1.6 }, { id: "resChaos", min: 15, max: 25 }, { id: "armorPct", min: 20, max: 30 }] },
     { name: "금고지기의 열쇠꾸러미", slots: ["반지"], reqTier: 16, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "연속 타격 +10%, 스킬 타겟 수 +1", uniqueEffectKey: "dsAndTargetAnyBonus", uniqueEffectParams: { ds: 10, target: 1 }, stats: [{ id: "resAll", min: 12, max: 18 }, { id: "critDmg", min: 30, max: 45 }, { id: "flatHp", min: 60, max: 90 }] },
     // 플라스크 · 향로 고유 장비(2026-10-03).
     { name: "넘치는 시약병", slots: ["무기"], reqTier: 5, uniqueEffect: "적 처치 시 초과 피해를 주변 적에게 전달", uniqueEffectKey: "overkillSplash", stats: [{ id: "flatDmg", min: 18, max: 26 }, { id: "potionPctDmg", min: 20, max: 30 }, { id: "aoePctDmg", min: 15, max: 22 }, { id: "poisonChance", min: 8, max: 12 }] },
@@ -1208,9 +1234,9 @@ const UNIQUE_DB = [
     // 뿌리 보스와 최종 관문의 대표 고유(2026-10-19, data/maps.js signatureUnique). 원소 군주 셋은 이름이 같은 고유(위)가 대표다.
     // 뿌리 보스는 고유 굴림의 절반(ROOT_BOSS_UNIQUE_RULES), 최종 관문은 첫 격파에 확정이고 그 뒤 bossDropChance.
     { name: "야수왕의 세 목줄", slots: ["목걸이"], reqTier: 18, dropOnly: { type: 'seasonBoss', id: 's6_beast_cerberus' }, uniqueEffect: "타격 시 적 카오스 저항 -2% (최대 10중첩)", uniqueEffectKey: "hitApplyChaosResDown", uniqueEffectParams: { perHit: 2, maxStacks: 10 }, stats: [{ id: "chaosPctDmg", min: 30, max: 45 }, { id: "targetAny", min: 1, max: 1 }, { id: "resChaos", min: 18, max: 26 }, { id: "flatHp", min: 70, max: 100 }] },
-    { name: "모르그란의 용광로 흉갑", slots: ["갑옷"], reqTier: 22, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'pinnacle_underking', bossDropChance: 0.25 }, uniqueEffect: "방어도 1000당 물리 피해 +4%", uniqueEffectKey: "realmArmorToPhysicalDamage", uniqueEffectParams: { pctPer1000: 4 }, stats: [{ id: "armor", min: 300, max: 420 }, { id: "flatHp", min: 140, max: 200 }, { id: "physPctDmg", min: 30, max: 45 }, { id: "resF", min: 24, max: 32 }, { id: "dr", min: 8, max: 12 }] },
-    { name: "탈라사의 해구 이빨", slots: ["장갑"], reqTier: 22, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'pinnacle_leviathan', bossDropChance: 0.25 }, uniqueEffect: "적 처치 후 8초간 흡혈 효율 +80%", uniqueEffectKey: "leechEfficiencyOnKill", uniqueEffectParams: { duration: 8, efficiencyPct: 80 }, stats: [{ id: "coldFlatDmg", min: 70, max: 100 }, { id: "coldPctDmg", min: 30, max: 45 }, { id: "leech", min: 1, max: 1.5 }, { id: "aspd", min: 10, max: 14 }, { id: "resC", min: 24, max: 32 }] },
-    { name: "빈 왕좌의 관", slots: ["투구"], reqTier: 22, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'pinnacle_sky', bossDropChance: 0.25 }, uniqueEffect: "장착한 보조스킬룬 하나당 적에게 주는 피해 3% 증폭", uniqueEffectKey: "cosmosVerdictSupportDamage", uniqueEffectParams: { morePerSupportPct: 3 }, stats: [{ id: "lightPctDmg", min: 30, max: 45 }, { id: "spellPctDmg", min: 30, max: 45 }, { id: "energyShield", min: 150, max: 220 }, { id: "crit", min: 4, max: 6 }, { id: "intelligence", min: 30, max: 45 }] },
+    { name: "벨라-루의 용광로 흉갑", slots: ["갑옷"], reqTier: 22, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'pinnacle_underking', bossDropChance: 0.25 }, uniqueEffect: "방어도 1000당 물리 피해 +4%", uniqueEffectKey: "realmArmorToPhysicalDamage", uniqueEffectParams: { pctPer1000: 4 }, stats: [{ id: "armor", min: 300, max: 420 }, { id: "flatHp", min: 140, max: 200 }, { id: "physPctDmg", min: 30, max: 45 }, { id: "resF", min: 24, max: 32 }, { id: "dr", min: 8, max: 12 }] },
+    { name: "비포르네우스의 해구 이빨", slots: ["장갑"], reqTier: 22, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'pinnacle_leviathan', bossDropChance: 0.25 }, uniqueEffect: "적 처치 후 8초간 흡혈 효율 +80%", uniqueEffectKey: "leechEfficiencyOnKill", uniqueEffectParams: { duration: 8, efficiencyPct: 80 }, stats: [{ id: "coldFlatDmg", min: 70, max: 100 }, { id: "coldPctDmg", min: 30, max: 45 }, { id: "leech", min: 1, max: 1.5 }, { id: "aspd", min: 10, max: 14 }, { id: "resC", min: 24, max: 32 }] },
+    { name: "엘라하의 왕관", slots: ["투구"], reqTier: 22, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'pinnacle_sky', bossDropChance: 0.25 }, uniqueEffect: "장착한 보조스킬룬 하나당 적에게 주는 피해 3% 증폭", uniqueEffectKey: "cosmosVerdictSupportDamage", uniqueEffectParams: { morePerSupportPct: 3 }, stats: [{ id: "lightPctDmg", min: 30, max: 45 }, { id: "spellPctDmg", min: 30, max: 45 }, { id: "energyShield", min: 150, max: 220 }, { id: "crit", min: 4, max: 6 }, { id: "intelligence", min: 30, max: 45 }] },
     { name: "관측자의 마지막 기록", slots: ["반지"], reqTier: 24, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'pinnacle_observer', bossDropChance: 0.25 }, uniqueEffect: "죽음에 이르는 공격을 받을 시 20% 확률로 죽음에 저항하여 그 피해를 무효화", uniqueEffectKey: "cosmosDeathResist", uniqueEffectParams: { chance: 20 }, stats: [{ id: "resAll", min: 15, max: 22 }, { id: "resChaos", min: 18, max: 26 }, { id: "crit", min: 5, max: 8 }, { id: "critDmg", min: 30, max: 45 }, { id: "flatHp", min: 100, max: 150 }] },
     // 콘텐츠 보스의 고유(2026-10-19, js/loot.js generateRealmBossUniqueDrop): 창공의 탑은 주문, 벌집은 플라스크, 군락지는 향로 고유를 보스 처치 때 준다.
     { name: "창공 사서의 두건", slots: ["투구"], reqTier: 12, dropOnly: { type: 'skyTower' }, uniqueEffect: "치명타 적중 시 에너지 보호막 재충전 대기시간을 0.25초 앞당김 (재사용 대기시간 0.6초)", uniqueEffectKey: "critAdvanceEnergyShieldRecharge", uniqueEffectParams: { advanceSec: 0.25, cooldownSec: 0.6 }, stats: [{ id: "spellPctDmg", min: 25, max: 35 }, { id: "spellFlatPct", min: 12, max: 18 }, { id: "energyShield", min: 90, max: 130 }, { id: "intelligence", min: 25, max: 35 }, { id: "crit", min: 3, max: 5 }] },
@@ -1621,10 +1647,27 @@ const COSMOS_BOSS_UNIQUE_EQUIPMENT = [
     { name: '빛보다 먼저', slots: ['장갑'], reqTier: 28, cosmosChase: true, dropOnly: { type: 'cosmosBoss', bossId: 'planet-45' }, uniqueEffect: '보스에게 주는 피해 35% 증폭', uniqueEffectKey: 'cosmosBossDamageMore', uniqueEffectParams: { morePct: 35 }, stats: [{ id: 'aspd', min: 20, max: 28 }, { id: 'move', min: 18, max: 26 }, { id: 'crit', min: 8, max: 12 }, { id: 'critDmg', min: 62, max: 88 }, { id: 'resPen', min: 10, max: 15 }] }
 ]
 COSMOS_BOSS_UNIQUE_EQUIPMENT.forEach(unique => UNIQUE_DB.push(unique));
+UNIQUE_DB.push(...incidentEquipment);
+UNIQUE_DB.push(
+    { name: '가장 낮은 가지', slots: ['방패'], reqTier: 5, dropOnly: { type: 'storyHunt', id: 'tribute' },
+      uniqueEffectKey: 'sapBranch', syncEffectOnLoad: true,
+      uniqueEffect: '초과 회복을 가장 위태로운 아군에게 전달. 소환수가 받으면 다음 적중에 회복량만큼 물리 피해 추가. 최대 생명력 6% 한도, 재사용 1초',
+      stats: [{id:'flatHp',min:24,max:50},{id:'regen',min:1,max:2},{id:'resAll',min:4,max:9}] },
+    { name: '놓지 않은 손', slots: ['장갑'], reqTier: 12, dropOnly: { type: 'storyHunt', id: 'birth' },
+      uniqueEffectKey: 'palmEcho', syncEffectOnLoad: true,
+      uniqueEffect: '낙과 무기 동작을 다음 적합한 시전에 50% 위력으로 한 번 더 발동. 재사용 8초 동안 장갑의 공격 속도 12%를 잃음',
+      stats: [{id:'aspd',min:12,max:12},{id:'crit',min:2,max:4},{id:'flatHp',min:35,max:60}] }
+);
 
 // Acquisition realm is presentation metadata, not an effect activation condition.
 // Keep realmCodexOnly unchanged: existing main-codex rewards and hunt targets retain their contract.
 UNIQUE_DB.forEach(unique => {
+    const action = gearReactions.get(unique.name);
+    if (action && action.key === unique.uniqueEffectKey) {
+        unique.syncEffectOnLoad = true;
+        unique.uniqueEffect += '\n' + action.text;
+        unique.uniqueEffectParams = { ...unique.uniqueEffectParams, reaction:action.id };
+    }
     const drop = unique.dropOnly;
     if (!drop) return;
     const realm = { chaosRealm: 'chaos', underworld: 'underworld', cosmos: 'cosmos', cosmosBoss: 'cosmos' }[drop.type]
@@ -1664,6 +1707,17 @@ function getCanonicalCurrencyKey(currencyKey) {
 }
 
 const ORB_DB = {
+    ...Object.fromEntries(Object.entries(seasonTools).map(([key,{name,desc}])=>[key,{name,desc}])),
+    sapElbow: { name:'황금 관절', desc:'황금 길의 끝에서 얻습니다. 방어구에 초과 회복을 보관하거나 피격 뒤 회복하는 수로를 새기고 키웁니다. 3단계에서 분기 두 곳을 열고 다른 부위와 연결합니다. 상위 방어구 승급에도 씁니다.' },
+    sapHeart: { name:'고동치는 심재', desc:'마지막 공납에서 드물게 얻습니다. 3단계 수로의 저장과 회귀를 연결하거나, 황금 관절 3개와 함께 빈 기본 옵션에 일반 옵션 한 줄을 옮깁니다.' },
+    firstPalm: { name:'최초의 손자국', desc:'빈손에서 드물게 얻습니다. 손금 발동 시 무기에 맞는 후속 동작을 일으키거나, 두 얼굴의 무기에 보스용 접미어를 새깁니다.' },
+    skyDew: { name:'하늘 이슬', desc:'함 안의 하늘에서 얻습니다. 주얼에 나이테를 새기고 그루터기 함 배치에 맞는 무늬를 키웁니다. 상위 장신구 승급에도 씁니다.' },
+    skySeed: { name:'하늘을 품은 씨앗', desc:'누가 뚜껑을 닫는가에서 드물게 얻습니다. 장신구에 열린 홈을 겹나이테 홈으로 바꿔 서로 다른 나이테 두 가지를 발동합니다.' },
+    palmTrace2: { name:'과열의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본 3회 뒤 주요 첫 타격에 추가 피해. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 공격 속도입니다.' },
+    palmTrace3: { name:'응고의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 주요 뒤 기본 첫 타격으로 적의 보호막을 빼앗음. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 물리 피해 감소 무시입니다.' },
+    palmTrace4: { name:'탐식의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본으로 처치한 뒤 주요 첫 타격으로 생명력 흡수. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 생명력 흡수입니다.' },
+    palmTrace5: { name:'허상의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 주요 뒤 기본 첫 타격으로 이전 착탄 칸의 다른 적 공격. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 치명타 확률입니다.' },
+    palmTrace6: { name:'역류의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본으로 건 점화와 중독의 남은 피해 일부를 주요 첫 타격으로 앞당김. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 지속 피해 배율입니다.' },
     transferStone: { name:'전이석', desc:'일반 접미어 한 줄을 빈 접두어 칸으로 옮깁니다. 등급과 수치는 유지됩니다.', icon:'assets/ui/currency/strong-seal-shard.png', dropUnlocks:['fossilRestore'] },
     artManual: { name:'비전서', desc:'무기의 일반 접두어 한 줄을 지정한 룬의 특정 타격을 강화하는 옵션으로 교체합니다.', icon:'assets/ui/grove/recipe-book.png', dropUnlocks:['gemForge'] },
     balanceWeight: { name:'천칭의 추', desc:'최저 등급 옵션을 선택 계열로 바꾸고 최고 등급 옵션을 한 등급 낮춰 다시 굴립니다.', icon:'assets/items/pixel-refresh-20261108/unique_exact_scales.png', dropUnlocks:['underworld'] },
@@ -1683,8 +1737,8 @@ const ORB_DB = {
     chaosKey: { name: '카오스 키', desc: '혼돈계에서 드물게 드랍됩니다. 코어 키와 함께 재능 개화 시련을 여는 열쇠입니다.' },
     coreKey: { name: '코어 키', desc: '지하계에서 드물게 드랍됩니다. 카오스 키와 함께 재능 개화 시련을 여는 열쇠입니다.' },
     ouroboros: { name: '우로보로스', desc: '극히 드물게 발견되는 신비한 재화입니다. 장비 하나를 봉인하여 루프(환생)가 진행되어도 초기화되지 않게 합니다.' },
-    rivalKey: { name: '표식: 버려진 날', desc: '루프31+ 심층(혼돈 심화 21+/혼돈계/지하계/창공의 탑) 보스가 드랍합니다. 버려진 날붙이 결투 도전권입니다.' },
-    cosmosSovereignKey: { name: '표식: 잔향', desc: '루프31+ 우주계 은하 보스가 드물게 드랍합니다. 잔향체 아스트라 도전권입니다.' },
+    rivalKey: { name: '표식: 버려진 낙과', desc: '루프31+ 심층(혼돈 심화 21+/혼돈계/지하계/창공의 탑) 보스가 드랍합니다. 버려진 낙과 결투 도전권입니다.' },
+    cosmosSovereignKey: { name: '표식: 잔향', desc: '루프31+ 우주계 은하 보스가 드물게 드랍합니다. 아리안로드 도전권입니다.' },
     blessing: { name: '축복의 꽃잎', desc: '장비의 베이스 옵션 값을 80%~120% 구간에서 다시 굴립니다. 허리띠는 액막이 칸 수(1~3)도 다시 굴립니다.' },
     bossCore: { name: '군주의 핵', desc: '루프2 뿌리 보스를 처치하면 얻습니다. 룬 강화의 성공 확률을 올리고 룬 퀄리티 강화에 사용합니다.' },
     fossil: { name: '미궁 화석', desc: '기본 화석 조각입니다. 미궁에서 다양한 타입의 화석으로 정제됩니다.' },
@@ -1742,8 +1796,8 @@ const ORB_DB = {
     reefFragment: { name: '암초 조각', desc: '심해에서 발견되는 암초 조각입니다. 심해 거점에 설치하면 낚시 게이지 충전 속도가 증가합니다.' },
     oceanRerollShard: { name: '심해의 파편', desc: '봉인되지 않은 무작위 추가 옵션 1줄의 종류와 수치를 교체하는 심해 전용 재화입니다.' },
     // 붉은 제단, 푸른 제단의 재료(2026-10-10 지갑 재화로): 최종 보스 입장 10개, 제작실에서 하나로 영향 줄 새기기(data/item-influences.js).
-    altarEmber: { name: '성화 잉걸', desc: '붉은 제단에서 얻습니다. 투구, 갑옷, 장갑, 신발, 완갑, 허리띠의 베이스 옵션 한 줄을 태양 줄로 바꿉니다(수호자, 마름 아이템 제외). 10개를 모으면 검은 태양의 대사제에게 도전합니다.' },
-    altarIchor: { name: '허기의 즙', desc: '푸른 제단에서 얻습니다. 투구, 갑옷, 장갑, 신발, 완갑, 허리띠의 베이스 옵션 한 줄을 허기 줄로 바꿉니다(수호자, 마름 아이템 제외). 10개를 모으면 세계수를 갉는 자에게 도전합니다.' },
+    altarEmber: { name: '성화 잉걸', desc: '붉은 제단에서 얻습니다. 투구, 갑옷, 장갑, 신발, 완갑, 허리띠의 베이스 옵션 한 줄을 태양 줄로 바꿉니다(수호자, 마름 아이템 제외). 10개를 모으면 화로의 괴브니우에게 도전합니다.' },
+    altarIchor: { name: '허기의 즙', desc: '푸른 제단에서 얻습니다. 투구, 갑옷, 장갑, 신발, 완갑, 허리띠의 베이스 옵션 한 줄을 허기 줄로 바꿉니다(수호자, 마름 아이템 제외). 10개를 모으면 혈맥의 케르눈노스에게 도전합니다.' },
     // 제작 뿌리: 제작실에서 하나를 걸어 두면
     // 그 뿌리가 바꾸는 다음 제작 한 번에 쓰인다(CRAFT_OMENS).
     omenPruning: { name: '가지치기의 뿌리', desc: '다음 전정 가위 사용 시 가장 낮은 등급의 옵션을 제거' },
@@ -1785,7 +1839,7 @@ const isCraftResult = row => Boolean(row && typeof row === 'object' && Array.isA
  * one item, the first of which it holds now, or null. */
 function normalizeCraftChoice(value) {
     const options = value && Array.isArray(value.options) ? value.options : [];
-    return options.length === CRAFT_OMENS.choices && options.every(isCraftResult) && value.itemId != null ? { itemId: value.itemId, options } : null;
+    return options.length === CRAFT_OMENS.choices && options.every(isCraftResult) && value.itemId != null ? { itemId: value.itemId, options, ...(value.cocoon===true?{cocoon:true}:{}) } : null;
 }
 
 // Wallet counters that are not ORB_DB items (no crafting use): the wide-map escrow can hold them, so loot lists name them too.
@@ -1850,6 +1904,17 @@ for (const [unlock, keys] of [
     for (const key of keys) ORB_DB[key].dropUnlocks = [unlock];
 }
 const CURRENCY_ICON_PATHS = Object.freeze({
+    ...Object.fromEntries(Object.entries(seasonTools).map(([key,row])=>[key,'assets/ui/currency/season/'+row.icon+'.png'])),
+    sapElbow: 'assets/ui/currency/season/golden-joint.png',
+    sapHeart: 'assets/ui/currency/season/heartwood.png',
+    firstPalm: 'assets/ui/currency/season/first-palm.png',
+    skyDew: 'assets/ui/currency/season/sky-dew.png',
+    skySeed: 'assets/ui/currency/season/sky-seed.png',
+    palmTrace2: 'assets/ui/currency/season/palm-overheat.png',
+    palmTrace3: 'assets/ui/currency/season/palm-congeal.png',
+    palmTrace4: 'assets/ui/currency/season/palm-hunger.png',
+    palmTrace5: 'assets/ui/currency/season/palm-afterimage.png',
+    palmTrace6: 'assets/ui/currency/season/palm-reflux.png',
     magicBud: 'assets/ui/currency/magic-bud.png',
     sapBud: 'assets/ui/currency/sap-bud.png',
     formlessDew: 'assets/ui/currency/formless-dew.png',

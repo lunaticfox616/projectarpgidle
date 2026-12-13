@@ -12,7 +12,7 @@ export function createCraftingCatalog(deps) {
 }
 
 function initialize(ctx) {
-    ctx.state.groups = [['all','전체'],['basic','기본 재화'],['fossil','화석'],['special','특수 제작'],['omen','뿌리']];
+    ctx.state.groups = [['all','전체'],['basic','기본 재화'],['special','특수 제작'],['quality','강화'],['fossil','화석'],['omen','뿌리']];
     ctx.state.separateMaterials = new Set(ctx.deps.craftingWorkspaceState.separate);
     ctx.state.craftingOnly = false;
     ctx.state.useState = undefined;

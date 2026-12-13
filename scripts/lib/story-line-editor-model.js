@@ -202,9 +202,14 @@ function bossLines(tables, where, push, names) {
             }
         }
     }
+    // The atlas and the outside fight share one literal. Offer a single editable copy.
+    const seen = new Set();
     for (const [key, entry] of entries(tables.STORY_ENDGAME_ENCOUNTERS)) {
+        const lines = entry.type === 'Identifier' ? tables[entry.name] : entry;
+        if (!lines || seen.has(lines)) continue;
+        seen.add(lines);
         for (const field of Object.keys(BOSS_WHEN)) {
-            const node = child(entry, field), place = where.zoneName(key);
+            const node = child(lines, field), place = where.zoneName(key);
             push(['STORY_ENDGAME_ENCOUNTERS', key, field], node, { tab: 'boss', group: place, area: AREAS.endgame, place, speaker: speakerOf(node, '보스'),
                 moment: MOMENT[field], when: BOSS_WHEN[field] });
         }

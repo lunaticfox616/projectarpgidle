@@ -1,5 +1,26 @@
+import { grantIncidentPrize } from '../domain/incident-prize-drop.mjs';
+import { encounterRoll } from '../common/encounter-roll.mjs';
 import { incidentQuiet, incidentReceipt, incidentRule, incidentNote, incidentTell, incidentWorn, incidentOften } from '../combat/incident-common.mjs';
 import { incidentJoinFight, incidentMakeCritter } from '../combat/incident-critters.mjs';
+
+// Paid through the normal receipt even if a previously seen pack dies during replay.
+function rewardFieldVanguard(env,enemy,zone) {
+    if (enemy?.encounterRoll === undefined) return;
+    const roll = encounterRoll(enemy);
+    delete enemy.encounterRoll;
+    if(roll?.unique)return payVanguardSlot(env,enemy,zone,roll);
+    if (roll?.money && env.deps.contentProgression.canDropCurrency('formlessDew',env.owner) && Math.random() < roll.money * .3)
+        incidentReceipt(env, () => env.deps.keepCurrencyDrop(enemy,'formlessDew',1));
+}
+
+function payVanguardSlot(env,enemy,zone,roll) {
+    const slots=roll.special.slots;
+    if(slots?.length!==1)return;
+    incidentReceipt(env,()=>{
+        env.deps.grantEquipmentPick(enemy,zone,'rare',slots[0]);
+        grantIncidentPrize(env.deps,env.owner,roll,enemy,zone);
+    });
+}
 
 const incidentUnlockHiddenSlime = function* (env, enemy) {
     if (enemy.critter !== 'gold' || enemy.critterPreview || env.owner.isGuideReplay || env.owner.hiddenSlimeUnlocked === true) return;
@@ -12,6 +33,7 @@ const incidentUnlockHiddenSlime = function* (env, enemy) {
 /** 처치(js/combat-kill-rewards.js countKillForContent): 길 잃은 몬스터의 장비, 잡은 슬라임의 보상과 알림. 슬라임이 아니면 황금을 빚는 손(rise).
      * 방치 정산에서는 아무것도 하지 않는다(그동안 슬라임은 달아나지도 못한다). */
 export function* incidentOnKill(env, enemy, zone) {
+    rewardFieldVanguard(env,enemy,zone);
     if (!enemy || incidentQuiet(env, zone)) return;
     if (!enemy.critter) {
         if (enemy.stray) { incidentReceipt(env, () => env.deps.grantEquipmentPick(enemy, zone, incidentRule(env).stray.gear, null)); (yield* incidentNote(env, 'stray')); }

@@ -1,6 +1,8 @@
+import { prizeHint } from '../common/incident-prize.mjs';
+import { expeditionSeed, encounterRoll, encounterTitle, encounterTip, doubleBloom, passageName } from '../common/encounter-roll.mjs';
 import { showWheelHub } from './atlas-wheel-hub.mjs';
 import { atlasChallenges } from '../data/atlas-challenges.mjs';
-import { viewOpen, ledger, nodeName, selectedMap, panelOpen, flowerWallet, mapTierStyle, encounterNames, mapName, stonesForNode, stoneForNode, runningNode, tierLabel, chartRun } from './atlas-view-model.mjs';
+import { viewOpen, atlasSpoilsLine, ledger, nodeName, selectedMap, panelOpen, flowerWallet, mapTierStyle, encounterNames, mapName, stonesForNode, stoneForNode, runningNode, tierLabel, chartRun } from './atlas-view-model.mjs';
 import { omenChipHtml } from './atlas-view-map.mjs';
 import { pickCardHtml, goHtml } from './atlas-view-pick.mjs';
 import { stashCardHtml } from './atlas-view-stash.mjs';
@@ -56,7 +58,8 @@ export function journeyState(runtime) {
 
 /** 지도 쪽: 천문도(atlasSheetUi)와 그 아래 띠(고른 것, 지침 보관함, 진행, 주 단추). */
 export function mapsViewHtml(runtime) {
-    const chart = runtime.deps.atlasSheetUi.chart({ node: runtime.state.selectedNode });
+    const hunt = runtime.deps.knitting.tracked(runtime.deps.game);
+    const chart = runtime.deps.atlasSheetUi.chart({ node: runtime.state.selectedNode, hunt });
     return `<div class="atlas-sheet"><div class="as-chart-box">${chart}</div><div class="as-band">${pickCardHtml(runtime)}${stashCardHtml(runtime)}${progressCardHtml(runtime)}${goHtml(runtime)}</div></div>`;
 }
 
@@ -85,7 +88,8 @@ export function render(runtime) {
     const wallet = [...[...runtime.state.CRAFT_ORDER, ...runtime.deps.ATLAS.pinnacle.tickets].map(key => runtime.deps.game.currencies[key] || 0), ...flowerWallet(runtime)];
     if (!viewOpen(runtime, runtime.state.view)) runtime.state.view = 'maps'; // 다른 저장을 불러와 원정이 닫힌 뒤
     keepStonePick(runtime);
-    const key = JSON.stringify([runtime.deps.document.documentElement.lang, runtime.state.view, ledger(runtime), runtime.state.selectedNode, runtime.state.selectedUid, runtime.state.useDew, runtime.state.craftOpen, runtime.state.progressFace, wallet, runtime.deps.atlasRun.blockReason(), runtime.deps.game.currentZoneId, runtime.deps.game.maxZoneId, runtime.deps.game.settings.mapCompleteAction, (0, runtime.deps.getPersistentBuildSignature)(runtime.deps.game)]);
+    const threads = runtime.deps.game.knitting;
+    const key = JSON.stringify([threads.tracked, threads.counts[threads.tracked], runtime.deps.document.documentElement.lang, runtime.state.view, ledger(runtime), runtime.state.selectedNode, runtime.state.selectedUid, runtime.state.useDew, runtime.state.craftOpen, runtime.state.progressFace, wallet, runtime.deps.atlasRun.blockReason(), runtime.deps.game.currentZoneId, runtime.deps.game.maxZoneId, runtime.deps.game.settings.mapCompleteAction, (0, runtime.deps.getPersistentBuildSignature)(runtime.deps.game)]);
     if (key === runtime.state.signature && panel.innerHTML) return;
     runtime.state.signature = key;
     const lock = runtime.deps.atlas.lockReason(runtime.deps.game);
@@ -125,23 +129,53 @@ export function updateHud(runtime, zone) {
     const run = ledger(runtime).run, show = !!run && zone && zone.type === 'atlasMap' && !runtime.deps.actExplorationState.current(runtime.deps.game)?.departure;
     host.toggleAttribute('hidden', !show);
     if (!show) { runtime.state.hudSignature = ''; return; }
-    const field = fieldObjective(runtime,run);
+    const field = fieldObjective(runtime,run,zone);
     const key = JSON.stringify([runtime.deps.document.documentElement.lang, run.map.uid, run.portals, run.encounters, field]);
     if (key === runtime.state.hudSignature) return;
     runtime.state.hudSignature = key;
     // 지도 이름은 위의 지역 이름과 같고, 주운 지도석과 각인 수는 싸우는 동안 볼 일이 없다(2026-11-06 사용자): 등급, 종류, 방, 징조, 포털만.
     const fieldChip = fieldMarkup(runtime,zone,field);
-    const rooms = run.encounters.map(type => encounterChip(runtime, run, type)).join('') + fieldChip;
-    host.innerHTML = `<span class="atlas-hud-chip atlas-hud-tier" style="${mapTierStyle(runtime, run.map)}">${tierLabel(runtime, run.map.tier, chartRun(runtime, run))}</span>${hudKindHtml(runtime, run)}${rooms}${omenChipHtml(runtime, run.map)}${hudPortalsHtml(runtime, run)}
+    host.innerHTML = `<span class="atlas-hud-chip atlas-hud-tier" style="${mapTierStyle(runtime, run.map)}">${tierLabel(runtime, run.map.tier, chartRun(runtime, run))}</span>${encounterHud(runtime,zone,run,fieldChip)}${hudPortalsHtml(runtime, run)}
             <button type="button" class="combat-action-btn" onclick="atlasUi.openPanel()">${(0, runtime.deps._t)('아틀라스')}</button>`;
     host.querySelector('[data-atlas-passage]')?.addEventListener('click', () => walkToPassage(runtime));
+}
+
+function encounterHud(runtime,zone,run,fieldChip) {
+    if (zone.pocket) return fieldChip;
+    const rooms = run.encounters.map(type => encounterChip(runtime,run,type)).join('');
+    return hudKindHtml(runtime,run)+rooms+fieldChip+omenChipHtml(runtime,run.map);
+}
+
+function spoilsTip(runtime,roll,crown) {
+    const {game,_t}=runtime.deps;
+    return [encounterTip(roll,_t,atlasSpoilsLine(runtime,roll)),prizeHint(roll,game,_t,crown)].filter(Boolean).join('\n');
+}
+
+function passageRoll(owner) {
+    const run=owner.atlas.run, site=run?.passages?.sites.find(row=>!row.used);
+    return site && encounterRoll({encounterRoll:expeditionSeed(run.map.uid,site.type,run.stars,site.crown)});
 }
 
 function fieldMarkup(runtime,zone,field) {
     if (!field) return '';
     const label = runtime.deps.escapeHTML(field);
-    return zone.pocket ? '<span class="atlas-hud-chip is-room">'+label+'</span>' :
-        '<button type="button" class="combat-action-btn" data-atlas-passage>'+label+'</button>';
+    const pack = runtime.deps.game.actExploration.packs.find(row => row.aliveIds.length);
+    const roll=zone.pocket?encounterRoll(pack):passageRoll(runtime.deps.game);
+    const site=runtime.deps.game.atlas.run.passages?.sites.find(row=>!row.used);
+    const tip = runtime.deps.escapeHTML(passageTip(runtime,roll,zone.pocket ? zone : site,zone.expeditionStars));
+    return zone.pocket ? '<span class="atlas-hud-chip is-room" data-tip="'+tip+'">'+label+'</span>' :
+        '<button type="button" class="combat-action-btn" data-atlas-passage data-tip="'+tip+'">'+label+'</button>';
+}
+
+function passageTip(runtime,roll,source,stars) {
+    const {graft,crown}=source || {}, {_t,ATLAS}=runtime.deps;
+    const label=id=>_t(ATLAS.encounters[id].name);
+    const bloom=source?.bloom ?? doubleBloom(runtime.deps.game.atlas.run,source);
+    const lines=[spoilsTip(runtime,roll,crown || bloom)];
+    if (bloom) lines.push(_t('겹꽃이 핀 밤 / 두 고유 사건이 만났습니다. 보스는 다른 원정의 기술까지 이어 씁니다.'));
+    if (crown) lines.push(crown.map(label).join(' × '),_t('마지막 수호자가 두 원정의 기술을 모두 씁니다. 각 원정 재료 2개 추가. 고유 대관식 확률 12%.'));
+    if (graft) lines.push(_t('겹뿌리 원정 / {name}\n다음 방 선봉이 마지막 처치 속성을 이어받습니다. 보스는 두 지역의 기술을 번갈아 쓰며 해금된 곳의 기본 재료 {count}개를 추가로 줍니다.',{name:label(graft),count:stars?.twinRoots?2:1}));
+    return lines.filter(Boolean).join('\n');
 }
 
 function walkToPassage(runtime) {
@@ -150,25 +184,34 @@ function walkToPassage(runtime) {
     if (run?.status==='active' && site && !run.source.pocket) runtime.deps.actExplorationState.selectDestination(run,site);
 }
 
-function fieldObjective(runtime,ledger) {
+function fieldObjective(runtime,ledger,zone) {
     if (!ledger.passages) return '';
     const run = runtime.deps.game.actExploration, tr = runtime.deps._t;
-    if (run?.source?.pocket) return expeditionObjective(run,tr);
+    if (run?.source?.pocket) return expeditionObjective(run,tr,zone);
     const site = ledger.passages.sites.find(row => !row.used);
-    return site ? tr('발견한 입구 · {name}',{name:tr(runtime.deps.ATLAS.encounters[site.type].name)}) : '';
+    if(!site)return '';
+    const name=tr(passageName(ledger,site,runtime.deps.ATLAS.encounters[site.type].name));
+    return tr('발견한 입구 / {name}',{name:encounterTitle(passageRoll(runtime.deps.game),name,tr)});
 }
 
-function expeditionObjective(run,tr) {
-    const pack = run.packs.find(row => row.task && (row.aliveIds.length || row.task.index < row.task.spots.length));
-    if (!pack) return tr('{name} 처치',{name:tr(atlasChallenges[run.source.pocket][1])});
-    if (pack.task.cocoons) return tr(pack.task.label);
-    if (pack.aliveIds.length) return tr('남은 적 {count}',{count:pack.aliveIds.length}) + ' · ' + tr(pack.task.label);
-    return tr(pack.task.label) + ' ' + pack.task.index + '/' + pack.task.spots.length;
+function expeditionObjective(run,tr,rule) {
+    const pack = run.packs.find(row => row.aliveIds.length);
+    const roll = encounterRoll(pack);
+    if (roll) return encounterTitle(roll,tr(rule.name),tr);
+    const target = pack?.stage === null ? tr('남은 적 {count}',{count:pack.aliveIds.length + (pack.reserve?.length || 0)})
+        : tr('{name} 처치',{name:tr(atlasChallenges[run.source.pocket][1])});
+    return target;
 }
 
 function encounterChip(runtime, run, type) {
     const name = runtime.deps.escapeHTML(encounterNames(runtime, [type], run.golden || []));
     const challenge = run.challengeDoors && atlasChallenges[type];
+    const pack = runtime.deps.game.actExploration?.packs.find(row => row.encounter === type);
+    const roll = encounterRoll(pack);
+    if (roll) {
+        const tip = spoilsTip(runtime,roll);
+        return '<span class="atlas-hud-chip is-room" data-tip="'+runtime.deps.escapeHTML(tip)+'">'+name+'</span>';
+    }
     if (!challenge) return `<span class="atlas-hud-chip is-room">${name}</span>`;
     const tips = {
         swarm: runtime.deps._t('호위병이 쓰러질 때마다 우두머리의 공격이 빨라집니다.'),

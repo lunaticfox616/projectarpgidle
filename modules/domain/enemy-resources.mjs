@@ -1,7 +1,23 @@
-/** Mutate one enemy's shield and life. No death, reward or presentation effects.
+import { uniqueDamage, uniqueWound } from './unique-wounds.mjs';
+/** Apply an incoming hit and any unique encounter response. No death, reward or presentation effects.
  * @returns {number|null} Actual absorbed damage; null means no eligible input (skip damage incidents).
  * Zero remains a processed hit, even when the victim has no resource left. */
-export function damageEnemyResource(enemy, damage) {
+export function damageEnemyResource(enemy, damage, actors, cause=undefined) {
+    const dealt=applyWound(enemy,damage,actors);
+    // Only the blow that removes the last life owns the visual. lastHitElement is a gameplay input.
+    if (dealt > 0 && enemy.hp <= 0) enemy.defeatCause = cause || enemy.lastHitElement || 'phys';
+    return dealt;
+}
+
+function applyWound(enemy, damage, actors) {
+    if (!enemy?.encounterLaw || !(damage >= 1) || !(enemy.hp > 0)) return spendEnemyResource(enemy, damage);
+    const shield = enemy.energyShield || 0;
+    const dealt = spendEnemyResource(enemy, uniqueDamage(enemy,Math.floor(damage)));
+    uniqueWound(enemy,actors,dealt ?? 0,shield);
+    return dealt;
+}
+
+function spendEnemyResource(enemy, damage) {
     let remaining = Math.max(0, Math.floor(Number(damage) || 0));
     if (!enemy || remaining <= 0) return null;
     let dealt = 0;

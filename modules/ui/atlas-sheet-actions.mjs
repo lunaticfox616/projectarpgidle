@@ -51,8 +51,10 @@ export function stateClasses(runtime, id, picked) {
  * 고르면 이웃 표식을 덮지 않는 쪽의 판에(platePlace). */
 export function pinHtml(runtime, node, parts) {
     const status = shownStatus(runtime, node.id), tier = runtime.deps.atlas.effectiveTier(runtime.deps.game, node), picked = node.id === parts.node;
-    const tip = (0, runtime.deps.escapeHTML)(`${(0, runtime.deps._t)(node.name)} T${tier}`), name = (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(node.name));
-    return `<button type="button" class="as-pin is-${status} ${stateClasses(runtime, node.id, parts.node)}" style="--x:${node.point[0]}%;--y:${node.point[1]}%;--pin:${runtime.state.TONE[node.id]}"
+    const hunted = parts.hunt?.homes.includes('node:' + node.id);
+    const suffix = hunted ? ' / ' + runtime.deps._t(parts.hunt.name) : '';
+    const tip = (0, runtime.deps.escapeHTML)(`${(0, runtime.deps._t)(node.name)} T${tier}${suffix}`), name = (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(node.name));
+    return `<button type="button" class="as-pin is-${status}${hunted ? ' is-hunted' : ''} ${stateClasses(runtime, node.id, parts.node)}" style="--x:${node.point[0]}%;--y:${node.point[1]}%;--pin:${runtime.state.TONE[node.id]}"
             data-atlas-node="${node.id}" data-tip="${tip}" aria-pressed="${picked}" aria-label="${tip}" onclick="atlasSheetUi.tap('${node.id}')"><b>${tier}</b>${picked ? `<em class="at-${platePlace(runtime, node)}">${name}</em>` : ''}</button>`;
 }
 

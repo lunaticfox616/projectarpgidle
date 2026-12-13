@@ -12,7 +12,7 @@ export function getJournalEntryAvailability(runtime, entry, unlockedIds) {
 }
 
 export function getJournalContentUnlockHint({ deps }, id) {
-    if (id === 'woodsman') return '액트 10 클리어 후 혼돈 입성';
+    if (id === 'woodsman') return '혼돈 5층 돌파';
     const key = journalExplorationUnlocks[id]?.[0] || ({ meteor_fall: 'meteorSite', sky_tower_10: 'sky' })[id];
     if (key) return journalAreaRequirement(deps, key);
     if (/^rival_/.test(id) || id === 'cosmos_astra' || /^pinnacle_/.test(id)) return '루프 31 도달';
@@ -41,7 +41,7 @@ export function getJournalCategory({ deps }, id) {
     if (/^(prologue|act_\d+)$/.test(id)) return '스토리';
     if (id.startsWith('inscription_')) return '세계의 흔적';
     if (deps.JOURNAL_DB[id]?.hidden) return '숨겨진 기록';
-    if (/^rival_/.test(id)) return '버려진 날';
+    if (/^rival_/.test(id)) return '버려진 낙과';
     if (id === 'cosmos_astra') return '우주계 기록';
     if (/^pinnacle_/.test(id)) return '최종 관문';
     if (['labyrinth_10', 'ocean_500', 'sky_tower_10', 'time_rift_fusion', 'colony_wave_10'].includes(id)) return '탐험 기록';

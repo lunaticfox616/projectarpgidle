@@ -1,3 +1,4 @@
+import { encounterRoll } from '../common/encounter-roll.mjs';
 import { stateValidCell } from './exploration-state-rules.mjs';
 
 /** Optional patrol anchor is an integer map tile; regular/older packs have no anchor. */
@@ -65,6 +66,7 @@ function stateValidateExtra(map,pack,room) {
 export function stateValidatePack(env, map,pack,context) {
     if(!pack || context.keys.has(pack.key))throw Error('탐험 저장의 적 무리가 중복되거나 잘못되었습니다.');
     stateValidatePackShape(env, map,pack);context.keys.add(pack.key);
+    if (!encounterRoll(pack)) delete pack.encounterRoll;
     for(const id of pack.aliveIds) {
         if(!Number.isSafeInteger(id) || id<1 || context.alive.has(id))throw Error('탐험 저장의 적 식별자가 중복되거나 잘못되었습니다.');
         context.alive.set(id,pack.key);

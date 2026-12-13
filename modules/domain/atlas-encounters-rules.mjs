@@ -1,3 +1,4 @@
+import { encounterRoll } from '../common/encounter-roll.mjs';
 
 
 /** Forced rooms (fragments) first, then the other types — in a random order, so none is starved by the list order — roll
@@ -36,6 +37,7 @@ export function atlasEncounterChance(env, type, region) {
 /** Whether the type can appear now: a late room waits for its unlock (data/atlas.js encounters unlock: 잿불 터 and the rest). */
 export function atlasEncounterIsOpen(env, type, loop, owner) {
     const rule = env.deps.ATLAS.encounters[type];
+    if (rule.exclusive) return false;
     if (rule.unlock && Array.isArray(owner?.contentProgression?.automatic)) return env.deps.contentProgression.isUnlocked(rule.unlock, owner);
     return (rule.minLoop || 0) <= loop && (!rule.unlock || env.deps.contentProgression.holds(rule.unlock, owner, loop));
 }
@@ -150,18 +152,53 @@ export function atlasEncounterPickKey(env, key, rule, zone, random) {
     return key[Math.min(key.length - 1, Math.floor(random() * key.length))];
 }
 
+// Preview and settlement share the unlock check. No guaranteed endgame material before its system opens.
+export function atlasIncidentCache(env,roll,owner) {
+    if(!roll?.special?.cache)return [];
+    const open=key=>env.deps.contentProgression.canDropCurrency(key,owner);
+    const rows=roll.special.cache.filter(([key])=>open(key));
+    if(rows.length)return rows;
+    return open('formlessDew') ? [['formlessDew',1]] : [];
+}
+
+function combineSpoils(rows,extra) {
+    if(!extra.length)return rows;
+    const totals=new Map();
+    for(const [key,n] of [...rows,...extra])totals.set(key,(totals.get(key) || 0)+n);
+    return [...totals];
+}
+
 /** Room rewards: expected (base + perTier × tier), in a golden room × rewardMul plus its golden rows; the
  * fraction rolls one more. A list row gives one key of it (pickKey). Locked currencies are skipped. */
 export function atlasEncounterRewards(env, zone, type, ...selection) {
-    const [random, owner] = selection;
+    const [random, owner, pack] = selection;
     const rule = env.deps.ATLAS.encounters[type], gold = atlasEncounterIsGolden(zone, type);
     const mul = gold ? env.deps.ATLAS.goldenRoom.rewardMul : 1;
     const rows = rule.rewards.map(([key, base, perTier]) => [key, (base + perTier * zone.atlasTier) * mul]).concat(gold ? rule.golden || [] : []);
+    // A separate low-value find, never a second roll of a rare regional currency.
+    const roll = encounterRoll(pack), money = roll?.money;
+    if (money) rows.push(['formlessDew', money * .36]);
     const minimum = zone.pocket === type || zone.exploration?.challenges?.includes(type) ? 1 : 0;
-    return rows.map(([key, expected], index) => {
+    const ordinary=rows.map(([key, expected], index) => {
         const amount = Math.floor(expected) + Number(random() < expected % 1);
         return [atlasEncounterPickKey(env, key, rule, zone, random), Math.max(index === 0 ? minimum : 0, amount)];
     }).filter(([key, amount]) => amount > 0 && env.deps.contentProgression.canDropCurrency(key, owner));
+    const extra=atlasIncidentCache(env,roll,owner);
+    return combineSpoils(ordinary,extra.concat(graftSpoils(env,zone,type,owner,random)));
+}
+
+// Only a primary material. A guest never repeats its unique reward or its map-clear hooks.
+function graftSpoils(env,zone,type,owner,random) {
+    if (zone.pocket!==type) return [];
+    const partners=zone.crown || (zone.graft ? [zone.graft] : []);
+    const count=zone.crown || zone.expeditionStars?.twinRoots ? 2 : 1;
+    return partners.flatMap(id=>{
+        if (!atlasEncounterIsOpen(env,id,owner.season,owner)) return [];
+        const donor=env.deps.ATLAS.encounters[id];
+        const key=atlasEncounterPickKey(env,donor.rewards[0][0],donor,zone,random);
+        if (!env.deps.contentProgression.canDropCurrency(key,owner)) return [];
+        return [[key,count]];
+    });
 }
 
 /** One find of the map's content rooms for an atlas map's golden supply chest (data/atlas.js encounters[].chest), or null. */

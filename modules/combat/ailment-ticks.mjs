@@ -1,3 +1,4 @@
+import { passEmber } from '../domain/story-growth-effects.mjs';
 import { hitGetEnemyDamageAilmentDps, hitIsDamageAilmentType } from '../domain/ailment-dot-damage.mjs';
 import { effectGetFlameDecayIgniteTakenMultiplier } from '../domain/skill-effect-values.mjs';
 import { hitTickEnemySkillPeriodicEffects } from './skill-periodics.mjs';
@@ -36,6 +37,18 @@ function* tickEnemyAilments(env, enemy, pStats, tick) {
     if (enemy.hp <= 0) env.deps.handleEnemyDeath(enemy, pStats);
 }
 
+function igniteTick(env,enemy,ail,stats,seconds) {
+    const gear=stats.storyGear;
+    if (gear?.lesson==='flare' && !ail.flarePaid) {
+        const jump=ail.time*0.25;
+        ail.time-=jump;
+        ail.flarePaid=true;
+        seconds+=jump;
+    }
+    if (gear?.lesson==='ember' && ail.time<=0) passEmber(env,enemy,ail);
+    return gear?.pattern==='blaze'?seconds*(1+0.03*(gear.weave+1)):seconds;
+}
+
 function* tickAilment(env, enemy, ail, pStats, tick) {
     const previousTime = Math.max(0, Number(ail.time) || 0);
     const elapsed = env.deps.ascendancyNodeRules.ailmentStep(ail, tick.poisonHeld, tick.dt);
@@ -43,12 +56,15 @@ function* tickAilment(env, enemy, ail, pStats, tick) {
     const type = ail.type;
     const seconds = elapsed > previousTime ? tick.dt * previousTime / elapsed : tick.dt;
     if (previousTime > 0 && hitIsDamageAilmentType(type) && (type !== 'bleed' || ail.time > 0)) {
-        const { ele, dealt } = applyAilmentTickDamage(env, enemy, ail, pStats, { ...tick, dt: seconds });
+        const dt=type==='ignite'?igniteTick(env,enemy,ail,pStats,seconds):seconds;
+        const { ele, dealt } = applyAilmentTickDamage(env, enemy, ail, pStats, { ...tick, dt });
         yield* ailmentHitEffect(env, enemy, type, ele, dealt);
     }
     storeExpiredAilment(env, enemy, ail, pStats, previousTime);
     if (type === 'poison' && enemy.hp <= 0) enemy.lastHitElement = 'chaos';
 }
+
+const damageNames = { ignite: '점화', poison: '중독', bleed: '출혈' };
 
 function applyAilmentTickDamage(env, enemy, ail, pStats, tick) {
     const type = ail.type;
@@ -62,7 +78,7 @@ function applyAilmentTickDamage(env, enemy, ail, pStats, tick) {
     const taken = env.deps.loopMutation.takenMul(enemy, ele);
     const damage = type === 'bleed' ? (dps > 0 ? Math.floor(Math.max(1, Math.floor(raw)) * taken) : 0)
         : takeWholeDotDamage(ail, raw * taken);
-    return { ele, dealt: env.deps.applyDamageToEnemyResource(enemy, damage) };
+    return { ele, dealt: env.deps.applyDamageToEnemyResource(enemy, damage, damageNames[type], type) };
 }
 
 function* ailmentHitEffect(env, enemy, type, ele, dealt) {

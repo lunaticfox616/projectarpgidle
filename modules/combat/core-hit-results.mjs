@@ -18,7 +18,7 @@ export function* coreExplodeCorpse(env, enemy, splash, detail) {
         if (!(index in enemies)) continue;
         const target = enemies[index];
         if (!target || target.id === enemy.id || target.hp <= 0) continue;
-        env.deps.applyDamageToEnemyResource(target, splash);
+        env.deps.applyDamageToEnemyResource(target, splash, label);
         reached.push(target.name);
         if (target.hp <= 0) yield { kind: 'corpseDeath', args: [target] };
     }

@@ -1,3 +1,4 @@
+import { grantIncidentPrize } from './domain/incident-prize-drop.mjs';
 import { createAtlasRun } from './domain/atlas-run.mjs';
 import { consumeDomainCommands } from './common/consume-commands.mjs';
 
@@ -42,6 +43,8 @@ const effects = {
     atlasSessionEffectAddItemToInventory: (...args) => addItemToInventory(...args),
     atlasSessionEffectGenerateEquipmentDrop: (...args) => generateEquipmentDrop(...args),
     atlasSessionEffectGenerateUniqueItem: (...args) => generateUniqueItem(...args),
+    atlasSessionEffectIncidentPrize: (owner,roll,enemy,zone) =>
+        grantIncidentPrize({generateUniqueItem,levelProgression,keepEquipmentDrop},owner,roll,enemy,zone),
     atlasSessionEffectGrantAtlasFinds: (...args) => atlasFinds.onAtlasKill(...args),
     // 장비 상자의 장비는 지도 영수증에 들어가면서 따로도 적힌다(결과 카드의 장비 상자 칸).
     atlasSessionEffectOpenGearBoxes: (owner, ...args) => combatLootReceipts.captureApart(owner, () => atlasFinds.openGearBoxes(...args)),

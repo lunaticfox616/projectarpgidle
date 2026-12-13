@@ -1,6 +1,6 @@
 import { highlights } from '../state/session-highlights.mjs';
 
-export function threadDefaults(season) { return { season, counts: {}, seen: [], knitted: {}, once: [] }; }
+export function threadDefaults(season) { return { season, counts: {}, seen: [], knitted: {}, once: [], tracked: null }; }
 
 export function threadWhole(value, cap) { return Number.isFinite(Number(value)) ? Math.max(0, Math.min(cap, Math.floor(Number(value)))) : 0; }
 
@@ -40,13 +40,14 @@ export function threadNormalize(env, raw, season) {
     const same = src.season === season || src.season === undefined;
     threadRestoreCounts(env, src, out, same);
     out.seen = threadKnownIds(env, [...out.seen, ...threadKnownIds(env, src.seen)]);
+    if (out.seen.includes(src.tracked)) out.tracked = src.tracked;
     out.once = same ? threadKnownIds(env, src.once) : [];
     if (same) Object.assign(out,restoreFieldDrops(env,src.fieldDrops));
     return out;
 }
 
 export function threadResetForLoop(state) {
-    state.knitting = { ...threadDefaults(state.season), seen: state.knitting.seen.slice(), knitted: { ...state.knitting.knitted } };
+    state.knitting = { ...threadDefaults(state.season), seen: state.knitting.seen.slice(), tracked: state.knitting.tracked ?? null, knitted: { ...state.knitting.knitted } };
 }
 
 /** Mark a once-per-loop drop when it is laid, not picked up; a second kill cannot duplicate a still-uncollected thread. */
@@ -60,8 +61,10 @@ export function threadReceive(env, state, id) {
     const first = !st.seen.includes(id), previous = st.counts[id] || 0;
     if (first) st.seen.push(id);
     st.counts[id] = Math.min(env.deps.KNITTING.countCap, previous + 1);
-    if (row.grade >= 4 && st.counts[id] > previous) highlights.record(state,'thread',row.name,row.grade);
-    return { id, name: row.name, count: st.counts[id], set: row.set, first, complete: previous < row.set && st.counts[id] >= row.set };
+    const complete = previous < row.set && st.counts[id] >= row.set;
+    if (complete) highlights.record(state,'complete',row.name,row.grade);
+    else if (row.grade >= 4 && st.counts[id] > previous) highlights.record(state,'thread',row.name,row.grade);
+    return { id, name: row.name, count: st.counts[id], set: row.set, first, complete };
 }
 
 export function threadVisible(env, state) { return env.deps.KNITTING.list.filter(row => state.knitting.seen.includes(row.id)); }

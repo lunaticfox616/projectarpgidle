@@ -26,13 +26,29 @@ class KnittingView {
     });
     }
 
+    destination(row) {
+        const { game, atlas } = this.deps;
+        if (!row?.homes.length || game.atlas.run || atlas.lockReason(game)) return null;
+        return row.homes.filter(key => key.startsWith('node:')).map(key => key.slice(5))
+            .find(id => atlas.node(id) && atlas.reachable(game, id));
+    }
+
+    controls(row, ready, reason) {
+        const active = this.book.tracked === row.id;
+        const track = `<button type="button" data-track="${row.id}" aria-pressed="${active}">${this.deps._t(active ? '추적 해제' : '추적')}</button>`;
+        const chart = active && !ready && this.destination(row)
+            ? `<button type="button" data-home="${row.id}">${this.deps._t('지도 보기')}</button>` : '';
+        const claim = ready ? `<button type="button" data-knit="${row.id}"${reason ? ' disabled' : ''}>${this.deps._t('뜨개질')}</button>` : '';
+        return `<div class="knit-card-foot">${track}${chart}${claim}</div>`;
+    }
+
     card(row) {
         const st = this.deps.game.knitting, count = st.counts[row.id] || 0, done = st.knitted[row.id] || 0;
         const ready = count >= row.set, reason = ready ? this.deps.knitting.reason(this.deps.game, row.id) : '';
         return `<article class="knit-card${ready ? ' is-ready' : ''}"><div class="knit-card-head"><strong>${this.esc(this.deps._t(row.name))}</strong>`
-            + `<span>${count} / ${row.set}</span></div><p>${this.esc(this.deps._t(row.label))}</p><small>${this.esc(row.found)}${done ? this.deps._t(' / 뜨개질 {done}회', { done }) : ''}</small>`
+            + `<span>${count} / ${row.set}</span></div><p>${this.esc(this.deps._t(row.label))}</p><small>${this.esc(this.deps._t(row.found))}${done ? this.deps._t(' / 뜨개질 {done}회', { done }) : ''}</small>`
             + `<div class="knit-progress" role="progressbar" aria-label="${this.deps._t('{name} 수집', { name: this.esc(this.deps._t(row.name)) })}" aria-valuenow="${count}" aria-valuemin="0" aria-valuemax="${Math.max(count, row.set)}"><i style="width:${Math.min(100, count / row.set * 100)}%"></i></div>`
-            + (ready ? `<div class="knit-card-foot"><button type="button" data-knit="${row.id}"${reason ? ' disabled' : ''}>${this.deps._t('뜨개질')}</button></div>` : '')
+            + this.controls(row, ready, reason)
             + (reason && ready ? `<p class="knit-warning">${this.esc(reason)}</p>` : '') + '</article>';
     }
 
@@ -58,6 +74,8 @@ class KnittingView {
     bodyHtml() {
         const seen = this.deps.knitting.visible(this.deps.game), rows = this.ownedOnly && seen.length > 6 ? seen.filter(row => this.deps.game.knitting.counts[row.id] > 0) : seen;
         const ready = seen.filter(row => (this.deps.game.knitting.counts[row.id] || 0) >= row.set).length;
+        const priority = row => (this.book.tracked === row.id ? 2 : 0) + Number(this.book.counts[row.id] >= row.set);
+        rows.sort((a, b) => priority(b) - priority(a));
         return this.header(seen, ready)
             + `<div class="knit-result" role="status" aria-live="polite">${this.esc(this.currentResult())}</div><div class="knit-grid">`
             + (rows.map(this.card).join('') || '<p class="knit-empty">아직 모은 실타래가 없습니다.</p>') + '</div>';
@@ -121,11 +139,24 @@ class KnittingView {
         listenView(this, panel, 'click', event => this.onClick(event));
     }
 
+    openHome(thread) {
+        if (thread !== this.book.tracked) return;
+        const id = this.destination(this.deps.knitting.tracked(this.owner));
+        if (!id) return this.render();
+        this.deps.atlasUi.openPanel();
+        this.deps.atlasUi.selectNode(id, true);
+    }
+
     onClick(event) {
-        const target = event.target.closest('[data-knit], [data-knit-filter]');
+        const target = event.target.closest('[data-knit], [data-knit-filter], [data-track], [data-home]');
         if (!target || target.disabled || !this.panel.contains(target)) return;
         if (!this.contextCurrent()) return this.render();
         if (target.dataset.knit) this.knit(target.dataset.knit);
+        if (target.dataset.track && this.deps.knitting.track(this.owner, target.dataset.track)) {
+            this.deps.queueImportantSave(0);
+            this.render();
+        }
+        if (target.dataset.home) this.openHome(target.dataset.home);
         if (target.dataset.knitFilter) {
             this.ownedOnly = target.dataset.knitFilter === 'owned';
             this.render();

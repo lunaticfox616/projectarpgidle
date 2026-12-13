@@ -81,7 +81,8 @@ export function renderCraftPickerInventory(runtime, currentRef, currentIsEquip, 
 
     let totalInv = (runtime.deps.game.inventory || []).length;
     const mobile = runtime.deps.uiDisplay.matches('(max-width: 1080px)');
-    const plain = runtime.deps.game.inventory.filter(item => !runtime.deps.bagItems.isSpecial(item)); // 주얼, 코어, 액막이는 제작 대상이 아니다
+    const plain = runtime.deps.game.inventory.filter(item => !runtime.deps.bagItems.isSpecial(item)
+        || (browse.kind!=='altar' && runtime.deps.bagItems.isJewel(item)));
     const candidates = browse.kind === 'altar' ? plain.filter(item => !(0, runtime.deps.getTimeAltarItemIssue)(item)) : plain;
     const matching = candidates.filter(item => item && isItemRarityVisible(runtime, item) && (0, runtime.deps.matchSearchQuery)((0, runtime.deps.getEquipmentSearchText)(item), browse.query));
     const pages = Math.max(1, Math.ceil(matching.length / 6));

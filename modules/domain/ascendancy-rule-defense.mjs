@@ -41,7 +41,7 @@ export function* ascendNodeCounter(env, owner, pStats, enemy, ...selection) {
 
 export function* ascendNodeStrikeBack(env, owner, pStats, enemy, pct) {
     const ele = (pStats.sSkill && pStats.sSkill.ele) || 'phys';
-    const dealt = env.deps.applyDamageToEnemyResource(enemy, ascendNodeMitigatedBlow(env, owner, pStats, enemy, ele, pct));
+    const dealt = env.deps.applyDamageToEnemyResource(enemy, ascendNodeMitigatedBlow(env, owner, pStats, enemy, ele, pct), undefined, ele);
     (yield { kind: 'ascendancyFx', args: ['hit', { enemyId: enemy.id, color: env.deps.getElementColor(ele), damage: dealt, duration: 240, element: ele, syncToSwing: false }] });
     (yield { kind: 'ascendancyFx', args: ['statusText', { enemyId: enemy.id, text: env.deps._t('반격'), color: '#d6f0ff', duration: 600 }] });
     if (enemy.hp <= 0) env.deps.handleEnemyDeath(enemy, pStats);

@@ -1,3 +1,4 @@
+import { openLines, rareShape } from '../common/season-gear.mjs';
 
 
 import { cordTag, finishBooks } from '../data/equipment-finishes.mjs';
@@ -55,7 +56,7 @@ export function craftGetSporeBlockReason(env, item, action, mode) {
     const reroll = env.sporeRerolls.has(action);
     const reason = craftGetBlockReason(env, item, 'spore', reroll);
     if (reason || !reroll) return reason;
-    return craftGetRerollSpaceReason(item, 1, ['transmute', 'alteration'].includes(action) ? craftMagicLineCap(env) : env.deps.EXPLICIT_AFFIX_LINE_CAP);
+    return craftGetRerollSpaceReason(item, 1, ['transmute', 'alteration'].includes(action) ? craftMagicLineCap(env) : openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP));
 }
 
 export function craftKeepsKind(item) { return item.rarity === 'unique' || !!item.fusedRelic || !!item.hallReplica; }
@@ -65,7 +66,7 @@ export function craftGetFossilBlockReason(env, item, fossilKey) {
     if (craftKeepsKind(item)) return env.KEEPS_KIND;
     // The blank + amplifier are one fossil effect with a two-affix cost, not two fossil crafts.
     const marker = fossilKey === 'fossilRift' ? 'fossilRiftBlank' : '';
-    return craftGetBlockReason(env, item, 'fossil', true, marker) || craftGetRerollSpaceReason(item, marker ? 2 : 1, env.deps.EXPLICIT_AFFIX_LINE_CAP, marker);
+    return craftGetBlockReason(env, item, 'fossil', true, marker) || craftGetRerollSpaceReason(item, marker ? 2 : 1, openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP), marker);
 }
 
 /** 균열 수확(js/item-rolls.js applyRiftSporeToSelectedItem): adds one fossil line, so the fossil rules hold, and the line needs a free
@@ -73,7 +74,7 @@ export function craftGetFossilBlockReason(env, item, fossilKey) {
 export function craftGetRiftHarvestBlockReason(env, item) {
     if (craftKeepsKind(item)) return env.KEEPS_KIND;
     const reason = craftGetBlockReason(env, item, 'fossil');
-    return reason || (env.deps.getItemExplicitOptionCount(item) >= env.deps.EXPLICIT_AFFIX_LINE_CAP ? '옵션이 가득 차 있습니다.' : '');
+    return reason || (env.deps.getItemExplicitOptionCount(item) >= openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP) ? '옵션이 가득 차 있습니다.' : '');
 }
 
 export function craftGetFossilUseReason(env, item, fossil, owner) {
@@ -127,7 +128,8 @@ export function craftAffixCounts(env, item, skip = null) {
  * 예전 규칙으로 한도를 넘은 장비도 줄을 지우지 않는다: 그 종류는 0 자리일 뿐이다.
  */
 export function craftAffixRoom(env, item, rarity = item.rarity, skip = null) {
-    const rule = env.deps.EXPLICIT_AFFIX_RULES[rarity];
+    const normal=env.deps.EXPLICIT_AFFIX_RULES[rarity];
+    const rule=rarity==='rare'?rareShape(item,normal):normal;
     if (!rule) return null;
     const used = craftAffixCounts(env, item, skip);
     return { prefix: Math.max(0, rule.prefix - used.prefix), suffix: Math.max(0, rule.suffix - used.suffix) };
@@ -172,10 +174,11 @@ export function craftPickReplacement(env, item, pool, indexes, ...selection) {
  * 추가 옵션 머리말(게임 툴팁과 공개 프로필): "추가 옵션 5/6 (접두 2/3, 접미 3/3)". used가 없거나(예전 프로필) 한도가 없는
  * 희귀도(일반, 고유)면 "추가 옵션 (5/6)". over는 예전 규칙으로 한도를 넘은 장비.
  */
-export function craftAffixHeader(env, rarity, count, used) {
-    const rule = env.deps.EXPLICIT_AFFIX_RULES[rarity];
-    if (!rule || !used) return { text: env.deps._t('추가 옵션 ({count}/{cap})', { count, cap: env.deps.EXPLICIT_AFFIX_LINE_CAP }), over: false };
-    const cap = rarity === 'magic' ? craftMagicLineCap(env) : env.deps.EXPLICIT_AFFIX_LINE_CAP;
+export function craftAffixHeader(env, rarity, count, used, item=null) {
+    const normal=env.deps.EXPLICIT_AFFIX_RULES[rarity];
+    const rule=rarity==='rare'?rareShape(item,normal):normal;
+    if (!rule || !used) return { text: env.deps._t('추가 옵션 ({count}/{cap})', { count, cap: openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP) }), over: false };
+    const cap = rarity === 'magic' ? craftMagicLineCap(env) : openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP);
     return { text: env.deps._t('추가 옵션 {count}/{cap} (접두 {prefix}/{prefixCap}, 접미 {suffix}/{suffixCap})', { count, cap, prefix: used.prefix, prefixCap: rule.prefix, suffix: used.suffix, suffixCap: rule.suffix }),
         over: used.prefix > rule.prefix || used.suffix > rule.suffix };
 }
@@ -185,11 +188,12 @@ export function craftBasicRule(env, action) { return env.basicRules[action]; }
 export function craftBasicFits(env, item, action) {
     const rule=craftBasicRule(env, action);
     if (rule?.kind === 'add' && item.stats.some(stat => cordTag(stat)) && !craftLegalAddPool(env,item).length) return false;
-    return !!rule && item.rarity===rule.source && (rule.kind!=='add'||env.deps.getItemExplicitOptionCount(item)<env.deps.EXPLICIT_AFFIX_LINE_CAP);
+    return !!rule && item.rarity===rule.source && (rule.kind!=='add'||env.deps.getItemExplicitOptionCount(item)<openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP));
 }
 
 export function craftLegalAddPool(env, item) {
-    const pool = env.deps.getOpenAffixMods(item, 'rare');
+    const draft=item.latent?{...item,latent:null}:item;
+    const pool = env.deps.getOpenAffixMods(draft, 'rare');
     const tag = cordTag(item.stats.find(stat => cordTag(stat)));
     return tag ? pool.filter(mod => !env.deps.getAffixTags(mod).includes(tag)) : pool;
 }

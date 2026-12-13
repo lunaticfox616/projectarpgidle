@@ -701,5 +701,19 @@ class StageActors {
 
 export function createStageActors(deps) {
     const instance = new StageActors(deps);
-    return { mobileArt: !!deps.mobileArt, drawPlayer: instance.drawStageHero.bind(instance), headY: instance.headY.bind(instance), afterimage: instance.afterimage.bind(instance), pose: instance.lastPose, isReady: instance.isReady.bind(instance), stanceFor: instance.stanceFor.bind(instance), motionFor: instance.motionFor.bind(instance), clipOf: instance.clipOf.bind(instance), scaleFor: instance.scaleFor.bind(instance), facing: instance.facing, setRise: instance.setRise, preloadRise: instance.preloadRise, down: instance.down };
+    // One independent pose trail per vignette. Never borrow the current hero's weapon or active combo.
+    const samplePlayer = image => {
+        const stagePictures = {
+            openPicture(src) {
+                const source = image(src);
+                return { source, get ready() { return source.naturalWidth > 0; } };
+            },
+            closePicture() { /* Grid owns the shared HTML images. */ }
+        };
+        const player = new StageActors(Object.create(deps, {
+            stagePictures:{value:stagePictures}, equippedWeapon:{value:null}, getWeaponBaseId:{value:()=>''}
+        }));
+        return player.drawStageHero.bind(player);
+    };
+    return { mobileArt: !!deps.mobileArt, samplePlayer, drawPlayer: instance.drawStageHero.bind(instance), headY: instance.headY.bind(instance), afterimage: instance.afterimage.bind(instance), pose: instance.lastPose, isReady: instance.isReady.bind(instance), stanceFor: instance.stanceFor.bind(instance), motionFor: instance.motionFor.bind(instance), clipOf: instance.clipOf.bind(instance), scaleFor: instance.scaleFor.bind(instance), facing: instance.facing, setRise: instance.setRise, preloadRise: instance.preloadRise, down: instance.down };
 }

@@ -179,7 +179,7 @@ function stateApplyGuardianEnduranceReflect(c, enemy, remaining, pStats) {
         return;
     }
     let reflect = Math.max(1, Math.floor((pStats.guardianReflectDamage || 1) + remaining));
-    c.deps.applyDamageToEnemyResource(enemy, reflect);
+    c.deps.applyDamageToEnemyResource(enemy, reflect, '반사 피해');
     c.deps.addBattleFx('hit', { enemyId: enemy.id, color: c.deps.getElementColor('phys'), damage: reflect, duration: 260, element: 'phys', syncToSwing: false });
     c.owner.guardianEnduranceStacks = 2;
     if (enemy.hp <= 0) c.deps.handleEnemyDeath(enemy, pStats);

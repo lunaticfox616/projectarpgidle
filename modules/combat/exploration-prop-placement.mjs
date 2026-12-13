@@ -1,3 +1,5 @@
+import { encounterSeed } from '../common/encounter-roll.mjs';
+import { incidentPrizes } from '../data/incident-prizes.mjs';
 import { propCellKey, propNear, propSolid, propExtraChests, propChestGrade, propRandom, propEventKind } from './exploration-prop-rules.mjs';
 import { propReachable, propKeepsWay, propWayPlan } from './exploration-prop-paths.mjs';
 import { statePackRooms } from './exploration-state-rules.mjs';
@@ -111,7 +113,7 @@ export function propCreate(env, run,config) {
     const map=env.deps.actExplorationMap.forRun(run),rng=propRandom(config.seed),entries=[];
     const pool=propCandidates(env, run,map),plan=propWayPlan(run,map);
     const placement={entries,pool,rng,plan};
-    const event=config.allowEvent?propEventKind(env, config.loop,rng()):null;
+    const event=config.allowEvent?trackedSite(env,config,propEventKind(env,config.loop,rng())):null;
     if(map.stage) {
         const at=event && propPick(pool.filter(c=>c.spacious&&!config.excludedRooms.includes(c.roomId)),rng);
         if(at)propPut(env, entries,event,at,plan);
@@ -120,5 +122,23 @@ export function propCreate(env, run,config) {
         propSpecialObjects(env, placement,{event,excludedRooms:config.excludedRooms,seed:config.seed,chest:config.chest||null});
         propProps(env, placement,statePackRooms(map).length);
     }
+    const site = event && entries.find(row => row.kind === event);
+    if (site) {
+        site.encounterRoll = encounterSeed(config.seed, site.kind + '/' + site.id);
+        site.procession = 1;
+    }
     return {version:1,seed:config.seed,rotation:map.rotation,quantity:config.quantity,rarity:config.rarity,pendingId:null,entries};
+}
+
+// Reweight a successful event roll only. Keep the chance of a quiet map and the rest of the placement stream.
+function trackedSite(env,config,event) {
+    if (!event || !config.targets?.length) return event;
+    const pick=env.deps.hashSeed('hunt/'+config.seed)>>>0;
+    if (pick%1000>=500) return event;
+    const band=env.deps.EXPLORATION_EVENT_LOOPS.find(row=>config.loop>=row.fromLoop);
+    const eligible=band.odds.filter(([kind])=>{
+        const prize=incidentPrizes[kind];
+        return prize && config.targets.includes(prize.slot+'|'+prize.name);
+    });
+    return eligible.length ? eligible[Math.floor(pick/1000)%eligible.length][0] : event;
 }

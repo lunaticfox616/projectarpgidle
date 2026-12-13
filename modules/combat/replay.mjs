@@ -29,6 +29,7 @@ export class CombatReplay {
         state.isBackgroundCalculation = true;
         this.deps.playerStatCache.adopt(state);
         state.backgroundKillMix = { normal: 0, elite: 0, boss: 0 };
+        state.backgroundStoryHunts={sap:0,birth:0,sky:0,unique:0};
         state.backgroundStopReason = null;
         return {
             game: state, elapsedMs: Math.max(0, Math.floor(elapsedMs / 100) * 100), processedMs: 0,

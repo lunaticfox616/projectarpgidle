@@ -1,3 +1,4 @@
+import { incidentPrizes } from './incident-prizes.mjs';
 import { UNIQUE_DB } from './items.mjs';
 // Authored unique identity/requirements, independent of drop tier and rolled affixes.
 // Columns: name, baseId, required level, strength, dexterity, intelligence.
@@ -131,7 +132,7 @@ const UNIQUE_EQUIPMENT_RULES = Object.freeze(Object.fromEntries([
     ['만화경','astral_barrier',75,0,100,100],
     ['무한한 허기','underworld_chain',75,0,0,0],
     ['거울 반지','mirror_ring',75,0,0,0],
-    ['아스트라의 파편','cosmos_core_amulet',80,0,0,0],
+    ['아리안로드의 파편','cosmos_core_amulet',80,0,0,0],
     ['파열의 언약','bloodletter_blade',37,45,45,0],
     ['균열의 정수','phantom_guard_helm',37,50,50,0],
     ['공허의 갈고리','root_blade_fang',41,45,35,0,'무기'],
@@ -226,8 +227,8 @@ const UNIQUE_EQUIPMENT_RULES = Object.freeze(Object.fromEntries([
     ['정원사의 가지 왕관','void_crown',70,0,0,110],
     ['장로의 썩은 심장','star_pendant',70,0,0,60],
     ['엮인 나이테','opal_ring',72,0,0,0],
-    ['대사제의 성화 장갑','ward_gauntlets',70,60,0,60],
-    ['갉는 자의 이빨띠','war_belt',70,80,0,0],
+    ['괴브니우의 성화 장갑','ward_gauntlets',70,60,0,60],
+    ['케르눈노스의 이빨띠','war_belt',70,80,0,0],
     ['금고지기의 열쇠꾸러미','copper_ring',60,0,40,0],
     // 플라스크 · 향로(2026-10-03)
     ['넘치는 시약병','catalyst_flask',9,0,10,10],
@@ -268,9 +269,9 @@ const UNIQUE_EQUIPMENT_RULES = Object.freeze(Object.fromEntries([
     ['풍작의 갑주','covenant_plate',72,140,0,0],
     // 뿌리 보스와 최종 관문의 대표 고유, 창공의 탑과 벌집, 군락지 보스의 고유(2026-10-19)
     ['야수왕의 세 목줄','resin_amulet',57,0,0,0],
-    ['모르그란의 용광로 흉갑','gen__armor_t20_1',72,130,0,0],
-    ['탈라사의 해구 이빨','gen__evasion_t20_2',72,0,130,0],
-    ['빈 왕좌의 관','gen__energyShield_t20',72,0,0,130],
+    ['벨라-루의 용광로 흉갑','gen__armor_t20_1',72,130,0,0],
+    ['비포르네우스의 해구 이빨','gen__evasion_t20_2',72,0,130,0],
+    ['엘라하의 왕관','gen__energyShield_t20',72,0,0,130],
     ['관측자의 마지막 기록','diamond_ring',80,0,0,0],
     ['창공 사서의 두건','oracle_circlet',37,0,0,70],
     ['별을 엮는 손','stormbind_mitts',41,0,0,75],
@@ -303,7 +304,10 @@ const UNIQUE_EQUIPMENT_RULES = Object.freeze(Object.fromEntries([
     ['꿈결의 향로','steel_censer',53,60,0,60],
     ['황금을 빚는 손','hunting_gauntlets',49,40,40,0],
     ['비워 둔 자리','engraved_ring',45,0,0,0],
-    ['편린을 꿴 허리띠','vine_chain_belt',53,60,0,0]
+    ['편린을 꿴 허리띠','vine_chain_belt',53,60,0,0],
+    ['가장 낮은 가지','woven_guard',20,0,0,0],
+    ['놓지 않은 손','hunting_gauntlets',48,0,0,0],
+    ...Object.values(incidentPrizes).map(row=>[row.name,row.baseId,row.level,0,0,0])
 ].map(([name, baseId, level, strength, dexterity, intelligence, slot]) => [name, Object.freeze({
     baseId, level, slot, attributes: Object.freeze(Object.fromEntries(Object.entries({strength, dexterity, intelligence}).filter(([,value]) => value > 0)))
 })])));

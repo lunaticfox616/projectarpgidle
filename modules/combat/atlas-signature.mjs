@@ -12,10 +12,10 @@ const firstHit={forge:520,antler:380,loom:660,comet:510};
 const castStages=new WeakMap();
 
 export function signaturePreview(enemy,plan) {
-    if (!plan?.isSpecial || !byMechanic[enemy.apexMechanic]) return plan;
+    if (!plan?.isSpecial || !byMechanic[plan.mode]) return plan;
     const phase=enemy.atlasPhase || 0;
-    const shapes=repeated[enemy.apexMechanic];
-    return {...plan,signature:byMechanic[enemy.apexMechanic],phase,
+    const shapes=repeated[plan.mode];
+    return {...plan,signature:byMechanic[plan.mode],phase,
         telegraphKind:shapes ? shapes[phase%shapes.length] : plan.telegraphKind,
         warningMs:Math.max(plan.warningMs,950),recoveryMs:Math.max(plan.recoveryMs,480)};
 }

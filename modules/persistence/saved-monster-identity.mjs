@@ -34,7 +34,7 @@ export function migrateRetiredRealmMonsters(deps, merged) {
 function savedExplorationMonsters(merged) {
     const run = merged.actExploration;
     const packs = [run?.packs, run?.home?.main?.packs].filter(Array.isArray).flat();
-    const waiting = packs.flatMap(pack => [pack?.waiting, pack?.task?.reinforcements]);
+    const waiting = packs.flatMap(pack => [pack?.waiting, pack?.reserve, pack?.task?.reinforcements]);
     return [merged.enemies, ...waiting].filter(Array.isArray).flat();
 }
 

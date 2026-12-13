@@ -1,4 +1,9 @@
-import { stateAtBossRoom, stateCurrent, stateBossReady } from './exploration-state-rules.mjs';
+import { encounterRoll } from '../common/encounter-roll.mjs';
+import { encounterLoss } from '../common/encounter-traits.mjs';
+import { inheritWave, waveElement } from '../common/last-echo.mjs';
+import { fieldProcession } from '../common/field-groups.mjs';
+import { atlasExpeditions } from '../data/atlas-expeditions.mjs';
+import { stateAtBossRoom, releaseReserve, stateCurrent, stateBossReady } from './exploration-state-rules.mjs';
 import { stateRevealRoom, stateNoticer } from './exploration-state-vision.mjs';
 import { BOSS_ENTRANCE_MS } from './exploration-state-values.mjs';
 import { activeAtlasRun, advanceAtlasCooldown } from '../common/atlas-hunt.mjs';
@@ -131,12 +136,78 @@ export function stateRecordDeath(env, state,enemy) {
     if(!pack || pack.waiting.some(row=>row.id===enemy.id))return false;
     const index=pack.aliveIds.indexOf(enemy.id);if(index<0)return false;
     pack.aliveIds.splice(index,1);
+    answerIncidentKill(state,run,pack,enemy);
     env.deps.groundLoot.finishBoss(state,run,enemy);
     stageSuccessor(env,state,run,enemy);
     stateNoteDeathNoise(env, run,enemy);
     const bosses=run.packs.filter(row=>row.stage!==null);
     if(bosses.every(row=>row.aliveIds.length===0) && !env.deps.objects.active(run))run.status='cleared';
     return true;
+}
+
+function answerIncidentKill(state,run,pack,enemy) {
+    const site=pack.objectId ? fieldSite(run,pack,enemy) : pack;
+    const burst=!!pack.reserve && !pack.aliveIds.length;
+    answerExpeditionKill(state,run,pack,enemy);
+    if (!site || site.encounterRoll===undefined) return;
+    const roll=encounterRoll(site);
+    if (!burst) encounterLoss(roll,pack,enemy,state.enemies);
+    else if(roll?.effects?.includes('brood'))pack.waiting.forEach(e=>{e.attackTimer=1;});
+}
+
+function fieldSite(run,pack,enemy) {
+    const site=run.objects.entries.find(row=>row.id===pack.objectId);
+    if (site && !pack.aliveIds.length && fieldProcession(site)) site.lastEcho=waveElement(enemy);
+    return site;
+}
+
+function answerExpeditionKill(state,run,pack,enemy) {
+    if (!run.source?.pocket || pack.stage !== null) return;
+    const effect = atlasExpeditions[run.source.pocket][Number(pack.roomId.slice(1))-1]?.[2];
+    if (!effect) return;
+    const burst = pack.reserve && pack.aliveIds.length === 0;
+    if (!state.isBackgroundCalculation) rememberPulse(run,pack,enemy,effect,burst);
+    if (burst) releaseReserve(pack);
+    applyKillResponse(state.enemies,pack,enemy,effect);
+    if (!pack.aliveIds.length) passRootEcho(state,run,pack,enemy);
+}
+
+// Only a cleared room (not the gap before reinforcements) echoes. Mutate waiting units once.
+function passRootEcho(state,run,pack,enemy) {
+    const site=state.atlas?.run?.passages?.sites.find(s=>s.used && s.type===run.source.pocket);
+    if (!site?.graft) return;
+    const next=run.packs[run.packs.indexOf(pack)+1]?.waiting[0];
+    inheritWave(next,waveElement(enemy));
+}
+
+function rememberPulse(run,pack,enemy,effect,burst) {
+    const shells = burst && pack.encounter === 'hive' ? pack.reserve.map(row => ({
+        gx:row.gx, gy:row.gy, guard:row.isElite || row.monsterVisualId === 'hive-guard'
+    })) : [];
+    Object.defineProperty(pack,'echoFx',{configurable:true,
+        value:{gx:enemy.gx,gy:enemy.gy,at:run.motionTimeMs,effect,burst:!!burst,shells}});
+}
+
+function applyKillResponse(enemies,pack,enemy,effect) {
+    for (const target of enemies) {
+        if (target.hp > 0 && target.explorationPack === pack.key) respondToKill(target,enemy,effect);
+    }
+}
+
+function respondToKill(target,enemy,effect) {
+    const near = Math.max(Math.abs(target.gx-enemy.gx),Math.abs(target.gy-enemy.gy)) <= 3;
+    if (effect === 'ebb' && near) target.attackTimer = 0;
+    if (effect === 'fracture' && near) target.hp = Math.max(1,target.hp-Math.ceil(target.maxHp*.12));
+    if (effect === 'flare' && near) target.damageMul *= 1.09;
+    respondToPackKill(target,enemy,effect);
+}
+
+function respondToPackKill(target,enemy,effect) {
+    if (effect === 'swarm') target.attackSpeedVar *= 1.08;
+    if (effect === 'drain') target.hp = Math.min(target.maxHp,target.hp+Math.ceil(target.maxHp*.07));
+    if (effect === 'regrow') target.regenRate = (target.regenRate || 0)+.002;
+    if (effect === 'rush') target.attackTimer = Math.max(target.attackTimer,.7);
+    if (effect === 'rally') target.damageMul *= enemy.isElite ? .72 : 1.06;
 }
 
 function stageSuccessor(env,state,run,enemy) {

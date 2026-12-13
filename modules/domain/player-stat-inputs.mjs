@@ -1,3 +1,4 @@
+import { storyEquipment } from './story-gear.mjs';
 import { createEmptyStatBucket, addStatToBucket, sumOrderedPlayerStatSources } from '../common/stat-bucket.mjs';
 
 function pairedGloveSpeed(owner) {
@@ -32,9 +33,16 @@ function addJewelInventoryBonuses(activeIds, tick, reward) {
     if (activeIds.has('uj_condensed_curse')) addStatToBucket(reward, 'curseCap', 1);
 }
 
+function faceItem(item,tick,deps){
+    if(!item.backLines?.length || !tick.get('bossPresent'))return item;
+    let index=0;
+    const stats=item.stats.map(s=>item.backLines[index] && deps.canSwapSuffix(item,s)?item.backLines[index++]:s);
+    return {...item,stats};
+}
+
 /** Resolve the validated equipment view. Only fresh contribution buckets and the supplied reward bucket change. */
 function prepareEquipmentInputs(owner, tick, reward, deps) {
-    const resolvedSources = deps.itemEntries(owner).map(([slot, item]) => [slot, item, deps.resolveLists(slot, item, owner)]);
+    const resolvedSources = deps.itemEntries(owner).map(([slot, item]) => [slot, item, deps.resolveLists(slot, faceItem(item,tick,deps), owner)]);
     const resolvedStats = resolvedSources.map(([, , stats]) => stats);
     const excludedSlots = new Set();
     const barbarismKeystone = deps.passiveNode('야만');
@@ -52,7 +60,8 @@ function prepareEquipmentInputs(owner, tick, reward, deps) {
     }));
     addJewelInventoryBonuses(activeUniqueIds, tick, reward);
     deps.appendKeystoneEffects(equippedUniqueEffects, owner);
-    return { ...contributions, resolvedStats, barbarismKeystone, equippedUniqueJewels, activeUniqueIds, globalDefensePct };
+    const storyGear=storyEquipment(resolvedSources,excludedSlots,deps.storySockets(owner));
+    return { ...contributions, storyGear, resolvedStats, barbarismKeystone, equippedUniqueJewels, activeUniqueIds, globalDefensePct };
 }
 
 /** Buckets stay live within one evaluation; they are never stored on game. Missing core fields retain legacy NaN behavior. */

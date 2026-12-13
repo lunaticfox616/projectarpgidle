@@ -1,6 +1,6 @@
 
 
-import { equipmentAffixGetExplicitModStatIds } from './equipment-affix-identity.mjs';
+import { equipmentAffixGetExplicitModStatIds, reservedAffixIds } from './equipment-affix-identity.mjs';
 
 export function runeFlowGetFossilExclusivePool(env, item) {
     // 화석 전용 옵션끼리만 중복을 막고, 같은 효과의 기본 추가옵션과는 공존할 수 있도록 한다.
@@ -8,6 +8,7 @@ export function runeFlowGetFossilExclusivePool(env, item) {
         .filter(stat => stat && (stat.fossilExclusive || stat.fossilExclusiveDrop || stat.fossilExclusiveSpore))
         .map(stat => stat.id)
         .filter(Boolean));
+    for(const id of reservedAffixIds(item))existing.add(id);
     return env.deps.FOSSIL_EXCLUSIVE_MODS
         .filter(mod => mod.slots.includes(item.slot))
         .filter(mod => {
@@ -34,8 +35,12 @@ export function runeFlowGetFossilGuaranteedPool(env, item, fossil) {
 
 function fossilOccupiedIds(env, item) {
     const immutable = env.deps.getImmutableItemSpecialStats?.(item) || [];
-    return new Set([...item.stats, ...immutable].filter(Boolean)
-        .flatMap(stat => [stat.id, ...(stat.extraStats || []).map(extra => extra?.id)]));
+    const ids = reservedAffixIds(item);
+    for (const stat of [...item.stats, ...immutable].filter(Boolean)) {
+        ids.add(stat.id);
+        for (const extra of stat.extraStats || []) ids.add(extra?.id);
+    }
+    return ids;
 }
 
 export function runeFlowWeighFossilTagMods(env, pool, fossilKey) {

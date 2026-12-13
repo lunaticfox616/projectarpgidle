@@ -473,7 +473,7 @@ const BOSS_REACH = Object.freeze({
         far: Object.freeze({ id: 'far', label: '사거리 무한', range: COMBAT_GRID_CONFIG.bossAttackRange })
     }),
     /** 그림 열쇠 → 싸우는 거리. 그림을 보고 정했다: 네 발 짐승, 철퇴를 든 기사, 거미 다리, 사슬과 낫을 든 순례자는 근접.
-     * 지팡이와 종을 든 자, 나비는 원거리. 정원사, 접목의 어머니, 고치에서 태어난 존재는 제자리에서 방 전체를 다스린다. */
+     * 지팡이와 종을 든 자, 나비는 원거리. 정원사, 비탄의 어머니, 고치에서 태어난 존재는 제자리에서 방 전체를 다스린다. */
     byAsset: Object.freeze({
         bossAct1: 'melee', bossAct2: 'ranged', bossAct3: 'ranged', bossAct4_1: 'melee', bossAct4_2: 'melee', bossAct5: 'ranged',
         bossAct6: 'far', bossAct7: 'ranged', bossAct8_1: 'ranged', bossAct8_2: 'melee', bossAct8_3: 'melee', bossAct9: 'far',

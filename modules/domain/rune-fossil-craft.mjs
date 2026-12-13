@@ -1,3 +1,4 @@
+import { openLines } from '../common/season-gear.mjs';
 import { runeFlowGetFossilGuaranteedPool, runeFlowGetFossilExclusivePool, runeFlowWeighFossilTagMods } from './rune-fossil-pools.mjs';
 import { formatSignedValue, formatValue } from '../common/formatting.mjs';
 import { masterwork } from '../common/masterwork.mjs';
@@ -39,7 +40,7 @@ function rollFossilResult(env, item, inputs) {
     fillFossilCraftLines(env, item, inputs, roll);
     const { fossilKey, lockedStats } = inputs;
     const { newStats, previousChaosInfusion, reservedInfusionCount } = roll;
-    const stats = fossilKey === 'fossilRift' ? fossilRiftMarkerStats(env, newStats, lockedStats, reservedInfusionCount) : newStats;
+    const stats = fossilKey === 'fossilRift' ? fossilRiftMarkerStats(roll.cap, newStats, lockedStats, reservedInfusionCount) : newStats;
     if (fossilKey === 'fossilOld') {
         const index = stats.findIndex(stat => !lockedStats.includes(stat) && masterwork.eligible(stat));
         if (index >= 0) stats[index] = masterwork.roll(stats[index], env.deps.runeRandom);
@@ -86,7 +87,7 @@ function beginFossilRoll(env, item, inputs) {
     let guaranteed = specialFossil ? null : env.deps.pickWeightedMod(guaranteedPool);
     let newStats = lockedStats.slice();
     let blockedIds = new Set([...immutableIds, ...newStats.map(stat => stat.id)]);
-    return { maxTier, previousChaosInfusion, reservedInfusionCount, hiddenTier, guaranteedMinTier, guaranteedMaxTier, guaranteed, newStats, blockedIds };
+    return { cap:openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP), maxTier, previousChaosInfusion, reservedInfusionCount, hiddenTier, guaranteedMinTier, guaranteedMaxTier, guaranteed, newStats, blockedIds };
 }
 
 function rollGuaranteedFossilLine(env, inputs, roll) {
@@ -95,7 +96,7 @@ function rollGuaranteedFossilLine(env, inputs, roll) {
     if (guaranteed) {
         let guaranteedRoll = env.deps.rollAffixValueInTierRange(guaranteed, guaranteedMinTier, guaranteedMaxTier);
         guaranteedRoll.craftSource = 'fossil';
-        if (!blockedIds.has(guaranteedRoll.id) && (newStats.length + reservedInfusionCount) < env.deps.EXPLICIT_AFFIX_LINE_CAP) {
+        if (!blockedIds.has(guaranteedRoll.id) && (newStats.length + reservedInfusionCount) < roll.cap) {
             newStats.push(guaranteedRoll);
             blockedIds.add(guaranteedRoll.id);
             return guaranteedRoll;
@@ -115,7 +116,7 @@ function fillFossilCraftLines(env, item, inputs, roll) {
     const { lockedStats, fossilKey } = inputs;
     const { maxTier, previousChaosInfusion, reservedInfusionCount, newStats, blockedIds } = roll;
     let count = 4 + Math.floor(env.deps.runeRandom() * 2) - Number(!!inputs.retained);
-    while ((newStats.length + reservedInfusionCount) < Math.min(env.deps.EXPLICIT_AFFIX_LINE_CAP, Math.max(count, lockedStats.length + 1))) {
+    while ((newStats.length + reservedInfusionCount) < Math.min(roll.cap, Math.max(count, lockedStats.length + 1))) {
         let pool = env.deps.getOpenAffixMods({ ...item, stats: newStats, chaosInfusion: previousChaosInfusion }, 'rare')
             .filter(mod => !blockedIds.has(mod.statId || mod.id));
         if (pool.length === 0) break;
@@ -126,13 +127,13 @@ function fillFossilCraftLines(env, item, inputs, roll) {
     }
 }
 
-function fossilRiftMarkerStats(env, newStats, lockedStats, reservedInfusionCount) {
+function fossilRiftMarkerStats(cap, newStats, lockedStats, reservedInfusionCount) {
     let riftMarker = lockedStats.find(stat => stat.id === 'fossilRiftBlank') || { id: 'fossilRiftBlank', statName: '균열 옵션: 균열 표식 (제거/변경 불가)', val: 0, lockedByRift: true, craftSource: 'fossil' };
     let ampMarker = { id: 'fossilRiftAmp', statName: '균열 옵션: 추가 옵션 효과 50% 증폭', val: 50, craftSource: 'fossil' };
     let markerIds = new Set(['fossilRiftBlank', 'fossilRiftAmp']);
     newStats = newStats.filter(stat => !(stat && markerIds.has(stat.id)));
     let ensureMarker = (marker) => {
-        if ((newStats.length + reservedInfusionCount) < env.deps.EXPLICIT_AFFIX_LINE_CAP) { newStats.push(marker); return; }
+        if ((newStats.length + reservedInfusionCount) < cap) { newStats.push(marker); return; }
         let replaceIdx = -1;
         for (let i = newStats.length - 1; i >= 0; i--) {
             let st = newStats[i];
