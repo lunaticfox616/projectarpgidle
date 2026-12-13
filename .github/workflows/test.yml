@@ -21,7 +21,8 @@ jobs:
     # 실행하면 동일한 검사를 두 번 수행하므로 외부 포크 PR에서만 이 경로를 쓴다.
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # 전체 검사와 배포 빌드가 8분을 넘는 경우에도 마지막 구조 검사를 마친다.
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
