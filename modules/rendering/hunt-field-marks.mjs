@@ -465,7 +465,7 @@ export function paintErosionRing(ctx, at, v, parts) {
     paintBand(ctx, at, v, { colour: look.shade, alpha: 0.6, mode: 'multiply', inner: 1.45, outer: 2.55 });
     paintBand(ctx, at, v, { colour: look.tint, alpha: 0.32, mode: 'source-over', inner: 1.6, outer: 2.4 });
     paintBand(ctx, at, v, { colour: look.glow, alpha: 0.3 + 0.18 * pulse, mode: 'lighter', inner: 1.82, outer: 2.18 });
-    paintRingDecay(ctx, at, look, v, Math.round(cellSeed(bearer.gx, bearer.gy, 7) * 1e6));
+    paintRingDecay(ctx, at, look, v, Math.round(cellSeed(bearer.id, 0, 7) * 1e6));
     if (!v.reduced) for (let i = 0; i < 8; i++) {
         const angle = i * 0.785 + v.time * 0.22, spot = { x: at.x + Math.cos(angle) * 2 * v.tileW, y: at.y + Math.sin(angle) * 2 * v.tileH };
         paintMotes(ctx, risingMotes(`ring:${bearer.id}:${i}`, v), { x: spot.x, y: spot.y, time: v.time, p: v.p, strength: 0.5, tones: [look.tones[1], look.tones[2]] });

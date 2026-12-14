@@ -1,4 +1,6 @@
-/** The board and loop roadmap identify new content one loop before it becomes eligible. */
+// Visibility only. Purchase checks still use the minimum loop and prerequisites.
+const PREVIEW_LOOPS = 5;
+
 export function beyondUnlockPreview(targetLoop, currentLoop) {
-    return targetLoop > currentLoop + 1;
+    return targetLoop > currentLoop + PREVIEW_LOOPS;
 }

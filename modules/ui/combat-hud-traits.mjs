@@ -52,7 +52,7 @@ export function scheduleUiEnemyTraitOverflow(runtime, traitEl, track, content, s
         setUiEnemyTraitText(runtime, track, content);
         let panelWidth = Math.max(0, traitEl.clientWidth);
         let singleWidth = Math.max(0, track.scrollWidth);
-        let overflowing = singleWidth > panelWidth + 4;
+        let overflowing = singleWidth > panelWidth;
         traitEl.classList.toggle('is-overflowing', overflowing);
         if (overflowing) {
             let loopText = runtime.deps.statToneText.html(`${content}　　　`);

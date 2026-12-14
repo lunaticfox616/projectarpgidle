@@ -86,8 +86,9 @@ export function contentReachedLoop(owner, loop) { return loop === null ? Math.ma
 export function contentRank(env, series, owner) {
     const state = owner.contentProgression;
     if (!state) return 0;
-    const owned = new Set([...(Array.isArray(state.unlocked) ? state.unlocked : []), ...(Array.isArray(state.inherited) ? state.inherited : [])]);
-    return env.deps.CONTENT_UNLOCK_CATALOG.filter(def => def.series === series && owned.has(def.id)).length;
+    let rank = 0;
+    for (const id of env.rankSteps.get(series) || []) if (contentHeldInRecord(state, id)) rank++;
+    return rank;
 }
 
 /** Natural loot only: discovery prerequisites and shared combat keys must not depend on paid growth. */

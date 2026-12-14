@@ -31,9 +31,20 @@ class PlainTip {
         this.timer = 0;
         if (!this.host || !this.host.isConnected) return;
         const refused = this.host.matches(':disabled, [aria-disabled="true"]');
-        const html = `<div class="tooltip-line plain-tip${refused ? ' is-refused' : ''}">${escapeHTML(this.inputs.translate(this.host.dataset.tip || this.host.dataset.touchTip))}</div>`;
-        this.inputs.show(this.x, this.y, html, refused ? '#b5654a' : '#a98546');
+        const text = this.inputs.translate(this.host.dataset.tip || this.host.dataset.touchTip);
+        const tint = this.host.hasAttribute('data-tip-accent') ? this.window.getComputedStyle(this.host).getPropertyValue('--fam').trim() : '';
+        const accent = /^#[\da-f]{6}$/i.test(tint) ? tint : '';
+        const content = accent ? this.accentLines(text, accent) : escapeHTML(text);
+        const html = `<div class="tooltip-line plain-tip${refused ? ' is-refused' : ''}">${content}</div>`;
+        this.inputs.show(this.x, this.y, html, refused ? '#b5654a' : accent || '#a98546');
         this.shown = true;
+    }
+
+    accentLines(text, accent) {
+        const [title, ...body] = text.split('\n');
+        const lines = body.join('\n').split(/(\d+(?:\.\d+)?[%P]?)/).map((part, i) =>
+            i % 2 ? `<strong style="color:#ffe3a0">${escapeHTML(part)}</strong>` : escapeHTML(part));
+        return `<strong style="color:${accent}">${escapeHTML(title)}</strong>\n${lines.join('')}`;
     }
 
     hidePlainTip() {

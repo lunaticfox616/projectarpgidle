@@ -1,5 +1,4 @@
 import { boardIsStep, boardCellWidth, boardReadTree, boardTreeStems, boardBusKids } from './unlock-tree-metrics.mjs';
-import { unknownUnlock } from './unlock-tree-markup.mjs';
 
 /*
  * 해금 판의 배치(2026-11-26 사용자: 스킬트리가 맨 위, 나눌 까닭이 없는 갈래를 줄여 세로를 낮게, 반듯하게).
@@ -175,7 +174,7 @@ export function boardMeasureColumns(runtime, spots) {
     const slots = new Map();
     spots.forEach(spot => {
         const name = `${spot.loop}.${spot.sub}`, slot = slots.get(name) || { loop: spot.loop, sub: spot.sub, w: 0 };
-        slot.w = Math.max(slot.w, Math.max(runtime.state.boardSIZE.unknownWidth, boardCellWidth(runtime, spot.def, runtime.state.boardSIZE.maxCard)) + runtime.state.boardSIZE.cardGap);
+        slot.w = Math.max(slot.w, Math.max(runtime.state.boardSIZE.minColumnWidth, boardCellWidth(runtime, spot.def, runtime.state.boardSIZE.maxCard)) + runtime.state.boardSIZE.cardGap);
         slots.set(name, slot);
     });
     let x = runtime.state.boardSIZE.left;
@@ -205,7 +204,7 @@ export function boardLayout(runtime, height, verticalWidth = 0) {
     const cardH = Math.min(size.maxCard, pitch - 2 * size.laneClear), pos = new Map();
     board.spots.forEach((spot, id) => {
         const step = boardIsStep(runtime, spot.def), rowTop = size.ruler + spot.row * pitch, y = rowTop + pitch / 2;
-        const w = unknownUnlock(runtime, spot.def) ? size.unknownWidth : boardCellWidth(runtime, spot.def, cardH);
+        const w = boardCellWidth(runtime, spot.def, cardH);
         const h = step ? size.pipH : cardH, left = spot.col.x + Math.floor((spot.col.w - w) / 2);
         pos.set(id, { def: spot.def, step, row: spot.row, loop: spot.loop, left, right: left + w, y, top: y - Math.floor(h / 2), w, h, cx: left + Math.floor(w / 2), rowTop, rowBottom: rowTop + pitch, col: spot.col });
     });

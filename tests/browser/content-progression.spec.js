@@ -236,9 +236,9 @@ test('the unlock buy button stays visible in a small desktop window', async ({ p
     expect(hit).toBe(true);
 });
 
-test('the unlock tab draws one tree that scrolls by loop', async ({ page }, info) => {
+test('the unlock tab scrolls through the next five loops and restores a goal when it comes into view', async ({ page }, info) => {
     await page.evaluate(() => {
-        game.season = 20; game.contentProgression.highestLoop = 20;
+        game.season = 16; game.contentProgression.highestLoop = 16;
         game.contentProgression.plannedUnlockId = 'ocean';
         contentProgression.sync(); updateStaticUI(); openTabPane('tab-unlocks'); unlockTabUi.render();
     });
@@ -249,19 +249,21 @@ test('the unlock tab draws one tree that scrolls by loop', async ({ page }, info
         expect(plan.remainingIds).toEqual(['passiveTree', id]);
         expect(plan.totalCost).toBe(3);
     }
-    await expect(panel.locator('.unlock-unknown').first()).toBeDisabled();
-    await expect(panel.locator('.unlock-unknown').first()).toHaveText('아직 알 수 없음');
+    // Loop 21 is the last visible column at loop 16. Loop 22 and its links appear together at loop 17.
+    await expect(panel.locator('.unlock-unknown')).toHaveCount(0);
     await expect(panel.locator('.unlocks-canvas [data-unlock-select="deepTree"]')).toHaveCount(1);
     await expect(panel.locator('[data-unlock-select="ocean"], [data-unlock-select="gemAwakening"]')).toHaveCount(0);
     await expect(panel.locator('.unlock-goal')).toHaveCount(0);
-    await expect(panel.locator('.unlock-lines [data-to="gemAwakening"]')).toHaveCount(2);
+    await expect(panel.locator('.unlock-lines [data-to="gemAwakening"], .unlock-lines [data-to="ocean"]')).toHaveCount(0);
     expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-    expect(await panel.locator('.unlocks-scroll').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+    expect(await panel.locator('.unlocks-scroll').evaluate(el => el.closest('.is-vertical')
+        ? el.scrollHeight > el.clientHeight : el.scrollWidth > el.clientWidth)).toBe(true);
     await expect(panel.locator('.unlock-detail img[src*="portrait"]')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('unlock-tab.png') });
-    await page.evaluate(() => { game.season = 21; contentProgression.sync(); unlockTabUi.render(); });
+    await page.evaluate(() => { game.season = 17; contentProgression.sync(); unlockTabUi.render(); });
     await expect(panel.locator('.unlocks-canvas [data-unlock-select="ocean"]')).toHaveCount(1);
     await expect(panel.locator('.unlock-goal')).toContainText('심해');
+    expect(await page.evaluate(() => contentProgression.isUnlocked('ocean'))).toBe(false);
 });
 
 // An older atlas unlock remains usable independently of Chaos Realm, even below today's initial unlock loop.

@@ -71,8 +71,13 @@ function chooseEnemyTarget(c, e, h) {
     const step3 = approachEnemyTarget(c, e, h);if (step3) return step3;
 }
 
+function frenzyMultiplier(enemy) {
+    return enemy.hp <= enemy.maxHp / 2 && enemy.huntTraits?.includes('frenzy') ? 1.4 : 1;
+}
+
 function scaleEnemyAttackRate(c, e) {
     e.atkRate = (0.26 + c.zone.tier * 0.013) * e.monsterBaseAttackSpeedMul * e.seasonAtkScale * (e.enemy.isElite || e.enemy.isBoss ? 1.16 : 1) * (e.enemy.atkMul || 1) * (e.enemy.attackSpeedVar || 1) * 1.03 * (1 - e.chillSlow);
+    e.atkRate *= frenzyMultiplier(e.enemy);
     e.benchmarkProfile = c.deps.getDifficultyBenchmarkProfile(c.zone);
     if (e.benchmarkProfile) e.atkRate *= e.benchmarkProfile.attackRate;
     else if (c.zone.type === 'underworld') e.atkRate *= 0.76;

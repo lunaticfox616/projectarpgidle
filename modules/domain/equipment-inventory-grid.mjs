@@ -46,7 +46,7 @@ class EquipmentInventoryGrid {
     }
 
     getCellKey(column, row) {
-        return `${column}:${row}`;
+        return row * this.columns + column;
     }
 
     canFit(occupied, placement, footprint, rowCount) {
@@ -229,10 +229,14 @@ class EquipmentInventoryGrid {
     }
 
     packItems(items, occupied, rowCount) {
-        for (let item of items) {
-            let footprint = this.getFootprint(item);
-            let placement = this.findFirstFit(occupied, footprint, rowCount);
+        // Packing only adds occupied cells. An earlier row rejected for this shape stays full.
+        const firstRow = new Map();
+        for (const item of items) {
+            const footprint = this.getFootprint(item);
+            const shape = footprint.rows * this.columns + footprint.columns;
+            const placement = this.findFirstFitInRows(occupied, footprint, rowCount, firstRow.get(shape) ?? 0, rowCount);
             if (!placement) return false;
+            firstRow.set(shape, placement.row);
             this.occupy(occupied, placement, footprint);
         }
         return true;

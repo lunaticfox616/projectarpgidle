@@ -14,12 +14,24 @@ function strengthen(enemy,hp,damage) {
     enemy.damageMul *= damage;
 }
 
+function addWard(enemy) {
+    const shield = Math.ceil(enemy.maxHp * 0.35);
+    enemy.maxEnergyShield = (enemy.maxEnergyShield || 0) + shield;
+    enemy.energyShield = (enemy.energyShield || 0) + shield;
+}
+
 function grant(enemy,id) {
     const traits = enemy.huntTraits ||= [];
     if (traits.includes(id)) return;
     traits.push(id);
     enemy.huntRisk = (enemy.huntRisk || 0) + huntTraits[id].risk;
-    enemy.traitName = [enemy.traitName,huntTraits[id].name].filter(Boolean).join(' · ');
+    enemy.traitName = [enemy.traitName,huntTraits[id].name].filter(Boolean).join(', ');
+    applyTrait(enemy, id);
+}
+
+function applyTrait(enemy, id) {
+    if (id === 'ward') addWard(enemy);
+    if (id === 'renewal') enemy.regenRate = (enemy.regenRate || 0) + 0.001;
     if (id === 'leech') enemy.leechPct = Math.max(enemy.leechPct || 0,12);
     if (id === 'colossus') strengthen(enemy,2.2,1.45);
     if (id === 'bond') strengthen(enemy,1.35,1.2);

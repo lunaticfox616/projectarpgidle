@@ -19,7 +19,7 @@ export function createUnlockTreeView(deps) {
 
 function initialize(runtime) {
     // laneClear: 칸 위아래로 줄 사이 선(gutter)이 지나갈 틈. slot: 열 경계의 세로선 자리 간격. stemReaches: 줄기로 곧게 잇는 자식까지의 열 수 후보, laneCost: 줄 하나의 값(긴 세로선, 꺾인 선 몇 개와 바꿀지, unlock-tree-layout.mjs boardBestPlan).
-    runtime.state.UNLOCK_BOARD_SIZE = Object.freeze({ cardGap: 14, minCardText: 36, gainFrom: 32, left: 38, ruler: 24, pip: 44, pipH: 22, unknownWidth: 104, minPitch: 36, maxPitch: 60, maxCard: 40, laneClear: 7, slot: 3, stemReaches: [1, 2, 3, 4], laneCost: 24, boardPad: 6 });
+    runtime.state.UNLOCK_BOARD_SIZE = Object.freeze({ cardGap: 14, minCardText: 36, gainFrom: 32, left: 38, ruler: 24, pip: 44, pipH: 22, minColumnWidth: 104, minPitch: 36, maxPitch: 60, maxCard: 40, laneClear: 7, slot: 3, stemReaches: [1, 2, 3, 4], laneCost: 24, boardPad: 6 });
     runtime.state.UNLOCK_FAMILIES = Object.freeze([
         { id: 'gear', root: 'craft' },
         { id: 'rune', root: 'support' },
