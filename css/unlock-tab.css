@@ -2,9 +2,9 @@
 /* 해금 탭(js/unlock-tab-ui.js, 2026-11-02): 세 뿌리에서 뻗는 한 나무. 위에 해금 포인트, 해금 가능, 판 전체 지도, 가운데 가로 스크롤 판, 아래에 고른 해금의 설명.
    뿌리마다 제 빛깔(--fam)이 가지 끝까지 이어진다. 네모는 포인트 해금, 팔각은 자동 개방. 열린 칸은 빛깔을 채우고, 지금 가능한 칸은 흰 테, 조건을 기다리는 칸은 무채색이다. */
 #content-unlock-panel{container-type:inline-size;margin-bottom:18px;color:var(--color-text);word-break:keep-all;overflow-wrap:anywhere;border:1px solid var(--skin-line-strong);background:var(--skin-panel)}
-#content-unlock-panel .fam-gear{--fam:#d8a46a}
-#content-unlock-panel .fam-rune{--fam:#8fb4ee}
-#content-unlock-panel .fam-growth{--fam:#93d18c}
+#content-unlock-panel .fam-gear{--fam:#efb266}
+#content-unlock-panel .fam-rune{--fam:#84b9ff}
+#content-unlock-panel .fam-growth{--fam:#92d594}
 #content-unlock-panel .kind-auto{--shape:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}
 #content-unlock-panel button:focus-visible,#content-unlock-panel select:focus-visible{outline:2px solid var(--skin-accent);outline-offset:1px}
 #content-unlock-panel .unlock-card,#content-unlock-panel .unlock-pip,#content-unlock-panel .unlock-stat.is-ready,#content-unlock-panel .unlock-edge,#content-unlock-panel .unlock-to-now,#content-unlock-panel .unlock-next-chip,#content-unlock-panel .unlock-act{box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font:inherit;color:inherit;text-shadow:none;cursor:pointer;touch-action:manipulation}
@@ -97,7 +97,6 @@
 #content-unlock-panel .is-short{--frame:color-mix(in srgb,var(--fam) 60%,#2a2620)}
 #content-unlock-panel .is-soon{--frame:#6d6555}
 #content-unlock-panel .is-far{--frame:#39352d}
-#content-unlock-panel .unlock-unknown:disabled{position:absolute;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:0 3px;border:1px solid #55545a;border-radius:0;background:#27272a;color:#aaa9ac;opacity:1;box-shadow:none;text-shadow:none;font:inherit;font-size:12px;white-space:nowrap;cursor:default}
 .unlock-over i.is-unknown{background:#58585c}
 .season-unknown{padding:8px 12px;color:#aaa9ac;background:#222226;border:1px solid #55545a;border-radius:4px}
 .unlock-ic{--ic:var(--icon,26px);position:relative;display:block;box-sizing:border-box;flex:none;width:var(--ic);height:var(--ic);padding:2px;background:var(--frame,#3a3630);clip-path:var(--shape,none)}
@@ -226,7 +225,8 @@ body.desktop-windowed-ui #content-unlock-panel>.unlocks-view{flex:1 1 0;height:a
     --skin-panel: #181d25;
 }
 #content-unlock-panel .unlocks-view { background: linear-gradient(155deg, #1b2029, #10141b 65%, #161b22); }
-#content-unlock-panel .fam-gear { --fam: #bac6d5; }
+#content-unlock-panel .unlock-detail-text h4, #content-unlock-panel .unlock-next-chip { color: var(--fam); }
+#content-unlock-panel .unlock-rail span { color: var(--fam); }
 #content-unlock-panel .unlock-ruler, #content-unlock-panel .unlock-corner { background: #171d26; color: #c2ccdb; }
 #content-unlock-panel .unlock-tick.is-now { background: #cad8e8; color: #171b22; }
 #content-unlock-panel .unlock-now { background: #b4c9e30a; box-shadow: inset 1px 0 #bbcee54d, inset -1px 0 #bbcee54d; }
@@ -236,28 +236,29 @@ body.desktop-windowed-ui #content-unlock-panel>.unlocks-view{flex:1 1 0;height:a
 #content-unlock-panel .unlock-edge { background: #d9e5f4; color: #18202b; }
 #content-unlock-panel .unlock-to-now { background: #202832; color: #ecf2fa; box-shadow: inset 0 0 0 1px #617388; }
 
-#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act, .unlock-unknown:disabled) {
+#content-unlock-panel :is(.unlock-card, .unlock-pip, .unlock-act) {
     --wood: var(--ash-normal);
-    --wood-width: 6px 8px;
+    --wood-width: 4px 5px;
     box-sizing: border-box;
     border: 1px solid transparent;
     border-radius: 2px;
-    border-image: var(--wood) 18 25 fill / var(--wood-width) / 0 round;
+    border-image: var(--wood) 18 25 / var(--wood-width) / 0 round;
     image-rendering: pixelated;
-    background: transparent;
+    --tint: color-mix(in srgb, var(--fam, transparent) 62%, transparent);
+    background: linear-gradient(var(--tint), var(--tint)), var(--wood) center/100% 100%;
     color: #171b22;
     text-shadow: none;
     box-shadow: 0 2px 4px #080b1080;
     opacity: 1;
 }
 #content-unlock-panel .unlock-card { padding: 2px 7px 2px 4px; gap: 3px; }
-#content-unlock-panel .unlock-card .unlock-ic { height: min(var(--icon), 100%); width: auto; aspect-ratio: 1; background: #647080; }
+#content-unlock-panel .unlock-card .unlock-ic { --ic: min(var(--icon), calc(100% - 2px)); height: min(var(--icon), 100%); width: auto; aspect-ratio: 1; background: #647080; }
 #content-unlock-panel .unlock-card .unlock-ic img { background: #232a34; }
 #content-unlock-panel .unlock-card .unlock-card-text b { color: #171b22; }
 #content-unlock-panel .unlock-card .unlock-card-gain { color: #39414f; }
-#content-unlock-panel .unlock-card .unlock-chip { background: #e4eaf2; color: #252d39; }
-#content-unlock-panel .unlock-pip { --wood-width: 4px 6px; padding-inline: 4px; line-height: 1.1; }
-#content-unlock-panel :is(.is-far, .is-soon, .unlock-unknown:disabled, .unlock-act:disabled) { --wood: var(--ash-locked); color: #12161e; }
+#content-unlock-panel .unlock-card .unlock-chip { width: max-content; white-space: nowrap; background: #202832; color: var(--fam); }
+#content-unlock-panel .unlock-pip { --wood-width: 3px 4px; padding-inline: 4px; line-height: 1.1; }
+#content-unlock-panel :is(.is-far, .is-soon, .unlock-act:disabled) { --wood: var(--ash-locked); color: #12161e; }
 #content-unlock-panel :is(.is-far, .is-soon) .unlock-card-gain { color: #151923; }
 #content-unlock-panel :is(.unlock-card, .unlock-pip).is-owned,
 #content-unlock-panel .unlock-act[data-open-content] { --wood: var(--ash-owned); }
@@ -301,7 +302,7 @@ body.desktop-windowed-ui #content-unlock-panel>.unlocks-view{flex:1 1 0;height:a
 #content-unlock-panel.is-vertical .unlock-edge.is-bottom { top: auto; bottom: 4px; }
 #content-unlock-panel.is-vertical .unlock-to-now { top: 3px; right: 34px; min-height: 30px; border-radius: 3px; }
 #content-unlock-panel.is-vertical .unlock-corner { height: 18px; line-height: 18px; }
-#content-unlock-panel.is-vertical .unlock-card { --wood-width: 9px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 5px 6px; }
+#content-unlock-panel.is-vertical .unlock-card { --wood-width: 5px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 5px 6px; }
 #content-unlock-panel.is-vertical .unlock-card .unlock-ic { width: 24px; height: 24px; overflow: visible; }
 #content-unlock-panel.is-vertical .unlock-card .unlock-chip { left: 100%; right: auto; width: max-content; white-space: nowrap; font-size: 10px; }
 #content-unlock-panel.is-vertical .unlock-card-text { flex: none; max-width: 100%; gap: 1px; }
@@ -309,6 +310,5 @@ body.desktop-windowed-ui #content-unlock-panel>.unlocks-view{flex:1 1 0;height:a
 #content-unlock-panel.is-vertical .unlock-pip-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; font-size: 12px; line-height: 14px; }
 #content-unlock-panel.is-vertical .unlock-card-gain { -webkit-line-clamp: 1; }
 #content-unlock-panel.is-vertical .unlock-pip-name { margin-bottom: 2px; font-weight: bold; }
-#content-unlock-panel.is-vertical .unlock-unknown { padding-inline: 6px; white-space: normal; }
 #content-unlock-panel.is-vertical .unlock-act { min-height: 44px; }
 }

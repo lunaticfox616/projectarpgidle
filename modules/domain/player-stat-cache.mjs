@@ -17,9 +17,15 @@ class PlayerStatCache {
         return JSON.stringify(this.deps.zone(state.currentZoneId) || null, (key, value) => (key === 'exploration' ? undefined : value));
     }
 
+    fieldValues(state) {
+        // Only the level of the weapon actually wielded changes combat stats (masteryLines).
+        return this.CONTEXT_NAMES.map(name => name === 'weaponMastery' && this.settlementStates.has(state)
+            ? this.deps.mastery(state) : state[name]);
+    }
+
     context(includeBreakdowns, memo, status, state) {
         return { includeBreakdowns: !!includeBreakdowns, memo, status, generation: this.generation, activeSkill: state.activeSkill,
-            zone: this.zonePrint(state), fields: JSON.stringify(this.CONTEXT_NAMES.map(name => state[name])) };
+            zone: this.zonePrint(state), fields: JSON.stringify(this.fieldValues(state)) };
     }
 
     sameContext(a, b) {
@@ -69,12 +75,12 @@ class PlayerStatCache {
      * skill), kept apart from the main answers under the name of the swap. The caller makes the swap from the build alone and
      * names everything it chose, so one view of one build is one calculation; `status` is the evaluation of that build, and the
      * rest of the context and the fight inputs are checked like a main answer's. The state arrives with the swap made and is
-     * calculated as it stands (no equipment mask), as the direct calculation this replaces. Settlement states and moments the
-     * cache cannot be used calculate.
+     * calculated as it stands (no equipment mask), as the direct calculation this replaces. Adopted settlement states have the same scoped build
+     * and tick checks. During a kill or a map transition we still calculate from scratch.
      */
     readView(view, includeBreakdowns, memo, status, state) {
         const tick = this.deps.tick.create(state);
-        if (!this.usable(state) || this.settlementStates.has(state)) {
+        if (!this.usable(state)) {
             this.health.bypassed++;
             return this.deps.finish(this.calculate(includeBreakdowns, tick, state), includeBreakdowns);
         }
@@ -85,7 +91,7 @@ class PlayerStatCache {
     }
 
     settlementContext(includeBreakdowns, state) {
-        return JSON.stringify([!!includeBreakdowns, this.CONTEXT_NAMES.map(name => state[name])]) + this.zonePrint(state);
+        return JSON.stringify([!!includeBreakdowns, this.fieldValues(state)]) + this.zonePrint(state);
     }
 
     matchesSigned(entry, settlement, tick, state) {
@@ -105,7 +111,8 @@ class PlayerStatCache {
         tick.restart();
         const core = this.calculate(includeBreakdowns, tick, state), reads = tick.reads();
         if (current) this.slotsOf(state)[slot] = { context: current, core, reads, answers: 0 };
-        else slots[slot] = { settlement, signature: this.deps.signature(state), core, reads, answers: 0 };
+        // Keep the last full evaluation across kill boundaries, including the first normal read.
+        slots[slot] = { settlement, signature: this.deps.signature(state), core, reads, answers: 0 };
         return this.deps.finish(core, includeBreakdowns);
     }
 

@@ -50,8 +50,10 @@ export function liveSummonBuildLocalStats(env, summon, stats, key) {
 }
 
 export function liveSummonPlayerSupportValue(env, stats, stat) {
+    const names = env.owner.equippedSupports || [];
+    if (!names.some(name => env.deps.SUPPORT_GEM_DB[name]?.stat === stat)) return 0;
     const prepared = liveSummonApi(env).prepare(env.deps.SKILL_DB[env.owner.activeSkill] || env.deps.SKILL_DB['기본 공격']);
-    return (env.owner.equippedSupports || []).reduce((sum, name) => {
+    return names.reduce((sum, name) => {
         const def = env.deps.SUPPORT_GEM_DB[name];
         if (!def || def.stat !== stat || !liveSummonApi(env).matches(name, prepared, 'main')) return sum;
         return sum + (stats.supportValues?.[name] ?? liveSummonApi(env).value(name));

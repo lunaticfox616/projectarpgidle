@@ -46,6 +46,11 @@ function createContentProgressRoutes(env) {
 function createContentEnvironment(deps) {
     const env = { deps };
     env.definitions = new Map(deps.CONTENT_UNLOCK_CATALOG.map(row => [row.id, row]));
+    env.rankSteps = new Map();
+    for (const def of deps.CONTENT_UNLOCK_CATALOG) {
+        if (!env.rankSteps.has(def.series)) env.rankSteps.set(def.series, []);
+        env.rankSteps.get(def.series).push(def.id);
+    }
     env.routes = new Map(deps.CONTENT_UNLOCK_CATALOG.flatMap(row => (row.routes || []).map(route => [route, row.id])));
     env.coreRoutes = new Set(['tab-character', 'tab-items', 'tab-skills', 'tab-battle', 'tab-settings', 'tab-social',
         'item-tab-equip', 'skill-tab-equip', 'map-tab-zones', 'map-explore-atlas', 'map-explore-hunting', 'map-explore-chaos',

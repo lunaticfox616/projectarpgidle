@@ -28,6 +28,11 @@ export class BattlefieldEnemies {
 
     bossScale(enemy) { return enemy && enemy.isBoss ? this.deps.bossDrawScale : 1; }
 
+    actorScale(enemy) {
+        if (enemy?.isBoss) return this.bossScale(enemy);
+        return enemy?.huntTraits?.includes('colossus') ? 1.32 : 1;
+    }
+
     /** Old-session/future stamps must not leave a restored enemy invisible indefinitely. */
     spawnAge(enemy, now, duration) {
         const rising = this.deps.entrance.enemyAge(enemy, now);
@@ -47,7 +52,7 @@ export class BattlefieldEnemies {
         const enemy = entry.enemy, veil = veilPose(pose.veil), facing = this.facing.direction(entry, state.playerPos);
         const flash = Math.max(state.enemyHitFlashes.get(enemy.id) || 0, veil.flash);
         const tile = state.gridProj && state.gridProj.tileW, recoil = (state.enemyHitRecoil || {})[enemy.id] || { x: 0, y: 0 };
-        const x = entry.x + recoil.x, y = pose.y + recoil.y, boss = this.bossScale(enemy);
+        const x = entry.x + recoil.x, y = pose.y + recoil.y, boss = this.actorScale(enemy);
         const sheet = { x, y, tile, now: state.now, facing, flash, spawnScale: pose.spawnScale * boss, moving: entry.moving === true,
             shade: veil.shade, rim: veil.rim, awakened: pose.awakened, openingFrame: pose.openingFrame, projection:state.gridProj };
         if (this.deps.wisps.draw(ctx, enemy, sheet) || this.deps.monsters.draw(ctx, enemy, sheet)) return;
@@ -57,14 +62,14 @@ export class BattlefieldEnemies {
 
     afterimage(ctx, enemy, pose) {
         if (this.deps.woodsman.owns(enemy)) return;
-        const tile = pose.gridProj && pose.gridProj.tileW, boss = this.bossScale(enemy);
+        const tile = pose.gridProj && pose.gridProj.tileW, boss = this.actorScale(enemy);
         const sheet = { x: pose.x, y: pose.y, tile, now: pose.now, facing: pose.facing, flash: !!pose.flash, spawnScale: boss, afterimage: true };
         if (this.deps.wisps.draw(ctx, enemy, sheet) || this.deps.monsters.draw(ctx, enemy, sheet)) return;
         this.deps.drawSprite(ctx, enemy, pose.x, pose.y, pose.scale * boss, !!pose.flash, pose.now);
     }
 
     insignia(ctx,entry,state) {
-        if(entry.enemy.encounterSparks)this.sparks(ctx,entry,state,entry.enemy.encounterSparks);
+        if(entry.enemy.encounterSparks && entry.enemy.encounterRoll == null)this.sparks(ctx,entry,state,entry.enemy.encounterSparks);
         if(entry.enemy.encounterBearer)this.crown(ctx,entry,state);
     }
 

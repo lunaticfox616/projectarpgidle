@@ -1,5 +1,5 @@
 import { view_cardName, gainOf } from './unlock-tree-labels.mjs';
-import { stateOf, unknownUnlock } from './unlock-tree-markup.mjs';
+import { stateOf } from './unlock-tree-markup.mjs';
 
 export function goalHtml(runtime, plan) {
     if (!plan?.valid) return '';
@@ -60,7 +60,7 @@ export function moreHtml(runtime, def) {
 }
 
 export function nextHtml(runtime, def) {
-    const kids = runtime.state.unlockBoard.rows.filter(row => !unknownUnlock(runtime, row) && runtime.deps.contentProgression.parents(row).includes(def.id));
+    const kids = runtime.state.unlockBoard.rows.filter(row => runtime.deps.contentProgression.parents(row).includes(def.id));
     if (!kids.length) return '<div class="unlock-next"></div>';
     return `<div class="unlock-next"><h5>${(0, runtime.deps._t)('이어지는 해금')}</h5><div>${kids.map(kid => `<button type="button" class="unlock-next-chip fam-${runtime.state.unlockBoard.familyOf(kid)}" data-unlock-select="${kid.id}">
             <span class="unlock-ic"><img src="${runtime.deps.contentUnlockUi.art(kid)}" alt="" loading="lazy"></span><span>${(0, runtime.deps.escapeHTML)(runtime.state.unlockBoard.isStep(kid) ? (0, runtime.deps._t)(kid.name) : view_cardName(runtime, kid))}</span></button>`).join('')}</div></div>`;
@@ -91,7 +91,7 @@ export function detailHtml(runtime, def, plan) {
     const status = runtime.deps.contentProgression.status(def.id), kind = runtime.deps.contentProgression.kind(def), kindName = kind === 'auto' ? '자동 개방' : def.rail ? '강화' : '포인트 해금';
     const gain = gainOf(runtime, def);
     return `<div class="unlock-detail-art fam-${runtime.state.unlockBoard.familyOf(def)} kind-${kind} is-${stateOf(runtime, def)}"><span class="unlock-ic"><img src="${runtime.deps.contentUnlockUi.art(def)}" alt=""></span></div>
-            <div class="unlock-detail-text"><span class="unlock-eyebrow fam-${runtime.state.unlockBoard.familyOf(def)}">${def.rail ? (0, runtime.deps._t)(kindName) : `${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(def.group))}, ${(0, runtime.deps._t)(kindName)}`}</span><h4>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(def.name))}${gain ? `<em>${(0, runtime.deps.escapeHTML)(gain)}</em>` : ''}</h4>
+            <div class="unlock-detail-text fam-${runtime.state.unlockBoard.familyOf(def)}"><span class="unlock-eyebrow fam-${runtime.state.unlockBoard.familyOf(def)}">${def.rail ? (0, runtime.deps._t)(kindName) : `${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(def.group))}, ${(0, runtime.deps._t)(kindName)}`}</span><h4>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(def.name))}${gain ? `<em>${(0, runtime.deps.escapeHTML)(gain)}</em>` : ''}</h4>
             ${detailDescriptionHtml(runtime, def, status.unlocked)}<div class="unlock-reqs">${status.unlocked ? '' : requirementsHtml(runtime, def)}</div>${planHtml(runtime, def, plan)}</div>
             ${nextHtml(runtime, def)}<div class="unlock-detail-action">${runtime.deps.contentUnlockUi.entryReward(def, status)}${actionHtml(runtime, def, status)}${lifecycleSummaryHtml(runtime, def)}${pinHtml(runtime, def)}${moreHtml(runtime, def)}</div>`;
 }

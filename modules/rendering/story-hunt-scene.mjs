@@ -43,7 +43,7 @@ function thread(v,a,b,bend,[color,t]) {
 
 function point(v,id) {
     const enemy=v.enemies.find(e=>e.id===id && e.hp>0);
-    return enemy && v.proj.cellToScreen(enemy.gx,enemy.gy);
+    return enemy && (v.positions?.[id] || v.proj.cellToScreen(enemy.gx,enemy.gy));
 }
 
 function marker(v,p,color,n,progress) {
@@ -59,20 +59,47 @@ function marker(v,p,color,n,progress) {
     ctx.stroke();
 }
 
+// Short horizontal pixel runs. The root shadow stays on the floor as the camera moves.
+/** @type {Array<[string, number[][]]>} */
+const shoot = [
+    ['#37202a', [[-8,-1,17,2],[-5,-2,11,4],[-2,-10,4,9],[-7,-12,6,4],[-6,-8,6,2],[1,-14,6,5],[0,-10,5,3]]],
+    ['#955530', [[-6,-1,13,1],[-3,-2,7,1],[-1,-9,2,8],[-6,-11,5,3],[2,-13,4,4],[0,-9,4,1]]],
+    ['#ed9d32', [[-6,-11,4,2],[-4,-9,3,2],[2,-12,4,2],[1,-10,3,1],[-1,-6,1,3]]],
+    ['#ffe487', [[-6,-11,3,1],[-3,-10,1,1],[4,-13,2,1],[2,-12,2,1],[1,-11,1,1]]],
+    ['#eee0b4', [[-1,-7,2,1],[0,-6,1,3],[-1,-3,3,1],[-3,-2,3,1],[2,-2,2,1],[-5,-1,2,1],[4,-1,2,1]]]
+];
+
+function sprout(v, root) {
+    const {ctx,h,u}=v, d=Math.max(1,Math.round(u/24));
+    const x=Math.round(root.x), y=Math.round(root.y);
+    for (const [color,runs] of shoot) {
+        ctx.fillStyle=color;
+        for (const [dx,dy,w,height] of runs) ctx.fillRect(x+dx*d,y+dy*d,w*d,height*d);
+    }
+    for (let i=0;i<3;i++) {
+        const left=x+(i-1)*5*d;
+        ctx.fillStyle='#362331';
+        ctx.fillRect(left-2*d,y+d,4*d,4*d);
+        ctx.fillStyle=i<h.saved ? gold : '#80634f';
+        ctx.fillRect(left-d,y+2*d,2*d,2*d);
+    }
+}
+
 function sap(v) {
-    const {h,u,at,progress,now}=v, root={x:at.x-u*1.2,y:at.y};
-    const heart={x:at.x+u*1.2,y:at.y};
-    picture(v,h.saved?21:20,root,u*1.79);
-    picture(v,22,heart,u*(1.09+v.wave*0.04));
+    const {h,u,at,progress,now}=v;
     const mark=point(v,h.target);
     if (mark) {
-        const p={x:mark.x,y:mark.y-u*1.08};
-        thread(v,root,p,u*0.68,[gold,progress]);
-        thread(v,p,heart,h.variant===1?-u:u*0.38,[gold,progress]);
         marker(v,mark,gold,23,progress);
+        const top={x:mark.x,y:mark.y-u*1.54};
+        const label=v.deps.translate('수액 차단')+'  '+h.saved+'/3';
+        caption(v,label,top);
     }
-    if (h.returnAt && now<h.returnAt+680) thread(v,heart,root,-u,[gold,(now-h.returnAt)/680]);
-    for (let i=0;i<h.saved;i++) picture(v,31,{x:root.x+(i-1)*u*0.37,y:root.y-u*0.46},u*0.4);
+    if (!at) return;
+    sprout(v,at);
+    if (h.returnAt && now<h.returnAt+680 && !v.quiet) {
+        const t=(now-h.returnAt)/680;
+        picture(v,31,{x:at.x,y:at.y-u*(0.55+t*0.4)},u*0.35,1-t);
+    }
 }
 
 function echo(v,lead) {
@@ -132,31 +159,42 @@ function sky(v) {
     }
     picture(v,28,hand,u*1.48);
     if (h.unique) picture(v,29,{x:at.x-u,y:at.y+u*0.43},1.5*u);
-    if (h.saved) picture(v,21,{x:at.x-u*0.6,y:at.y+u*0.52},u*(0.55+h.saved*0.24));
+    for (let i=0;i<h.saved;i++) picture(v,31,{x:at.x+(i-1)*u*0.36,y:at.y+u*0.64},u*0.34);
 }
 
 function label(v) {
-    const {ctx,at,h,u}=v, t=v.deps.translate;
+    const {at,h,u}=v, t=v.deps.translate;
     let text=t(names[h.kind][Number(h.unique)]);
     if (h.kind==='birth' && h.active && !h.unique && h.known[h.variant-2]) text+='  '+t(flaws[h.variant-2]);
     if (h.kind!=='birth') text+='  '+h.saved+'/3';
+    caption(v,text,{x:at.x,y:at.y-u*0.87});
+}
+
+function caption(v,text,point) {
+    const {ctx,h,u}=v;
     ctx.textAlign='center';
-    ctx.font=Math.round(Math.max(12,u*0.27))+'px Galmuri11, monospace';
+    const {a,e}=ctx.getTransform();
+    const zoom=a/v.renderScale;
+    const width=v.width/zoom, left=-e/a;
+    ctx.font=Math.max(9,Math.round(Math.max(12,u*0.27)/zoom))+'px Galmuri11, monospace';
+    const limit=Math.min(width-12,4.3*u);
+    const pad=Math.min(limit,ctx.measureText(text).width)/2+4;
+    const x=Math.min(left+width-pad,Math.max(left+pad,point.x));
     ctx.lineWidth=3;
     ctx.strokeStyle='#241824';
     ctx.fillStyle=h.unique?gold:paper;
-    ctx.strokeText(text,at.x,at.y-u*0.87,4.3*u);
-    ctx.fillText(text,at.x,at.y-u*0.87,4.3*u);
+    ctx.strokeText(text,x,point.y,limit);
+    ctx.fillText(text,x,point.y,limit);
 }
 
-const scene={sap,birth,sky};
+const scene={birth,sky};
 export function drawStoryHunt(ctx,view,deps) {
     const owner=deps.owner(), h=owner.actExploration?.storyHunt;
     if (!h) return;
     const now=deps.clock(),proj=view.gridProj;
     if (h.paid && now>=h.finish+820 && !h.lost) return;
     const u=Math.max(28,Math.min(view.width/5,view.height/5,proj.tileW));
-    const v={ctx,deps,h,u,now,proj,enemies:owner.enemies,player:owner.gridPlayer};
+    const v={ctx,deps,h,u,now,proj,enemies:owner.enemies,player:owner.gridPlayer,positions:view.enemyPosMap,width:view.width,renderScale:view.renderScale};
     if (h.paid && now>=h.finish+820) return drawRemnant(v);
     const present=owner.enemies.find(e=>e.hp>0 && (h.left.includes(e.id) || (!h.active && e.explorationPack===h.record)));
     if (!present && !h.paid) return;
@@ -167,7 +205,7 @@ function drawRemnant(v) {
     const enemy=v.enemies.find(e=>e.storyRemnant && e.hp>0);
     if (!enemy) return;
     const p=point(v,enemy.id);
-    if (p) picture(v,20,{x:p.x,y:p.y-v.u},v.u*0.72);
+    if (p) picture(v,23,{x:p.x,y:p.y-v.u},v.u*0.42);
 }
 
 function showScene(v,view) {
@@ -179,7 +217,14 @@ function showScene(v,view) {
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     if (h.paid) ctx.globalAlpha*=clamp((h.finish+820-now)/480);
-    scene[h.kind](v);
-    label(v);
+    if (h.kind==='sap') {
+        const room=v.deps.room(v.deps.owner().actExploration,h.room);
+        const cell=room && v.proj.cellToScreen(room.gx,room.gy);
+        v.at=cell && {x:cell.x,y:cell.y+(v.proj.actorGroundOffsetY || 0)};
+        sap(v);
+    } else {
+        scene[h.kind](v);
+        label(v);
+    }
     ctx.restore();
 }

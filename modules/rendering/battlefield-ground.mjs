@@ -146,7 +146,7 @@ export class BattlefieldGround {
         this.playerRing(ctx, view.gridProj, view.playerPos);
         this.deps.sideEncounters.portals(ctx, view.gridProj, this.deps.combatTime());
         this.deps.traps.drawGround(ctx, effects, view.now, view.gridProj);
-        drawHuntFields(ctx,view.gridProj,this.deps.game(),{now:this.deps.smoothCombatTime(),visualNow:view.now,reduced:this.deps.tree.feedback.reduced()},
+        drawHuntFields(ctx,view.gridProj,this.deps.game(),{now:this.deps.smoothCombatTime(),visualNow:view.now,reduced:this.deps.tree.feedback.reduced(),enemyPosMap:view.enemyPosMap,playerPos:view.playerPos},
             cell=>this.deps.explorationView.inSight(cell));
         this.deps.remake.begin(ctx, view.gridProj);
         if (typeof this.deps.stageEffects === 'object') this.deps.stageEffects.tick(view.now);

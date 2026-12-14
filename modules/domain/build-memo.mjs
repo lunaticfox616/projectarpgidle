@@ -1,6 +1,23 @@
+const statValue = (key, value) => ['locked', 'exp', 'xp', 'uniqueBaseLegacy'].includes(key) ? undefined : value;
+// Native JSON catches in-place writes too. Only refilter the fields which actually changed.
+function replaySignature(state, inputs, lastInputs) {
+    // Equipment requirements alternate the original and the disabled-slot view.
+    const key = state.equipment || state;
+    let previous = lastInputs.get(key);
+    if (!previous) lastInputs.set(key, previous = []);
+    const values = inputs.map((input, i) => {
+        if (input == null || typeof input !== 'object') return JSON.stringify(input) ?? 'null';
+        const raw = JSON.stringify(input);
+        if (previous[i]?.raw !== raw) previous[i] = { raw, value: JSON.stringify(input, statValue) };
+        return previous[i].value;
+    });
+    return '[' + values.join(',') + ']';
+}
+
 /** One runtime owns its settlement memos and synchronous foreground evaluation scope. */
 export function createBuildMemo(fields, parts) {
     const background = new WeakMap();
+    const lastInputs = new WeakMap();
     let pass = null;
     const values = (byEquipment, state) => {
         const key = state.equipment || state;
@@ -17,7 +34,8 @@ export function createBuildMemo(fields, parts) {
     const signature = (state, includeInventory = false) => {
         const inputs = fields.filter(key => includeInventory || key !== 'inventory').map(key => state[key]);
         Object.entries(parts).forEach(([key, names]) => inputs.push(names.map(name => state[key]?.[name])));
-        return JSON.stringify(inputs, (key, value) => ['locked', 'exp', 'xp', 'uniqueBaseLegacy'].includes(key) ? undefined : value);
+        if (state.isBackgroundCalculation && !includeInventory) return replaySignature(state, inputs, lastInputs);
+        return JSON.stringify(inputs, statValue);
     };
     const read = state => {
         if (!state.isBackgroundCalculation) return foreground(state);

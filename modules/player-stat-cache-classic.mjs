@@ -13,6 +13,10 @@ const tick = createPlayerStatTick({
 });
 const playerStatTick = Object.freeze({ ...tick, create: () => tick.create(game) });
 const cache = createPlayerStatCache({ contextFields: PLAYER_STAT_CONTEXT_FIELDS, selfCheckAnswers: PLAYER_STAT_SELF_CHECK_ANSWERS }, {
+    mastery: state => {
+        const id = weaponMastery.wielded(state);
+        return id ? [id, weaponMastery.level(state, id)] : null;
+    },
     tick, zone: id => getZone(id), signature: state => getPersistentBuildSignature(state),
     calculate: (state, includeBreakdowns, inputTick) => equipmentStatCalculator(includeBreakdowns, false, true, inputTick),
     finish: (core, includeBreakdowns) => finishPlayerStats(core, includeBreakdowns),

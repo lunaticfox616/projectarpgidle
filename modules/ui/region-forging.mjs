@@ -1,5 +1,6 @@
 import { forgeWindows,workLoops } from '../data/region-work.mjs';
 import { lineText } from '../common/region-work.mjs';
+import { beyondUnlockPreview } from '../common/unlock-preview.mjs';
 
 const kinds={
     count:['줄 증감','일반 옵션 한 줄을 추가하거나 잃습니다. 각각 50%입니다.'],
@@ -54,7 +55,7 @@ export function workList(d) {
     const t=d._t,esc=d.escapeHTML;
     const rows=forgeWindows.map(([key,name,detail])=>{
         const n=workLoops[key];
-        const label=n>d.game.season+1?t('아직 알 수 없음'):t(name)+'  '+t(detail);
+        const label=beyondUnlockPreview(n,d.game.season)?t('아직 알 수 없음'):t(name)+'  '+t(detail);
         return '<div>'+esc(t('루프 {n}',{n})+'  '+label)+'</div>';
     });
     return '<details><summary>'+t('지역 장비와 제작 해금')+'</summary>'+rows.join('')+'</details>';

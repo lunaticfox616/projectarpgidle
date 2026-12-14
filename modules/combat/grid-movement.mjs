@@ -25,7 +25,8 @@ export function cellSpendGridStep(env,unit,next,interval) {
 
 export function cellGetGridUnitStepSec(env, unit) {
     if (unit && unit.isBoss) return unit.stepSec || env.deps.BOSS_REACH.stepSec;
-    return env.deps.MONSTER_COMBAT_ROLES.of(unit)?.stepSec || env.deps.COMBAT_GRID_CONFIG.enemyMoveIntervalSec;
+    const step = env.deps.MONSTER_COMBAT_ROLES.of(unit)?.stepSec || env.deps.COMBAT_GRID_CONFIG.enemyMoveIntervalSec;
+    return unit?.huntTraits?.includes('fleet') ? step / 1.5 : step;
 }
 
 export function cellMarkGridStep(env, unit, from, moved) {

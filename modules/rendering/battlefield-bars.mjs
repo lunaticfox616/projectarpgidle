@@ -33,7 +33,8 @@ export class BattlefieldBars {
 
     shown(enemy) {
         if (this.deps.woodsmanActive(enemy)) return false;
-        return enemy.isElite || enemy.isBoss || enemy.hp < enemy.maxHp || (enemy.energyShield || 0) < (enemy.maxEnergyShield || 0);
+        return enemy.isElite || enemy.isBoss || enemy.hp < enemy.maxHp
+            || (enemy.energyShield || 0) < (enemy.maxEnergyShield || 0) || enemy.huntTraits?.includes('ward');
     }
 
     layout(entry, tileW) {

@@ -4,7 +4,7 @@ import { drawEncounterSeal, drawEncounterPulse, drawConstellation, drawReserve }
 export function drawAtlasPassageFloor(ctx,p,owner,room,deps) {
     const run = owner.actExploration;
     if (!run) return;
-    const pack = run.packs.find(row => row.roomId === room.id && row.encounterRoll !== undefined && row.aliveIds.length);
+    const pack = run.packs.find(row => row.roomId === room.id && row.encounter && row.encounterRoll !== undefined && row.aliveIds.length);
     if (pack) drawAspect(ctx,p,owner,room,pack);
     if (pack && !run.source?.pocket) drawRoomName(ctx,p,room,pack,deps);
     if (run.zoneId === 'atlas_map' && !run.source?.pocket) drawSites(ctx,p,owner,room,deps);
@@ -12,7 +12,7 @@ export function drawAtlasPassageFloor(ctx,p,owner,room,deps) {
 
 function drawRoomName(ctx,p,room,pack,deps) {
     const t=deps._t, at=p.cellToScreen(room.gx,room.gy);
-    const name=pack.encounter ? t(deps.ATLAS.encounters[pack.encounter].name) : fieldName(pack,t);
+    const name=t(deps.ATLAS.encounters[pack.encounter].name);
     const title=encounterTitle(encounterRoll(pack),name,t);
     ctx.save();
     ctx.font='12px Galmuri11, monospace';
@@ -21,11 +21,6 @@ function drawRoomName(ctx,p,room,pack,deps) {
     ctx.strokeText(title,0,0);
     ctx.fillStyle='#fff1ce';ctx.fillText(title,0,0);
     ctx.restore();
-}
-
-function fieldName(pack,t) {
-    if (pack.sleep) return t('잠든 무리');
-    return pack.ambush ? t('습격') : t('길 잃은 무리');
 }
 
 function drawSites(ctx,p,owner,room,deps) {
