@@ -15,7 +15,9 @@ export function incidentLullPack(env, pack) {
 export function* incidentTickSleep(env, run, sleepers, now) {
     const S = incidentRule(env).sleep, hero = env.owner.gridPlayer;
     const near = enemy => !!hero && env.deps.hasGridCell(enemy) && env.deps.gridChebyshevDist(enemy.gx, enemy.gy, hero.gx, hero.gy) <= S.wakeCells;
-    const woken = new Set(sleepers.filter(enemy => enemy.hp < enemy.maxHp || near(enemy)).map(enemy => enemy.explorationPack));
+    const called = run.bossLoot?.bellKeys;
+    const woken = new Set(sleepers.filter(enemy => called?.includes(enemy.explorationPack) ||
+        enemy.hp < enemy.maxHp || near(enemy)).map(enemy => enemy.explorationPack));
     for (const enemy of sleepers) if (!woken.has(enemy.explorationPack)) (yield* incidentDoze(env, enemy, now));
     for (const key of woken) (yield* incidentWakePack(env, run, key, sleepers, now));
 }

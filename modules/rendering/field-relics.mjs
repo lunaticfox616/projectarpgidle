@@ -119,6 +119,17 @@ export function drawRelic(ctx,row,at,size,now) {
     const unit=size/25,spent=row.phase==='spent';
     ctx.save();
     ctx.translate(Math.round(at.x),Math.round(at.y));
+    if (row.chime) {
+        const t=(now%920)/920;
+        ctx.save();
+        ctx.globalAlpha=.85*(1-t);
+        ctx.strokeStyle=enamel.bell.H;
+        ctx.lineWidth=unit;
+        ctx.beginPath();
+        ctx.ellipse(0,-unit*2,unit*(8+31*t),unit*(3+11*t),0,0,2*Math.PI);
+        ctx.stroke();
+        ctx.restore();
+    }
     const alpha=ctx.globalAlpha, pulse=.84+.16*Math.sin(now/185);
     for(const [x,y,width,color,hot] of pixelRuns(row.kind)) {
         if(spent && y < -4)continue;

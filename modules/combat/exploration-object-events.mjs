@@ -1,4 +1,5 @@
 import { lastHoard } from '../common/encounter-traits.mjs';
+import { ringFieldBell, advanceFieldBell } from './field-bell.mjs';
 import { objectWaveCount } from '../common/field-groups.mjs';
 import { encounterRoll } from '../common/encounter-roll.mjs';
 import { objectInteractive, objectEntries, objectDistance, objectCancel } from './exploration-object-rules.mjs';
@@ -20,7 +21,11 @@ export function* objectRequest(env, id) {
 
 function* objectUse(env, run,row) {
     objectCancel(run);run.destination=null;
-    if(env.deps.state.isEvent(row)) {row.phase='warning';row.remainingMs=env.deps.state.warningMs[row.kind];objectRemember(env, run);}
+    if(env.deps.state.isEvent(row)) {
+        row.phase='warning';row.remainingMs=env.deps.state.warningMs[row.kind];
+        ringFieldBell(env,run,row);
+        objectRemember(env, run);
+    }
     else (yield* objectReward(env, run,row));
 }
 
@@ -50,9 +55,14 @@ function* objectAdvanceEvent(env, run,row,elapsedMs) {
     }
     if(row.phase==='warning') {
         row.remainingMs=Math.max(0,row.remainingMs-elapsedMs);
-        if(!row.remainingMs)(yield* objectSpawn(env, run,row));
+        if(!row.remainingMs) yield* spawnDue(env,run,row);
     }
     (yield* objectFinishWave(env, run,row));
+}
+
+function* spawnDue(env,run,row) {
+    if (row.chime) yield* advanceFieldBell(env,run,row);
+    else yield* objectSpawn(env,run,row);
 }
 
 function* objectFinishWave(env, run,row) {

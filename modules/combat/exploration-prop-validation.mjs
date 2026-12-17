@@ -52,6 +52,7 @@ function propValidateReward(source) {
 
 export function propValidate(env, run) {
     const source=run.objects;
+    checkBellOwner(run,source);
     if(source===undefined) {
         if(run.packs.some(p=>p.objectId))throw Error('사건 무리에 오브젝트가 없습니다.');
         return;
@@ -82,7 +83,39 @@ function propValidateEventSequence(row,pack) {
     if(row.phase==='ready'||(row.phase==='spent'&&pack.aliveIds.length))throw Error('탐험 사건과 몬스터 상태 불일치');
 }
 
+function checkBellOwner(run,source) {
+    if (run.bossLoot?.bellKeys===undefined) return;
+    if (!Array.isArray(source?.entries) || !source.entries.some(row=>row?.kind==='bell' && row.chime))
+        throw Error('종의 소집 기록이 없는 전리품');
+}
+
+function checkChime(run,row) {
+    const keys=row.chime.keys;
+    if (!Array.isArray(keys) || !keys.length || keys.length>run.packs.length || new Set(keys).size!==keys.length ||
+        keys.some(id=>!run.packs.some(p=>p.key===id))) throw Error('잘못된 종의 소집 기록');
+    if (row.kind!=='bell' || row.phase!=='warning' || row.wave!==0) throw Error('잘못된 종 상태');
+    checkChimeCount(row.chime);
+    checkBellLoot(run,keys);
+}
+
+function checkChimeCount({entered,total}) {
+    if (!Number.isSafeInteger(entered) || !Number.isSafeInteger(total) || total<=0 || entered<0 || entered>total)
+        throw Error('잘못된 종의 소집 수');
+}
+
+function checkBellLoot(run,keys) {
+    const alive=run.packs.some(pack=>keys.includes(pack.key) && pack.aliveIds.length);
+    if (!alive) {
+        if (run.bossLoot) throw Error('종의 소집 종료 후 남은 전리품 기록');
+        return;
+    }
+    const held=run.bossLoot?.bellKeys;
+    if (!Array.isArray(held) || held.length!==keys.length || held.some((key,i)=>key!==keys[i]))
+        throw Error('종의 전리품 기록 불일치');
+}
+
 function propValidateEventOwnership(run,row) {
+    if (row.chime) checkChime(run,row);
     const packs=run.packs.filter(p=>p.objectId===row.id);
     if(packs.length!==row.wave)throw Error('탐험 사건 무리 기록이 누락되었습니다.');
     if(row.phase==='active'&&!packs.some(p=>p.aliveIds.length))throw Error('전투 중 사건에 몬스터가 없습니다.');

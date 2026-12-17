@@ -31,6 +31,7 @@ function roomForDrop(map,cell,rooms) {
 }
 
 function partOfBossFight(pack,cache) {
+    if (cache.bellKeys) return cache.bellKeys.includes(pack.key);
     return pack.roomId===cache.roomId && (pack.key===cache.packKey || pack.stage!==null || pack.invader);
 }
 

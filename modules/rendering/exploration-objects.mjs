@@ -149,7 +149,8 @@ class ExplorationObjectView {
         ctx.save();ctx.globalAlpha=1;ctx.font=this.NAME_FONT;ctx.textAlign='center';ctx.textBaseline='middle';
         ctx.lineWidth=2;ctx.strokeStyle='rgba(8,6,4,0.9)';ctx.fillStyle=this.RIM[row.kind]||'#f3d6a4';
         const roll=encounterRoll(row);
-        const name=encounterTitle(roll,this.deps._t(this.deps.actExplorationState.objects.name(row)),this.deps._t);
+        const name=row.chime ? this.deps._t('망자의 종  {n}/{total}',{n:row.chime.entered,total:row.chime.total})
+            : encounterTitle(roll,this.deps._t(this.deps.actExplorationState.objects.name(row)),this.deps._t);
         this.drawName(ctx,name,{x,y,width},roll);
         ctx.restore();
     }
