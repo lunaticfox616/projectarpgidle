@@ -712,7 +712,7 @@
     let lastImpactSound = -Infinity, lastReadySound = -Infinity;
     function playImpactPunch(kind, crit = false) {
         const owner = liveOwner(), settings = owner?.settings;
-        const volume = Math.min(1, (settings?.soundVolume ?? 100) / 100);
+        const volume = .8 * Math.min(1, (settings?.soundVolume ?? 100) / 100);
         if (!owner || settings?.uiSounds === false || !(volume > 0) || document.hidden ||
             owner.isBackgroundCalculation || (w.navigator?.userActivation && !w.navigator.userActivation.hasBeenActive)) return;
         const now = performance.now(), ready = kind === 'ready', heavy = kind === 'heavy';
@@ -1229,72 +1229,10 @@
         syncSkillsTabSplitUi();
         syncSplitSkillHud();
         w.queueImportantSave?.({ skipCloudSync: true });
-        w.showGameToast?.(`[${w._t?.(name) || name}]을(를) 기본 스킬로 장착했습니다.`, { tone: 'info' });
         return true;
     }
 
-    let attackRoleFilter = 'all';
-    const runeLibrary = document.getElementById('rune-library');
-    let roleObserver, syncingRoles = false;
-
-    function createRoleFilter(list) {
-        const bar = document.createElement('div');
-        bar.id = 'split-attack-role-filter';
-        bar.setAttribute('role', 'group');
-        bar.setAttribute('aria-label', '스킬 역할 필터');
-        for (const [role, label] of Object.entries({ all: '전체', main: '주요 스킬', basic: '기본 스킬' })) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.roleFilter = role;
-            button.append(label + ' ', document.createElement('b'));
-            button.addEventListener('click', () => {
-                attackRoleFilter = role;
-                syncAttackRoleFilter();
-            });
-            bar.append(button);
-        }
-        list.before(bar);
-        return bar;
-    }
-
-    function syncAttackRoleFilter() {
-        const list = document.getElementById('ui-skills-list');
-        if (!list || !runeLibrary || syncingRoles) return;
-        syncingRoles = true;
-        try {
-            const bar = document.getElementById('split-attack-role-filter') || createRoleFilter(list);
-            const cards = list.querySelectorAll('article[data-attack-rune], article.sealed-gem-card');
-            const tab = runeLibrary.querySelector('#ui-skill-picker-tabs [data-picker-kind]:is([aria-selected="true"], .is-active, .active)');
-            const kind = tab?.dataset.pickerKind;
-            const show = !list.hidden && (kind ? kind === 'active' || kind === 'attack' : cards.length > 0);
-            if (bar.hidden === show) bar.hidden = !show;
-            const counts = { all: cards.length, main: 0, basic: 0 };
-            for (const card of cards) {
-                const name = card.dataset.attackRune || card.querySelector('[data-tile-unseal]')?.dataset.gemName;
-                const role = isBasicRune(name) ? 'basic' : 'main';
-                counts[role]++;
-                const hide = show && attackRoleFilter !== 'all' && role !== attackRoleFilter;
-                if (card.classList.contains('split-role-hidden') !== hide) card.classList.toggle('split-role-hidden', hide);
-            }
-            for (const button of bar.children) {
-                const role = button.dataset.roleFilter, count = String(counts[role]), active = String(role === attackRoleFilter);
-                if (button.lastElementChild.textContent !== count) button.lastElementChild.textContent = count;
-                if (button.getAttribute('aria-pressed') !== active) button.setAttribute('aria-pressed', active);
-            }
-        } finally {
-            roleObserver?.takeRecords?.();
-            syncingRoles = false;
-        }
-    }
-    if (runeLibrary) {
-        roleObserver = new MutationObserver(syncAttackRoleFilter);
-        roleObserver.observe(runeLibrary, { childList: true, subtree: true, attributes: true,
-            attributeFilter: ['class', 'hidden', 'aria-selected', 'data-attack-rune', 'data-gem-name'] });
-        syncAttackRoleFilter();
-    }
-
     function syncSkillsTabSplitUi(stats) {
-        syncAttackRoleFilter();
         const owner = liveOwner(), board = document.getElementById('ui-skill-board');
         if (!owner || !board) return;
         if (syncSavedLoadout(owner)) stats = null;
@@ -1360,7 +1298,15 @@
             const active = basic && name === basicName && !card.matches('.sealed-gem-card');
             if (card.classList.contains('is-equipped-basic') !== active) card.classList.toggle('is-equipped-basic', active);
             if (card.classList.contains('is-auto-basic-card') !== (basic && !active)) card.classList.toggle('is-auto-basic-card', basic && !active);
-            setLine(card, 'split-card-cd-badge', basic ? (active ? '기본 / 장착 중' : '기본 스킬') :
+            if (basic) {
+                setLine(card, 'gem-tile-worn', active && '✓');
+                const mark = card.querySelector('.gem-tile-worn');
+                if (mark && !mark.hasAttribute('role')) {
+                    mark.setAttribute('role', 'img');
+                    mark.setAttribute('aria-label', w._t('장착'));
+                }
+            }
+            setLine(card, 'split-card-cd-badge', basic ? w._t('기본 스킬') :
                 cd.isMain ? (cd.effectiveMs / 1000).toFixed(1) + '초' : '');
         }
     }

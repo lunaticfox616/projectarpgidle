@@ -43,8 +43,36 @@ export function rewardData(runtime, zone) {
     return `data-area-level="${level}" data-reward-xp="${xp}" data-reward-rune="${rune}" data-reward-loot="${loot}"`;
 }
 
-/** 착용 조건이 모자라 꺼진 장비의 칸은 회색으로만 보인다(2026-11-10 사용자: '조건 부족' 꼬리표는 지우고 그냥 회색으로). 까닭은 장비 설명의 요구 줄에 있다. */
+/** 비활성 장비의 요구치는 합산하지 않고, 최종 능력치에서 각 최고 요구치까지의 차이만 알린다. */
+function missingStats(runtime, disabled, totals) {
+    const { game, levelProgression, getStatName, _t } = runtime.deps;
+    const slots = Object.keys(disabled);
+    if (!slots.length) return '';
+    const highest = {};
+    let level = game.level;
+    for (const slot of slots) {
+        const req = levelProgression.requirements(game.equipment[slot]);
+        level = Math.max(level, req.level);
+        for (const [key, value] of Object.entries(req.attributes)) {
+            highest[key] = Math.max(highest[key] ?? 0, value);
+        }
+    }
+    const gaps = [];
+    if (level > game.level) gaps.push(_t('레벨') + ' ' + (level - game.level));
+    for (const [key, required] of Object.entries(highest)) {
+        const gap = required - (totals[key] ?? 0);
+        if (gap > 0) gaps.push(_t(getStatName(key)) + ' ' + Math.ceil(gap));
+    }
+    return gaps.length ? _t('{name} 부족', { name: gaps.join(', ') }) : _t('효과 비활성');
+}
+
 export function decorateSlots(runtime, root) {
-    const disabled = runtime.deps.combatEquipmentStats.evaluate(runtime.deps.game).disabled;
-    root.querySelectorAll('.equipment-slot').forEach(card => card.classList.toggle('equipment-requirements-unmet', !!disabled[card.dataset.slot]));
+    const { disabled, totals } = runtime.deps.combatEquipmentStats.evaluate(runtime.deps.game);
+    for (const card of root.querySelectorAll('.equipment-slot')) {
+        card.classList.toggle('equipment-requirements-unmet', !!disabled[card.dataset.slot]);
+    }
+    const warning = root.parentElement?.querySelector('#ui-equipment-shortage');
+    if (!warning) return;
+    const text = missingStats(runtime, disabled, totals);
+    if (warning.textContent !== text) warning.textContent = text;
 }

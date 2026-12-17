@@ -1,3 +1,4 @@
+import { materialButton } from './crafting-materials.mjs';
 import { palmKeys } from '../data/story-materials.mjs';
 import { finishHeld } from '../data/equipment-finishes.mjs';
 /** One slot: the picture, the held count in the corner, and the name, count and short effect on hover (stashTip).
@@ -7,12 +8,12 @@ function traceLabel(ctx,key) {
     const short=ctx.deps.ORB_DB[key].name.split('의 ')[0];
     return '<small class="cl-hand-label">'+esc(ctx,ctx.deps._t(short))+'</small>';
 }
-export function stashCellHtml(ctx, key, picked) {
+export function stashCellHtml(ctx, key, picked, shortcut=false) {
     if (!ctx.deps.craftingCatalogUi.visible(key)) return '<span class="cl-stash-cell is-blank" aria-hidden="true"></span>';
     const amount = finishHeld(ctx.deps.game.currencies,key), name = ctx.deps.craftingCatalogUi.name(key), omen = ctx.deps.CRAFT_OMENS.keys.includes(key);
     const on = omen ? picked.omen === key : picked.recipe === key;
     const count = amount.toLocaleString(ctx.deps.i18n.locale), held = (0, ctx.deps._t)('보유 {currencies}', { currencies: count });
-    return `<button type="button" id="cl-stash-${key}" class="cl-stash-cell${amount ? '' : ' is-empty'}${on ? ' is-on' : ''}" data-theme="${ctx.deps.craftingCatalogUi.theme(key)}"
+    return `<button type="button" id="cl-${shortcut?'quick':'stash'}-${key}" class="cl-stash-cell${amount ? '' : ' is-empty'}${on ? ' is-on' : ''}" data-theme="${ctx.deps.craftingCatalogUi.theme(key)}"
             ${omen ? 'data-omen' : 'data-recipe'}="${key}" aria-pressed="${on}" aria-label="${esc(ctx, name)}, ${esc(ctx, held)}" data-info-tooltip-anchor="1"
             onpointerenter="craftingStashUi.tip(event,'${key}')" onpointerleave="hideInfoTooltip()"><img src="${esc(ctx, ctx.deps.ORB_DB[key].icon)}" alt="" draggable="false">${traceLabel(ctx,key)}${amount ? `<b>${count}</b>` : ''}</button>`;
 }
@@ -44,23 +45,59 @@ export function stashGroupHtml(ctx, group, picked) {
 /** A tab: its currency's picture and name, and a gold mark when the chosen currency or the armed omen is in it. */
 export function stashTabHtml(ctx, tab, current, picked) {
     const keys = tab.groups.flatMap(group => group.keys);
-    const marked = keys.includes(picked.recipe) || keys.includes(picked.omen);
-    return `<button type="button" id="cl-stash-tab-${tab.id}" class="cl-stash-tab${marked ? ' has-pick' : ''}" role="tab" data-stash-tab="${tab.id}"
-            aria-selected="${tab === current}" aria-controls="cl-stash-page"><img src="${esc(ctx, ctx.deps.ORB_DB[tab.icon].icon)}" alt="" draggable="false"><span>${esc(ctx, (0, ctx.deps._t)(tab.label))}</span></button>`;
+    const marked = keys.includes(picked.recipe) || keys.includes(picked.omen) || (tab.id==='harvest' && picked.harvest && picked.harvest!=='none');
+    const icon=tab.id==='harvest'?ctx.deps.stumpBox.harvestPriceIcon(ctx.deps.getSporeCraftPriceKey('fire')):ctx.deps.ORB_DB[tab.icon].icon;
+    return `<button type="button" id="cl-stash-tab-${tab.id}" class="cl-stash-tab${marked ? ' has-pick' : ''}" role="tab" data-theme="${tab.id}" data-stash-tab="${tab.id}"
+            aria-selected="${tab === current}" aria-controls="cl-stash-page"><img src="${esc(ctx, icon)}" alt="" draggable="false"><span>${esc(ctx, (0, ctx.deps._t)(tab.label))}</span></button>`;
+}
+
+function quickMethods(ctx,picked) {
+    const t=ctx.deps._t, visible=ctx.deps.craftingCatalogUi.visible;
+    const keys=[...new Set([...picked.recent,'formlessDew','sapBud','goldenRule','pruningShears','blessing'])].filter(visible).slice(0,5);
+    if(!keys.length)return '';
+    return '<div class="cl-shortcuts" role="group" aria-label="'+esc(ctx,t('최근 선택과 기본 재화'))+'"><small>'+t('빠른 선택')+'</small><div class="cl-recent">'
+        +keys.map(key=>stashCellHtml(ctx,key,picked,true)).join('')+'</div></div>';
+}
+
+function harvestStock(ctx,picked) {
+    const {stumpBox:box,STUMP_BOX_HARVEST_CRAFT:rule,STUMP_BOX_COLORS:colors,game,_t:t}=ctx.deps;
+    const modes=ctx.deps.getAvailableSporeCraftModes();
+    const stock=(mode,price,label,tone)=>{
+        const held=box.harvestPriceHeld(game,price);
+        const ready=mode==='root'?ctx.deps.contentProgression.isUnlocked('advancedSpores'):modes.includes(mode);
+        return `<button type="button" class="cl-stock${held?'':' is-empty'}" data-stock-mode="${mode}"
+            aria-pressed="${mode===picked.harvest}" ${!ready||!held||picked.materialOnly?'disabled':''}>
+            <img src="${esc(ctx,box.harvestPriceIcon(price))}" alt=""><span style="color:${tone}">${esc(ctx,label)}</span>
+            <b>${held.toLocaleString(ctx.deps.i18n.locale)}</b></button>`;
+    };
+    const rows=Object.entries(rule.colors).map(([mode,color])=>
+        stock(mode,ctx.deps.getSporeCraftPriceKey(mode),t(colors[color].label),colors[color].tone));
+    rows.push(stock('root',box.harvestPriceKey(rule.riftKind),t('뿌리'),'var(--cl-gold)'));
+    return '<div class="cl-harvest-stock">'+rows.join('')+'</div><small class="cl-stock-note">'+
+        t('사용 가능한 식물 수입니다. 뿌리는 속성별 수량에 포함됩니다.')+'</small>';
+}
+
+function stashPage(ctx,current,picked) {
+    if(current.id==='harvest')return harvestStock(ctx,picked)+materialButton(ctx.deps,'harvest');
+    const groups=picked.materialOnly?current.groups.slice(0,1):current.groups;
+    const slots=groups.map(group=>stashGroupHtml(ctx,group,picked)).join('');
+    if(current.id!=='fossil')return slots;
+    return slots+materialButton(ctx.deps,'fossil');
 }
 
 /**
-* @param {{recipe: string, omen: string, jewel?:boolean}} picked the currency chosen for the craft and the armed omen ('' for none)
+* @param {{recipe: string, omen: string, jewel?:boolean, harvest?:string, materialOnly?:boolean, recent:string[]}} picked the currency chosen for the craft and the armed omen ('' for none)
 * @returns {string} the tab row and the shown tab's slots (first shown: the tab of the chosen currency)
 */
 export function stashHtml(ctx, picked) {
     ctx.deps.craftingCatalogUi.capture();
     if (picked.jewel) return jewelStash(ctx,picked);
-    const tabs=ctx.state.TABS;
+    const tabs=picked.materialOnly?ctx.state.TABS.filter(tab=>['fossil','harvest'].includes(tab.id)):ctx.state.TABS;
     const current = tabs.find(tab => tab.id === ctx.state.shownTab) || stashTabOf(ctx, picked.recipe) || tabs[0];
-    ctx.state.shownTab = current.id;
-    return `<div class="cl-stash-box"><div class="cl-stash-tabs" role="tablist" aria-label="${esc(ctx, (0, ctx.deps._t)('재화 보관함'))}">${tabs.map(tab => stashTabHtml(ctx, tab, current, picked)).join('')}</div>
-            <div class="cl-stash" id="cl-stash-page" role="tabpanel" aria-labelledby="cl-stash-tab-${current.id}">${current.groups.map(group => stashGroupHtml(ctx, group, picked)).join('')}</div></div>`;
+    if(!picked.materialOnly)ctx.state.shownTab = current.id;
+    const recent=picked.materialOnly?'':quickMethods(ctx,picked);
+    return `${recent}<div class="cl-stash-box" id="cl-stash-box"><div class="cl-stash-tabs" role="tablist" aria-label="${esc(ctx, ctx.deps._t('재화 보관함'))}">${tabs.map(tab => stashTabHtml(ctx, tab, current, picked)).join('')}</div>
+            <div class="cl-stash" id="cl-stash-page" role="tabpanel" aria-labelledby="cl-stash-tab-${current.id}">${stashPage(ctx,current,picked)}</div></div>`;
 }
 
 function jewelStash(ctx,picked) {

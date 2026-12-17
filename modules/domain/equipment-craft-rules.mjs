@@ -185,10 +185,21 @@ export function craftAffixHeader(env, rarity, count, used, item=null) {
 
 export function craftBasicRule(env, action) { return env.basicRules[action]; }
 
-export function craftBasicFits(env, item, action) {
-    const rule=craftBasicRule(env, action);
-    if (rule?.kind === 'add' && item.stats.some(stat => cordTag(stat)) && !craftLegalAddPool(env,item).length) return false;
-    return !!rule && item.rarity===rule.source && (rule.kind!=='add'||env.deps.getItemExplicitOptionCount(item)<openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP));
+function basicRarityReason(env, rule, action) {
+    if (action === 'alteration') return env.deps._t('일반 또는 마법 장비에만 사용할 수 있습니다.');
+    if (action === 'chaos') return env.deps._t('일반 또는 희귀 장비에만 사용할 수 있습니다.');
+    if (action === 'exalted') return env.deps._t('마법 또는 희귀 장비에만 사용할 수 있습니다.');
+    return rule.source === 'magic' ? env.deps._t('마법 장비에만 사용할 수 있습니다.') : env.deps._t('일반 장비에만 사용할 수 있습니다.');
+}
+
+export function craftBasicReason(env, item, action) {
+    const rule = craftBasicRule(env, action);
+    if (!rule) return env.deps._t('지원하지 않는 재화');
+    if (item.rarity !== rule.source) return basicRarityReason(env, rule, action);
+    if (rule.kind !== 'add') return '';
+    if (env.deps.getItemExplicitOptionCount(item) >= openLines(item,env.deps.EXPLICIT_AFFIX_LINE_CAP)) return env.deps._t('옵션이 가득 차 있습니다.');
+    return item.stats.some(stat => cordTag(stat)) && !craftLegalAddPool(env,item).length
+        ? env.deps._t('금줄로 막힌 계열 외에 추가할 옵션이 없습니다.') : '';
 }
 
 export function craftLegalAddPool(env, item) {

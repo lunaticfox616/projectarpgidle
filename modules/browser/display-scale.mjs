@@ -14,7 +14,12 @@ export function recommendedScale(deviceWidth, dpr) {
     const distance = step => Math.abs(deviceWidth / deviceMultiple(step, dpr) - 1920);
     return PC_SCALE_STEPS.filter(step => isCrispStep(step, dpr)).sort((a, b) => distance(a) - distance(b) || a - b)[0];
 }
+
+// CSS and uiDisplay.matches use the same portrait controls on tall mobile windows,
+// even when a tablet is wider than it is tall. Keep short landscape and PC unchanged.
 export function scaledMediaText(query, factor) {
-    return query.replace(/((?:min-|max-)?(?:width|height)\s*:\s*)([\d.]+)(px|em|rem)/g,
+    const layout = query.replace(/\(orientation:\s*portrait\)/g,
+        '((orientation: portrait) or ((max-width: 1080px) and (not (max-height: 600px))))');
+    return layout.replace(/((?:min-|max-)?(?:width|height)\s*:\s*)([\d.]+)(px|em|rem)/g,
         (_, prefix, value, unit) => `${prefix}${Number(value) * factor}${unit}`);
 }

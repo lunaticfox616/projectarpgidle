@@ -14,7 +14,7 @@ export function summaryOf(runtime, run, map) {
         mode:run.mode,hotkey:autoKey(runtime),locked:autoLocked(runtime),gx:hero.gx,gy:hero.gy,goalX:goal?goal.gx:-1,goalY:goal?goal.gy:-1,
         mobile:runtime.deps.document.body.classList.contains('mobile-battle-tab'),large:runtime.deps.document.getElementById('act-exploration-dialog').open,
         mini:!runtime.deps.document.getElementById('act-exploration-panel').hidden,
-        dock:mapDockVisible(runtime),portrait:!!runtime.state.mapDock.portrait?.matches};
+        dock:mapDockVisible(runtime),portrait:runtime.deps.document.body.classList.contains('mobile-story-navigation')};
 }
 
 export function render(runtime) {
@@ -22,7 +22,7 @@ export function render(runtime) {
     const panel=document.getElementById('act-exploration-panel');if(!panel)return;
     // toggleAttribute leaves an unchanged flag alone, so per-frame calls do not restyle the page.
     const run=runtime.deps.actExplorationState.current(runtime.deps.game);
-    const portraitHud=runtime.state.mapDock.portrait?.matches && document.body.matches('[data-ui-skin="rift"].mobile-battle-split');
+    const portraitHud=document.body.matches('[data-ui-skin="rift"].mobile-battle-split.mobile-story-navigation');
     const hideMiniMap=!run || portraitHud;
     if(hideMiniMap && !panel.hidden)releaseMapCanvas(runtime, document.getElementById('act-exploration-map'));
     panel.toggleAttribute('hidden',hideMiniMap);
@@ -50,9 +50,9 @@ export function refreshMaps(runtime, run, map) {
 }
 
 const mapDockVisible = runtime => {
-    const { panel, canvas, portrait, battle } = runtime.state.mapDock;
-    return !!(panel && canvas && portrait?.matches && battle?.classList.contains('active')
-        && runtime.deps.document.body.matches('[data-ui-skin="rift"].mobile-battle-split.combat-log-collapsed'));
+    const { panel, canvas, battle } = runtime.state.mapDock;
+    return !!(panel && canvas && battle?.classList.contains('active')
+        && runtime.deps.document.body.matches('[data-ui-skin="rift"].mobile-battle-split.mobile-story-navigation.combat-log-collapsed'));
 };
 
 /** 기록을 펼치거나 전투 탭을 나가면 약도 캔버스의 색 버퍼를 돌려준다. */

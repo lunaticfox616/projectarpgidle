@@ -18,7 +18,7 @@ function initialize(runtime) {
     runtime.state.unseen = new Set();
     runtime.state.REVEAL_MS = 900;
     runtime.state.lastTap = { id: '', at: 0 };
-    runtime.state.scrollLeft = null;
+    runtime.state.chartScroll = null;
     runtime.state.settled = false;
     runtime.state.centredOn = '';
     runtime.state.OUTER = Object.freeze(['outerSun', 'outerMoon']);

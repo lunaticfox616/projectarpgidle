@@ -78,15 +78,17 @@ const visualTables = {
 const getSupportRuneTone = name => supportRuneTone(name, visualTables);
 const getSupportRuneArtCell = name => supportRuneArtCell(name, SUPPORT_RUNE_ART_ORDER);
 // The dialog may outlive the current save: re-read game after await, then repeat the old admission checks.
-const applyFossilCraft = async () => {
+const applyFossilCraft = async (quantity = undefined) => {
+    const owner = game;
     const start = consumeDomainCommands(rules.prepareFossilRefinement(game), effects);
     if (start.refused) return start.value;
     const have = start.have;
-    const raw = await requestGameNumber({
+    const raw = quantity ?? await requestGameNumber({
         title: _t('미궁 화석 정제'),
         message: `한 번에 정제할 기본 화석 개수를 선택하세요.\n보유량: ${have}개`,
-        min: 1, max: have, value: have, confirmLabel: _t('정제')
+        min: 1, max: have, value: 1, confirmLabel: _t('정제')
     });
+    if (owner !== game || raw === null || Number(raw) > game.currencies.fossil) return;
     return consumeDomainCommands(rules.completeFossilRefinement(game, raw, have), effects);
 };
 const getSkyEnhancementUnlockId = rules.getSkyEnhancementUnlockId;

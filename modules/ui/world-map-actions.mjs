@@ -59,7 +59,7 @@ export function zoneHtml(runtime, entry) {
         + `background-size:${pct(runtime, W, bw)} ${pct(runtime, H, bh)};background-position:${pct(runtime, bx, W - bw)} ${pct(runtime, by, H - bh)}`;
     const hover = `onmouseenter="worldMapUi.link('${region.id}',true)" onfocus="worldMapUi.link('${region.id}',true)"`
         + ` onmouseleave="worldMapUi.link('${region.id}',false)" onblur="worldMapUi.link('${region.id}',false)"`;
-    const press = state.open ? `onclick="worldMapUi.pick('${region.id}')" ondblclick="${state.go}"` : 'aria-disabled="true"';
+    const press = state.open ? `onclick="if (worldMapUi.pick('${region.id}', event.detail)) { ${state.go} }"` : 'aria-disabled="true"';
     return `<button class="wm-zone ${pieceClasses(runtime, entry)}" data-wm="${region.id}" aria-label="${(0, runtime.deps.escapeHTML)(state.open ? state.title : lockedLabel(runtime))}" style="${style}" ${hover} ${press}></button>`;
 }
 
@@ -98,10 +98,12 @@ export function markHtml(runtime, entry) {
 
 /** 이름표: 자리(tag)는 그림 픽셀 단위라 지도 너비에 따라 소수 px이 되는데, 글이 번지지 않게 정수 px으로 반올림하고(round) 변형 대신 0 크기 상자의 flex 정렬로 가운데를 맞춘다. */
 export function tagHtml(runtime, entry) {
-    const { region, state } = entry, [cx] = centre(runtime, region.zone);
+    const { region, state } = entry, [cx, cy] = centre(runtime, region.zone);
+    const { width, height } = runtime.deps.WORLD_MAP;
     const body = state.open ? `${(0, runtime.deps.escapeHTML)(state.title)}${state.status ? `<small>${(0, runtime.deps.escapeHTML)(state.status)}</small>` : ''}` : (0, runtime.deps.escapeHTML)(lockedLabel(runtime));
-    const at = `left:round(nearest,${pct(runtime, region.tag[0], runtime.deps.WORLD_MAP.width)},1px);top:round(nearest,${pct(runtime, region.tag[1], runtime.deps.WORLD_MAP.height)},1px)`;
-    return `<span class="wm-tag ${region.tag[0] < cx ? 'is-left' : ''} ${pieceClasses(runtime, entry)}" data-wm="${region.id}" style="${at}"><span>${body}</span></span>`;
+    const rim = Math.min(cx, width - cx) < width / 3 ? 'is-rim' : '';
+    const at = `--wm-tag-x:${pct(runtime, region.tag[0], width)};--wm-tag-y:${pct(runtime, region.tag[1], height)};--wm-pin-x:${pct(runtime, cx, width)};--wm-pin-y:${pct(runtime, cy, height)}`;
+    return `<span class="wm-tag ${rim} ${region.tag[0] < cx ? 'is-left' : ''} ${pieceClasses(runtime, entry)}" data-wm="${region.id}" style="${at}"><span>${body}</span></span>`;
 }
 
 /** 한 그림에서 다른 그림으로: 누른 표식의 색이 뒤집히고, 그 자리에서 원이 퍼지며 새 그림이 덮은 뒤 넘어간다. box: 덮을 상자(지도), art: 새 그림, then: 넘어가기. */
@@ -172,14 +174,16 @@ export function link(runtime, id, on) {
     peek(runtime, on ? id : null);
 }
 
-/** 한 번 누름: 설명 칸에 고정. 전체를 다시 그리지 않고 표시만 바꾼다(두 번 누름의 둘째 누름이 같은 단추에 닿아야 dblclick이 온다). */
-export function pick(runtime, id) {
+/** 좁은 지도에서는 서로 다른 지역을 빠르게 눌러도 브라우저가 두 번째 탭을 더블클릭으로 센다. */
+export function pick(runtime, id, clicks = 0) {
+    const enter = clicks === 2 && runtime.state.picked === id;
     runtime.state.picked = id;
     const picker = runtime.deps.document.querySelector('#ui-exploration-atlas .wm-place-select');
     if (picker) picker.value = id;
     runtime.deps.document.querySelectorAll('#ui-exploration-atlas .is-picked').forEach(piece => piece.classList.remove('is-picked'));
     runtime.deps.document.querySelectorAll(`#ui-exploration-atlas [data-wm="${id}"]`).forEach(piece => piece.classList.add('is-picked'));
     peek(runtime, id);
+    return enter;
 }
 
 /** A story zone's act on the map (region.act is the act number, the zone index + 1); false when the map has no place for it. */

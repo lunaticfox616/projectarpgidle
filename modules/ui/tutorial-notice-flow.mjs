@@ -330,10 +330,6 @@ export function coachOpenGuidePane(runtime, action) {
 
 export function coachOpenEquipment(runtime) {
     (0, runtime.deps.switchItemSubtab)('item-tab-equip');
-    if ((0, runtime.deps.isMobilePrimaryNavigationEnabled)()) {
-        const bag = runtime.state.coachActive?.before?.keys ? runtime.state.coachActive.before.keys.length > 0 : runtime.deps.game.inventory.some(Boolean);
-        (0, runtime.deps.setEquipmentMobilePane)(bag ? 'inventory' : 'loadout');
-    }
 }
 
 export function coachCurrentTarget(runtime, action) {

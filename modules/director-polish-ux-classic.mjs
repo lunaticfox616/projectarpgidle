@@ -6,8 +6,8 @@
     //    - Places a separate compact "채팅" button inside .player-hud-shell beside the Bag button
     function installCombatFeedAndChatSplit() {
         const logBtn = document.getElementById('btn-combat-feed-tab');
-        const feed = document.querySelector('#tab-battle .combat-feed');
-        const hudShell = document.querySelector('#tab-battle .player-hud-shell');
+        const feed = document.querySelector('#battle-column .combat-feed');
+        const hudShell = document.querySelector('#battle-column .player-hud-shell');
         const gearBtn = document.getElementById('btn-combat-gear');
         if (!logBtn || logBtn.dataset.polishFeedSplitBound) return;
         logBtn.dataset.polishFeedSplitBound = '1';
@@ -181,50 +181,20 @@
         setTimeout(syncControls, 600);
     }
 
-    // 2. Equipment / Bag quick return bar & unified bottom-nav highlight:
-    //    Adds a matching top return bar inside #tab-items so opening via the bag icon lets you
-    //    return directly to battle with 1 click, and prevents "더보기" from falsely lighting up.
-    function installBagReturnBar() {
+    // Keep the More button inactive when the equipment tab owns the mobile navigation.
+    function installBagNavHighlight() {
         const tabItems = document.getElementById('tab-items');
-        if (!tabItems || document.getElementById('eq-portrait-return-bar')) return;
-
-        const bar = document.createElement('div');
-        bar.id = 'eq-portrait-return-bar';
-        bar.innerHTML =
-            '<span class="eq-return-title">' +
-                '<img class="eq-return-icon" src="assets/ui/pixel/nav-clean/equipment-normal.png" alt="" aria-hidden="true">' +
-                '<span>장비 · 가방</span>' +
-            '</span>' +
-            '<button type="button" class="eq-return-btn" aria-label="전투 화면으로 돌아가기">← 전투로</button>';
-
-        bar.querySelector('.eq-return-btn').addEventListener('click', () => {
-            if (typeof window.switchTab === 'function') window.switchTab('tab-battle');
-        });
-
-        const ensureReturnBarPinned = () => {
-            const shell = tabItems.querySelector(':scope > .merged-tab-shell');
-            if (shell) {
-                if (bar.parentElement !== tabItems || bar.nextElementSibling !== shell) {
-                    tabItems.insertBefore(bar, shell);
-                }
-            } else if (bar.parentElement !== tabItems) {
-                tabItems.prepend(bar);
-            }
-        };
-        ensureReturnBarPinned();
-
-        // Keep "더보기" (#btn-mobile-nav-more) from showing active glow when #tab-items is opened via bag icon
         const moreBtn = document.getElementById('btn-mobile-nav-more');
+        if (!tabItems || !moreBtn) return;
         const syncMoreHighlight = () => {
-            ensureReturnBarPinned();
-            if (!moreBtn || !tabItems) return;
             if (moreBtn.classList.contains('active') && tabItems.classList.contains('active') && !document.body.classList.contains('mobile-tab-drawer-open')) {
                 moreBtn.classList.remove('active');
             }
         };
+        syncMoreHighlight();
         const obs = new MutationObserver(syncMoreHighlight);
-        obs.observe(tabItems, { attributes: true, attributeFilter: ['class'], childList: true });
-        if (moreBtn) obs.observe(moreBtn, { attributes: true, attributeFilter: ['class'] });
+        obs.observe(tabItems, { attributes: true, attributeFilter: ['class'] });
+        obs.observe(moreBtn, { attributes: true, attributeFilter: ['class'] });
     }
 
     // 3. Collapsible tutorial coach card (#tutorial-action-card) & easier dismiss on #tutorial-overlay:
@@ -580,7 +550,7 @@
         installAwayTooltipStability();
         installAdaptiveBottomNav();
         installCombatFeedAndChatSplit();
-        installBagReturnBar();
+        installBagNavHighlight();
         installTutorialPolish();
         installTabScrollGuard();
         installTutorialSpotlight();

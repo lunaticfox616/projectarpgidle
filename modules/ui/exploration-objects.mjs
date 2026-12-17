@@ -158,7 +158,7 @@ export function createExplorationObjectActions(deps) {
     const actions=new ExplorationObjectActions(deps);
     return {
         append:actions.append.bind(actions), flushButtons:actions.flushButtons.bind(actions),
-        draw:actions.renderer.draw, drawGround:actions.renderer.drawGround,
+        draw:actions.renderer.draw, drawLabels:actions.renderer.drawLabels, drawGround:actions.renderer.drawGround,
         install:actions.install.bind(actions), dispose:actions.dispose.bind(actions)
     };
 }

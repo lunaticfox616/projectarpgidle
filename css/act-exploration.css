@@ -49,6 +49,9 @@
     #act-exploration-panel {--minimap-size:96px;top:88px;right:12px;}
     #act-exploration-panel #btn-act-exploration-map {width:20px;height:20px;right:-4px;bottom:-4px;}
     #act-exploration-map-large {max-height:55vh;}
+    #act-exploration-dialog #act-exploration-map-large[data-map-art="gothic-pixel"] {
+        width:100%;height:min(400px, 76vw, max(128px, calc(85dvh - 250px)));
+    }
 }
 
 @media (max-width: 1080px) and (orientation: portrait) {
@@ -66,5 +69,25 @@
         grid-column:auto;min-width:44px;min-height:44px;padding:4px;white-space:normal;overflow-wrap:anywhere;
     }
     #act-exploration-dialog .act-exploration-dialog-actions {margin-top:0;}
+}
+
+/* 높이가 낮을 때는 탐험 방식과 닫기를 지도 옆에 둔다. */
+@media(min-width:480px) and (max-height:600px) and (orientation:landscape) {
+    #act-exploration-dialog[open] {
+        display:grid;grid-template-columns:minmax(0,1fr) clamp(154px,24vw,204px);
+        grid-template-rows:auto auto minmax(0,1fr);gap:6px 12px;
+        box-sizing:border-box;width:760px;max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+        height:452px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        padding:14px;
+    }
+    #act-exploration-dialog .act-exploration-heading {grid-area:1/1;margin:0;}
+    #act-exploration-dialog #act-exploration-elite-guide {grid-area:2/1;margin:0;line-height:1.5;}
+    #act-exploration-dialog #act-exploration-map-large {grid-area:3/1;min-height:0;min-width:0;max-height:100%;place-self:center;}
+    #act-exploration-dialog[open] #act-exploration-map-large[data-map-art="gothic-pixel"] {width:100%;height:100%;}
+    #act-exploration-dialog .act-exploration-footer {grid-area:1/2/4/3;display:grid;align-content:center;gap:12px;}
+    #act-exploration-dialog .act-exploration-modes {grid-template-columns:1fr;gap:6px;margin:0;}
+    #act-exploration-dialog .act-exploration-dialog-actions {margin:0;gap:6px;}
+    #act-exploration-dialog .act-exploration-dialog-actions button {flex:auto;}
+    #act-exploration-dialog .act-exploration-footer button {min-height:44px;min-width:44px;padding:4px 6px;white-space:normal;overflow-wrap:anywhere;}
 }
 }

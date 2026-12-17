@@ -61,6 +61,7 @@ export class BattlefieldActors {
             this.drawActor(ctx, actor, state, dim);
             this.noteBody(actor, state);
         }
+        if (state.eventLabels) this.deps.exploration.objects.drawLabels(ctx, state);
         this.deps.readability.begin(state, visible);
     }
 

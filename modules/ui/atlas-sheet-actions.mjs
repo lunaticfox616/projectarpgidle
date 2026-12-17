@@ -30,6 +30,8 @@ export function noteFresh(runtime) {
 export function tap(runtime, id) {
     const now = runtime.deps.Date.now(), again = runtime.state.lastTap.id === id && now - runtime.state.lastTap.at < 450;
     runtime.state.lastTap = { id, at: now };
+    const list = runtime.deps.document.querySelector('#ui-atlas .as-band');
+    if (list) list.scrollTop = 0;
     if (again && runtime.deps.atlas.node(id)) runtime.deps.atlasUi.openNode(id); else runtime.deps.atlasUi.selectNode(id);
 }
 
@@ -152,23 +154,42 @@ export function chart(runtime, parts) {
             ${routesHtml(runtime, parts.node)}${compact ? '' : home}${marksHtml(runtime, parts.node)}${pins}</div>`;
 }
 
-/** 좁은 화면에서 천문도는 옆으로 민다. 다시 그리기 전에 민 자리를 적어 두고(rememberScroll), 그린 뒤에 그 자리로 돌린다(settle).
- * 고른 것이 바뀌었거나 처음 그릴 때는 고른 것(없으면 열린 지도, 켤 수 있는 시작 육분의)이 가운데 오게 선다. 자리를 잡아 준 적 없는 그림
- * (보이지 않는 탭에서 그려 너비가 0이었다)의 자리는 적지 않는다: 처음 보일 때 가운데로 선다. */
+/** 천문도를 다시 그릴 때 두 축과 지침 목록의 스크롤을 함께 기억한다. */
 export function rememberScroll(runtime) {
     const box = runtime.deps.document.querySelector('#ui-atlas .as-chart-box');
-    runtime.state.scrollLeft = box && runtime.state.settled ? box.scrollLeft : null;
+    runtime.state.chartScroll = box && runtime.state.settled
+        ? { left: box.scrollLeft, top: box.scrollTop, list: box.nextElementSibling.scrollTop } : null;
     runtime.state.settled = false;
 }
 
+function alignFocus(box, focus, first) {
+    const bounds = box.getBoundingClientRect(), target = focus.getBoundingClientRect();
+    const x = target.left + target.width / 2 - bounds.left, y = target.top + target.height / 2 - bounds.top;
+    if (first || x < 12 || x > box.clientWidth - 12) box.scrollLeft += x - box.clientWidth / 2;
+    if (first || y < 12 || y > box.clientHeight - 12) box.scrollTop += y - box.clientHeight / 2;
+}
+
+function restoreChart(box, state, key) {
+    if (state.settled) return true;
+    const previous = state.chartScroll;
+    if (!previous) return true;
+    box.scrollLeft = previous.left;
+    box.scrollTop = previous.top;
+    if (key !== state.centredOn) return true;
+    box.nextElementSibling.scrollTop = previous.list;
+    return false;
+}
+
+/** 처음 열거나 화면 밖 목적지로 바꿀 때만 가운데로 옮긴다.
+ * 첫 탭에 손가락 아래의 표식이 움직이면 같은 자리를 두 번 눌러 입장할 수 없다. */
 export function settle(runtime) {
     const box = runtime.deps.document.querySelector('#ui-atlas .as-chart-box');
-    if (!box || box.scrollWidth <= box.clientWidth) return;
+    if (!box || !box.clientWidth || !box.clientHeight) return;
+    const state = runtime.state;
+    if (state.settled && state.boxWidth === box.clientWidth && state.boxHeight === box.clientHeight) return;
     const focus = focusOf(box), key = focusKey(focus);
-    if (runtime.state.settled && key === runtime.state.centredOn) return; // 이 그림은 이미 자리를 잡았다(창 크기가 바뀌어 다시 불림): 그리기 전의 자리로 되돌리지 않는다
-    const centre = key !== runtime.state.centredOn || runtime.state.scrollLeft === null;
-    box.scrollLeft = centre && focus ? focus.offsetLeft - box.clientWidth / 2 : runtime.state.scrollLeft ?? box.scrollLeft;
-    Object.assign(runtime.state, { settled: true, centredOn: key });
+    if (restoreChart(box, state, key) && focus) alignFocus(box, focus, !state.settled && !state.chartScroll);
+    Object.assign(state, { settled: true, centredOn: key, boxWidth: box.clientWidth, boxHeight: box.clientHeight });
 }
 
 /** 가운데 세울 표식: 고른 것, 열린 싸움, 켤 수 있는 시작 육분의, 열린 지도 차례로. */

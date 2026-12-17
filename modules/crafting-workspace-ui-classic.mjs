@@ -6,6 +6,15 @@ const views = createCraftingViews({
     get game() { return window.GameModules.state.game; },
     get _t() { return _t; },
     get stumpBox() { return stumpBox; },
+    get STUMP_BOX_HARVEST_CRAFT() { return STUMP_BOX_HARVEST_CRAFT; },
+    get craftCurrencyUse() { return craftCurrencyUse; },
+    get STUMP_BOX_COLORS() { return STUMP_BOX_COLORS; },
+    get ROT_SPORE_STAT_IDS() { return ROT_SPORE_STAT_IDS; },
+    get applyCorruptSporeToSelectedItem() { return applyCorruptSporeToSelectedItem; },
+    get applyRiftSporeToSelectedItem() { return applyRiftSporeToSelectedItem; },
+    get applyFossilCraft() { return applyFossilCraft; },
+    get restorePrimalFossil() { return restorePrimalFossil; },
+    get refineFossilSurplus() { return refineFossilSurplus; },
     get getSporeCraftPriceKey() { return getSporeCraftPriceKey; },
     get bagItems() { return bagItems; },
     get craftingWorkspaceState() { return craftingWorkspaceState; },
@@ -24,6 +33,7 @@ const views = createCraftingViews({
     get queueImportantSave() { return queueImportantSave; },
     get craftingGoalOptions() { return craftingGoalOptions; },
     get equipmentCrafting() { return equipmentCrafting; },
+    get EXPLICIT_AFFIX_RULES() { return EXPLICIT_AFFIX_RULES; },
     get playerStatCache() { return playerStatCache; },
     get getOceanShardBlockReason() { return getOceanShardBlockReason; },
     get FOSSIL_DB() { return FOSSIL_DB; },
@@ -89,5 +99,4 @@ const views = createCraftingViews({
 const craftingCatalogUi = views.catalog;
 const craftingStashUi = views.stash;
 const craftingWorkspaceUi = views.workspace;
-const renderFossilWorkbench = views.fossils;
-safeExposeGlobals({ craftingCatalogUi, craftingStashUi, craftingWorkspaceUi, renderFossilWorkbench });
+safeExposeGlobals({ craftingCatalogUi, craftingStashUi, craftingWorkspaceUi });

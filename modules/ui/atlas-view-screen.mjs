@@ -99,7 +99,7 @@ export function render(runtime) {
     watchPanel(runtime, panel);
 }
 
-/** 천문도는 창 너비를 따른다: 휴대폰에서 옆으로 민 천문도가 처음 보일 때(보이지 않는 탭에서 그려 너비가 0이었다) 고른 곳을 가운데로 세운다. */
+/** 창 크기나 방향이 바뀌면 화면 밖으로 밀린 지도 표식을 찾는다. */
 export function watchPanel(runtime, panel) {
     if (runtime.state.panelObserver || typeof runtime.deps.ResizeObserver !== 'function') return;
     runtime.state.panelObserver = new runtime.deps.ResizeObserver(() => { if (panelOpen(runtime) && runtime.state.view === 'maps') runtime.deps.atlasSheetUi.settle(); });

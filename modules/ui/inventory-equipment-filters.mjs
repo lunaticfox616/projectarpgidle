@@ -1,4 +1,4 @@
-import { equipmentInventorySlot, setEquipmentSlotFilter, equipmentMobilePane } from '../state/search-filters.mjs';
+import { equipmentInventorySlot, setEquipmentSlotFilter } from '../state/search-filters.mjs';
 import { getInventoryRarityFilterKeys, getInventoryRarityFilter } from './static-inventory-filters.mjs';
 
 const ITEM_TAG_GROUPS = ['option', 'unique'];
@@ -145,21 +145,4 @@ export function setEquipmentInventoryView(runtime, key, value) {
     else if (ITEM_TAG_GROUPS.includes(key)) getItemTagSelection(runtime)[key] = String(value || '');
     else setEquipmentSlotFilter(runtime.deps.game, key, value);
     runtime.deps.updateStaticUI();
-}
-
-export function syncEquipmentMobilePane(runtime) {
-    const pane = equipmentMobilePane(runtime.deps.game);
-    const workspace = runtime.deps.document.querySelector('#item-tab-equip .equipment-workspace');
-    if (!workspace || workspace.dataset.mobilePane === pane) return;
-    workspace.dataset.mobilePane = pane;
-    for (const button of workspace.querySelectorAll('.eqw-pane-switch [data-pane]')) {
-        button.setAttribute('aria-pressed', String(button.dataset.pane === pane));
-    }
-}
-
-export function setEquipmentMobilePane(runtime, pane) {
-    if (!['inventory', 'loadout'].includes(pane)) return;
-    equipmentMobilePane(runtime.deps.game, pane);
-    syncEquipmentMobilePane(runtime);
-    if (typeof runtime.deps.saveGame === 'function') runtime.deps.saveGame({ skipCloudSync: true });
 }

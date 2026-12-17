@@ -1,25 +1,4 @@
 import { getCraftPickerBodyHtml } from './static-picker-cards.mjs';
-import { getCraftActionValidators } from './static-craft-admission.mjs';
-
-export function buildSporeSummaryHtml(runtime) {
-
-    const item = (0, runtime.deps.getSelectedCraftItem)();
-    const targetDisabled = !item || !(0, runtime.deps.isSporeCraftEquipment)(item);
-    const advanced = runtime.deps.contentProgression.isUnlocked('advancedSpores');
-    const riftBlock = item ? runtime.deps.equipmentCrafting.getRiftHarvestBlockReason(item) : '';
-    const rule = runtime.deps.STUMP_BOX_HARVEST_CRAFT;
-    const costs = [...rule.rot.map(color => [runtime.deps.stumpBox.harvestPriceKey('any', color), color]), [runtime.deps.stumpBox.harvestPriceKey(rule.riftKind), 'physical']];
-    const held = costs.map(([key, color]) => `<div class="orb-tone" style="padding:5px; border-width:1px; border-style:solid; --orb-tone:${runtime.deps.STUMP_BOX_COLORS[color].tone}; font-size:12px;">${runtime.deps.stumpBox.harvestPriceName(key)}<br><strong>x ${runtime.deps.stumpBox.harvestPriceHeld(runtime.deps.game, key)}</strong></div>`).join('');
-    return `<div class="craft-spores">
-            <div class="craft-spores-title">${(0, runtime.deps._t)('수확 재료')}</div>
-            <div style="display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px;">${held}</div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-                <button data-info-tooltip-anchor="1" onmouseenter="showSporeCraftTooltip(event,'corrupt')" onmousemove="showSporeCraftTooltip(event,'corrupt')" onmouseleave="hideInfoTooltip()" onclick="applyCorruptSporeToSelectedItem()" ${targetDisabled || !advanced ? 'disabled' : ''}>${(0, runtime.deps._t)('부패 수확 (화염, 냉기, 번개 식물 1씩)')}</button>
-                <button data-info-tooltip-anchor="1" onmouseenter="showSporeCraftTooltip(event,'rift')" onmousemove="showSporeCraftTooltip(event,'rift')" onmouseleave="hideInfoTooltip()" onclick="applyRiftSporeToSelectedItem()" ${targetDisabled || !advanced || riftBlock ? 'disabled' : ''}>${(0, runtime.deps._t)('균열 수확 (화석 1, 뿌리 1)')}</button>
-            </div>
-        </div>`;
-
-}
 
 export function getCraftEmptyStateHtml(runtime) {
 
@@ -35,11 +14,8 @@ export function getCraftTargetControlsHtml(runtime) {
 
 export function buildCraftActionButtons(runtime, item) {
 
-    let v = getCraftActionValidators(runtime, item);
-    let defs = [
-        { key:'baseUpgrade', label:(0, runtime.deps._t)('베이스 업그레이드'), onclick:'upgradeSelectedItemBase()' }
-    ];
-    return defs.map(d => `<button onclick="${d.onclick}" ${v[d.key] ? '' : 'disabled'}>${(0, runtime.deps._t)(d.label)}</button>`).join('');
+    const block = runtime.deps.getBaseUpgradeRefusal(item);
+    return `<button onclick="upgradeSelectedItemBase()" ${block ? 'disabled' : ''}>${runtime.deps._t('베이스 업그레이드')}</button>${block ? `<small class="cl-block cl-error">${runtime.deps.escapeHTML(runtime.deps._t(block))}</small>` : ''}`;
 
 }
 
@@ -52,7 +28,6 @@ export function renderStaticCrafting(runtime, itemsTabActive) {
             details=selectedUniqueEffectHtml+'<div class="craft-actions">'+equipSelectedButtonHtml+buildCraftActionButtons(runtime, selectedItem)+'</div>';
         }
         runtime.deps.craftingWorkspaceUi.render(false,{details,useState:runtime.handlers.getMobileCraftCurrencyUseState,targetControls:runtime.handlers.getCraftTargetControlsHtml,emptyState:runtime.handlers.getCraftEmptyStateHtml});
-        (0, runtime.deps.writeHtmlIfChanged)(runtime.deps.document.getElementById('ui-craft-spore-actions'), buildSporeSummaryHtml(runtime));
     }
 }
 

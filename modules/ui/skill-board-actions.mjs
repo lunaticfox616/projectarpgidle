@@ -80,7 +80,7 @@ export function renderBoard(runtime, stats) {
     const level = info.totalLevel > info.baseLevel ? `<small class="is-boosted">Lv.${(0, runtime.deps.formatValue)('', info.totalLevel)}</small>` : `<small>Lv.${info.totalLevel || 1}</small>`;
     return `<div class="skill-board-head"><span>${(0, runtime.deps._t)('주 공격')}</span><b>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(main))}</b>${level}</div>
         <div class="skill-board-linked-row">
-            <div class="skill-board-mobility">${runtime.handlers.renderSatellite('mobility', (0, runtime.deps._t)('이동'), runtime.deps.mobilitySkill.equipped())}</div>
+            <div class="skill-board-mobility" aria-live="polite">${runtime.handlers.renderSatellite('mobility', (0, runtime.deps._t)('이동'), runtime.deps.mobilitySkill.equipped())}</div>
             <div class="skill-board-main skill-board-stage element-${meta.className}">
                 <button type="button" class="skill-board-core active" data-board-pick="active" data-board-gem="${(0, runtime.deps.escapeHTML)(main)}" ${hoverHint(runtime, 'active', main)} aria-label="${(0, runtime.deps._t)('주 공격: {name}, 바꿀 룬 고르기', { name: (0, runtime.deps._t)(main) })}">${gemArt(runtime, main, 'skill-board-core-art')}</button>
             </div>${renderSummons(runtime, stats)}
@@ -118,9 +118,10 @@ export function renderSupports(runtime, stats) {
     const slots = supportSlotNames(runtime.deps.game, cap).map((name, index) => name ? renderSupportSlot(runtime, name, stats, index)
         : `<button type="button" class="support-slot is-empty" data-board-support-index="${index}" data-board-pick="support" aria-label="${(0, runtime.deps._t)('보조스킬룬 {index}번 칸', { index: index + 1 })}, ${(0, runtime.deps._t)('빈 칸')}"><i>+</i><b>${(0, runtime.deps._t)('빈 칸')}</b><span class="support-placement-note" hidden></span></button>`);
     slots.push(`<div class="support-slot is-lock" aria-label="${(0, runtime.deps._t)('다음 보조스킬룬 칸은 장비, 패시브로 늘어납니다')}"><i></i><b>${(0, runtime.deps._t)('다음 칸')}</b><small>${(0, runtime.deps._t)('장비, 패시브')}</small></div>`);
-    return `<div class="support-slots-head"><span>${(0, runtime.deps._t)('보조스킬룬')}</span><em>${(0, runtime.deps._t)('칸')} ${worn.length} / ${cap}</em>
+    return `<div class="support-picker-slots"><div class="support-slots-head"><span>${(0, runtime.deps._t)('보조스킬룬')}</span><em>${(0, runtime.deps._t)('칸')} ${worn.length} / ${cap}</em>
                 <div class="support-resonance" data-tip="${(0, runtime.deps.escapeHTML)(resonanceTip)}"><small>${(0, runtime.deps._t)('공명력')}</small><span class="support-resonance-bar"><i style="width:${fill}%"></i></span><b>${used}</b><small>/ ${resonanceCap}</small></div></div>
-            <div class="support-slots-row" data-support-cap="${cap}">${slots.join('')}</div>${runtime.deps.gemSelectionUi.skillSummary(runtime.state.focusedSkill.kind, focusedName(runtime), stats)}<div class="support-indicator-key">${(0, runtime.deps._t)('● 적용, ○ 태그 불일치, ◌ 빈 칸, ◉ 소환 대응 없음, ⊙ 사역룬 제외')}</div>`;
+            <div class="support-slots-row" data-support-cap="${cap}">${slots.join('')}</div></div>
+            <div class="support-overview">${runtime.deps.gemSelectionUi.skillSummary(runtime.state.focusedSkill.kind, focusedName(runtime), stats)}<div class="support-indicator-key">${(0, runtime.deps._t)('● 적용, ○ 태그 불일치, ◌ 빈 칸, ◉ 소환 대응 없음, ⊙ 사역룬 제외')}</div></div>`;
 }
 
 /** @param {object} stats current player stats (getPlayerStats). Rewrites the board only when its HTML changed. */
@@ -130,7 +131,12 @@ export function render(runtime, stats) {
     const boardHtml = renderBoard(runtime, stats);
     if (board.dataset.renderSig !== boardHtml) { board.innerHTML = boardHtml; board.dataset.renderSig = boardHtml; }
     const supportHtml = renderSupports(runtime, stats);
-    if (supports.dataset.renderSig !== supportHtml) { supports.innerHTML = supportHtml; supports.dataset.renderSig = supportHtml; }
+    if (supports.dataset.renderSig !== supportHtml) {
+        const scroll = supports.querySelector('.support-picker-slots')?.scrollTop;
+        supports.innerHTML = supportHtml;
+        supports.dataset.renderSig = supportHtml;
+        if (scroll) supports.querySelector('.support-picker-slots').scrollTop = scroll;
+    }
     // 고르는 칸 표시는 HTML 밖(data 속성)에 둔다: 칸을 바꿔도 보드를 다시 그리지 않아 방금 연 상세가 닫히지 않는다.
     runtime.deps.document.getElementById('skill-tab-equip').dataset.picking = runtime.state.pickerKind;
     runtime.deps.document.getElementById('ui-skill-picker-title').textContent = (0, runtime.deps._t)(runtime.state.PICKER_TITLES[runtime.state.pickerKind]);

@@ -1550,6 +1550,15 @@ body #tab-map .map-state-badge.recommended {
     color: #9f978b;
     line-height: 1.5;
   }
+  @media (min-width: 640px) {
+    #tab-social.is-feed-chat .social-empty-state {
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: 0 12px;
+    }
+    #tab-social.is-feed-chat .social-empty-state p { grid-column: 1; max-width: none; margin: 0; }
+    #tab-social.is-feed-chat .social-empty-state button { grid-area: 1 / 2 / 3; }
+  }
 
   #tab-social.is-feed-chat .social-empty-state button {
     min-height: 38px;

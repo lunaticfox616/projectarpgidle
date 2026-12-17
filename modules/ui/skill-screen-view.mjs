@@ -11,6 +11,9 @@ export function createSkillScreenView(deps) {
     runtime.handlers.renderGemLibrary = createRenderGemLibrary(runtime);
     runtime.api = { renderSkillGemScreen: runtime.handlers.renderSkillGemScreen , dispose: () => disposeSkillScreen(runtime) };
     listenView(runtime, runtime.deps.document, 'click', event => {
+        if (event.target.id === 'btn-rune-filter') return toggleRuneFilter(event.target);
+        const role = event.target.closest('#split-attack-role-filter [data-role-filter]');
+        if (role) return selectAttackRole(runtime, role);
         const tab = event.target.closest('[data-picker-kind]');
         if (tab && !tab.disabled) { runtime.deps.skillGemBoardUi.pick(tab.dataset.pickerKind); return; }
         const foldButton = event.target.closest('[data-gem-fold]');
@@ -37,8 +40,23 @@ export function createSkillScreenView(deps) {
     return runtime.api;
 }
 
+function selectAttackRole(runtime, button) {
+    if (runtime.state.attackRole === button.dataset.roleFilter) return;
+    runtime.state.attackRole = button.dataset.roleFilter;
+    runtime.deps.document.getElementById('ui-skills-list').scrollTop = 0;
+    (0, runtime.deps.updateStaticUI)();
+}
+
+function toggleRuneFilter(button) {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    const list = button.parentElement.querySelector('.skill-gem-library:not([hidden])');
+    if (open && list) list.scrollTop = 0;
+}
+
 function initialize(runtime) {
     runtime.state.lastSkillPanelRenderSignature = '';
+    runtime.state.attackRole = 'all';
     runtime.state.libraryPages = { skill: { index: 0, query: '' }, sealed: { index: 0, query: '' } };
     runtime.state.sealConfirmationPending = false;
     runtime.state.PICKER_TABS = Object.freeze([

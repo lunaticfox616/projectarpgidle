@@ -359,7 +359,7 @@
 }
 #tab-skills .skill-board-core.is-rune-drop-hover::before { inset: 5px; }
 /* The 16px board shares the painted circular socket across attack, mobility, and summon runes. */
-:is(html[data-stage-art="16px"] body, body.mobile-battle-split, body[data-play-preview="pc-simple"]) #tab-skills #ui-skill-board {
+html body[data-ui-skin] #tab-skills #ui-skill-board {
   --rune-socket-art: url("../assets/ui/pixel/skill-rune-socket-walnut.png");
   --skill-board-side-size: 48px;
   & .skill-board-core::after {
@@ -375,7 +375,7 @@
   & .skill-board-core.is-rune-drop-target { outline: 1px solid #97d7a0; outline-offset: 1px; }
   & .skill-board-core.is-rune-drop-hover { outline: 2px solid #b7f8cd; outline-offset: 1px; }
 }
-:is(html[data-stage-art="16px"] body, body.mobile-battle-split, body[data-play-preview="pc-simple"]) #tab-skills #ui-support-slots {
+html body[data-ui-skin] #tab-skills #ui-support-slots {
   --rune-socket-art: url("../assets/ui/pixel/support-rune-socket-walnut.png");
   --support-socket-overlay: none;
   --support-socket-focus: 1px solid #e7bc62;

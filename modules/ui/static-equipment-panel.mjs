@@ -31,7 +31,6 @@ export function renderEquipmentBagPanel(runtime, isItemRarityVisible, renderRari
 export function renderStaticEquipment(runtime, context) {
     const { itemsTabActive, pStats } = context;
     if (itemsTabActive) {
-        (0, runtime.deps.syncEquipmentMobilePane)();
         (0, runtime.deps.renderEquipmentLoadoutSummary)(pStats);
         if (runtime.deps.equipmentLoadoutUi) runtime.deps.equipmentLoadoutUi.render();
         (0, runtime.deps.renderPaperdoll)('ui-equip-list', false);

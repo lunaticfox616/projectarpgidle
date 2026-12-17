@@ -60,13 +60,6 @@ function breakdownHtml(runtime, { label, value, color, direct }) {
         `<dd${tip}>${escapeHTML(metricText(runtime, value))}</dd></div>`;
 }
 
-export function toggleLoadout(runtime, pane) {
-    const current=runtime.deps.game.settings.equipmentMobilePane;
-    if(pane===current)return;
-    (0, runtime.deps.setEquipmentMobilePane)(pane ?? (current==='loadout'?'inventory':'loadout'));
-    (0, runtime.deps.updateStaticUI)();
-}
-
 function renderBagCapacity(runtime) {
     const cap = runtime.deps.document.getElementById('ui-equipment-bag-capacity');
     if (cap) {
@@ -124,11 +117,29 @@ function updateVisibleRaritySalvage(runtime, tagPicked) {
         : _t('필터에서 켠 등급의 장비를 해체합니다. 칸을 골랐으면 그 칸만 해체합니다.');
 }
 
+/** 열린 가방 도구만 현재 탭 안에 맞춘다. 접힌 장비 창이나 전투 렌더에서는 레이아웃을 읽지 않는다. */
+export function fitBagTools(runtime) {
+    const menu = runtime.deps.document.querySelector('#item-tab-equip #eqw-bag-toolbar .eqw-rail-menu[open]');
+    const pane = menu?.closest('.merged-subtab-pane');
+    if (!pane || !pane.clientHeight) return;
+    const rail = menu.parentElement;
+    const bounds = pane.getBoundingClientRect(), anchor = rail.getBoundingClientRect();
+    const side = (0, runtime.deps.getComputedStyle)(rail).display === 'grid';
+    const above = anchor.top - bounds.top, below = bounds.bottom - anchor.bottom;
+    // 해체 메뉴 내용은 toggle이 전파된 뒤에 갱신된다. 현재 내용 높이 대신 펼쳐질 공간을 먼저 잡는다.
+    const top = Math.max(3, Math.min(above, bounds.height - 363));
+    const room = side ? bounds.height - top - 3 : Math.max(above, below) - 6;
+    menu.classList.toggle('opens-above', !side && above > below);
+    menu.style.setProperty('--eqw-menu-height', Math.max(44, Math.floor(room)) + 'px');
+    menu.style.setProperty('--eqw-menu-shift', Math.round(side ? top - above : 0) + 'px');
+}
+
 /** Opening one panel closes the others (the toggle event does not bubble, so the document listens in the capture phase). */
 export function keepOnePanel(runtime, event) {
     const menu = event.target;
     if (!menu.matches || !menu.matches(':is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-rail-menu') || !menu.open) return;
     runtime.deps.document.querySelectorAll(':is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-rail-menu[open]').forEach(other => { if (other !== menu) other.removeAttribute('open'); });
+    fitBagTools(runtime);
 }
 
 /** Esc, and the Android back key (it sends one, js/android-app-ui.js), closes an open panel before the window. */

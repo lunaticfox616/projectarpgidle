@@ -1,3 +1,4 @@
+import { affixKindBadge, storedAffixBadge } from './equipment-affix-kind.mjs';
 import { esc, selected, workspaceCoin, workspaceArmedOmen } from './crafting-workspace-selection.mjs';
 import { workspaceOmenOptions } from './crafting-workspace-markup.mjs';
 
@@ -7,11 +8,11 @@ export function studyWeightHtml(ctx, row, top) {
 }
 
 export function workspaceStudyRow(ctx, row, rules, top) {
-    const [kind,kindClass]=ctx.state.STUDY_KINDS[row.kind]||ctx.state.STUDY_KINDS.special, isGoal=studyGoalRow(ctx, row,rules);
+    const isGoal=studyGoalRow(ctx, row,rules);
     const name=`<span class="cl-study-name">${ctx.deps.statToneText.statLine(row.statId,row.name)}${isGoal?(0, ctx.deps._t)('<span class="cl-study-goal">목표</span>'):''}</span>`;
     // 범위의 끝은 거의 언제나 장비의 옵션 상한이라 줄마다 같다: 색은 머리말의 상한에만 둔다.
     const tier=row.maxTier?`T1~${row.maxTier}`:'고정';
-    return `<tr class="${row.allowed?'':'cl-pool-blocked'}${isGoal?' is-goal':''}" data-search="${esc(ctx, row.name+' '+row.tags.map(tag=>ctx.deps.AFFIX_TAG_LABELS[tag]).join(' '))}"><td>${name}<small>${row.tags.map(ctx.handlers.studyTagHtml).join('')}</small></td><td><span class="cl-study-kind ${kindClass}">${kind}</span></td><td>${tier}</td><td>${studyWeightHtml(ctx, row,top)}</td></tr>`;
+    return `<tr class="${row.allowed?'':'cl-pool-blocked'}${isGoal?' is-goal':''}" data-search="${esc(ctx, row.name+' '+row.tags.map(tag=>ctx.deps.AFFIX_TAG_LABELS[tag]).join(' '))}"><td>${name}<small>${row.tags.map(ctx.handlers.studyTagHtml).join('')}</small></td><td>${affixKindBadge(ctx.deps,row.kind,true)}</td><td>${tier}</td><td>${studyWeightHtml(ctx, row,top)}</td></tr>`;
 }
 
 export function workspaceStudyRows(ctx, rows, rules=[]) {
@@ -127,7 +128,7 @@ export function studyGoalRow(ctx, row, rules) { return rules.some(rule=>(rule.st
 export function studyGoalLine(ctx, stat, rules) { return rules.some(rule=>(rule.tag?[stat]:[stat,...(stat.extraStats||[]).map(extra=>({...extra,tier:stat.tier}))]).some(line=>ctx.deps.equipmentLootPolicy.lineMatchesRule(line,rule))); }
 
 /** A practice line in the item tooltip's look: the stat's colour, its tier badge; a line that meets a goal is marked. */
-export function workspaceStudyLineHtml(ctx, stat, rules) { return `<li${studyGoalLine(ctx, stat,rules)?' class="is-goal"':''}>${ctx.deps.statToneText.statLine(stat.id,`${stat.statName||(0, ctx.deps.getStatName)(stat.id)} +${(0, ctx.deps.formatValue)(stat.id,stat.val)}`)}${(0, ctx.deps.getItemAffixTierHtml)(stat)}</li>`; }
+export function workspaceStudyLineHtml(ctx, stat, rules) { return `<li${studyGoalLine(ctx, stat,rules)?' class="is-goal"':''}>${storedAffixBadge(ctx.deps,selected(ctx),stat)}${ctx.deps.statToneText.statLine(stat.id,`${stat.statName||(0, ctx.deps.getStatName)(stat.id)} +${(0, ctx.deps.formatValue)(stat.id,stat.val)}`)}${(0, ctx.deps.getItemAffixTierHtml)(stat)}</li>`; }
 
 /** Whether this practice result meets the goal (shown only when a goal is set). */
 export function workspaceStudyVerdict(ctx, result, rules) { return !rules.rules.length?'':ctx.deps.equipmentLootPolicy.matches(result,{settings:{equipmentTargets:rules}})?'<span class="cl-study-verdict is-hit">목표 달성</span>':'<span class="cl-study-verdict">목표 미달</span>'; }

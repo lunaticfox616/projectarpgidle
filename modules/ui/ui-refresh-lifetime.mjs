@@ -47,6 +47,11 @@ export function installUiRefreshEvents(runtime) {
     listenView(runtime, document, 'pointerdown', guard(runtime.handlers.beginUiPointerInteraction), true);
     listenView(runtime, document, 'pointerup', guard(runtime.handlers.finishUiPointerInteraction), true);
     listenView(runtime, document, 'pointercancel', guard(runtime.handlers.finishUiPointerInteraction), true);
+    // WebKit can finish a native drag without dispatching pointerup or pointercancel.
+    // DragEvent has no pointerId. Release the click guard on drop and on cancelled drags.
+    const finishDrag = guard(() => runtime.handlers.finishUiPointerInteraction());
+    listenView(runtime, document, 'drop', finishDrag, true);
+    listenView(runtime, document, 'dragend', finishDrag, true);
     listenView(runtime, document, 'focusout', guard(event => {
         if (event?.target?.tagName === 'SELECT' && runtime.state.uiRefreshQueued) {
             runtime.handlers.scheduleDeferredStaticUiFlush(0);

@@ -53,7 +53,7 @@ export function craftGoalEligible(env, item, recipe) {
     if(recipe.kind==='fossil')return env.deps.FOSSIL_DB.some(row=>row.key===recipe.key);
     if(!Object.hasOwn(env.deps.ORB_DB,recipe.key))return false;
     const action=env.deps.equipmentCrafting.resolveAction(recipe.key,item.rarity);
-    return env.deps.equipmentCrafting.basicFits(item,action);
+    return !env.deps.equipmentCrafting.basicReason(item,action);
 }
 
 export function craftGoalGet(env, item, recipe, mode, omen = null) {
