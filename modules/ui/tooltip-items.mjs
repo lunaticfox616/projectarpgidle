@@ -1,3 +1,4 @@
+import { storedAffixBadge } from './equipment-affix-kind.mjs';
 import { storyItemLine } from './story-gear-lines.mjs';
 import { finishEffectText } from '../data/equipment-finishes.mjs';
 import { getItemSlotDisplayLabel, getItemDropRegionLineHtml, getUniqueEffectApplicationHint, getItemStatRollRangeHtml, getHoneyLockBadgeHtml } from './tooltip-item-details.mjs';
@@ -104,18 +105,19 @@ function appendItemExplicitStats(runtime, html, context) {
         html += itemExplicitAffixHeaderHtml(runtime, item, explicitStats.length);
         explicitStats.forEach(stat => {
             let statKey = stat && (stat.id || stat.stat);
+            const side = storedAffixBadge(runtime.deps, item, stat);
             let tierText = getItemAffixTierHtml(runtime, stat);
             let rangeText = `${getItemStatRollRangeHtml(runtime, stat)}${tierText}`;
             let honeyLockText = getHoneyLockBadgeHtml(runtime, stat) + runtime.deps.emberCorruptionUi.scaleBadgeHtml(stat) + runtime.deps.itemInfluencesUi.lineBadgeHtml(item, stat);
             const effect = finishEffectText(stat, runtime.deps._t);
             if (effect) {
-                html += '<div class="tooltip-line">'+runtime.deps.escapeHTML(effect)+tierText+honeyLockText+'</div>';
+                html += '<div class="tooltip-line">'+side+runtime.deps.escapeHTML(effect)+tierText+honeyLockText+'</div>';
                 return;
             }
             let label = itemTooltipAffixLabel(runtime, stat, statKey);   // the stat name goes through the language pack (2026-11-03)
             // 복합 옵션은 한 줄에 두 스탯까지 표기하고, 듀얼+복합처럼 길어지는 경우 다음 줄로 넘긴다.
             if (Array.isArray(stat.extraStats) && stat.extraStats.length > 0) {
-                let parts = [`<span${affixClass(statKey)} style="color:${resolveItemStatTone(statKey)};">${(0, runtime.deps.escapeHTML)((0, runtime.deps.getStatName)(statKey))} +${(0, runtime.deps.formatValue)(statKey, stat.val)}</span>`];
+                let parts = [`${side}<span${affixClass(statKey)} style="color:${resolveItemStatTone(statKey)};">${(0, runtime.deps.escapeHTML)((0, runtime.deps.getStatName)(statKey))} +${(0, runtime.deps.formatValue)(statKey, stat.val)}</span>`];
                 stat.extraStats.forEach(extra => {
                     let exKey = extra && (extra.id || extra.stat);
                     parts.push(`<span${affixClass(exKey)} style="color:${resolveItemStatTone(exKey)};">${(0, runtime.deps.escapeHTML)((0, runtime.deps.getStatName)(exKey))} +${(0, runtime.deps.formatValue)(exKey, extra.val)}</span>`);
@@ -129,7 +131,7 @@ function appendItemExplicitStats(runtime, html, context) {
                 }
                 return;
             }
-            html += `<div class="tooltip-line"><span${affixClass(statKey)} style="color:${resolveItemStatTone(statKey)};">${label} +${(0, runtime.deps.formatValue)(statKey, stat.val)}</span>${rangeText}${honeyLockText}</div>`;
+            html += `<div class="tooltip-line">${side}<span${affixClass(statKey)} style="color:${resolveItemStatTone(statKey)};">${label} +${(0, runtime.deps.formatValue)(statKey, stat.val)}</span>${rangeText}${honeyLockText}</div>`;
         });
     } else {
         html += runtime.deps.itemTooltipRules.emptyExplicitHtml(item);

@@ -38,7 +38,7 @@ export function craftPickerDim(ctx, host) {
 */
 export function craftPickerMount(ctx, body, kind, picks) {
     const parts = craftPickerParts(ctx, kind);
-    body.innerHTML = `<div id="craft-equip-host" data-kind="${kind}"><div class="equipment-window" data-mobile-pane="${kind === 'equip' ? 'loadout' : 'inventory'}"></div></div>`;
+    body.innerHTML = `<div id="craft-equip-host" data-kind="${kind}"><div class="equipment-window"></div></div>`;
     const host = body.firstElementChild;
     [...ctx.state.HELD, 'click'].forEach(type => host.addEventListener(type, ctx.handlers.craftPickerPress, true));
     ctx.deps.equipmentInventoryInteraction.focus(null);

@@ -1,14 +1,19 @@
 
 
+export function honeyBlockReason(item) {
+    const stats = Array.isArray(item.stats) ? item.stats : [];
+    if (stats.length < 4) return '벌꿀 고정은 추가 옵션이 4개 이상일 때만 사용할 수 있습니다.';
+    if (stats.some(stat => stat?.lockedByHoney)) return '이 장비에는 이미 고정 옵션이 있습니다.';
+    return stats.some(stat => stat && !stat.lockedByRift) ? '' : '고정 가능한 옵션이 없습니다.';
+}
+
 export function* workshopApplyEnchantedHoney(env, owner, item) {
     if (!item) return (yield { kind: 'workshopLog', args: [env.deps._t('먼저 아이템을 선택하세요.'), 'attack-monster'] });
     if (item.fusedRelic) return (yield { kind: 'workshopLog', args: [env.deps._t('융합 유물은 시간에 굳어, 황금률/잿불가지/축복의 꽃잎만 받아들입니다.'), 'attack-monster'] });
     if ((owner.currencies.enchantedHoney || 0) <= 0) return (yield { kind: 'workshopLog', args: [env.deps._t('마력 깃든 벌꿀이 부족합니다.'), 'attack-monster'] });
-    item.stats = Array.isArray(item.stats) ? item.stats : [];
-    if (item.stats.length < 4) return (yield { kind: 'workshopLog', args: [env.deps._t('벌꿀 고정은 추가 옵션이 4개 이상일 때만 사용할 수 있습니다.'), 'attack-monster'] });
-    if (item.stats.some(stat => stat && stat.lockedByHoney)) return (yield { kind: 'workshopLog', args: [env.deps._t('이 장비에는 이미 고정 옵션이 있습니다.'), 'attack-monster'] });
-    let candidates = item.stats.filter(stat => stat && !stat.lockedByRift);
-    if (candidates.length <= 0) return (yield { kind: 'workshopLog', args: [env.deps._t('고정 가능한 옵션이 없습니다.'), 'attack-monster'] });
+    const reason = honeyBlockReason(item);
+    if (reason) return yield { kind: 'workshopLog', args: [env.deps._t(reason), 'attack-monster'] };
+    const candidates = item.stats.filter(stat => stat && !stat.lockedByRift);
     let pick = candidates[Math.floor(Math.random() * candidates.length)];
     pick.lockedByHoney = true;
     owner.currencies.enchantedHoney--;

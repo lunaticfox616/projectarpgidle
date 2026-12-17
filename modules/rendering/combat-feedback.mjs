@@ -287,7 +287,12 @@ class CombatFeedbackRenderer {
     }
 
     objectReward(detail) {
-        if (!this.active || detail.kind !== 'reward' || !detail.cell || this.deps.background()) return;
+        if (!this.active || !detail.cell || this.deps.background()) return;
+        if (detail.objectKind==='bell' && detail.kind==='spawn') {
+            this.deps.addBattleFx('objectReward',{cell:detail.cell,objectKind:detail.breach?'crate':'bell',duration:460});
+            return;
+        }
+        if (detail.kind !== 'reward') return;
         this.deps.addBattleFx('objectReward', { cell: detail.cell, objectKind: detail.objectKind, grade: detail.grade, duration: 460 });
     }
 

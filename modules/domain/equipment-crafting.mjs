@@ -3,7 +3,7 @@ import { finishInspectItem, finishApplyToItem, finishExchangeMaterial, finishLeg
 import { finishRules } from '../data/equipment-finishes.mjs';
 import { craftLegalAddPool } from './equipment-craft-rules.mjs';
 // Callers supply item/state; ordinary payment, persistence and UI remain outside this service.
-import { craftBasicRule, craftBasicFits, craftGetSource, craftGetLabel, craftFilterSporeMods, craftResolveAction, craftGetBlockReason, craftGetSporeBlockReason, craftGetFossilBlockReason, craftGetRiftHarvestBlockReason, craftGetFossilUseReason, craftAffixKind, craftStoredAffixKind, craftKeptOnReroll, craftAffixCounts, craftAffixRoom, craftFitsRoom, craftPickReplacement, craftAffixHeader, craftBuildLockReason } from './equipment-craft-rules.mjs';
+import { craftBasicRule, craftBasicReason, craftGetSource, craftGetLabel, craftFilterSporeMods, craftResolveAction, craftGetBlockReason, craftGetSporeBlockReason, craftGetFossilBlockReason, craftGetRiftHarvestBlockReason, craftGetFossilUseReason, craftAffixKind, craftStoredAffixKind, craftKeptOnReroll, craftAffixCounts, craftAffixRoom, craftFitsRoom, craftPickReplacement, craftAffixHeader, craftBuildLockReason } from './equipment-craft-rules.mjs';
 import { craftApplyBasic, craftCraftBasic, craftPendingChoice, craftChoiceWaitReason, craftFossilCraftReason, craftPickChoice, craftNormalizeImprint, craftEngraveReason, craftEngrave, craftRestoreReason, craftRestoreImprint } from './equipment-craft-results.mjs';
 import { craftSporePool, craftPickSporeMod, craftRollSporeLine, craftOmenSpec, craftArmOmen, craftOmenFits, craftOmenReason, craftArmedSideReason, craftOnOmenSide, craftFilterOmenMods, craftWeighOmenPool, craftOmenFor, craftSpendOmen, craftPickAddMod, craftPickPruneLine } from './equipment-craft-omens.mjs';
 
@@ -44,7 +44,7 @@ export function createEquipmentCrafting(deps) {
         basicAddPool: item  => craftLegalAddPool(env, item),
         rerollActions: env.rerollActions,
         basicRule: (...args) => craftBasicRule(env, ...args),
-        basicFits: (...args) => craftBasicFits(env, ...args),
+        basicReason: (...args) => craftBasicReason(env, ...args),
         applyBasic: (...args) => craftApplyBasic(env, ...args),
         sporePool: (...args) => craftSporePool(env, ...args),
         pickSporeMod: (...args) => craftPickSporeMod(env, ...args),

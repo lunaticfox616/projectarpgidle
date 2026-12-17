@@ -50,7 +50,7 @@
     .eqw-card,
     #item-tab-equip .equipment-window :is(.eqw-doll-card, .eqw-bag-card, .eqw-mobile-loadouts),
     #stump-equip-host .equipment-window .eqw-bag-card,
-    #tab-items :is(.gear-route-bar, #equipment-live-battle, #equipment-live-battle button),
+    #tab-items .gear-route-bar,
     #ui-exploration-atlas,
     #ui-atlas .atlas-shell,
     #tab-map :is(.map-overview-card, .exploration-toolbar),
@@ -190,67 +190,6 @@ img[src*="assets/items/pixel-32/"] {
     filter: saturate(0.45) brightness(0.55);
 }
 
-/* Quick return-to-battle header bar inside #tab-items ONLY when native #equipment-live-battle is not already shown */
-#eq-portrait-return-bar {
-    display: none;
-}
-body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active > #equipment-live-battle:not([hidden]))) #eq-portrait-return-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 5px 8px;
-    margin-bottom: 4px;
-    background: linear-gradient(180deg, #211a14, #14100d);
-    border: 1px solid #6e5539;
-    border-radius: 4px;
-    color: #efe0c2;
-    font-size: 12px;
-}
-/* Keep native #equipment-live-battle compact in portrait mode */
-@media (max-width: 1080px) and (orientation: portrait) {
-    :root body.mobile-story-navigation #item-tab-equip > #equipment-live-battle {
-        min-height: 36px;
-        margin-bottom: 4px;
-        padding: 2px 4px 2px 8px;
-    }
-    :root body.mobile-story-navigation #item-tab-equip > #equipment-live-battle > button {
-        min-height: 30px;
-        height: 30px;
-        padding: 0 10px;
-        font-size: 11.5px;
-    }
-}
-#eq-portrait-return-bar .eq-return-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
-    color: #f3d79e;
-}
-#eq-portrait-return-bar .eq-return-icon {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-    image-rendering: auto;
-}
-#eq-portrait-return-bar .eq-return-btn {
-    min-height: 28px;
-    padding: 3px 10px;
-    border: 1px solid #8a6b45;
-    border-radius: 4px;
-    background: linear-gradient(180deg, #33261a, #1f1710);
-    color: #f6e3be;
-    font: inherit;
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-}
-#eq-portrait-return-bar .eq-return-btn:hover {
-    border-color: #d7ad69;
-    background: linear-gradient(180deg, #4b3722, #2b2015);
-    color: #fff3d6;
-}
 
 /* =========================================================================
  * 3. COMPACT, TRANSLUCENT, COLLAPSIBLE TUTORIAL OVERLAYS
@@ -1158,9 +1097,7 @@ body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active >
     :root body.mobile-primary-navigation:not(.startup-active) :is(#tab-items.active, #tab-skills.active:not(.merged-subtab-pane)) {
         padding: 6px 8px 6px;
     }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-items.active > #eq-portrait-return-bar {
-        flex: 0 0 auto;
-    }
+
     :root body.mobile-primary-navigation:not(.startup-active) #tab-items.active > .merged-tab-shell {
         flex: 1 1 0;
         min-height: 0;
@@ -1223,129 +1160,7 @@ body.mobile-story-navigation #tab-items.active:not(:has(#item-tab-equip.active >
         align-items: stretch;
         overflow: visible;
     }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active > #skill-tab-equip.active > .skill-board-layout {
-        flex: 1 1 0;
-        min-height: 0;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-        overflow: visible;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-equipped {
-        flex: 0 1 auto;
-        width: 100%;
-        min-height: 0;
-        max-height: 36dvh;
-        box-sizing: border-box;
-        overflow-y: auto;
-        overflow-x: hidden;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills[data-rune-pane="board"].active #skill-tab-equip:not([data-picking="support"]) #rune-equipped {
-        flex: 1 1 0;
-        max-height: none;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library.skill-picker {
-        flex: 1 1 0;
-        width: 100%;
-        min-height: 0;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        overflow: visible;
-        padding: 10px 10px 8px;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills[data-rune-pane="board"].active #skill-tab-equip:not([data-picking="support"]) #rune-library.skill-picker {
-        display: none;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #ui-skill-picker-tabs {
-        flex: 0 0 auto;
-        margin-bottom: 5px;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library .skill-picker-tab {
-        min-height: 38px;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > .skill-picker-head {
-        flex: 0 0 auto;
-        margin-bottom: 5px;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #attack-board-status {
-        flex: 0 0 auto;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #support-board-detail:not([hidden]) {
-        flex: 0 0 auto;
-        max-height: 34%;
-        margin-top: 6px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > :is(#ui-skills-list, #ui-support-list):not([hidden]) {
-        flex: 1 1 0;
-        width: 100%;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-        --search-results-display: grid;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > :is(#ui-skills-list, #ui-support-list):not([hidden]) > .search-filter-panel {
-        flex: 0 0 auto;
-        margin-bottom: 0 !important;
-        padding: 5px;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library .search-filter-input {
-        min-height: 32px;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library .search-action-row button {
-        min-height: 30px;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > :is(#ui-skills-list, #ui-support-list):not([hidden]) > .search-result-list {
-        flex: 1 1 0;
-        width: 100%;
-        min-height: 0;
-        max-height: none;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) repeat(3, round(down, calc((100% - 18px) / 4), 1px));
-        align-content: start;
-        gap: 6px;
-        overflow-y: auto;
-        overflow-x: hidden;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
-        padding: 1px 3px 4px 1px;
-        box-sizing: border-box;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #ui-sealed-list:not([hidden]) {
-        flex: 1 1 0;
-        width: 100%;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-        overflow-y: auto;
-        overflow-x: hidden;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        scrollbar-color: #7c6443 rgba(12, 10, 8, 0.55);
-        padding: 1px 3px 4px 1px;
-        box-sizing: border-box;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #ui-sealed-list .sealed-library-head {
-        flex: 0 0 auto;
-    }
-    :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active #rune-library > #ui-sealed-list .sealed-library-grid {
-        grid-template-columns: minmax(0, 1fr) repeat(3, round(down, calc((100% - 18px) / 4), 1px));
-    }
+
     :root body.mobile-primary-navigation:not(.startup-active) #tab-skills.active > :is(#skill-tab-enhance.active, #skill-tab-condition.active) {
         flex: 1 1 0;
         width: 100%;
@@ -2942,38 +2757,8 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
 #tab-skills #skill-tab-equip .skill-board-basic-tile .split-basic-change { justify-self: center; border-color: #80633a; color: #ecd8ad; }
 #tab-skills #skill-tab-equip #ui-skills-list .is-equipped-basic > .split-card-cd-badge { border-color: #879b69; color: #dbefb6; background: #253024; }
 .split-basic-support-note { margin-top: 4px; color: #d1c1a8; }
-#split-attack-role-filter {
-    display: flex;
-    flex: 0 0 auto;
-    gap: 3px;
-    margin-bottom: 6px;
-    padding: 3px;
-    border: 1px solid #725737;
-    border-radius: 3px;
-    background: #1d1714;
-}
-#split-attack-role-filter[hidden], #ui-skills-list .split-role-hidden { display: none !important; }
-#split-attack-role-filter > button {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 30px;
-    padding: 2px 4px;
-    border: 1px solid transparent;
-    border-radius: 2px;
-    background: transparent;
-    color: #cdbd9f;
-    font: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-#split-attack-role-filter > button[aria-pressed="true"] {
-    border-color: #ae8651;
-    background: linear-gradient(#503b23, #2e2119);
-    color: #ffe1ac;
-}
-#split-attack-role-filter b { font-variant-numeric: tabular-nums; }
-#split-attack-role-filter > button:focus-visible { outline: 2px solid #e4bb7c; outline-offset: -2px; }
+
+
 @media (max-width: 560px) {
     #loop-hero-select-grid.is-starter-set-pick { grid-template-columns: minmax(0, 1fr); gap: 7px; }
     #loop-hero-select-grid .starter-set-choice { grid-template: auto auto auto / repeat(2, minmax(0, 1fr)); gap: 5px 10px; padding: 8px 10px; }

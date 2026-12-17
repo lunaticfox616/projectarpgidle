@@ -71,7 +71,7 @@ class FeedbackAudio {
                 compressor.threshold.value = -16; compressor.knee.value = 12;
                 compressor.ratio.value = 4; compressor.attack.value = .003; compressor.release.value = .12;
                 // 심해의 먹먹한 소리(updateMuffle): 평소에는 거의 열려 있는 저역 통과 거름
-                this.muffle = this.context.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000;
+                this.muffle = this.context.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = this.inputs.muffleCutoff();
                 this.master.connect(this.muffle); this.muffle.connect(compressor); compressor.connect(this.context.destination);
                 void this.loadBank();
             }
@@ -170,13 +170,14 @@ class FeedbackAudio {
     }
 
     synthReward(kind, notes) {
-        const spec = {group:kind, cooldown:90};
+        const bright = kind === 'craftHigh';
+        const spec = {group:kind, cooldown:bright ? 480 : 90};
         if (this.inputs.hidden() || this.throttled(spec)) return;
         const start = this.context.currentTime;
         for (const [index, hz] of notes.entries()) {
             if (!this.makeRoom(2)) break;
             const node = this.context.createOscillator(), gain = this.context.createGain();
-            const at = start + .024 * index, duration = kind === 'temperStrike' ? .16 : .34;
+            const at = start + (bright ? .055 : .024) * index, duration = kind === 'temperStrike' ? .16 : .34;
             node.type = kind === 'threadPluck' || kind === 'temperStrike' ? 'triangle' : 'sine';
             node.frequency.setValueAtTime(hz, at);
             gain.gain.setValueAtTime(.0001, start);
@@ -212,7 +213,7 @@ class FeedbackAudio {
 }
 
 const REWARD_NOTES = {threadPluck:[392,784],threadRing:[880,2240],threadChord:[523,659,784],
-    temperStrike:[176,717],goldenKnot:[523,1047,1568]};
+    temperStrike:[176,717],craftHigh:[587,740,880],goldenKnot:[523,1047,1568]};
 
 export function createFeedbackAudio(environment, inputs) {
     const core = new FeedbackAudio(environment, inputs);

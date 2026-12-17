@@ -1,5 +1,5 @@
 import { craftingPayment } from './crafting-payment.mjs';
-import { createCurrencyFits, currencyBlockReason, currencyAddonReason, planCurrencyCraft } from './craft-currency-admission.mjs';
+import { createCurrencyChecks, currencyBlockReason, currencyAddonReason, planCurrencyCraft } from './craft-currency-admission.mjs';
 import { applyCurrencyCraft } from './craft-currency-effects.mjs';
 import { craftHarvestPriceKey } from './craft-harvest.mjs';
 
@@ -36,7 +36,7 @@ function finishCurrencyCraft(deps, owner, item, payment, run) {
 
 /** Item selection is a UI concern; every call supplies its owner and selected item. */
 export function createCraftCurrencyUse(deps) {
-    const env = { deps, fits: createCurrencyFits(deps) };
+    const env = { deps, checks: createCurrencyChecks(deps) };
     return Object.freeze({
         use: (owner, currencyKey, item) => useCurrency(env, owner, currencyKey, item),
         blockReason: (owner, item, action) => currencyBlockReason(env, owner, item, action),

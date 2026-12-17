@@ -953,30 +953,21 @@
         </div>
 
         <div id="item-tab-equip" class="subtab-content active">
-            <div id="equipment-live-battle" role="group" aria-label="전투 로그" data-i18n-attr="aria-label">
-                <strong id="equipment-live-battle-status" role="status"></strong>
-                <span id="equipment-live-battle-message"></span>
-                <button type="button" onclick="switchTab('tab-battle')" aria-label="전투로 돌아가기" data-i18n data-i18n-attr="aria-label">전투</button>
+            <div class="eqw-loadout-bar">
+                <div id="ui-equipment-loadout-summary" class="equipment-loadout-summary" aria-label="장착 장비 요약" data-i18n-attr="aria-label">
+                    <details class="eqw-summary-details">
+                        <summary><span id="ui-equipment-summary-metrics" class="eqw-summary-metrics"></span><span class="eqw-summary-toggle" data-i18n>자세히</span></summary>
+                        <dl id="ui-equipment-summary-breakdown" class="eqw-summary-breakdown"></dl>
+                    </details>
+                </div>
+                <div id="ui-equipment-presets"></div>
             </div>
-            <!-- 장비창(2026-10-10 개편): js/equipment-window-ui.js, css/equipment-window.css -->
             <div class="equipment-workspace equipment-window" data-dock-fit>
-                <section class="equipment-loadout-panel">
+                <section class="equipment-loadout-panel" aria-label="장착 장비" data-i18n-attr="aria-label">
                     <section class="eqw-card eqw-doll-card">
-                        <div class="eqw-title eqw-doll-head"><h4 data-i18n>장착 장비</h4><div id="ui-equipment-presets"></div></div>
+                        <div id="ui-equipment-shortage" role="status"></div>
                         <div class="paperdoll equipment-paperdoll" id="ui-equip-list"></div>
                         <div id="ui-equipment-aux" class="equipment-aux" hidden></div>
-                    </section>
-                    <section class="eqw-card eqw-summary-card">
-                        <div class="eqw-pane-switch" role="group" aria-label="장비 창" data-i18n-attr="aria-label">
-                            <button type="button" data-pane="inventory" aria-pressed="true" aria-controls="ui-inventory-list" onclick="equipmentWindowUi.toggleLoadout('inventory')" data-i18n>가방</button>
-                            <button type="button" data-pane="loadout" aria-pressed="false" aria-controls="ui-equip-list" onclick="equipmentWindowUi.toggleLoadout('loadout')" data-i18n>장착 장비</button>
-                        </div>
-                        <div id="ui-equipment-loadout-summary" class="equipment-loadout-summary" aria-label="장착 장비 요약" data-i18n-attr="aria-label">
-                            <details class="eqw-summary-details">
-                                <summary><span id="ui-equipment-summary-metrics" class="eqw-summary-metrics"></span><span class="eqw-summary-toggle" data-i18n>자세히</span></summary>
-                                <dl id="ui-equipment-summary-breakdown" class="eqw-summary-breakdown"></dl>
-                            </details>
-                        </div>
                     </section>
                 </section>
 
@@ -1052,8 +1043,16 @@
 
         <div id="item-tab-craft" class="subtab-content">
             <section id="crafting-workspace"></section>
-            <details id="cl-materials" ontoggle="if(this.open) renderFossilWorkbench()"><summary data-i18n>수확/화석 정제</summary><div id="ui-craft-spore-actions"></div><section id="fossil-materials"><div id="ui-fossil-material-actions" class="craft-actions"></div>
-                <details class="cl-exchange" id="finish-exchange-fossil" data-exchange="transferStone" ontoggle="craftingWorkspaceUi.exchange(this)"><summary data-i18n>전이석 교환</summary><div></div><small data-i18n>봉인편린은 루프 6부터 고대 미궁에서 획득합니다.</small></details></section></details>
+            <dialog id="cl-materials" class="cl-study-dialog" aria-labelledby="cl-material-title">
+                <header><h2 id="cl-material-title"></h2><form method="dialog"><button type="submit" data-i18n>닫기</button></form></header>
+                <div id="cl-material-target"></div>
+                <div id="ui-craft-spore-actions" hidden></div>
+                <section id="fossil-materials" hidden>
+                    <div id="ui-fossil-material-actions"></div>
+                    <div id="cl-refine-result" role="status"></div>
+                    <details class="cl-exchange" id="finish-exchange-fossil" data-exchange="transferStone" ontoggle="craftingWorkspaceUi.exchange(this)"><summary data-i18n>전이석 교환</summary><div></div><small data-i18n>봉인편린은 루프 6부터 고대 미궁에서 획득합니다.</small></details>
+                </section>
+            </dialog>
         </div>
 
         <div id="item-tab-knitting" class="subtab-content"></div>
@@ -1249,18 +1248,26 @@
                     <section id="ui-skill-board" class="skill-board" aria-label="장착한 공격 룬과 각인" data-i18n-attr="aria-label"></section>
                     <section id="ui-support-slots" class="support-slots" aria-label="장착한 보조스킬룬" data-i18n-attr="aria-label"></section>
                 </div>
-                <section id="rune-library" class="skill-picker" aria-labelledby="ui-skill-picker-title">
-                    <!-- 룬 종류 탭(2026-11-09 사용자: 칸을 눌러야만 룬을 볼 수 있었다): 공격, 이동, 소환, 보조, 봉인 목록을 바로 연다(js/skills-ui.js). -->
-                    <nav id="ui-skill-picker-tabs" class="skill-picker-tabs" role="tablist" aria-label="룬 종류" data-i18n-attr="aria-label"></nav>
-                    <div class="skill-picker-head">
-                        <h3 id="ui-skill-picker-title" data-i18n>공격스킬룬</h3>
-                    </div>
-                    <div id="ui-skills-list" class="skill-gem-library attack-library"></div>
-                    <p id="attack-board-status" role="status" hidden></p>
-                    <div id="ui-support-list" class="skill-gem-library support-library" hidden></div>
-                    <div id="ui-sealed-list" class="sealed-library" hidden></div>
+                <div class="rune-library-column">
+                    <section id="rune-library" class="skill-picker" aria-labelledby="ui-skill-picker-title">
+                        <!-- 룬 종류 탭(2026-11-09 사용자: 칸을 눌러야만 룬을 볼 수 있었다): 공격, 이동, 소환, 보조, 봉인 목록을 바로 연다(js/skills-ui.js). -->
+                        <nav id="ui-skill-picker-tabs" class="skill-picker-tabs" role="tablist" aria-label="룬 종류" data-i18n-attr="aria-label"></nav>
+                        <div class="skill-picker-head">
+                            <h3 id="ui-skill-picker-title" data-i18n>공격스킬룬</h3>
+                        </div>
+                        <button type="button" id="btn-rune-filter" aria-expanded="false" aria-controls="split-attack-role-filter ui-skills-list ui-support-list" data-i18n>필터</button>
+                        <div id="split-attack-role-filter" role="group" aria-labelledby="ui-skill-picker-title" hidden>
+                            <button type="button" data-role-filter="all" aria-pressed="true"><span data-i18n>전체</span> <b></b></button>
+                            <button type="button" data-role-filter="main" aria-pressed="false"><span data-i18n>주요 스킬</span> <b></b></button>
+                            <button type="button" data-role-filter="basic" aria-pressed="false"><span data-i18n>기본 스킬</span> <b></b></button>
+                        </div>
+                        <div id="ui-skills-list" class="skill-gem-library attack-library"></div>
+                        <p id="attack-board-status" role="status" hidden></p>
+                        <div id="ui-support-list" class="skill-gem-library support-library" hidden></div>
+                        <div id="ui-sealed-list" class="sealed-library" hidden></div>
+                    </section>
                     <section id="support-board-detail" hidden></section>
-                </section>
+                </div>
             </div>
         </div>
         <div id="skill-tab-enhance" class="subtab-content">

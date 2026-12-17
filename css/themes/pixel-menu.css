@@ -669,7 +669,7 @@ body[data-ui-skin] .window-tab-strip > .window-tab { display: flex; align-items:
 /* 전투 화면 HUD 판(휴대폰 세로와 태블릿, 메뉴 띠 바로 위): 테 없이 위에서 아래로 짙어지는 그늘이 메뉴 띠 위 바탕색으로 이어지고, 메뉴 띠의
    가는 금 한 줄이 둘을 나눈다(2026-10-22 사용자: 경계선이 보여 너무 비어 보인다, 자연스러운 선 처리). 판의 테와 전장을 두른 테(#right-pane)의
    좌우, 아래 선이 구슬과 미니맵 사이 빈자리를 상자로 보이게 했다. 판은 화면 끝까지 1px씩 넓힌다. */
-@media (max-width: 1080px) and (orientation: portrait), (max-width: 1080px) and (min-height: 601px) {
+@media (max-width: 1080px) and (orientation: portrait) {
   :root body[data-ui-skin].mobile-primary-navigation.mobile-battle-tab #battle-column .player-hud-shell::before {
     right: -1px;
     left: -1px;

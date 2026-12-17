@@ -213,9 +213,13 @@
   :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):is([aria-pressed="true"], .mobile-nav-more.active, [aria-expanded="true"]) {
     color: #ffdfa1;
     background: radial-gradient(ellipse at center, #684b2b70, transparent 75%), var(--px-wood-dark), var(--px-stone);
+    border-image-source: var(--portrait-compact-hover);
+    outline: 1px solid var(--px-gold);
+    outline-offset: -4px;
+    box-shadow: inset 0 0 14px #f3b44252;
   }
   :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):is([aria-pressed="true"], .mobile-nav-more.active, [aria-expanded="true"])::after {
-    filter: brightness(1.15);
+    filter: brightness(1.24) drop-shadow(0 0 3px #efba5b91);
   }
 
   @media (hover: hover) and (pointer: fine) {

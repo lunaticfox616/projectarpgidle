@@ -58,7 +58,7 @@ export function craftStep(runtime) {
             [`${runtime.state.catalog}:has([data-resource="magicBud"][aria-pressed="true"]) [data-apply]:not(:disabled)`, `${runtime.state.catalog} [data-resource="magicBud"]`], `${runtime.state.catalog} > header`);
     }
     return runtime.handlers.step(2, 2, '‘1회 사용’을 눌러 일반 장비를 마법 장비로 바꾸고 새 옵션을 붙이세요.',
-        [use, '#cl-method-select', '#cl-inventory-open']);
+        [use, '#cl-inventory-open']);
 }
 
 export function shopStep(runtime, before) {

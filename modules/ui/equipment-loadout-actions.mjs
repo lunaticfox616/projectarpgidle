@@ -37,9 +37,8 @@ export function runeRows(runtime, loadout) {
 
 /** A numbered button opens that build's full equipment and rune view. */
 export function renderEquipmentLoadoutPresetPanel(runtime) {
-    const roots = ['ui-equipment-presets', 'ui-equipment-presets-mobile']
-        .map(id => runtime.deps.document.getElementById(id)).filter(Boolean);
-    if (!roots.length) return;
+    const root = runtime.deps.document.getElementById('ui-equipment-presets');
+    if (!root) return;
     let state = runtime.deps.equipmentLoadoutRuntime.ensureState();
     let selected = state.selectedSlot;
     let preset = state.presets[selected];
@@ -51,11 +50,9 @@ export function renderEquipmentLoadoutPresetPanel(runtime) {
                 <button type="button" onclick="equipmentLoadoutUi.clear()" ${preset ? '' : 'disabled'}>${(0, runtime.deps._t)('비우기')}</button></div></details>
         </div>
     </section>`;
-    for (const root of roots) {
-        if (root.dataset.renderHtml === html) continue;
-        root.innerHTML = html;
-        root.dataset.renderHtml = html;
-    }
+    if (root.dataset.renderHtml === html) return;
+    root.innerHTML = html;
+    root.dataset.renderHtml = html;
 }
 
 /** Selecting a slot previews it. Only the explicit action in the comparison dialog changes a build. */
@@ -210,11 +207,12 @@ export function createRenderReviewBody(runtime) {
     return function renderReviewBody(mode, index, state, current, notice) {
         const preset = state.presets[index], inspection = runtime.deps.equipmentLoadoutRuntime.inspect(index);
         const warning = notice || (presetBlocked(runtime, inspection) ? describeLoadoutPresetSlot(runtime, preset, inspection) : '');
-        return `${renderSetNavigation(runtime, state)}<p class="build-review-help">${(0, runtime.deps._t)('아이콘에 마우스를 올리면 상세, 누르면 크게 봅니다.')}</p>
+        return `${renderSetNavigation(runtime, state)}<div class="build-review-content"><p class="build-review-help">${(0, runtime.deps._t)('아이콘을 누르면 상세 정보를 볼 수 있습니다.')}</p>
         ${warning ? `<p class="build-review-warning" role="status">${(0, runtime.deps.escapeHTML)(warning)}</p>` : ''}
-        ${renderSets(runtime, state, index, current)}<div class="build-review-footer">${renderReviewIntent(runtime, mode, index, preset)}
+        ${renderSets(runtime, state, index, current)}</div>
+        <div class="build-review-end"><div class="build-review-footer">${renderReviewIntent(runtime, mode, index, preset)}
         ${renderReviewActions(runtime, mode, index, preset, inspection.applied)}</div>
-        <p class="build-review-note">${(0, runtime.deps._t)('룬 레벨, 경험치, 해금, 패시브는 저장하거나 되돌리지 않습니다.')}</p>`;
+        <p class="build-review-note">${(0, runtime.deps._t)('룬 레벨, 경험치, 해금, 패시브는 저장하거나 되돌리지 않습니다.')}</p></div>`;
     };
 }
 

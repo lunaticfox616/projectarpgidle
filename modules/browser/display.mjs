@@ -80,6 +80,7 @@ class Display {
         this.factor = next;
         if (changed || !this.sideBattleHudQuery) {
             this.sideBattleHudQuery = window.matchMedia(this.mediaText('(max-width: 1080px) and (orientation: landscape) and (max-height: 600px)'));
+            this.portraitHudQuery = window.matchMedia(this.mediaText('(orientation: portrait)'));
         }
         document.documentElement.style.setProperty('--scale-display-factor', String(this.factor));
         document.documentElement.style.setProperty('--device-ratio', String(dpr * this.factor));
@@ -188,6 +189,7 @@ class Display {
         this.styles.dispose();
         this.restoreRoot();
         this.sideBattleHudQuery = null;
+        this.portraitHudQuery = null;
     }
 }
 
@@ -212,7 +214,8 @@ export function createDisplay(environment, inputs) {
         /** True only while the test panel forces every boss entrance and boss kill to play its full camera shot (never in releases). */
         fullCutscenes: () => service.cutscenesFull,
         get factor() { return service.factor; },
-        mobileSplitBattle: !!inputs.mobileSplitBattle,
+        // Portrait controls use the same frames in either art mode. Keep the landscape camera independent.
+        get mobileSplitBattle() { return !!inputs.mobileSplitBattle || !!service.portraitHudQuery?.matches; },
         compactWorldMap: !!inputs.compactWorldMap,
         get battleHudAtSide() { return !!service.sideBattleHudQuery && service.sideBattleHudQuery.matches; },
         get inputIdleMs() { return service.cadence.inputIdleMs; },

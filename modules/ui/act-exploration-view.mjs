@@ -25,8 +25,7 @@ function initialize(runtime) {
     runtime.state.mapDock = {
         panel: runtime.deps.document.getElementById('mobile-combat-map-dock'),
         canvas: runtime.deps.document.getElementById('act-exploration-map-dock'),
-        battle: runtime.deps.document.getElementById('tab-battle'),
-        portrait: runtime.deps.window.matchMedia?.('(orientation: portrait)')
+        battle: runtime.deps.document.getElementById('tab-battle')
     };
     runtime.state.shown = {};
     runtime.state.baseRev = 0;

@@ -1,13 +1,13 @@
 import { supportSlotNames } from '../common/support-gems.mjs';
 import { inspectSupportPlacement } from '../domain/rune-support-loadout.mjs';
 import { supportTierRows } from './gem-slot-actions.mjs';
-import { isDoubleTap, isTouch, nearestRuneSlot, setRuneDragImage, markRuneDropTarget, leaveRuneBoard } from './rune-board-gestures.mjs';
+import { isDoubleTap, isTouch, rememberRunePointer, nearestRuneSlot, beginRuneDrag, isRuneDrop, markRuneDropTarget, leaveRuneBoard } from './rune-board-gestures.mjs';
 import { boardBudget, planFailure } from './support-placement-feedback.mjs';
 import { listenView } from './view-events.mjs';
 
 const runeSelector = '#ui-support-list [data-support-rune]';
 const slotSelector = '#ui-support-slots [data-board-support-index]';
-const librarySelector = '#ui-support-list';
+const librarySelector = '#ui-support-list, #tab-skills[data-rune-pane="board"] #btn-skill-tab-equip[aria-pressed="false"]';
 const dragType = 'application/x-support-rune';
 
 const selection = runtime => {
@@ -131,6 +131,7 @@ const renderDetail = (detail, html) => {
     detail.innerHTML = html;
     detail.dataset.renderSig = html;
     if (tier) detail.querySelector(`[data-support-board-tier="${tier}"]`)?.focus({ preventScroll: true });
+    else detail.scrollTop = 0;
 };
 
 const mountRune = (runtime, name, index, expected) => {
@@ -213,7 +214,7 @@ const selectSlot = (runtime, slot, event) => {
 const captureSlotClick = (runtime, clicked, event) => {
     const state = selection(runtime);
     if (isDoubleTap(state, `slot:${clicked.index}:${clicked.name}`, event)) return moveWorn(runtime, clicked, null);
-    if (isTouch(event)) return;
+    if (isTouch(event, state)) return;
     if (event.detail === 1) state.mouseSlot = clicked;
     else if (event.detail === 2 && sameSlot(state.mouseSlot, clicked)) state.mouseSlot.confirmed = true;
 };
@@ -248,15 +249,17 @@ const startDrag = (runtime, event) => {
     if (blockedDragOrigin(state, event.target)) { event.preventDefault(); return; }
     const source = dragSource(deps, event.target);
     if (!source || deps.game.woodsmanBuildLock) return;
-    setRuneDragImage(event.dataTransfer, event.target.closest(`${runeSelector}, ${slotSelector}`));
-    showSupportBoard(deps);
+    beginRuneDrag(event.dataTransfer, event.target.closest(`${runeSelector}, ${slotSelector}`), dragType, source.name);
     const worn = source.index === null ? null : source;
     const drag = { ...source, loadout: deps.game.equippedSupports, assignments: deps.game.supportSlotByName };
     Object.assign(state, { drag, worn, rune: worn ? '' : source.name, index: source.index, status: '', tap: null, mouseSlot: null });
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData(dragType, source.name);
     deps.hideInfoTooltip();
-    refreshSupportBoard(runtime);
+    // Moving the source before the browser captures its drag image cancels the native gesture.
+    deps.window.requestAnimationFrame(() => {
+        if (!runtime.active || state.drag !== drag) return;
+        showSupportBoard(deps);
+        refreshSupportBoard(runtime);
+    });
 };
 
 const showSupportBoard = deps => {
@@ -282,11 +285,11 @@ const onDrag = (runtime, event) => {
     const allowed = dropAllowed(runtime, slot, detach);
     if (allowed) event.preventDefault();
     if (event.type === 'dragover') {
-        markRuneDropTarget(state, allowed ? slot : null);
+        markRuneDropTarget(state, allowed ? slot || detach : null);
         event.dataTransfer.dropEffect = allowed ? 'move' : 'none';
         return;
     }
-    const landed = allowed && event.dataTransfer.getData(dragType) === state.drag.name && applyDrop(runtime, slot, detach);
+    const landed = allowed && isRuneDrop(event.dataTransfer, dragType, state.drag.name) && applyDrop(runtime, slot, detach);
     finishDrag(runtime, landed);
 };
 
@@ -322,7 +325,7 @@ const finishDrag = (runtime, landed) => {
 };
 
 const onBoardDoubleClick = (runtime, event) => {
-    if (isTouch(event) || event.target.closest('[data-tile-seal], [data-tile-unseal]')) return;
+    if (isTouch(event, runtime.state.supportBoard) || event.target.closest('[data-tile-seal], [data-tile-unseal]')) return;
     const slot = event.target.closest(slotSelector), state = selection(runtime);
     if (slot) {
         const source = readSlot(slot);
@@ -350,6 +353,7 @@ const clearSupportSelection = state => {
 const captureDragOrigin = (runtime, event) => {
     const control = event.target.closest('[data-tile-seal], [data-tile-unseal]');
     const state = runtime.state.supportBoard;
+    if (event.target.closest(`${runeSelector}, ${slotSelector}`)) rememberRunePointer(selection(runtime), event);
     if (control) selection(runtime).sealDragCard = control.closest(runeSelector);
     else if (state) state.sealDragCard = null;
 };
@@ -362,6 +366,6 @@ export const installSupportBoard = runtime => {
     listenView(runtime, doc, 'keydown', event => cancelSelection(runtime, event));
     listenView(runtime, doc, 'dragstart', event => startDrag(runtime, event));
     listenView(runtime, doc, 'dragend', () => finishDrag(runtime));
-    listenView(runtime, doc, 'dragleave', event => leaveRuneBoard(runtime.state.supportBoard, event.relatedTarget, '#ui-support-slots'));
+    listenView(runtime, doc, 'dragleave', event => leaveRuneBoard(runtime.state.supportBoard, event.relatedTarget, `#ui-support-slots, ${librarySelector}`));
     for (const type of ['dragover', 'drop']) listenView(runtime, doc, type, event => onDrag(runtime, event));
 };

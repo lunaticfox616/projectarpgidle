@@ -8,7 +8,6 @@ const equipmentWindowUi = createEquipmentWindowView({
     get calculatePlayerEhpProfile() { return typeof calculatePlayerEhpProfile === 'undefined' ? undefined : calculatePlayerEhpProfile; },
     get _t() { return _t; },
     get game() { return window.GameModules.state.game; },
-    get setEquipmentMobilePane() { return setEquipmentMobilePane; },
     get updateStaticUI() { return updateStaticUI; },
     get document() { return typeof document === 'undefined' ? undefined : document; },
     get hasEquipmentInventoryItemTags() { return hasEquipmentInventoryItemTags; },

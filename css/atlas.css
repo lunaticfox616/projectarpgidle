@@ -181,10 +181,10 @@
 #ui-atlas-combat .atlas-hud-portals i.is-on{border-color:#080508;background:#e6dcc6;box-shadow:inset -1px -1px 0 #a39883}
 #ui-atlas-combat .combat-action-btn{display:inline-flex;align-items:center;height:22px;min-height:22px;padding:0 9px;font-size:12px;white-space:nowrap;cursor:pointer}
 @media(min-width:1081px){
- /* 지역 이름 아래 재화, 변이 줄(css/theme.css .combat-zone-subline, 아래 끝 67px) 밑에서 시작한다. 62px이던 때는 그 줄을 가렸다.
+ /* 지역명 아래의 재화와 변이 줄이 접히면 실제 마지막 줄 아래에서 시작한다.
     폭은 글과 단추만큼(2026-11-06 사용자: 전투 기록 앞까지 늘인 띠가 너무 길었다), 넘쳐도 전투 기록 앞까지다. 왼쪽은 지역 이름 글자와 같은 선
     (지역 줄 자리 css/themes/rift-stage.css + 줄 안 여백 13px). */
- body.desktop-windowed-ui #ui-atlas-combat{position:absolute;left:calc(var(--stage-rail-width, 0px) + var(--stage-gutter, 16px) + 13px);top:72px;z-index:7;width:max-content;max-width:calc(100% - var(--combat-log-width) - 26px);box-sizing:border-box}
+ body.desktop-windowed-ui #ui-atlas-combat{position:absolute;left:calc(var(--stage-rail-width, 0px) + var(--stage-gutter, 16px) + 13px);top:calc(var(--zone-subline-bottom, 77px) + 5px);z-index:7;width:max-content;max-width:calc(100% - var(--combat-log-width) - 26px);box-sizing:border-box}
 }
 
 /* Ancient atlas: regional routes, then the sun/moon encounters. */

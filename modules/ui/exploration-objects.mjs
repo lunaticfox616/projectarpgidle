@@ -80,11 +80,24 @@ class ExplorationObjectActions {
     }
 
     eventTip(row,owner) {
+        const run=owner.actExploration;
+        if (row.kind==='bell' && run?.rooms && !run.source && !encounterRoll(row)?.unique)
+            return this.bellTip(row,owner);
+        return this.incidentTip(row,owner);
+    }
+
+    incidentTip(row,owner) {
         const t=this.deps._t, groups=incidentGroups(row);
         const hint=fieldProcession(row)?.[1] || relics[row.kind]?.hint;
         return [hint && t(hint),groups && t('적 출현 순서')+'  '+groups.join(' → '),
             fieldProcession(row) && t('마지막 적을 쓰러뜨린 속성을 다음 선봉이 이어받습니다.'),
             encounterTip(encounterRoll(row),t),prizeHint(encounterRoll(row),owner,t)].filter(Boolean).join('\n');
+    }
+
+    bellTip(row,owner) {
+        const t=this.deps._t,roll=encounterRoll(row);
+        return [t('다른 방의 적을 불러옵니다. 모두 쓰러뜨리면 전리품이 한꺼번에 떨어집니다.'),
+            t('부를 적이 없으면 망자가 깨어납니다.'),encounterTip(roll,t),prizeHint(roll,owner,t)].filter(Boolean).join('\n');
     }
 
     buttonSize(p) {
@@ -121,6 +134,14 @@ class ExplorationObjectActions {
     }
 
     logObject(event) {
+        if (event.detail.breach) {
+            this.deps.addLog(this.deps._t('종소리를 따라 보스가 문을 부수고 들어왔습니다!'),'loot-unique');
+            return;
+        }
+        this.logEncounter(event);
+    }
+
+    logEncounter(event) {
         const {kind,name,objectKind}=event.detail;
         if(objectKind==='pot'||objectKind==='crate')return;
         const roll=encounterRoll({encounterRoll:event.detail.encounterRoll});
@@ -158,7 +179,7 @@ export function createExplorationObjectActions(deps) {
     const actions=new ExplorationObjectActions(deps);
     return {
         append:actions.append.bind(actions), flushButtons:actions.flushButtons.bind(actions),
-        draw:actions.renderer.draw, drawGround:actions.renderer.drawGround,
+        draw:actions.renderer.draw, drawLabels:actions.renderer.drawLabels, drawGround:actions.renderer.drawGround,
         install:actions.install.bind(actions), dispose:actions.dispose.bind(actions)
     };
 }

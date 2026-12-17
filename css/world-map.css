@@ -1,7 +1,7 @@
-/* 세계 지도(js/world-map-ui.js, data/world-map.js): 전체 탐험 화면의 왼쪽 설명 칸, 오른쪽 지도(권역 단추, 테와 지시선, 표식, 이름표), 아래 그 밖의 곳 줄.
+/* 세계 지도(js/world-map-ui.js, data/world-map.js): 왼쪽 지도(권역 단추, 테와 지시선, 표식, 이름표), 오른쪽 설명 칸, 아래 그 밖의 곳 줄.
    #ui-exploration-atlas 앞머리는 css/components/tabs.css의 모든 단추 돌 바탕 규칙보다 앞서기 위해서다(exploration-atlas.css와 같다). */
 @layer components {
-/* 판 짜임(사용자 11-09): 왼쪽 250px 설명 칸, 오른쪽에 지도가 남은 너비를 채우고 그 아래 그 밖의 곳 한 줄. 설명 칸은 두 줄에 걸쳐 그 높이만큼 늘어나고,
+/* 판 짜임(사용자 11-09): 오른쪽 250px 설명 칸, 왼쪽에 지도가 남은 너비를 채우고 그 아래 그 밖의 곳 한 줄. 설명 칸은 두 줄에 걸쳐 그 높이만큼 늘어나고,
    바로 가기 줄이 많아 지도보다 길면 줄이 함께 자라 지도 쪽 아래가 빈다(기본 창의 지도는 334px쯤이라 스크롤 칸보다 낫다).
    지도 탭 창은 기본 너비가 860px쯤이라 지도가 제 크기(688px)보다 작게 그려진다(사용자 11-09: 크기는 알맞게). 760px보다 좁은 칸에서는 세로로 쌓는다(아래 @container). */
 #ui-exploration-atlas .world-map { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 10px 12px; align-items: stretch; padding: 12px 14px 14px; }
@@ -38,7 +38,7 @@
 #ui-exploration-atlas .wm-lines .wm-next-link { stroke: #ffe39a; stroke-width: 2; stroke-dasharray: 3 4; opacity: .8; filter: drop-shadow(0 0 1px #2a1708) drop-shadow(0 0 1px #2a1708); }
 /* 표식: 권역 단추 위의 그림(클릭은 권역이 받는다). 평소엔 반투명해 지형이 비치고, 올린 곳, 고른 곳, 현재 위치, 새 도전이 있는 곳은 또렷하게
    1.5배로 커지며 빛난다. 현재 위치와 새 도전은 그 빛이 두 단계로 깜박인다. 잠긴 곳은 세피아 인장. */
-#ui-exploration-atlas .wm-pin { position: absolute; z-index: 3; width: clamp(26px, 3cqw, 42px); height: clamp(26px, 3cqw, 42px); transform: translate(-50%, -50%); opacity: .68; pointer-events: none; line-height: 0; color: #1a120a; transition: transform 120ms ease-out, opacity 120ms ease-out; }
+#ui-exploration-atlas .wm-pin { position: absolute; z-index: 3; width: clamp(26px, 3cqw, 42px); aspect-ratio: 1; transform: translate(-50%, -50%); opacity: .68; pointer-events: none; line-height: 0; color: #1a120a; transition: transform 120ms ease-out, opacity 120ms ease-out; }
 #ui-exploration-atlas .wm-pin > i { display: block; width: 100%; height: 100%; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; }
 #ui-exploration-atlas .wm-pin > b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-pixel-meta); font-size: var(--font-size-meta); font-weight: 400; line-height: 1; }
 #ui-exploration-atlas .wm-pin.is-locked { opacity: .55; }
@@ -54,7 +54,7 @@
 #ui-exploration-atlas .wm-pin > em { position: absolute; top: -12px; right: -10px; width: 20px; height: 20px; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; }
 /* 이름표: 지형을 가리지 않도록 양피지 여백(tag 자리)에 두고 지시선으로 잇는다. 올린 곳, 고른 곳, 현재 위치에서 보인다.
    바깥 상자는 0 크기의 닻이고 글 상자(span)는 flex 정렬로 그 가운데(왼쪽 이름표는 끝)에 매달린다. 변형(translate)을 쓰지 않아 도트 글이 번지지 않는다(11-08). */
-#ui-exploration-atlas .wm-tag { position: absolute; z-index: 4; display: none; width: 0; height: 0; align-items: center; pointer-events: none; }
+#ui-exploration-atlas .wm-tag { position: absolute; left: round(nearest, var(--wm-tag-x), 1px); top: round(nearest, var(--wm-tag-y), 1px); z-index: 4; display: none; width: 0; height: 0; align-items: center; pointer-events: none; }
 #ui-exploration-atlas .wm-tag > span { display: block; padding: 3px 7px; white-space: nowrap; background: #0b0905f0; border: 1px solid #c7ac6380; color: #f6ecd2; font-size: var(--font-size-ui); line-height: 1.3; }
 /* 글 상자의 가운데 맞춤(제 높이의 반)과 왼쪽 이름표의 끝 맞춤(제 너비)이 만드는 소수 px을 되돌려 글이 화소에 맞게 앉는다(css/map-list.css 혼돈 타일과 같은 수). */
 #ui-exploration-atlas .wm-tag > span { translate: 0 calc(round(nearest, 50%, 1px) - 50%); }
@@ -114,6 +114,71 @@
 @container (max-width: 650px) {
     #ui-exploration-atlas .world-map { padding: 10px; }
     #ui-exploration-atlas .wm-side { grid-template-columns: minmax(0, 1fr); }
+}
+/* 좁은 지도에서는 표식 둘레의 판정이 겹치지 않게 하고 이름표 하나만 그림 안에 둔다. */
+@container (max-width: 540px) {
+    #ui-exploration-atlas .wm-pin { width: clamp(18px, 4.7cqw, 26px); }
+    #ui-exploration-atlas .wm-pin:is(.is-linked, .is-picked, .is-current, .is-attention) {
+        transform: translate(-50%, -50%) scale(1.25);
+    }
+}
+@container (max-width: 740px) {
+    #ui-exploration-atlas .wm-map:has(.wm-tag.is-linked) .wm-tag:not(.is-linked),
+    #ui-exploration-atlas .wm-map:has(.wm-tag.is-picked) .wm-tag.is-current:not(.is-picked,.is-linked) { display: none; }
+    #ui-exploration-atlas .wm-tag {
+        --wm-room: clamp(84px, 25cqw, 154px);
+        --wm-clearance: clamp(14px, 3.7cqw, 21px);
+        left: round(nearest, min(max(var(--wm-tag-x), var(--wm-pin-x) + var(--wm-clearance)), 100% - var(--wm-room) - 2px), 1px);
+        top: round(nearest, clamp(33px, var(--wm-tag-y), 100% - 33px), 1px);
+        z-index: 6;
+    }
+    #ui-exploration-atlas .wm-tag.is-left { left: round(nearest, max(min(var(--wm-tag-x), var(--wm-pin-x) - var(--wm-clearance)), var(--wm-room) + 2px), 1px); }
+    #ui-exploration-atlas .wm-tag.is-rim {
+        align-items: flex-end;
+        top: round(nearest, var(--wm-pin-y) - var(--wm-clearance), 1px);
+    }
+    #ui-exploration-atlas .wm-tag > span {
+        flex: none;
+        box-sizing: border-box;
+        max-width: var(--wm-room);
+        padding-inline: 5px;
+        white-space: normal;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+    }
+}
+@media (max-width: 1080px) {
+    #ui-exploration-atlas .wm-atlas-entrance.is-icon {
+        width: clamp(20px, 5cqw, 40px);
+        height: clamp(20px, 5cqw, 40px);
+    }
+}
+@media (min-width: 520px) and (max-width: 1080px) and (max-height: 600px) and (orientation: landscape) {
+    #ui-exploration-atlas .world-map:not(.is-compact) {
+        grid-template-columns: minmax(0, 1fr) clamp(202px, 35vw, 306px);
+        padding: 5px 8px;
+        gap: 6px;
+    }
+    #ui-exploration-atlas .world-map:not(.is-compact) .wm-side-wrap {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        min-width: 0;
+    }
+    #ui-exploration-atlas .wm-side { display: flex; padding: 5px 8px; gap: 4px; height: auto; }
+    #ui-exploration-atlas .wm-side-text { gap: 0; }
+    #ui-exploration-atlas .wm-side-text p { line-height: 1.3; }
+    #ui-exploration-atlas .wm-side-text strong { font-size: var(--font-size-reading); }
+    #ui-exploration-atlas .wm-place-picker { padding: 0 0 3px; }
+    /* 탐험 머리와 하단 탭 자리를 남기고 688×384 비율로 맞춘다. */
+    #ui-exploration-atlas .wm-map { max-width: calc((100dvh - 142px) * 688 / 384); margin-inline: auto; }
+}
+@media (max-width: 519px) and (max-height: 640px) {
+    #ui-exploration-atlas .wm-side { gap: 6px; padding: 6px 8px; }
+    #ui-exploration-atlas .world-map { gap: 4px; }
+}
+@media (max-width: 519px) and (max-height: 640px), (max-width: 1080px) and (max-height: 600px) and (orientation: landscape) {
+    #ui-exploration-atlas .wm-side-actions { padding: 0; margin: 0; border-top: 0; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+    #ui-exploration-atlas .wm-side-actions button { flex: 1 0 82px; min-height: 44px; padding: 3px 5px; }
 }
 body[data-compact-world-map] #map-explore-hunting .map-overview-card { display: none; }
 #ui-exploration-atlas .world-map.is-compact {

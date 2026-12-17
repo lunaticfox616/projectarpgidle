@@ -71,6 +71,8 @@ function skillScreenSignature(runtime, view) {
     const { pickerKind, sf, foldAttackInactive, foldSupportInactive, pStats, effectiveResonanceCap } = view;
     return JSON.stringify({libraryPages: runtime.state.libraryPages,
         pickerKind: pickerKind,
+        attackRole: runtime.state.attackRole,
+        equippedBasicSkill: runtime.deps.window.basicMainSplit?.resolveBasicAttackSkill(runtime.deps.game),
         engraving: runtime.deps.contentProgression.isUnlocked('engraving'),
         mobileLibrary: runtime.deps.uiDisplay.matches('(max-width: 1080px)'),
         activeSkill: runtime.deps.game.activeSkill || '',

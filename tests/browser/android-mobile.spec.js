@@ -67,7 +67,8 @@ test('all unlocked mobile navigation entries open without page overflow or runti
         updateStaticUI(); updateTabUnlockButtons(); applyTabHeaderOrder(); updateTabNotificationDots();
     });
     await page.waitForFunction(() => !window.GameModules.uiRuntime.status().running && !window.GameModules.uiRuntime.status().queued);
-    await expect(page.locator('#tab-header-bottom > .tab-btn:visible')).toHaveCount(3);
+    await expect(page.locator('#tab-header-bottom > .tab-btn:visible')).toHaveCount(7);
+    await expect(page.locator('#btn-mobile-nav-more')).toBeVisible();
     const ids = await page.locator('.tab-header > .tab-btn').evaluateAll(elements => elements
         .filter(el => el.id.startsWith('btn-tab-') && el.style.display !== 'none' && !el.hidden && el.dataset.mergedTabMember !== '1')
         .map(el => el.id));
@@ -98,11 +99,17 @@ test('all unlocked mobile navigation entries open without page overflow or runti
 test('the phone dock keeps its cells when the map unlocks', async ({ page }, info) => {
     test.skip(!info.project.use.isMobile, 'Phone bottom dock');
     await openMobile(page);
-    // A locked map keeps its place as the player progresses; other screens remain in the drawer.
+    // The portrait dock reserves both rows while activities unlock. Gear opens from the battle HUD.
     const cells = () => page.locator('#tab-header-bottom > :is(.tab-btn, .mobile-nav-more):visible').evaluateAll(elements =>
-        elements.map(el => el.id + '@' + Math.round(el.getBoundingClientRect().left)));
+        elements.map(el => {
+            const { left, top } = el.getBoundingClientRect();
+            return [el.id, Math.round(left), Math.round(top)];
+        }));
     const before = await cells();
-    expect(before.map(cell => cell.split('@')[0]).sort()).toEqual(['btn-mobile-nav-more', 'btn-tab-battle', 'btn-tab-items', 'btn-tab-map']);
+    expect(before.map(([id]) => id).sort()).toEqual(['btn-mobile-nav-more', 'btn-tab-battle', 'btn-tab-char', 'btn-tab-map',
+        'btn-tab-season', 'btn-tab-settings', 'btn-tab-stump', 'btn-tab-trade']);
+    expect(new Set(before.map(([, x, y]) => x + ',' + y)).size).toBe(8);
+    await expect(page.locator('#btn-combat-gear')).toBeVisible();
     const map = page.locator('#btn-tab-map');
     await expect(map).toHaveClass(/nav-locked/);
     await expect(map).toHaveAttribute('aria-disabled', 'true');
@@ -210,13 +217,14 @@ test('the phone goal drawer folds on a screen change unless pinned', async ({ pa
     await expect(opener).toBeVisible({ timeout: 15000 });
     await opener.tap();
     await expect(drawer).toHaveClass(/expanded/);
-    await page.locator('#btn-tab-items').tap();
+    await page.locator('#btn-combat-gear').tap();
+    await expect(page.locator('#tab-items')).toBeVisible();
     await expect(drawer).not.toHaveClass(/expanded/);
     await page.locator('#btn-tab-battle').tap();
     await opener.tap();
     await expect(drawer).toHaveClass(/expanded/);
     await page.locator('#ui-goal-pin').tap();
-    await page.locator('#btn-tab-items').tap();
+    await page.locator('#btn-combat-gear').tap();
     await expect(page.locator('#tab-items')).toBeVisible();
     await expect(drawer).toHaveClass(/expanded/);
 });

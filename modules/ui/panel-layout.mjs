@@ -16,7 +16,8 @@ export class PanelLayout {
         let battleBtn = this.deps.document.getElementById('btn-tab-battle');
         if ([tabBattle, leftPane, battleColumn, battleBtn].some(element => !element)) return;
         let isMobileBattle = this.deps.uiDisplay.matches(`(max-width: ${this.deps.MOBILE_BATTLE_BREAKPOINT}px)`);
-        const splitBattle = isMobileBattle && this.deps.uiDisplay.mobileSplitBattle;
+        // 낮은 가로 화면에서는 두 화풍 모두 옆에 조작부를 둔다. 카메라 배율은 화풍 설정을 따른다.
+        const splitBattle = isMobileBattle && !this.deps.uiDisplay.battleHudAtSide && this.deps.uiDisplay.mobileSplitBattle;
         this.dockBattleActions(battleColumn, isMobileBattle, splitBattle);
         this.deps.document.body.classList.toggle('mobile-battle-tab', isMobileBattle);
         this.deps.document.body.classList.toggle('mobile-battle-split', !!splitBattle);

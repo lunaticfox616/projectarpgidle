@@ -58,9 +58,9 @@ const staticUiView = createStaticUiView({
     get showInfoTooltipHtml() { return showInfoTooltipHtml; },
     get getSelectedCraftItem() { return getSelectedCraftItem; },
     get contentProgression() { return contentProgression; },
-    get STUMP_BOX_HARVEST_CRAFT() { return STUMP_BOX_HARVEST_CRAFT; },
+
     get stumpBox() { return stumpBox; },
-    get STUMP_BOX_COLORS() { return STUMP_BOX_COLORS; },
+
     get selectForCrafting() { return selectForCrafting; },
     get formatValue() { return formatValue; },
     get getEquipmentGridVisualAsset() { return getEquipmentGridVisualAsset; },
@@ -113,7 +113,6 @@ const staticUiView = createStaticUiView({
     get renderCharacterPassiveSpecialStats() { return renderCharacterPassiveSpecialStats; },
     get renderPaperdoll() { return renderPaperdoll; },
     get stumpBoxUi() { return stumpBoxUi; },
-    get syncEquipmentMobilePane() { return syncEquipmentMobilePane; },
     get renderEquipmentLoadoutSummary() { return renderEquipmentLoadoutSummary; },
     get craftingWorkspaceUi() { return craftingWorkspaceUi; },
     get getUniqueEffectApplicationHint() { return getUniqueEffectApplicationHint; },
@@ -383,11 +382,6 @@ const battlePresentation = createBattlePresentation({
     get i18n() { return i18n; },
     get _t() { return _t; },
     get background() { return backgroundCombatRuntime; },
-    get foregroundPaused() { return !!window.GameModules.awaySettlement?.pause?.paused(); },
-    get foregroundCombatActive() {
-        const { application, awaySettlement, state } = window.GameModules;
-        return application?.timers?.combat != null && !state.game.isGuideReplay && !!awaySettlement?.pause?.eligible(state.game);
-    },
     get startupOpen() { return isStartupOverlayOpen; },
     get loadingOpen() { return isLoadingOverlayOpen; },
     get tutorialOpen() { return isTutorialOpen; },

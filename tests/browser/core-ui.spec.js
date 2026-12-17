@@ -474,11 +474,8 @@ test('equipment presets swap owned gear atomically and stay usable on narrow scr
 
     const panel = page.locator('.equipment-preset-panel');
     expect(failures).toEqual([]);
-    const loadoutToggle = page.locator('.eqw-pane-switch [data-pane="loadout"]');
-    const openLoadout = async () => {
-        if (await loadoutToggle.isVisible()) await loadoutToggle.click();
-    };
-    await openLoadout();
+    await expect(page.locator('#ui-equip-list')).toBeVisible();
+    await expect(page.locator('#ui-inventory-list')).toBeVisible();
     await expect(panel).toBeVisible();
     await expect(panel.locator('.equipment-preset-slot')).toHaveCount(3);
     // 세팅 한 줄(2026-10-10 장비창 개편): 저장 단추, 적용 중인 세팅은 .applied, 부위 수는 툴팁(data-tip).
@@ -501,8 +498,6 @@ test('equipment presets swap owned gear atomically and stay usable on narrow scr
     }, initial);
     await expect(panel.locator('.equipment-preset-slot').first()).not.toHaveClass(/applied/);
     const inventoryItems = page.locator('#ui-inventory-list .equipment-grid-item');
-    const bagTab = page.locator('.eqw-pane-switch [data-pane="inventory"]');
-    if (await bagTab.isVisible()) await bagTab.click();
     // 칸에는 표시가 하나만 나온다(분석의 +N%가 있으면 세팅 대신): 세팅 포함은 칸의 이름(aria-label)으로 찾는다
     const protectedItem = page.locator('#ui-inventory-list .equipment-grid-item[aria-label*="장비 세팅에 포함"]');
     await expect(protectedItem).toHaveCount(1);
@@ -520,7 +515,7 @@ test('equipment presets swap owned gear atomically and stay usable on narrow scr
     await page.locator('#ui-equipment-inventory-inspector .equipment-card-danger:not(:disabled)').click();
     await expect(page.locator('#ui-inventory-list .equipment-grid-item')).toHaveCount(1);
     await dismissVisibleTutorials(page);
-    await openLoadout();
+
     await panel.locator('.equipment-preset-slot').first().click(); // 저장된 세트를 누르면 세트가 크게 열린다
     await confirmSet.click(); // 불러오기를 눌러야 바꾼다
 
@@ -541,7 +536,6 @@ test('equipment presets swap owned gear atomically and stay usable on narrow scr
     await expect(panel.locator('.equipment-preset-slot').first()).toHaveClass(/applied/);
 
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.evaluate(() => setEquipmentMobilePane('loadout'));
     await expect(panel).toBeVisible();
     const layout = await panel.evaluate(element => {
         const rect = element.getBoundingClientRect();

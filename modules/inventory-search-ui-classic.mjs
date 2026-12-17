@@ -11,7 +11,6 @@ const inventorySearchView = createInventorySearchView({
     get ITEM_RARITY_LABELS() { return ITEM_RARITY_LABELS; },
     get equipmentTriage() { return window.equipmentTriage; },
     get updateStaticUI() { return updateStaticUI; },
-    get saveGame() { return typeof saveGame === 'undefined' ? undefined : saveGame; },
     get game() { return window.GameModules.state.game; }
 });
 safeExposeGlobals({
@@ -20,8 +19,6 @@ safeExposeGlobals({
     getEquipmentInventoryBagView: inventorySearchView.getEquipmentInventoryBagView,
     hasEquipmentInventoryItemTags: inventorySearchView.hasEquipmentInventoryItemTags,
     setEquipmentInventoryView: inventorySearchView.setEquipmentInventoryView,
-    syncEquipmentMobilePane: inventorySearchView.syncEquipmentMobilePane,
-    setEquipmentMobilePane: inventorySearchView.setEquipmentMobilePane,
     getSearchFilterState: inventorySearchView.getSearchFilterState,
     renderSearchSection: (...args) => inventorySearchView.renderSearchSection({
         containerId: args[0], key: args[1], placeholder: args[2],

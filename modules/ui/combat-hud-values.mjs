@@ -1,3 +1,17 @@
+const compactFormats = new Map();
+
+export function compactHudValue(runtime, value, currency = false) {
+    const locale = runtime.deps.i18n.locale;
+    const key = currency ? 'currency:' + locale : locale;
+    if (!compactFormats.has(key)) {
+        // 반올림한 보유량이 실제 보유량보다 커 보이지 않게 한다.
+        compactFormats.set(key, new Intl.NumberFormat(locale, currency
+            ? { notation: 'compact', maximumSignificantDigits: 3, roundingMode: 'trunc' }
+            : { notation: 'compact', maximumFractionDigits: 1 }));
+    }
+    return compactFormats.get(key).format(Math.floor(value));
+}
+
 /** Identity labels belong to the HUD; no public lookup/render pair is needed. */
 export function renderHudIdentity(runtime) {
     const { deps } = runtime;

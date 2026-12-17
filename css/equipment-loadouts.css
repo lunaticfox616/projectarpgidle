@@ -73,7 +73,9 @@
 .build-set-card :is(h3, h4) { margin: 0; font-size: 12px; line-height: 1.5; }
 .build-set-card h3 { display: flex; justify-content: space-between; align-items: center; margin: 3px 0; color: #e3bd72; }
 .build-set-card h3 small { color: #baac93; font-size: 10px; }
-.build-set-paperdoll { --eqw-doll-row: 58px; }
+.build-set-paperdoll { --eqw-doll-row: 84px; }
+.build-review-content { container: build-content / inline-size; }
+.build-review-end { display: contents; }
 .build-set-wards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
 .build-set-card .build-set-wards-heading { margin: 5px 0 3px; color: #b2cbbe; font-size: 10px; }
 .build-set-gear-empty { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 48px; min-width: 0; border: 1px dashed #4c4940; color: #9e927c; background: #121619; }
@@ -106,6 +108,7 @@
 }
 :root body .build-preset-review .build-review-asset:is(:hover, :focus-visible) { border-color: var(--build-tone); outline: 2px solid var(--build-tone); outline-offset: 1px; filter: brightness(1.2); }
 .build-review-icon { display: grid; place-items: center; flex: 1 1 auto; width: 100%; min-height: 0; overflow: hidden; }
+.build-set-paperdoll .build-review-icon { flex: 0 0 32px; width: 32px; height: 32px; }
 .build-review-icon .build-review-art { display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; image-rendering: pixelated; }
 .build-review-icon :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
 .build-review-icon .support-sigil-icon { width: 33px; height: 33px; }
@@ -128,16 +131,38 @@
 :root body .build-preset-review .build-review-actions > button { min-height: 44px; padding: 8px 12px; font-size: 12px; white-space: normal; }
 :root body .build-preset-review button[data-build-confirm] { color: #ffebba; border-color: #c39a55; background: #4a341a; }
 :root body .build-preset-review button[data-build-confirm]:disabled { opacity: .45; }
-@media (max-width: 650px) {
+@container build-content (max-width: 600px) {
     .build-set-contents { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .build-set-runes { border-left: 0; border-top: 1px solid #4b5759; padding: 8px 0 0; }
     .build-set-card { padding: 7px; }
     .build-set-rune-groups { gap: 6px; }
     .build-set-rune-group { padding: 5px; }
     .build-review-help { font-size: 10px; }
+}
+@media (max-width: 650px) {
     .build-set-tabs { gap: 4px; }
     :root body .build-preset-review .build-set-tabs > button { min-height: 44px; }
     .build-review-actions > button { flex: 1; }
     .build-review-footer { gap: 5px; }
+}
+/* 낮은 창에서 고정 저장줄이 검토할 장비를 가리지 않도록 선택과 검토를 나란히 둔다. */
+@media (min-width: 520px) and (max-height: 600px) {
+    :root body .selection-overlay-panel.build-preset-review {
+        display: grid; grid-template-columns: clamp(196px, 36%, 272px) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr); gap: 6px 12px;
+        height: calc(100dvh - 28px);
+    }
+    .build-preset-review .selection-overlay-header { margin-bottom: 0; }
+    .build-preset-review .selection-overlay-title { font-size: var(--font-size-reading); }
+    .build-preset-review [data-selection-close] { flex: none; min-width: 44px; padding-inline: 6px; }
+    .build-review-content, .build-review-end { display: block; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+    .build-review-content { grid-area: 2 / 2; }
+    .build-review-end { grid-area: 2 / 1; }
+    .build-review-help { margin: 0 0 5px; }
+    .build-review-footer { position: static; margin: 0; }
+    .build-review-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :root body .build-preset-review .build-review-actions > button { padding: 4px; }
+    .build-set-tabs > button { overflow-wrap: anywhere; }
+    .build-set-empty { min-height: 120px; }
 }
 }

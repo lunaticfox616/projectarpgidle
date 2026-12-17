@@ -1,19 +1,24 @@
+import { beginWorkspaceCraft, storedAffixBadge } from './equipment-affix-kind.mjs';
 import { isJewel } from '../common/bag-item-shape.mjs';
+import { pickStock, openMaterials, refreshMaterials, wireMaterials } from './crafting-materials.mjs';
 import { defaultStoryKey, craftStory } from './story-gear-actions.mjs';
 import { confirmFinish } from './weapon-finishes.mjs';
 import { selected, workspaceRestoreGoal, workspaceUseState, held, esc, signature, matches, workspaceAutoReason, workspaceGoalChoice, workspaceSetGoal, workspaceSaveGoals, workspaceArmedOmen, workspaceGoalOptions, workspaceCoin } from './crafting-workspace-selection.mjs';
-import { workspaceItemHtml, workspaceMethodsHtml, workspaceGoalHtml, workspaceCostText, workspaceActionHtml, workspaceResultHtml, workspaceAffixValue, workspaceFoldButton, workspaceFossilLineLabel } from './crafting-workspace-markup.mjs';
+import { craftPrizes, workspaceItemHtml, workspaceMethodsHtml, workspaceGoalHtml, workspaceActionHtml, workspaceResultHtml, workspaceAffixValue, workspaceFoldButton, workspaceFossilLineLabel } from './crafting-workspace-markup.mjs';
 
-export function workspaceOpenInventory(ctx, inspect='', craftingOnly=false, methods=false) {
-    if(ctx.state.auto){workspaceStopAuto(ctx, '재화 인벤토리를 열어 자동 사용을 멈췄어요.');workspaceRender(ctx);}
-    ctx.deps.craftingCatalogUi.open(ctx.state.recipes,ctx.handlers.workspacePickResource,{active:ctx.state.recipe.key,jewelOnly:isJewel(selected(ctx)),inspect:inspect,craftingOnly:craftingOnly,methods:methods,useState:ctx.handlers.workspaceResourceState});
+export function workspaceOpenInventory(ctx, inspect='', craftingOnly=false) {
+    if(ctx.state.auto){workspaceStopAuto(ctx, '재화 검색을 열어 자동 사용을 멈췄어요.');workspaceRender(ctx);}
+    ctx.deps.craftingCatalogUi.open(ctx.state.recipes,ctx.handlers.workspacePickResource,{active:ctx.state.recipe.key,jewelOnly:isJewel(selected(ctx)),inspect:inspect,craftingOnly:craftingOnly,useState:ctx.handlers.workspaceResourceState});
 }
 
 export function workspacePickResource(ctx, key) {
     if (ctx.state.busy || (isJewel(selected(ctx)) && key!=='skyDew')) return;
-    if(['fossil','fossilPrimal','fossilAncientPrimal'].includes(key)){
-        const materials=ctx.deps.document.getElementById('cl-materials');materials.open=true;
-        (0, ctx.deps.renderFossilWorkbench)(selected(ctx));materials.scrollIntoView({block:'nearest'});return;
+    if(['fossil','fossilPrimal','fossilAncientPrimal'].includes(key))return openMaterials(ctx,key);
+    ctx.state.root.querySelector('#cl-toggle-stash-box')?.setAttribute('aria-expanded','false');
+    if(key===ctx.state.recipe.key){
+        ctx.deps.craftingStashUi.showTab(key);
+        workspaceRender(ctx);
+        return;
     }
     chooseRecipe(ctx,key);
     workspaceRender(ctx);
@@ -27,6 +32,9 @@ function chooseRecipe(ctx,key) {
     ctx.state.storyChoice='';
     ctx.state.notice='';
     ctx.state.recipe=recipe;
+    // Shortcuts are local to the open game. Preserve their positions while alternating methods.
+    const recent=ctx.state.recent;
+    if(key!=='skyDew'&&!recent.includes(key))ctx.state.recent=[key,...recent].slice(0,5);
     ctx.state.mode=ctx.deps.game.sporeCraftModes[key]||'none';
     ctx.deps.craftingStashUi.showTab(key);
 }
@@ -50,9 +58,9 @@ function initialRecipe(ctx,item) {
 
 export function workspaceSyncTarget(ctx) {
     ctx.deps.craftingCatalogUi.capture();
-    if(ctx.state.owner!==ctx.deps.game){workspaceStopAuto(ctx, '');ctx.state.owner=ctx.deps.game;ctx.state.current=null;ctx.state.goal=ctx.deps.equipmentLootPolicy.normalizeTargets({});workspaceRestoreGoal(ctx);}
+    if(ctx.state.owner!==ctx.deps.game){workspaceStopAuto(ctx, '');ctx.state.owner=ctx.deps.game;ctx.state.recent=[];ctx.state.current=null;ctx.state.goal=ctx.deps.equipmentLootPolicy.normalizeTargets({});workspaceRestoreGoal(ctx);}
     const item=selected(ctx);
-    if(ctx.state.current!==item){workspaceStopAuto(ctx, '');ctx.state.current=item;ctx.state.last=null;ctx.state.acknowledged='';ctx.state.count=0;ctx.state.spent={};ctx.state.fossilRetained=null;
+    if(ctx.state.current!==item){workspaceStopAuto(ctx, '');ctx.state.current=item;ctx.state.last=null;ctx.state.prizes=null;ctx.state.acknowledged='';ctx.state.count=0;ctx.state.spent={};ctx.state.fossilRetained=null;
         if(ctx.state.goalDialog?.open)ctx.state.goalDialog.close();
         if(item)chooseRecipe(ctx,initialRecipe(ctx,item));
     }
@@ -63,12 +71,14 @@ export function workspaceSyncTarget(ctx) {
 export function workspaceMount(ctx, controls) {
     if(controls){ctx.state.adapter=controls;ctx.state.extras=controls.details;}
     if(!ctx.state.root){ctx.state.root=ctx.deps.document.getElementById('crafting-workspace');if(ctx.state.root)workspaceWire(ctx);}
+    if(controls)refreshMaterials(ctx);
     return ctx.state.root;
 }
 
 /** 고른 대상이 없으면 착용 장비 칸을 바로 보여 준다(2026-10-09: 작은 단추 둘뿐인 빈 화면이었다). 같은 화면이면 다시 쓰지 않는다. */
 export function workspacePaintEmpty(ctx) {
-    const empty='<div class="cl-empty">'+ctx.state.adapter.emptyState()+'</div>';
+    const stash=ctx.deps.craftingStashUi.html({recipe:'',recent:[],omen:'',materialOnly:true});
+    const empty='<div class="cl-empty">'+ctx.state.adapter.emptyState()+stash+'</div>';
     if(ctx.state.renderKey!==empty){ctx.state.root.innerHTML=empty;ctx.state.renderKey=empty;}
 }
 
@@ -83,11 +93,30 @@ export function workspaceShown(ctx) {
 
 function revealCraft(ctx) {
     ctx.state.root.querySelector('.cl-item').classList.add('just-crafted');
-    if (ctx.state.last?.meta.storyChanges) ctx.state.root.querySelector('.cl-result')?.scrollIntoView({block:'nearest'});
+    if(ctx.state.prizes?.size)ctx.state.root.querySelector('.cl-result')?.classList.add('cl-prize-flash');
+    if (ctx.state.auto) return;
+    const result = ctx.state.root.querySelector('.cl-result');
+    if (result) revealCraftResult(ctx.state.root, result);
+}
+
+/** 한 열은 상단 장비명과 사용 버튼 사이, 두 열은 오른쪽에서만 결과를 노출한다. */
+function revealCraftResult(root, result) {
+    const controls = result.closest('.cl-controls');
+    const split = controls.clientHeight > 0;
+    const pane = split ? controls : root;
+    if (pane.scrollHeight <= pane.clientHeight) return;
+    const footer = pane.querySelector('.cl-method-use').getBoundingClientRect();
+    const head = split ? pane.getBoundingClientRect().top : pane.querySelector('.cl-item-head').getBoundingClientRect().bottom;
+    const inline = footer.top < head;
+    const top = inline ? Math.max(head, footer.bottom) : head;
+    const bottom = inline ? pane.getBoundingClientRect().bottom : footer.top;
+    const bounds = result.getBoundingClientRect();
+    pane.scrollTop += Math.min(bounds.top - top - 4, Math.max(0, bounds.bottom - bottom + 4));
 }
 
 export function workspaceRender(ctx, reveal=false, controls) {
     if(!workspaceMount(ctx, controls))return;
+    const previousItem=ctx.state.current;
     const item=workspaceSyncTarget(ctx);
     if(!workspaceShown(ctx)){if(ctx.state.auto)workspaceStopAuto(ctx, '');return;}
     if(!item){workspacePaintEmpty(ctx);return;}
@@ -95,9 +124,8 @@ export function workspaceRender(ctx, reveal=false, controls) {
     const goals=workspaceGoalHtml(ctx);
     const goalLabel=ctx.state.recipe.kind==='value'?(0, ctx.deps._t)('목표 옵션'):(0, ctx.deps._t)('목표 옵션 및 자동 사용');
     const html=`<div class="cl-workspace">${workspaceItemHtml(ctx)}<div class="cl-controls">${workspaceMethodsHtml(ctx, state,stopped)}
-            <div class="cl-use-cost"><small>${esc(ctx, workspaceCostText(ctx,state))}</small><span class="cl-block cl-error" role="status">${!state.enabled?`<span class="px-center">${esc(ctx, state.reason)}</span>`:''}</span></div>
-            ${goals?workspaceFoldButton('advanced', goalLabel):''}<div id="cl-advanced">${goals}<div class="cl-action">${workspaceActionHtml(ctx, state,stopped)}</div></div></div></div>${workspaceResultHtml(ctx)}`;
-    workspaceReplaceMarkup(ctx, html,reveal);
+            ${workspaceResultHtml(ctx)}${goals?workspaceFoldButton('advanced', goalLabel):''}<div id="cl-advanced">${goals}<div class="cl-action">${workspaceActionHtml(ctx, state)}</div></div></div></div>`;
+    workspaceReplaceMarkup(ctx, html,reveal,item===previousItem);
     if(reveal)revealCraft(ctx);
     workspaceShowDialogs(ctx, reveal,stopped);
 }
@@ -109,13 +137,18 @@ export function workspaceShowDialogs(ctx, reveal, stopped) {
     else if(reveal&&stopped)workspaceShowGoalDialog(ctx);
 }
 
-export function workspaceReplaceMarkup(ctx, html, reveal) {
+export function workspaceReplaceMarkup(ctx, html, reveal, sameItem) {
     if(html===ctx.state.renderKey&&!reveal)return;
-    const focusId=ctx.state.root.querySelector(':focus')?.id;
-    const expanded=Array.from(ctx.state.root.querySelectorAll('.cl-fold-toggle[aria-expanded="true"]'), button=>button.id);
-    ctx.state.root.innerHTML=html;ctx.state.renderKey=html;
-    for(const id of expanded)ctx.state.root.querySelector('#'+id)?.setAttribute('aria-expanded','true');
-    if(focusId)ctx.state.root.querySelector('#'+focusId)?.focus({preventScroll:true});
+    const root=ctx.state.root;
+    const focusId=root.querySelector(':focus')?.id;
+    const expanded=Array.from(root.querySelectorAll('.cl-fold-toggle[aria-expanded="true"]'), button=>button.id);
+    const panels=sameItem?['.cl-item','.cl-controls']:[];
+    const offsets=panels.map(selector=>root.querySelector(selector)?.scrollTop);
+    root.innerHTML=html;ctx.state.renderKey=html;
+    for(const id of expanded)root.querySelector('#'+id)?.setAttribute('aria-expanded','true');
+    if(!sameItem)root.scrollTop=0;
+    panels.forEach((selector,i)=>{if(offsets[i])root.querySelector(selector).scrollTop=offsets[i];});
+    if(focusId)root.querySelector('#'+focusId)?.focus({preventScroll:true});
 }
 
 export function workspaceShowGoalDialog(ctx) {
@@ -157,14 +190,17 @@ export function workspaceAcknowledgeGoal(ctx, acceptedSignature) {
 export async function workspaceCraft(ctx, opener=null) {
     if(ctx.state.busy||!selected(ctx)||held(ctx)||!workspaceUseState(ctx).enabled)return false;
     ctx.state.busy=true;workspaceRender(ctx);const item=selected(ctx), recipe=ctx.state.recipe, before={...ctx.deps.game.currencies};
-    const token=ctx.deps.craftingResultLedger.begin(item,{currencyKey:recipe.key});
+    const token=beginWorkspaceCraft(ctx,item,{currencyKey:recipe.key});
     const priorGold = new Set(item.stats.filter(stat => stat.isMasterwork));
     let completed=false, cancelled=false;
     try {
         const result=await workspaceExecuteCraft(ctx,token);
         if(result===null){cancelled=true;return false;}
         completed=craftCompleted(ctx,result,before,recipe);
-        if(!completed){ctx.state.notice='제작 조건을 확인하세요.';return false;}
+        if(!completed){
+            ctx.state.notice=workspaceUseState(ctx).enabled?ctx.deps._t('제작 조건을 확인하세요.'):'';
+            return false;
+        }
         ctx.state.fossilRetained=null;
         ctx.state.last=ctx.deps.craftingResultLedger.commit(token,item);ctx.state.count++;ctx.state.notice='';ctx.state.acknowledged='';
         craftSound(ctx,item,recipe,priorGold);
@@ -178,8 +214,7 @@ export async function workspaceCraft(ctx, opener=null) {
 
 function restoreCancelledFossilFocus(ctx, cancelled, opener, item) {
     if(!cancelled||!opener||selected(ctx)!==item||ctx.state.recipe.key!=='fossilOld'||!workspaceShown(ctx))return;
-    const section=opener.closest('.cl-method-use')?'.cl-method-use':'.cl-action';
-    ctx.state.root.querySelector(`${section} [data-command="craft"]:not([disabled])`)?.focus({preventScroll:true});
+    ctx.state.root.querySelector('.cl-method-use [data-command="craft"]:not([disabled])')?.focus({preventScroll:true});
 }
 
 function craftCompleted(ctx,result,before,recipe) {
@@ -199,10 +234,14 @@ function recordSpent(ctx,before) {
 const temperedRecipes = new Set(['wardCord','transferStone','fossilOld']);
 
 function craftSound(ctx,item,recipe,priorGold) {
+    ctx.state.prizes=null;
     if(ctx.deps.equipmentCrafting.pendingChoice(ctx.deps.game)) return;
     const gold = ['wardCord','fossilOld'].includes(recipe.key) && item.stats.find(stat => stat.isMasterwork && !priorGold.has(stat));
     if (gold) ctx.state.notice = gold.isStarlit ? ctx.deps._t('✦ 별빛 세공') : ctx.deps._t('❖ 황금 세공');
-    ctx.deps.playUiFeedbackSound(gold ? 'goldenKnot' : temperedRecipes.has(recipe.key) ? 'temperStrike' : 'craftSuccess');
+    ctx.state.prizes=craftPrizes(ctx,item);
+    const standard=temperedRecipes.has(recipe.key)?'temperStrike':'craftSuccess';
+    const sound=ctx.state.prizes.size?'craftHigh':standard;
+    ctx.deps.playUiFeedbackSound(gold?'goldenKnot':sound);
 }
 
 function temperCraft(ctx,item,recipe) {
@@ -319,7 +358,7 @@ export function workspaceSetMethodOption(ctx, target) {
         ctx.state.finishChoice = {...ctx.state.finishChoice,[field]:field==='variant'?target.value:Number(target.value)};
         return true;
     }
-    if(target.id==='cl-mode'){ctx.state.mode=target.value;ctx.deps.game.sporeCraftModes[ctx.state.recipe.key]=ctx.state.mode;return true;}
+
     if(target.id==='cl-omen'){workspaceArmOmen(ctx, target.value);return true;}
     return false;
 }
@@ -369,13 +408,14 @@ export function workspaceShowChoice(ctx, pending) {
     if(ctx.state.choiceDialog.open)return;
     const source=pending.cocoon?'unfinishedCocoon':'omenPyre';
     ctx.state.choiceDialog.innerHTML=`<header><small>${workspaceCoin(ctx, source)}${esc(ctx, (0, ctx.deps._t)(ctx.deps.ORB_DB[source].name))}</small><h2 id="cl-choice-title" tabindex="-1">${(0, ctx.deps._t)('결과 하나를 고르세요')}</h2><p>${esc(ctx, (0, ctx.deps._t)(pending.item.baseName))}</p></header>
-            <div class="cl-choice-list">${pending.options.map(ctx.handlers.workspaceChoiceHtml).join('')}</div>`;
+            <div class="cl-choice-list">${pending.options.map((option,index)=>ctx.handlers.workspaceChoiceHtml(option,index,pending.item)).join('')}</div>`;
     ctx.state.choiceDialog.showModal();ctx.state.choiceDialog.querySelector('h2').focus({preventScroll:true});
 }
 
-export function workspaceChoiceHtml(ctx, option, index) {
-    const lines=[...option.stats.map(stat=>`${ctx.deps.statToneText.statLine(stat.id,`${stat.statName||(0, ctx.deps.getStatName)(stat.id)} +${workspaceAffixValue(ctx, stat,stat.val)}`)}${(0, ctx.deps.getItemAffixTierHtml)(stat)}`),
-        ...(option.chaosInfusion?[(0, ctx.deps._t)('혼돈 주입 {id} +{chaosInfusion}', { id: esc(ctx, (0, ctx.deps.getStatName)(option.chaosInfusion.id)), chaosInfusion: esc(ctx, workspaceAffixValue(ctx, option.chaosInfusion,option.chaosInfusion.val)) })]:[])];
+export function workspaceChoiceHtml(ctx, option, index, source) {
+    const item={...source,...option};
+    const lines=[...option.stats.map(stat=>`${storedAffixBadge(ctx.deps,item,stat)}${ctx.deps.statToneText.statLine(stat.id,`${stat.statName||(0, ctx.deps.getStatName)(stat.id)} +${workspaceAffixValue(ctx, stat,stat.val)}`)}${(0, ctx.deps.getItemAffixTierHtml)(stat)}`),
+        ...(option.chaosInfusion?[storedAffixBadge(ctx.deps,item,option.chaosInfusion)+(0, ctx.deps._t)('혼돈 주입 {id} +{chaosInfusion}', { id: esc(ctx, (0, ctx.deps.getStatName)(option.chaosInfusion.id)), chaosInfusion: esc(ctx, workspaceAffixValue(ctx, option.chaosInfusion,option.chaosInfusion.val)) })]:[])];
     return `<section class="cl-choice"><h3>${(0, ctx.deps._t)('{value}번 결과', { value: index+1 })}</h3><ul>${lines.map(line=>`<li>${line}</li>`).join('')}</ul><button type="button" data-choice="${index}">${(0, ctx.deps._t)('이 결과로')}</button></section>`;
 }
 
@@ -383,7 +423,11 @@ export function workspaceChoiceClick(ctx, event) {
     const button=event.target.closest('[data-choice]');if(!button)return;
     const item=ctx.deps.equipmentCrafting.pickChoice(ctx.deps.game,Number(button.dataset.choice));
     ctx.state.choiceDialog.close();
-    if(item){ctx.state.last=ctx.deps.craftingResultLedger.amend(item)||ctx.state.last;(0, ctx.deps.queueImportantSave)(180);(0, ctx.deps.playUiFeedbackSound)('craftSuccess');}
+    if(item){
+        ctx.state.last=ctx.deps.craftingResultLedger.amend(item)||ctx.state.last;
+        ctx.deps.queueImportantSave(180);
+        craftSound(ctx,item,{key:'choice'},new Set());
+    }
     workspaceRender(ctx, !!item);
 }
 
@@ -419,6 +463,14 @@ export async function workspaceCommand(ctx, action, button) {
     return Object.hasOwn(ctx.state.WORKSPACE_COMMANDS,action||'')?ctx.state.WORKSPACE_COMMANDS[action](button):undefined;
 }
 
+function pickBenchAction(ctx,button) {
+    if(button.dataset.stockMode)return pickStock(ctx,button.dataset.stockMode);
+    if(button.dataset.material)return openMaterials(ctx,button.dataset.material);
+    if(button.dataset.recipe)return workspacePickResource(ctx,button.dataset.recipe);
+    if(button.dataset.omen){workspaceToggleOmen(ctx,button.dataset.omen);workspaceRender(ctx);return;}
+    return workspaceCommand(ctx,button.dataset.command,button);
+}
+
 export async function workspaceClick(ctx, event) {
     const button=event.target.closest('button');if(!button)return;
     if(button.dataset.command==='stop'){workspaceStopAuto(ctx, '자동 사용을 중지했어요.');workspaceRender(ctx);return;}
@@ -426,13 +478,21 @@ export async function workspaceClick(ctx, event) {
     if(button.dataset.stashTab)return switchStash(ctx,button.dataset.stashTab);
     if(button.dataset.command==='auto'){workspaceStartAuto(ctx);return;}
     if(ctx.state.auto)workspaceStopAuto(ctx, '조작 변경으로 자동 사용을 멈췄어요.');
-
-    if(button.dataset.recipe){workspacePickResource(ctx, button.dataset.recipe);return;}
-    if(button.dataset.omen){workspaceToggleOmen(ctx, button.dataset.omen);workspaceRender(ctx);return;}
-    return workspaceCommand(ctx, button.dataset.command, button);
+    return pickBenchAction(ctx,button);
 }
 
 export function workspaceWire(ctx) {
+    wireMaterials(ctx,(item,token,kind)=>{
+        ctx.state.root.querySelector('#cl-toggle-stash-box')?.setAttribute('aria-expanded','false');
+        ctx.state.last=ctx.deps.craftingResultLedger.commit(token,item);
+        ctx.state.count++;
+        ctx.state.notice=kind==='rift'?ctx.deps._t('균열 수확'):ctx.deps._t('부패 수확');
+        ctx.state.acknowledged='';
+        ctx.state.fossilRetained=null;
+        if(kind==='rift')ctx.state.spent.fossil=(ctx.state.spent.fossil||0)+1;
+        craftSound(ctx,item,{key:kind},new Set());
+        ctx.deps.queueImportantSave(180);
+    });
     ctx.state.root.addEventListener('change',ctx.handlers.workspaceChange);
     ctx.state.root.addEventListener('click',ctx.handlers.workspaceHandleClick);
     ctx.deps.document.addEventListener('visibilitychange',ctx.handlers.workspaceVisibilityChanged);

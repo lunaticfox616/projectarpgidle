@@ -5,10 +5,10 @@ const { createHash } = require('node:crypto');
 // Imported Director revisions retain their standalone execution and cascade order.
 // Their existing lint exceptions apply only to the exact reviewed source text.
 const revisions = Object.freeze({
-    "css/polish-overrides.css": "80952408d00490386895c8a8ea041a80d2a94ce6735d1cf3044d0135300953be",
-    "js/basic-main-split.js": "41ad0515b21f7ee6473cc791755909e6ab702b7a2b36c64b7391a4d3a3d127b1",
-    "js/combat-feel-polish.js": "c93ddcf4aac31ed9e2dba8504f1a05650c4d13d0fa6256c5fb1bdc5cc3b89202",
-    "js/polish-ux.js": "3539521a402daea21d89491b9d8f51beab1c0432ad1c426c1602713f176d2112"
+    "css/polish-overrides.css": "17228c383310a037d4379c7525a50a8bf29f857a9c58f53eb0cb12abbe931ab2",
+    "js/basic-main-split.js": "ed63ef48cc23e0be67dca2425696a9681a63d0530fe770de04f643f04f18d023",
+    "js/combat-feel-polish.js": "c2eb3fc48fd55348f2ac4ad6bf3740cc60dbc4fe8491e56d580ce02c6bec6ae6",
+    "js/polish-ux.js": "4a562019c604b36320eba45979bae6af6805955501f7547c1fbea2bc7e8587d1"
 });
 
 function isDirectorOverlay(file) {

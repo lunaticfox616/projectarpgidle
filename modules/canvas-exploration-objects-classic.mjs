@@ -27,6 +27,7 @@ actExplorationView.objects = {
     append: (actors, view) => native.append(game, actors, view),
     flushButtons: () => native.flushButtons(game),
     draw: (ctx, actor, view) => native.draw(game, ctx, actor, view),
+    drawLabels: (ctx, state) => native.drawLabels(game, ctx, state),
     drawGround: (ctx, run, p, area) => native.drawGround(game, ctx, run, p, area),
     renderer: Object.freeze({ append: native.append, draw: native.draw, drawGround: native.drawGround }),
     lifecycle: Object.freeze({ install: native.install, dispose: native.dispose })

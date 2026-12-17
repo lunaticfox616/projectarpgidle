@@ -26,12 +26,18 @@ export class ReplayProjection {
         return !!(state.inTicketBossFight || state.woodsmanBuildLock || rift || state.settings.mapCompleteAction === 'stop');
     }
 
+    needsBellCombat(run,full) {
+        return !!run.rooms && !run.source && !!run.objects?.entries.some(row =>
+            row.kind === 'bell' && (row.chime || (row.phase === 'ready' && full)));
+    }
+
     // Hand a newly discovered entrance back to movement, keeping already resolved kills.
     needsExpeditionCombat(state) {
         const run = state.actExploration;
-        if (run?.zoneId !== 'atlas_map') return false;
-        if (run.source.pocket) return true;
+        if (!run) return false;
         const full = run.mode === 'full' || (run.mode === 'manual' && state.settings.actExplorationMode === 'full');
+        if (run.zoneId !== 'atlas_map') return this.needsBellCombat(run,full);
+        if (run.source.pocket) return true;
         return full && state.atlas.run?.passages?.sites.some(site => !site.used);
     }
 

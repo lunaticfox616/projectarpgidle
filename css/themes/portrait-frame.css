@@ -89,7 +89,7 @@
   :root body[data-ui-skin].mobile-battle-split:not(.high-contrast) :is(
     #tab-battle #battle-column .player-hud-shell #act-exploration-panel:not(:has(> canvas[data-map-art="gothic"])),
     #tab-battle #battle-column .player-hud-shell .player-hud-skill-slot,
-    #item-tab-equip > #equipment-live-battle, #tab-items .gear-route-bar,
+    #tab-items .gear-route-bar,
     #ui-exploration-atlas .wm-side, #tab-map .exploration-toolbar
   ) {
     border-image: var(--px-celtic-edge) 4 / 3px / 0 stretch;

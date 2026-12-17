@@ -1,16 +1,6 @@
 import { MOBILE_CRAFT_ORB_KEYS } from './static-ui-data.mjs';
 
-export function getCraftActionValidators(runtime, item) {
-
-    let hasHoneyLocked = (item.stats || []).some(v => v.lockedByHoney);
-    return {
-        honey: !!item && (runtime.deps.game.currencies.enchantedHoney || 0) > 0 && !hasHoneyLocked,
-        stinger: !!item && (runtime.deps.game.currencies.venomStinger || 0) > 0 && !(0, runtime.deps.getVenomStingerRefusal)(item),
-        baseUpgrade: !!item && !(0, runtime.deps.getBaseUpgradeRefusal)(item),
-        voidSocket: !!item && runtime.deps.equipmentSockets.canChisel(item)
-    };
-
-}
+import { honeyBlockReason } from '../domain/equipment-workshop-modifiers.mjs';
 
 export function getCraftOrbUseState(runtime, key, item) {
 
@@ -49,42 +39,14 @@ export function getMobileCraftCurrencyUseState(runtime, key, item) {
 }
 
 function resolveMobileCraftCurrencyUseState(runtime, key, item) {
-    if (key === 'enchantedHoney') {
-        let v = getCraftActionValidators(runtime, item);
-        return { enabled: !!v.honey, reason: v.honey ? '사용 가능' : '현재 아이템 조건 불일치' };
-    }
-    if (key === 'venomStinger') {
-        let v = getCraftActionValidators(runtime, item);
-        return { enabled: !!v.stinger, reason: v.stinger ? '사용 가능' : '현재 아이템 조건 불일치' };
-    }
-    if (key === 'voidChisel') {
-        let enabled = runtime.deps.equipmentSockets.canChisel(item);
-        return { enabled: enabled, reason: enabled ? '사용 가능' : (0, runtime.deps._t)('이미 홈이 있거나 홈을 뚫을 수 없는 장비') };
-    }
-    if (MOBILE_CRAFT_ORB_KEYS.includes(key)) return resolveBasicCraftCurrencyUseState(runtime, key, item);
-    return { enabled: false, reason: (0, runtime.deps._t)('지원하지 않는 재화') };
-}
-
-function resolveBasicCraftCurrencyUseState(runtime, key, item) {
-    if (key === 'blessing') {
-        const enabled = Array.isArray(item.baseStats) && item.baseStats.length > 0;
-        return { enabled, reason: enabled ? '사용 가능' : '베이스 옵션 없음' };
-    }
-    if (['deepWhetstone', 'rootIron', 'jewelPolish'].includes(key)) return getCraftQualityUseState(key, item);
-    if (key === 'abyssCatalyst') {
-        let enabled = Math.max(0, Math.floor(item.quality || 0)) > 0 && Array.isArray(item.stats) && item.stats.length > 0;
-        return { enabled: enabled, reason: enabled ? '사용 가능' : '퀄리티와 추가 옵션이 있는 장비에만 사용 가능' };
-    }
-    return getCraftOrbUseState(runtime, key, item);
-}
-
-const QUALITY_SLOTS = {
-    deepWhetstone: ['무기'], rootIron: ['투구', '갑옷', '방패', '장갑', '신발', '허리띠'], jewelPolish: ['목걸이', '반지']
-};
-
-function getCraftQualityUseState(key, item) {
-    const slotOk = QUALITY_SLOTS[key].includes(String(item.slot || ''));
-    const qualityOk = Math.max(0, Math.floor(item.quality || 0)) < 20 && !item.qualityLockedByLimitBreak;
-    const enabled = slotOk && qualityOk;
-    return { enabled, reason: enabled ? '사용 가능' : '현재 아이템 조건 불일치' };
+    if (MOBILE_CRAFT_ORB_KEYS.includes(key)) return getCraftOrbUseState(runtime, key, item);
+    const { _t, equipmentSockets, getVenomStingerRefusal } = runtime.deps;
+    let block = '';
+    if (key === 'enchantedHoney') block = honeyBlockReason(item);
+    else if (key === 'venomStinger') block = getVenomStingerRefusal(item);
+    else if (key === 'voidChisel') {
+        if (!equipmentSockets.isAccessory(item)) block = _t('반지, 목걸이, 허리띠에만 홈을 뚫을 수 있습니다.');
+        else if (equipmentSockets.hasVoidSocket(item)) block = _t('이미 홈이 있는 장비입니다.');
+    } else block = _t('지원하지 않는 재화');
+    return { enabled: !block, reason: block ? _t(block) : _t('사용 가능') };
 }

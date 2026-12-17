@@ -1,6 +1,5 @@
 @layer overrides {
-@media (max-width: 1080px) and (orientation: portrait) {
-  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) {
+  :root body[data-ui-skin="rift"]:not(.high-contrast) {
     --portrait-panel-frame: url('../../assets/ui/pixel/celtic-wood-window.png') 17 / 11px 12px / 0 stretch;
     --portrait-banner-frame: url('../../assets/ui/pixel/celtic-wood-rail.png') 6 18 / 4px 9px / 0 stretch;
     --portrait-tile-frame: url('../../assets/ui/pixel/celtic-wood-tile.png') 14 / 8px / 0 stretch;
@@ -25,6 +24,8 @@
     --portrait-quatrefoil-height: 10px;
     --portrait-panel-fill: linear-gradient(160deg, #29201c, #181416 72%);
   }
+
+@media (max-width: 1080px) and (orientation: portrait) {
 
   :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
     .ui-goal-drawer:not(.expanded) .ui-goal-panel, #item-tab-equip .equipment-window .eqw-mobile-loadouts,
@@ -219,15 +220,7 @@
     image-rendering: pixelated;
   }
 
-  :root body[data-ui-skin="rift"].mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-items #item-tab-equip.active > #equipment-live-battle[role="group"] {
-    border-color: transparent;
-    background: var(--portrait-panel-fill);
-    box-shadow: none;
-  }
-
-  :root body[data-ui-skin="rift"].mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-items :is(
-    .gear-route-bar[data-owner]:not([hidden]), #item-tab-equip.active > #equipment-live-battle[role="group"]
-  ) {
+  :root body[data-ui-skin="rift"].mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-items .gear-route-bar[data-owner]:not([hidden]) {
     border-image: var(--portrait-top-frame, var(--portrait-banner-frame));
     border-image-width: var(--portrait-top-frame-width, 3px 8px);
   }
@@ -247,6 +240,7 @@
 
     & .subtab-btn {
       min-height: 46px;
+      font: var(--font-weight-emphasis) var(--font-size-ui)/18px var(--font-pixel);
       border: 0;
       border-radius: 0;
       border-image: none;
@@ -336,7 +330,10 @@
     #ui-exploration-atlas .wm-side, #tab-season #tab-codex .vertical-tab-sidebar
   ) { border-color: transparent; border-image: var(--portrait-muted-small-frame); image-rendering: pixelated; }
 
-  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+}
+
+  /* Shared action art. The mobile frames and layout stay portrait-only. */
+  :root body[data-ui-skin="rift"]:not(.high-contrast) :is(
     .combat-zone-row > #btn-combat-return, #btn-combat-return, #btn-combat-chat-settings,
     #ui-goal-pin, #ui-goal-toggle, #mobile-effects-sheet > header > button,
     #tab-char .passive-mobile-camera button, #tab-stump :is(.stump-rules-button, .stump-rules-close),
@@ -348,11 +345,11 @@
     --portrait-wood-slice: var(--portrait-compact-slice);
   }
 
-  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+  :root body[data-ui-skin="rift"]:not(.high-contrast) :is(
     #tab-battle :is(.combat-feed-title > button:not(#btn-combat-chat-settings), #mobile-effects-toggle), #mobile-combat-map-dock > header > button,
     #act-exploration-dialog :is(.act-exploration-modes, .act-exploration-dialog-actions) > button,
     #tab-skills :is(.subtab-row > .subtab-btn, .skill-picker-tab, [data-gem-page], [data-gem-fold]),
-    #tab-items :is(.equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange, .eqw-dl-more, .eqw-pane-switch > [data-pane], .eqw-summary-toggle, #ui-equipment-tag-reset),
+    #tab-items :is(.equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange, .eqw-dl-more, .eqw-summary-toggle, #ui-equipment-tag-reset),
     #ui-equipment-inventory-inspector .eqw-compare-tabs > button,
     #tab-map :is(.subtab-btn, .vertical-tab-btn, #mobile-map-navigation select),
     #tab-season :is(.window-tab, .vertical-tab-btn, #btn-toggle-past-loop-milestones),
@@ -367,7 +364,7 @@
   }
 
   /* Only action controls receive the filled art and its interaction states. */
-  :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) :is(
+  :root body[data-ui-skin="rift"]:not(.high-contrast) :is(
     #tab-battle :is(.combat-zone-actions > button, .combat-feed-title > button, .combat-zone-row > #btn-combat-return, #mobile-effects-toggle),
     #mobile-combat-map-dock > header > button, #mobile-effects-sheet > header > button,
     #tab-social.is-feed-chat > #btn-combat-chat-settings, #loop-ready-banner > button, #act-one-passage,
@@ -375,19 +372,21 @@
     .game-dialog-card .game-dialog-actions > .game-dialog-btn:not(.game-dialog-btn-primary),
     #battle-hud-layout-dialog .battle-layout-tools button,
     .ui-goal-panel :is(#ui-goal-action, #ui-goal-pin, #ui-goal-toggle),
-    #item-tab-equip :is(#equipment-live-battle > button, .eqw-summary-toggle, .eqw-dl-more, .eqw-pane-switch > [data-pane], #ui-equipment-tag-reset),
+    #item-tab-equip :is(.eqw-summary-toggle, .eqw-dl-more, #ui-equipment-tag-reset),
     :is(#item-tab-equip, #stump-equip-host) :is(#eqw-bag-tools, .eqw-rail-tool:not(.is-danger), .equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange),
     #ui-equipment-inventory-inspector :is(.equipment-grid-inspector-actions > button, .equipment-grid-inspector-close, .eqw-compare-tabs > button),
     #tab-skills :is(.subtab-row > .subtab-btn, .skill-picker-tab, [data-gem-page], [data-gem-fold], [data-gem-bulk-seal], .gem-upgrade-btn, [data-condition-action], .cl-exchange > summary),
     #tab-map :is(.subtab-btn, .vertical-tab-btn, .exploration-toolbar button, #mobile-map-navigation select, .map-route-action, .map-enter-btn, .map-reward-btn, .encounter-footer > button),
     #ui-exploration-atlas :is(.atlas-hunt-now, .atlas-hunt-select, .atlas-claim, .atlas-arena, .exploration-home, .exploration-place-tab, .wm-go, .wm-chip, .wm-brief-row > button),
     #tab-season :is(.window-tab, .vertical-tab-btn, #btn-toggle-past-loop-milestones),
-    #tab-header-main .mobile-tab-drawer-head button, #mobile-explore-routes button, #tab-header-main > .tab-btn,
+    #tab-header-main .mobile-tab-drawer-head button, #mobile-explore-routes button, .mobile-story-navigation #tab-header-main > .tab-btn,
     #tab-settings :is(.settings-sections > button, .cfg-select, .cfg-btn:not(.cfg-btn--danger), .cloud-actions > button:not(#btn-cloud-delete), .cfg-disclosure > summary),
     #tab-char :is(#passive-preset-drawer > summary, #passive-search-drawer > summary, .passive-investment-summary-toggle, .passive-mobile-camera button, #btn-passive-tree-reset),
     #passive-mobile-detail :is(header button, footer button), #passive-search-panel button,
     #tab-stump :is(.stump-rules-button, .stump-rules-close, .stump-filters button, .stump-storage-tools :is(button, select), .stump-cube-quick > button, .stump-frame-action, .stump-more-tab, .stump-fold, .cl-exchange > summary, .stump-actions button:not([data-stump-action$="discard"])),
-    #crafting-workspace :is(.craft-target-actions button, .cl-imprint-actions button, .cl-fold-toggle, #cl-method-select, #cl-inventory-open, .cl-primary:not(.cl-stop), [data-command="auto"], .cl-study-controls button),
+    #crafting-workspace :is(.craft-target-actions button, .cl-imprint-actions button, .cl-fold-toggle, #cl-inventory-open, .cl-primary:not(.cl-stop), [data-command="auto"], .cl-study-controls button),
+    #cl-materials :is(button:not(.cl-material-slot,.cl-pair,[data-fossil-method],[data-harvest-tab]), select), #crafting-workspace :is(.craft-actions > button, #craft-target-inventory-open, .cl-tools button, .cl-active-plant button),
+    .cl-catalog :is([data-close], [data-apply]),
     #item-tab-knitting :is(.knit-toolbar button, .knit-card button)
   ) {
     border-color: transparent;
@@ -438,8 +437,11 @@
     &:is(:disabled, [aria-disabled="true"]) {
       color: #ebd4b0;
       opacity: .62;
+      &:is(#cl-materials #cl-refine-result button) { opacity:1; }
     }
   }
+
+@media (max-width: 1080px) and (orientation: portrait) {
 
   :root body[data-ui-skin="rift"].mobile-story-navigation:not(.high-contrast) #item-tab-equip .eqw-summary-details > summary {
     -webkit-tap-highlight-color: rgb(181 134 74 / .26);

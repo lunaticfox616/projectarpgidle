@@ -14,7 +14,7 @@ const INK = {
 
 export const usesBarkRoutes = (runtime, canvas) => (
     (canvas.id === 'act-exploration-map-dock' || canvas.id === 'act-exploration-map-large')
-        && runtime.deps.document.defaultView?.matchMedia('(orientation: portrait)').matches
+        && runtime.deps.document.body.classList.contains('mobile-story-navigation')
 );
 
 export function usesGothicMinimap(runtime, canvas, map, bark = false) {

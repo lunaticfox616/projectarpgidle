@@ -1,4 +1,4 @@
-import { isDoubleTap, isTouch, nearestRuneSlot, setRuneDragImage, markRuneDropTarget, leaveRuneBoard } from './rune-board-gestures.mjs';
+import { isDoubleTap, isTouch, rememberRunePointer, nearestRuneSlot, beginRuneDrag, isRuneDrop, markRuneDropTarget, leaveRuneBoard } from './rune-board-gestures.mjs';
 import { listenView } from './view-events.mjs';
 
 const runeSelector = '#ui-skills-list [data-attack-rune]';
@@ -129,7 +129,7 @@ const selectedSlotAt = (event, state) => {
 
 const onClick = (runtime, event) => {
     const state = attackSelection(runtime), card = runeCard(event);
-    if (event.target.closest('[data-picker-kind]')) {
+    if (event.target.closest('[data-picker-kind], [data-role-filter]')) {
         clearSelection(runtime);
         return;
     }
@@ -159,7 +159,7 @@ const onDoubleClick = (runtime, event) => {
     if (!card || event.target.closest(lockSelector) || card.classList.contains('tutorial-action-target')) return;
     const name = card.dataset.attackRune;
     if (!eligible(runtime.deps, name)) return;
-    if (isTouch(event)) return;
+    if (isTouch(event, runtime.state.attackBoard)) return;
     quickEquip(runtime, name);
     refreshAttackBoard(runtime);
 };
@@ -169,12 +169,13 @@ const startDrag = (runtime, event) => {
     if (!card) return;
     const name = card.dataset.attackRune;
     if (attackSelection(runtime).lockPointer || !eligible(runtime.deps, name)) { event.preventDefault(); return; }
-    setRuneDragImage(event.dataTransfer, card);
+    beginRuneDrag(event.dataTransfer, card, dragType, name);
     chooseName(runtime, name);
-    attackSelection(runtime).drag = name;
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData(dragType, name);
-    refreshAttackBoard(runtime);
+    const state = attackSelection(runtime);
+    state.drag = name;
+    runtime.deps.window.requestAnimationFrame(() => {
+        if (runtime.active && state.drag === name) refreshAttackBoard(runtime);
+    });
 };
 
 const onDragOver = (runtime, event) => {
@@ -195,7 +196,7 @@ const onDragOver = (runtime, event) => {
 
 const onDrop = (runtime, event) => {
     const state = attackSelection(runtime);
-    if (!state.drag || event.dataTransfer.getData(dragType) !== state.drag) return;
+    if (!state.drag || !isRuneDrop(event.dataTransfer, dragType, state.drag)) return;
     const slot = dropSlot(event);
     markRuneDropTarget(state, null);
     if (!slot || !acceptsRune(runtime.deps, state.drag, slot)) return;
@@ -208,7 +209,9 @@ export const installAttackBoard = runtime => {
     const board = runtime.deps.document.getElementById('skill-tab-equip');
     if (!board) return;
     listenView(runtime, board, 'pointerdown', event => {
-        attackSelection(runtime).lockPointer = !!event.target.closest(lockSelector);
+        const state = attackSelection(runtime);
+        rememberRunePointer(state, event);
+        state.lockPointer = !!event.target.closest(lockSelector);
     }, true);
     listenView(runtime, board, 'click', event => onClick(runtime, event), true);
     listenView(runtime, board, 'dblclick', event => onDoubleClick(runtime, event));

@@ -21,8 +21,10 @@ export function starHtml(runtime, star, focusId) {
     const status = runtime.deps.atlasPassives.status(runtime.deps.game, star.id), kind = star.start ? ' kind-start' : star.keystone ? ' kind-keystone' : '';
     const name = (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(star.name)), label = (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(star.label || star.name));
     const glyph = runtime.state.GLYPH[star.start ? 'start' : status === 'locked' ? 'hollow' : 'full'];
+    const reason = status === 'open' && runtime.deps.atlasPassives.reason(runtime.deps.game, star.id);
+    const stateLabel = (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(reason || runtime.state.STATUS[status]));
     return `<button type="button" class="ast-star is-${status} side-${star.side}${kind}${star.id === focusId ? ' is-focus' : ''}" style="--x:${star.point[0]}%;--y:${star.point[1]}%"
-            aria-pressed="${star.id === focusId}" aria-label="${name}, ${(0, runtime.deps._t)(runtime.state.STATUS[status])}" onclick="atlasPassivesUi.pick('${star.id}')"><i aria-hidden="true">${glyph}</i><span>${label}</span></button>`;
+            aria-pressed="${star.id === focusId}" aria-label="${name}, ${stateLabel}" onclick="atlasPassivesUi.pick('${star.id}')"><i aria-hidden="true">${glyph}</i><span>${label}</span></button>`;
 }
 
 /** 세 기둥의 머리(작은 표, 갈래 이름, 그 갈래가 주는 것)와 별 판: 별과 이음은 판의 백분율 자리에 선다(천문도 표의 point). */
@@ -51,7 +53,8 @@ export function detailHtml(runtime, star) {
     const effect = star.bonuses.huntBrood && !runtime.deps.contentProgression.isUnlocked('knitting', game)
         ? '대군 처치 시 5% 확률로 인접한 적에게 죽은 적 최대 생명력의 15%만큼 폭발 피해. 뜨개질 해금 후 실타래 드랍률 35% 증가' : star.effect;
     const action = taken ? ['atlasPassivesUi.giveBack()', '회수'] : ['atlasPassivesUi.take()', '할당'];
-    return `<section class="ast-detail side-${star.side}${star.keystone ? ' kind-keystone' : ''}" aria-live="polite"><small>${esc(branchOf(runtime, star).name)}, ${esc(runtime.state.STATUS[status])}</small>
+    const stateLabel = status === 'open' && reason ? '' : ', ' + esc(runtime.state.STATUS[status]);
+    return `<section class="ast-detail side-${star.side}${star.keystone ? ' kind-keystone' : ''}" aria-live="polite"><small>${esc(branchOf(runtime, star).name)}${stateLabel}</small>
             <h3>${esc(star.name)}</h3><p>${esc(effect)}</p>${reason ? `<p class="ast-reason">${esc(reason)}</p>` : ''}
             <button type="button" class="atlas-primary" onclick="${action[0]}" ${reason ? 'disabled' : ''}>${esc(action[1])}</button></section>`;
 }

@@ -282,10 +282,10 @@
             : document.body.classList.contains('mobile-battle-tab') ? mapSizes.mobile : mapSizes.mini;
         const rect = canvas.getBoundingClientRect?.();
         const w = rect?.width >= 40 ? Math.round(rect.width) : fallback.w;
-        const h = rect?.height >= 40 ? Math.round(rect.height) : fallback.h;
-        const pad = large ? 36 : dock ? 22 : fallback.pad;
+        const h = rect?.height >= (dock ? 1 : 40) ? Math.round(rect.height) : fallback.h;
+        const pad = large ? 36 : dock ? Math.min(12, Math.floor(h / 6)) : fallback.pad;
         const cap = dock ? clamp(Math.round(Math.min(w, h) * 0.42), 52, 82) : fallback.cap;
-        return { w, h, pad, cap, least: fallback.least };
+        return { w, h, pad, cap, least: dock ? Math.min(32, Math.max(16, h * 0.65)) : fallback.least };
     }
 
     function roomView(canvas, rooms, run, map, hero) {
@@ -305,7 +305,7 @@
         const width = Math.max(...bounds.map(box => box.x)) + plan.cell.w / 2 - x0;
         const height = Math.max(...bounds.map(box => box.y)) + plan.cell.h / 2 - y0;
         const scale = Math.max(size.least, Math.min(size.cap, (size.w - 2 * pad) / width, (size.h - 2 * pad) / height));
-        const start = (span, room, at) => span <= room - 2 * pad ? (room - span) / 2 : clamp(room / 2 - at, room - pad - span, pad);
+        const start = (span, room, at) => canvas.id === 'act-exploration-map-dock' ? room / 2 - at : span <= room - 2 * pad ? (room - span) / 2 : clamp(room / 2 - at, room - pad - span, pad);
         const left = start(width * scale, size.w, (center.x - x0) * scale);
         const top = start(height * scale, size.h, (center.y - y0) * scale);
         const point = index => {

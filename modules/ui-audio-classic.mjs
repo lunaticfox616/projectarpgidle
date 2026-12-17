@@ -10,11 +10,11 @@ const audio = createFeedbackAudio({
     performance: { now: () => performance.now() }, console
 }, {
     permitted, hidden: () => document.hidden,
-    masterLevel: () => .55 * (game.settings.soundVolume ?? 100) / 100,
+    masterLevel: () => .44 * (game.settings.soundVolume ?? 100) / 100,
     bgmWanted: () => typeof game !== 'undefined' && game.settings?.bgm !== false && game.settings?.bgmVolume !== 0 && !document.hidden,
     gestureSeen: () => !navigator.userActivation || navigator.userActivation.hasBeenActive,
     muffleCutoff: () => typeof OCEAN_ZONE_ID !== 'undefined' && game.currentZoneId === OCEAN_ZONE_ID
-        ? Math.max(650, 1700 - Math.max(0, Number(game.ocean && game.ocean.depthM) || 0) * 1.1) : 20000
+        ? Math.max(650, 1700 - Math.max(0, Number(game.ocean && game.ocean.depthM) || 0) * 1.1) : 11500
 });
 
 function syncVolumeControl() {

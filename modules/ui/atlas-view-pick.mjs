@@ -232,7 +232,7 @@ export function runGoHtml(runtime) {
     return `${main}<button type="button" class="psd-btn as-go-side" onclick="atlasUi.abandon()">${esc(runtime, runtime.deps._t('지도 닫기'))}</button>`;
 }
 
-/** 띠의 주 단추 자리(휴대폰에서는 화면 아래에 붙는다): 고른 것마다 하나. 피나클 장치는 줄마다 제 단추가 있어 비운다. */
+/** 입장 단추는 고른 목적지마다 하나다. 피나클 장치는 줄마다 제 단추가 있어 비운다. */
 export function goHtml(runtime) {
     const kind = pickKind(runtime), id = runtime.state.selectedNode, depart = ' data-exploration-departure';
     if (kind === 'run') return `<div class="as-go">${runGoHtml(runtime)}</div>`;

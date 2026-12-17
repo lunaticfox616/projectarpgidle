@@ -8,21 +8,46 @@ export function renderGemUpgradeButton(runtime, upgrade, currentLevel) {
     return `<button class="gem-upgrade-btn ${upgrade.done ? 'done' : ''}" onclick="${(0, runtime.deps.escapeHTML)(upgrade.action)}" ${upgrade.ready && !upgrade.done ? '' : 'disabled'}><strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(upgrade.title))}${upgrade.done ? (0, runtime.deps._t)(' 완료') : ''}</strong><small>${(0, runtime.deps.escapeHTML)(details)}</small></button>`;
 }
 
+function attackRoleRows(runtime, records) {
+    const split = runtime.deps.window.basicMainSplit;
+    if (!split) return records;
+    const role = runtime.state.attackRole;
+    const basic = records.filter(row => split.isBasicRune(row.name));
+    const counts = { all: records.length, basic: basic.length, main: records.length - basic.length };
+    const group = runtime.deps.document.getElementById('split-attack-role-filter');
+    for (const button of group.children) {
+        const key = button.dataset.roleFilter;
+        button.lastElementChild.textContent = String(counts[key]);
+        button.setAttribute('aria-pressed', String(role === key));
+    }
+    if (role === 'all') return records;
+    return role === 'basic' ? basic : records.filter(row => !split.isBasicRune(row.name));
+}
+
+function wornRunes(deps, support) {
+    const { game } = deps;
+    if (support) return game.equippedSupports;
+    const basic = deps.window.basicMainSplit?.resolveBasicAttackSkill(game);
+    return [basic, game.activeSkill, game.mobilitySkill, ...(game.equippedSummonSkills || [])];
+}
+
 export function createRenderGemLibrary(runtime) {
     return function renderGemLibrary(kind, owned, sealed, stats, filter) {
         const support = kind === 'support';
         const slotKind = support ? null : runtime.deps.skillGemBoardUi.currentKind();
         const fold = support ? runtime.deps.game.gemFoldInactiveSupport : runtime.deps.game.gemFoldInactiveAttack;
         const definitions = support ? runtime.deps.SUPPORT_GEM_DB : runtime.deps.SKILL_DB;
+        const worn = wornRunes(runtime.deps, support);
         const records = owned.map(name => ({ name, sealed: false }))
             .concat(sealed.map(name => ({ name, sealed: true }))).filter(record => {
             if (slotKind && runtime.deps.skillGemBoardUi.kindOf(record.name) !== slotKind) return false;
-            const active = !record.sealed && (support ? runtime.deps.game.equippedSupports.includes(record.name)
-                    : [runtime.deps.game.activeSkill, runtime.deps.game.mobilitySkill].includes(record.name) || (runtime.deps.game.equippedSummonSkills || []).includes(record.name));
+            const active = !record.sealed && worn.includes(record.name);
             return runtime.deps.window.isGemLibraryMatchVisible(runtime.deps.window.getGemSearchText(record.name, definitions[record.name] || {}), filter, fold, active);
         });
-        const query = JSON.stringify([filter || '', !!fold, slotKind]);
-        const page = support ? { rows: records, nav: '' } : libraryPage(runtime, kind, records, query);
+        const attack = slotKind === 'active';
+        const rows = attack ? attackRoleRows(runtime, records) : records;
+        const query = JSON.stringify([filter || '', !!fold, slotKind, attack && runtime.state.attackRole]);
+        const page = support ? { rows, nav: '' } : libraryPage(runtime, kind, rows, query);
         const restrictionFor = support && supportLibraryRestriction(runtime.deps, stats);
         const renderCard = support ? (name, label) => runtime.deps.renderSupportGemCard(name, label, stats, restrictionFor(name))
             : (name, label) => runtime.deps.renderAttackGemCard(name, label, stats);
@@ -68,15 +93,33 @@ export function sealResonanceWith(runtime, kind, names) {
     return runtime.deps.gemDropRewards.sealResonance({ ...runtime.deps.game, [key]: [...(runtime.deps.game[key] || []), ...names] });
 }
 
+// 일괄 봉인은 현재 필터와 페이지 밖의 룬도 포함한다. 확인한 바로 그 목록의 구성을 보여 준다.
+function sealBreakdown(deps, names) {
+    const groups = { main: 0, basic: 0, mobility: 0, summon: 0 };
+    for (const name of names) {
+        const kind = deps.skillGemBoardUi.kindOf(name);
+        if (kind === 'active') groups[deps.window.basicMainSplit?.isBasicRune(name) ? 'basic' : 'main']++;
+        else groups[kind]++;
+    }
+    const labels = { main: '주요 스킬', basic: '기본 스킬', mobility: '이동|룬 종류', summon: '소환|룬 종류' };
+    return Object.entries(groups).filter(([, count]) => count).map(([key, count]) => (0, deps._t)(labels[key]) + ' ' + count).join(', ');
+}
+
+function sealMessage(runtime, kind, names, label) {
+    const gain = sealResonanceWith(runtime, kind, names) - runtime.deps.gemDropRewards.sealResonance(runtime.deps.game);
+    const summary = (0, runtime.deps._t)('미장착 {label} {length}개를 봉인합니다. 공명력 +{gain}', { label, length: names.length, gain });
+    return kind === 'support' ? summary : summary + '\n' + sealBreakdown(runtime.deps, names);
+}
+
 export async function confirmLibrarySeal(runtime, kind) {
     if (runtime.state.sealConfirmationPending) return;
     const names = runtime.deps.window.GameModules.skills.sealableNames(kind);
     if (!names.length) return;
-    const state = runtime.deps.game, season = runtime.deps.game.season, label = (0, runtime.deps._t)(kind === 'support' ? '보조스킬룬' : '공격 룬');
-    const gain = sealResonanceWith(runtime, kind, names) - runtime.deps.gemDropRewards.sealResonance(runtime.deps.game);
+    const state = runtime.deps.game, season = state.season;
+    const label = (0, runtime.deps._t)(kind === 'support' ? '보조스킬룬' : '스킬룬');
     runtime.state.sealConfirmationPending = true;
     try {
-        const accepted = await (0, runtime.deps.requestGameConfirmation)((0, runtime.deps._t)('{label} {length}개를 봉인합니다. 공명력 +{gain}', { label, length: names.length, gain }),
+        const accepted = await (0, runtime.deps.requestGameConfirmation)(sealMessage(runtime, kind, names, label),
             { title: (0, runtime.deps._t)('{label} 일괄 봉인', { label }), confirmLabel: (0, runtime.deps._t)('{length}개 봉인', { length: names.length }), cancelLabel: (0, runtime.deps._t)('취소') });
         if (!runtime.active || !accepted || runtime.deps.game !== state || runtime.deps.game.season !== season) return;
         if (JSON.stringify(names) !== JSON.stringify(runtime.deps.window.GameModules.skills.sealableNames(kind))) {
@@ -93,7 +136,7 @@ export async function confirmLibrarySeal(runtime, kind) {
 
 export function bulkSealButton(runtime, kind) {
     const disabled = runtime.deps.window.GameModules.skills.sealableNames(kind).length ? '' : 'disabled';
-    return `<button type="button" data-gem-bulk-seal="${kind}" ${disabled}>${(0, runtime.deps._t)(kind === 'support' ? '보조룬 일괄 봉인' : '공격룬 일괄 봉인')}</button>`;
+    return `<button type="button" data-gem-bulk-seal="${kind}" ${disabled}>${(0, runtime.deps._t)(kind === 'support' ? '보조룬 일괄 봉인' : '스킬룬 일괄 봉인')}</button>`;
 }
 
 /** The search row's buttons after 검색어 리셋 (2026-11-09 사용자: 장착 중 단추와 일괄 봉인을 그 줄에 같은 단추로): the "worn only" toggle,
@@ -164,6 +207,7 @@ export function renderPickerTabs(runtime, current) {
 /** The picker head: the tabs and which list shows (the title is written by skillGemBoardUi). */
 export function syncPickerHead(runtime, kind, stats) {
     renderPickerTabs(runtime, kind);
+    runtime.deps.document.getElementById('split-attack-role-filter').hidden = kind !== 'active' || !runtime.deps.window.basicMainSplit;
     runtime.deps.document.getElementById('ui-skills-list').hidden = kind === 'support' || kind === 'sealed';
     runtime.deps.document.getElementById('ui-support-list').hidden = kind !== 'support';
     const sealedList = runtime.deps.document.getElementById('ui-sealed-list');

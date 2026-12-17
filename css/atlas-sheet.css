@@ -9,12 +9,24 @@
 @media(max-width:640px){
   #tab-map[data-map-route="map-explore-worldtree"]:has(#ui-atlas .atlas-shell) #exploration-location{padding:0 4px;gap:4px}
   #tab-map[data-map-route="map-explore-worldtree"] #exploration-location .exploration-routes button{padding-inline:5px}
+  #tab-map[data-map-route="map-explore-worldtree"] #exploration-location .exploration-routes button:has(i){display:grid;place-content:center;justify-items:center;row-gap:1px}
+  #tab-map[data-map-route="map-explore-worldtree"] #exploration-location .exploration-routes button i{margin:0;line-height:13px}
+}
+@media(max-width:1080px){
   #tab-map[data-map-route="map-explore-worldtree"]:has(#ui-atlas .atlas-shell) #exploration-location>.exploration-routes{min-width:0;overflow-x:auto;scrollbar-width:thin}
+}
+@media(max-width:360px){
+  #tab-map[data-map-route="map-explore-worldtree"]:has(#ui-atlas .atlas-shell) #exploration-location{padding-inline:0;gap:1px;margin-inline:-4px}
+  #tab-map[data-map-route="map-explore-worldtree"]:has(#ui-atlas .atlas-shell) #exploration-location>.exploration-routes{gap:1px;flex:1}
+  #tab-map[data-map-route="map-explore-worldtree"] #exploration-location button{padding-inline:2px;flex:1 0 auto}
+}
+@media(min-width:520px) and (max-width:1080px){
+  #tab-map[data-map-route="map-explore-worldtree"]:has(#ui-atlas .atlas-shell) #exploration-location{padding-inline-end:104px}
 }
 #ui-atlas .atlas-sheet{--ink:#2b1c0f;container-type:inline-size;display:grid;color:var(--atlas-ink)}
 /* 천문도: 창 안 너비를 다 쓰되, 아래 띠가 창 안에 들어오도록 화면 높이로 너비를 묶는다(1536x864에서 띠 164px). 높은 화면에서는 창 너비 그대로. */
-#ui-atlas .as-chart-box{min-width:0;padding:8px 10px 0}
-#ui-atlas .as-chart{position:relative;box-sizing:border-box;width:min(100%,round(down,(100dvh - 420px) * 1.7917,2px));aspect-ratio:688/384;margin:0 auto;overflow:hidden;border:1px solid #5a4322;box-shadow:0 0 0 1px #c7ac6333,0 6px 18px #00000080;background:#d9c39a center/100% 100% no-repeat}
+#ui-atlas .as-chart-box{min-width:0;padding:8px 10px 0;overflow:auto;scrollbar-width:thin}
+#ui-atlas .as-chart{position:relative;box-sizing:border-box;min-width:680px;width:min(100%,round(down,(100dvh - 420px) * 1.7917,2px));aspect-ratio:688/384;margin:0 auto;overflow:hidden;border:1px solid #5a4322;box-shadow:0 0 0 1px #c7ac6333,0 6px 18px #00000080;background:#d9c39a center/100% 100% no-repeat}
 /* 길(사용자 패키지의 시뮬레이터 .atlas-route 그대로): 한 길은 두 겹, 아래에 밝은 테(#fff0cf), 위에 갈래 빛깔의 가는 선. 닿지 않은 길은 가는 점선,
    열린 곳으로 가는 길은 실선, 지나온 길은 조금 굵은 갈색 실선. 신전 갈래의 첫 길은 조금 굵고, 고른 곳까지 가는 길이 아닌 길은 옅다 */
 #ui-atlas .as-routes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -195,6 +207,17 @@
   #ui-atlas .as-pick.pick-map .as-card-body{grid-template-columns:minmax(0,1fr)}
   #ui-atlas .as-pick .as-dew{white-space:normal;flex-wrap:wrap}
 }
+@container (min-width:641px) and (max-width:860px){
+  #ui-atlas .as-pick .as-card-head{height:auto;min-height:44px;flex-wrap:wrap;gap:2px 6px;padding-block:3px}
+  #ui-atlas .as-pick .as-sub{flex-basis:100%;order:4}
+  #ui-atlas .as-go{margin-top:52px;width:94px}
+  #ui-atlas .as-band:has(>.as-go) .as-pick .as-card-body{margin-right:100px;padding-inline:4px}
+  #ui-atlas .as-stat{padding-inline:3px;column-gap:2px}
+  #ui-atlas .as-stat .as-icon{width:17px;height:17px}
+  #ui-atlas .as-line{flex-wrap:wrap;white-space:normal}
+  #ui-atlas .as-stash .as-card-head{height:auto;min-height:26px;flex-wrap:wrap}
+  #ui-atlas .as-stash .as-card-head h3{flex:none}
+}
 #ui-atlas .atlas-sheet .as-go-main{display:grid;place-items:center;width:100%;min-height:58px;padding:4px 8px;font-size:12px;font-weight:700;line-height:16px;white-space:normal;word-break:keep-all;text-align:center}
 #ui-atlas .atlas-sheet .as-go-main.is-refused{font-weight:400}
 #ui-atlas .atlas-sheet .as-go-side{min-height:30px;padding:2px 8px}
@@ -277,26 +300,39 @@
 @media (prefers-reduced-motion:reduce){.wm-turn{animation:none;clip-path:none}}
 /* 자리 표식의 액트 번호: 새 표식의 어두운 돌판 위에서는 밝은 글자 */
 #ui-exploration-atlas .wm-pin>b,#exploration-location .exploration-place-tab>i>b{color:#fff1c9;text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000}
-/* 아래쪽 메뉴를 쓰는 넓은 터치 화면(1024x768 같은): 공통 터치 규칙(themes/pixel-mobile.css)이 단추를 44px로 키우므로 띠는 내용만큼 자라고 카드는 잘리지 않는다 */
-@container (min-width:641px){body.mobile-primary-navigation #ui-atlas .as-band{grid-template-columns:minmax(0,1fr) 236px 196px;grid-template-rows:auto}}
-body.mobile-primary-navigation #ui-atlas :is(.as-card,.as-card-body){overflow:visible}
-body.mobile-primary-navigation #ui-atlas .as-card-head{height:auto;min-height:26px}
-body.mobile-primary-navigation #ui-atlas .atlas-sheet button.as-tile{--disc:30px}
-/* 좁은 창(휴대폰의 한 가지 좁은 배치): 천문도는 표식이 서로 덮지 않는 너비(900px)를 지킨 채 옆으로 밀고, 카드는 한 줄로 쌓는다.
-   누르는 자리는 44px(공통 규칙): 핀은 그림보다 넓은 누르는 자리를 갖는다. 입장 단추는 선택 카드 바로 다음 줄에 둔다. */
-@container (max-width:640px){
-  #ui-atlas .as-chart-box{overflow-x:auto;padding:6px 0 0;scrollbar-width:thin}
-  #ui-atlas .as-chart{width:900px;min-width:900px}
+/* 작은 화면에서도 표식이 겹치지 않도록 천문도의 가로세로 비율을 지키고 두 축으로 탐색한다.
+   카드 목록을 따로 밀 수 있어 지침을 뒤져도 보던 지도는 제자리다. */
+@media(max-width:1080px){
+  #tab-map #map-tab-zones:has(#map-explore-worldtree.active .atlas-sheet){container-type:size}
+  #tab-map #map-explore-worldtree.has-battle-pip:not(.is-pip-expanded):has(.atlas-sheet){padding-bottom:0}
+  #ui-atlas .atlas-sheet{height:100cqh;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(136px,min(55%,100% - 270px),502px) minmax(0,1fr)}
+  #ui-atlas .as-chart-box{padding:0;min-height:0}
+  #ui-atlas .as-chart{width:100%;min-width:900px}
   #ui-atlas .atlas-sheet button.as-pin{--hit:44px}
-  #ui-atlas .as-band{grid-template-columns:minmax(0,1fr);grid-template-rows:none;padding:8px 8px 0}
+  #ui-atlas .as-band{grid-auto-rows:max-content;min-height:0;overflow:auto;align-content:start;scrollbar-width:thin}
+  #ui-atlas .as-band .as-card{max-height:none;overflow:visible}
+  #ui-atlas .as-band .as-card-body{overflow:visible;flex:none}
+  #ui-atlas .atlas-sheet button.as-tile{--disc:30px}
+}
+@media(min-width:520px) and (max-width:1080px) and (orientation:landscape){
+  #ui-atlas .atlas-sheet{grid-template-columns:minmax(0,1fr) clamp(254px,39%,356px);grid-template-rows:minmax(0,1fr)}
+  #ui-atlas .atlas-sheet .as-band{container-type:inline-size;grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:5px;padding:0 4px 8px}
+}
+@media(max-width:519px){
+  #map-explore-worldtree.has-battle-pip #ui-atlas .as-band{padding-bottom:64px}
+  #map-explore-worldtree.has-battle-pip #ui-atlas .as-band>.as-go{margin-inline-end:84px}
+}
+@container (max-width:640px){
+  #ui-atlas .as-band{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:5px;padding:4px 4px 8px}
   #ui-atlas :is(.as-pick,.as-stash,.as-progress,.as-go){grid-column:1;grid-row:auto}
-  #ui-atlas .as-card{overflow:visible}
-  #ui-atlas .as-card-body{overflow:visible}
-  #ui-atlas .as-card-head{height:auto;min-height:30px;flex-wrap:wrap;padding:4px 6px 4px 8px}
+  #ui-atlas .as-card-head{height:auto;min-height:30px;flex-wrap:wrap;gap:3px 6px;padding:4px 6px 4px 8px}
+  #ui-atlas .as-pick .as-card-body{padding:2px 5px}
   #ui-atlas .as-card-head .as-sub{flex-basis:100%;order:4}
   #ui-atlas .as-band:has(>.as-go) .as-pick .as-card-body{margin-right:0}
   #ui-atlas .as-line{flex-wrap:wrap;white-space:normal}
-  #ui-atlas .as-stats{grid-template-columns:minmax(0,1fr)}
+  #ui-atlas .as-stats:has(.as-foe){grid-template-columns:minmax(0,1fr)}
+  #ui-atlas .as-stat{padding-inline:4px;column-gap:3px}
+  #ui-atlas .as-dew{white-space:normal;flex-wrap:wrap}
   #ui-atlas .as-dew,#ui-atlas .as-check,#ui-atlas .atlas-sheet button.as-chip,#ui-atlas .atlas-sheet button.as-mini{min-height:44px}
   #ui-atlas .atlas-sheet button.as-mini{min-width:44px}
   #ui-atlas .atlas-sheet button.as-tile{width:44px;height:44px}
@@ -311,7 +347,9 @@ body.mobile-primary-navigation #ui-atlas .atlas-sheet button.as-tile{--disc:30px
   #ui-atlas .as-band>.as-go{grid-row:2;position:static;display:flex;gap:6px;width:auto;margin:0;justify-self:stretch;flex-wrap:wrap;align-items:center}
   #ui-atlas .atlas-sheet .as-go-main{flex:1 1 auto;min-height:48px}
   #ui-atlas .atlas-sheet .as-go-side{flex:none;min-height:48px}
-  #map-explore-worldtree.has-battle-pip #ui-atlas .as-band{padding-bottom:86px}
+}
+@media(max-height:385px) and (max-width:1080px){
+  #ui-atlas .as-band>.as-go{grid-row:1}
 }
 /* 패시브 별자리(js/atlas-passives-ui.js, 개편 2026-11-24 B, 모양은 사용자 패키지의 시뮬레이터 .atlas-constellations): 왼쪽에 양피지 판(세 갈래의 머리,
    옅은 동심원과 점 격자 위의 별과 이음), 오른쪽에 포인트 줄과 고른 별의 상자(이 창의 어두운 판). 갈래의 먹빛은 태양 갈색, 세계수 초록, 달 남빛(--star-ink).
@@ -368,17 +406,39 @@ body.mobile-primary-navigation #ui-atlas .atlas-sheet button.as-tile{--disc:30px
 #ui-atlas .ast-detail p{margin:0;font-size:13px;line-height:1.5}
 #ui-atlas .ast-detail .ast-reason{color:#e0a08a;font-size:12px}
 #ui-atlas .ast-detail .atlas-primary{justify-self:start;min-width:110px;min-height:36px;padding:6px 16px}
-/* 좁은 창: 포인트 줄, 판, 고른 별의 상자가 한 줄로. 상자는 화면 아래에 붙고(고른 별이 그 밑에 깔리면 js/atlas-passives-ui.js pick이 별을 가운데로 민다),
-   판 아래에 상자만큼의 자리를 둔다. 휴대폰의 별은 누르는 자리 44px(공통 규칙), 판은 별 사이가 그보다 넓은 높이. 머리의 둘째 줄은 접고, 별 이름은 두 줄까지 접힌다.
-   상자의 오른쪽은 전투 보기 단추(has-battle-pip)의 자리로 비운다 */
+/* 세로에서는 설명을 판 아래에 고정한다. 접힌 전투 보기와 겹치는 마지막 줄만 단추 옆을 비운다.
+   가로에서는 별을 따라 스크롤해도 오른쪽에 설명과 할당 단추가 남는다. */
 @container (max-width:830px){
   #ui-atlas .ast-heads{min-height:24px}
   #ui-atlas .ast-heads small{display:none}
-  #ui-atlas .ast-board{height:668px;margin:0 4%}
-  #ui-atlas .ast-star span{width:max-content;max-width:54px;white-space:normal;word-break:keep-all;text-align:center;overflow-wrap:anywhere}
+  #ui-atlas .ast-board{height:668px;margin:0 4%;container-type:inline-size}
+  #ui-atlas .ast-star span{width:max-content;padding-inline:1px;max-width:min(54px,17.8cqw);white-space:normal;word-break:keep-all;text-align:center;overflow-wrap:anywhere}
 }
-@container (max-width:640px){#ui-atlas .atlas-stars{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"points" "board" "side";padding:8px}#ui-atlas .ast-side{position:sticky;bottom:0;z-index:4;padding-top:6px;background:linear-gradient(180deg,transparent,var(--atlas-deep) 8px)}#ui-atlas .ast-board-box{padding:6px 4px 30px}#ui-atlas .ast-detail .atlas-primary{min-height:44px;min-width:150px}
-  #map-explore-worldtree.has-battle-pip #ui-atlas .ast-detail{padding-right:112px}}
+@container (max-width:640px){
+  #ui-atlas .atlas-stars{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"points" "board" "side";padding:4px;gap:6px}
+  #ui-atlas .ast-side{position:sticky;bottom:0;z-index:4;padding-top:6px;background:linear-gradient(180deg,transparent,var(--atlas-deep) 8px)}
+  #ui-atlas .ast-board-box{padding:6px 4px 30px}
+}
+@media(max-width:1080px){
+  #ui-atlas .ast-detail{padding:6px 8px;gap:4px 6px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  #ui-atlas .ast-detail h3{grid-area:1/1;line-height:1.3;font-size:var(--font-size-reading)}
+  #ui-atlas .ast-detail small{grid-area:1/2}
+  #ui-atlas .ast-detail p,#ui-atlas .ast-detail button.atlas-primary{grid-column:1/-1;font-size:var(--font-size-ui);line-height:1.5}
+  #ui-atlas .ast-detail .atlas-primary{min-width:84px;min-height:44px;padding:4px;width:min(164px,100%)}
+}
+@media(max-width:519px){
+  #map-explore-worldtree.has-battle-pip #ui-atlas .ast-detail .atlas-primary{width:min(164px,calc(100% - 84px))}
+}
+@media(min-width:520px) and (max-width:1080px) and (orientation:landscape){
+  #ui-atlas .atlas-stars{grid-template-columns:minmax(0,1fr) clamp(210px,37vw,282px);grid-template-areas:"board points" "board side";grid-template-rows:auto 1fr;padding:4px;gap:6px}
+  #ui-atlas .ast-side{position:sticky;top:3px;bottom:auto;align-self:start;padding-top:0}
+  #ui-atlas .ast-detail small{font-size:var(--font-size-meta)}
+}
+@media(min-width:520px) and (max-width:1080px) and (max-height:359px){
+  #ui-atlas .ast-points{gap:1px}
+  #ui-atlas .ast-detail{gap:2px 4px;padding:4px 6px}
+  #ui-atlas .ast-detail p{line-height:1.4}
+}
 }
 @layer features {
     .as-go-main[data-overdrive] { border-color: var(--color-danger); }

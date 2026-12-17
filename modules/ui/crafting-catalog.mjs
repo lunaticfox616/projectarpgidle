@@ -1,10 +1,10 @@
 import { createCatalogSummaries } from './crafting-catalog-summaries.mjs';
-import { listed, catalogCard, catalogClick, catalogGroup, catalogOpen, name, styledName, catalogDescription, catalogSummary, catalogCapture, catalogVisible, sporeShortage } from './crafting-catalog-view.mjs';
+import { listed, catalogClick, catalogGroup, catalogOpen, name, styledName, catalogDescription, catalogSummary, catalogCapture, catalogVisible, sporeShortage } from './crafting-catalog-view.mjs';
 
 /** Search, selected currency and dialog focus belong to this catalog; discovery stays in the save owner. */
 export function createCraftingCatalog(deps) {
     const ctx = { deps, state: {}, handlers: {}, api: null };
-    const handlers = { listed, catalogCard, catalogClick, catalogGroup, catalogOpen, name, styledName, catalogDescription, catalogSummary, catalogCapture, catalogVisible, sporeShortage };
+    const handlers = { listed, catalogClick, catalogGroup, catalogOpen, name, styledName, catalogDescription, catalogSummary, catalogCapture, catalogVisible, sporeShortage };
     for (const [name, handler] of Object.entries(handlers)) ctx.handlers[name] = handler.bind(undefined, ctx);
     initialize(ctx);
     ctx.api = {open:ctx.handlers.catalogOpen,name: ctx.handlers.name,styledName: ctx.handlers.styledName,description:ctx.handlers.catalogDescription,summary:ctx.handlers.catalogSummary,theme: ctx.state.theme,capture:ctx.handlers.catalogCapture,visible:ctx.handlers.catalogVisible,sporeShortage: ctx.handlers.sporeShortage};
@@ -12,7 +12,7 @@ export function createCraftingCatalog(deps) {
 }
 
 function initialize(ctx) {
-    ctx.state.groups = [['all','전체'],['basic','기본 재화'],['special','특수 제작'],['quality','강화'],['fossil','화석'],['omen','뿌리']];
+    ctx.state.groups = [['all','전체'],['basic','기본'],['special','특수'],['quality','강화'],['fossil','화석'],['omen','뿌리']];
     ctx.state.separateMaterials = new Set(ctx.deps.craftingWorkspaceState.separate);
     ctx.state.craftingOnly = false;
     ctx.state.useState = undefined;
@@ -21,7 +21,7 @@ function initialize(ctx) {
     ctx.state.recipes = undefined;
     ctx.state.category = 'all';
     ctx.state.query = '';
-    ctx.state.ownedOnly = true;
+    ctx.state.filter = 'owned';
     ctx.state.active = '';
     ctx.state.inspected = '';
     ctx.state.openerId = '';

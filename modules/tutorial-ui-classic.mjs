@@ -57,7 +57,6 @@ const tutorialView = createTutorialView({
     get hideInfoTooltip() { return hideInfoTooltip; },
     get switchMergedTabSubtab() { return switchMergedTabSubtab; },
     get switchSkillSubtab() { return switchSkillSubtab; },
-    get setEquipmentMobilePane() { return setEquipmentMobilePane; },
     get matchMedia() { return windowMatchMedia; },
     get mouseX() { return mouseX; },
     get mouseY() { return mouseY; },

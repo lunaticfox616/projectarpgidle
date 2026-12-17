@@ -168,10 +168,19 @@ export function watchZoneRowClearance(runtime) {
     runtime.state.zoneRowWatch?.disconnect();
     runtime.state.zoneRowTarget = row;
     runtime.state.zoneRowTab = tab;
+    const subline = row.querySelector('.combat-zone-subline');
+    const stage = row.parentElement?.querySelector('.combat-stage');
     runtime.state.zoneRowWatch = new runtime.deps.ResizeObserver(() => {
-        if (runtime.active && row.isConnected && tab.isConnected) tab.style.setProperty('--zone-row-bottom', `${Math.ceil(row.offsetTop + row.offsetHeight)}px`);
+        if (!runtime.active || !row.isConnected || !tab.isConnected) return;
+        const bottom = row.offsetTop + row.offsetHeight;
+        tab.style.setProperty('--zone-row-bottom', `${bottom}px`);
+        if (stage && subline && !tab.contains(row)) {
+            const end = row.offsetTop + row.clientTop + subline.offsetTop + subline.offsetHeight;
+            stage.style.setProperty('--zone-subline-bottom', `${Math.max(bottom, end)}px`);
+        }
     });
     runtime.state.zoneRowWatch.observe(row);
+    if (subline) runtime.state.zoneRowWatch.observe(subline);
 }
 
 export function applyResponsiveMode(runtime) {

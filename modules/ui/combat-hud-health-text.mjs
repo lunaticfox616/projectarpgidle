@@ -1,14 +1,4 @@
-import { formatSettingNumber, setElementText, setTextById } from './combat-hud-values.mjs';
-
-const compactFormats = new Map();
-
-function compactHudValue(runtime, value) {
-    const locale = runtime.deps.i18n.locale;
-    if (!compactFormats.has(locale)) {
-        compactFormats.set(locale, new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }));
-    }
-    return compactFormats.get(locale).format(Math.floor(value));
-}
+import { compactHudValue, formatSettingNumber, setElementText, setTextById } from './combat-hud-values.mjs';
 
 export function paintPlayerHpText(runtime, hp, maxHp) {
     const current = formatSettingNumber(runtime, hp, 'showHpComma');

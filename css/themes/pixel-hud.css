@@ -787,7 +787,7 @@ body[data-ui-skin] {
   #tab-battle #battle-column .mobile-battle-vitals #ui-es-bar { background: #80bedc; }
   #tab-battle #battle-column .mobile-battle-vitals .combat-es-text { position: static; color: #a8daed; font: 12px/16px var(--font-pixel); }
   #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-energy-shield] .combat-hp-bar { overflow: visible; margin-bottom: 15px; }
-  #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-energy-shield] .combat-es-text { position: absolute; top: 100%; left: 0; }
+  #tab-battle #battle-column .mobile-battle-vitals .player-health-frame[data-energy-shield] .combat-es-text { position: absolute; top: 100%; left: 0; right: auto; max-width: 100%; }
   #tab-battle #battle-column .mobile-battle-vitals .player-hud-exp { display: grid; grid-template-columns: auto; gap: 1px; justify-items: end; position: static; }
   #tab-battle #battle-column .mobile-battle-vitals :is(#ui-exp-level-label,#ui-exp-note) { display: block; position: static; font: 12px/16px var(--font-pixel); color: var(--px-gold-bright); max-width: none; width: auto; height: auto; overflow: visible; transform: none; }
   #tab-battle #battle-column .mobile-battle-vitals .combat-exp-bar { position: relative; inset: auto; width: 100%; min-width: 38px; height: 4px; min-height: 4px; background: var(--px-panel); }
@@ -872,13 +872,13 @@ body[data-ui-skin] {
     }
   }
   @container battle-hud (max-width: 440px) {
-    :root body[data-ui-skin] #tab-battle #battle-column .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) {
+    :root body[data-ui-skin].mobile-battle-split #tab-battle #battle-column .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) {
       grid-template-columns: 62px minmax(0,1fr); gap: 2px 6px;
     }
-    :root body[data-ui-skin] #battle-column .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) #act-exploration-panel { grid-row: 1 / 3; }
-    :root body[data-ui-skin] #battle-column .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) .player-hud-skill-rack { grid-area: 2 / 2; }
-    #tab-battle .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) .mobile-hud-rune-label { display: none; }
-    #tab-battle .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) #mobile-effects-toggle {
+    :root body[data-ui-skin].mobile-battle-split #battle-column .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) #act-exploration-panel { grid-row: 1 / 3; }
+    :root body[data-ui-skin].mobile-battle-split #battle-column .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) .player-hud-skill-rack { grid-area: 2 / 2; }
+    .mobile-battle-split #tab-battle .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) .mobile-hud-rune-label { display: none; }
+    .mobile-battle-split #tab-battle .player-hud-shell:has(.player-hud-skill-slot:nth-child(4)) #mobile-effects-toggle {
       grid-area: 1 / 2; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 6px; border: 0;
     }
   }
@@ -987,54 +987,17 @@ body[data-ui-skin] {
     :root body[data-ui-skin="rift"].mobile-battle-split:not(.high-contrast) #tab-battle #battle-column .mobile-battle-vitals #ui-hp-bar.player-danger { animation: none; }
   }
 }
-@media (max-width: 1080px) and (orientation: landscape) and (max-height: 480px) {
-  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .player-hud {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    align-items: center;
-    overflow: visible;
-    border-block: 1px solid var(--px-bronze-lo);
-    background: var(--px-wood-dark), var(--px-stone);
-  }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .mobile-battle-vitals:not([hidden]) {
-    min-height: 44px;
-    gap: 4px;
-    padding: 0 5px;
-    border: 0;
-    background: none;
-  }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .mobile-hero-portrait { width: 32px; height: 32px; }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell {
-    grid-template-columns: auto minmax(0, max-content) 48px;
-    grid-template-rows: auto;
-    gap: 4px;
-    padding: 2px 4px;
-    border: 0;
-    background: none;
-  }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell #act-exploration-panel {
-    grid-area: 1 / 1;
-    width: 56px;
-    height: 44px;
-  }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell .player-hud-skill-rack { grid-area: 1 / 2; }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell .player-hud-skill-slots { flex-wrap: nowrap; margin: 0; }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud-shell [data-slot-count="1"] .primary { max-width: 132px; }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .mobile-hud-rune-label { display: none; }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column #mobile-effects-toggle {
-    grid-area: 1 / 3;
-    display: grid;
-    min-height: 44px;
-    gap: 0;
-    padding-inline: 4px 0;
-    border-inline-start: 1px solid var(--px-bronze);
-  }
-  :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .player-hud-oxygen { grid-column: 1 / -1; }
-  @container battle-hud (max-width: 580px) {
-    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle .player-hud:has(.player-hud-skill-slot:nth-child(4)) .mobile-hero-portrait { display: none; }
-  }
-  @container battle-hud (max-width: 500px) {
-    :root body[data-ui-skin="rift"].mobile-battle-split #tab-battle #battle-column .player-hud:has(.player-hud-skill-slot:nth-child(4)) .mobile-battle-vitals .player-hud-exp { display: none; }
+@media (max-width: 1080px) and (orientation: landscape) and (max-height: 600px) {
+  /* 옆 조작부의 높이는 룬 수와 무관하다. 넘치는 룬만 가로로 넘긴다. */
+  :root body[data-ui-skin="rift"].mobile-battle-tab:not(.mobile-battle-split) #tab-battle {
+    .mobile-battle-vitals:not([hidden]) { min-height: 44px; padding: 0 4px; gap: 4px; }
+    .mobile-hero-portrait { width: 36px; height: 36px; }
+    #battle-column .player-hud-shell { grid-template-columns: 56px minmax(0,1fr) 61px; gap: 1px; padding: 0; }
+    #battle-column .player-hud-shell #act-exploration-panel { box-sizing: border-box; }
+    #battle-column .player-hud-shell:has(#act-exploration-panel[hidden]) { grid-template-columns: 0 minmax(0,1fr) 61px; }
+    .mobile-hud-rune-label { display: none; }
+    #battle-column .player-hud-shell .player-hud-skill-rack { overflow-x: auto; padding: 0; scrollbar-width: none; }
+    #mobile-effects-toggle { min-height: 44px; padding-inline: 3px 0; }
   }
 }
 }

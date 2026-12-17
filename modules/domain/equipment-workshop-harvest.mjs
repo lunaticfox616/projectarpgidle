@@ -1,14 +1,19 @@
 
 
+/** The preview and the random removal use exactly the same eligible lines. */
+export function rotHarvestCandidates(item, statIds) {
+    const stats=Array.isArray(item?.stats)?item.stats:[];
+    const ids=new Set(statIds);
+    return stats.map((stat,idx)=>({stat,idx})).filter(({stat})=>stat&&!stat.lockedByHoney&&!stat.lockedByRift&&ids.has(stat.id));
+}
+
 export function* workshopApplyCorruptSpore(env, owner, item) {
     if (!item) return (yield { kind: 'workshopLog', args: [env.deps._t('먼저 아이템을 선택하세요.'), 'attack-monster'] });
     if (!env.deps.isSporeCraftEquipment(item)) return (yield { kind: 'workshopLog', args: [env.deps._t('수확 제작은 장비에만 사용할 수 있습니다.'), 'attack-monster'] });
     const refusal = env.deps.getRotHarvestRefusal(item);
     if (refusal) return (yield { kind: 'workshopLog', args: [env.deps._t(refusal), 'attack-monster'] });
     if (!workshopRotHarvestKeys(env).every(key => workshopHoldsHarvest(env, owner, key))) return (yield { kind: 'workshopLog', args: [env.deps._t('부패 수확에는 화염, 냉기, 번개 식물이 하나씩 필요합니다.'), 'attack-monster'] });
-    let ids = new Set(env.deps.ROT_SPORE_STAT_IDS);
-    item.stats = Array.isArray(item.stats) ? item.stats : [];
-    let candidates = item.stats.map((stat, idx) => ({ stat, idx })).filter(row => row.stat && !row.stat.lockedByHoney && !row.stat.lockedByRift && ids.has(row.stat.id));
+    const candidates = rotHarvestCandidates(item, env.deps.ROT_SPORE_STAT_IDS);
     if (candidates.length <= 0) return (yield { kind: 'workshopLog', args: [env.deps._t('제거할 원소 계열 옵션이 없습니다.'), 'attack-monster'] });
     workshopRotHarvestKeys(env).forEach(key => env.deps.stumpBox.payHarvestPrice(owner, key));
     let pick = env.deps.rndChoice(candidates);

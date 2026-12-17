@@ -16,11 +16,3 @@ export function setEquipmentSlotFilter(owner, key, value) {
     owner.settings = owner.settings || {};
     if (key === 'slot') owner.settings.equipmentSlotFilter = String(value || 'all');
 }
-
-export function equipmentMobilePane(owner, requestedPane) {
-    owner.settings = owner.settings || {};
-    if (requestedPane !== undefined) owner.settings.equipmentMobilePane = requestedPane;
-    const pane = owner.settings.equipmentMobilePane === 'loadout' ? 'loadout' : 'inventory';
-    owner.settings.equipmentMobilePane = pane;
-    return pane;
-}
