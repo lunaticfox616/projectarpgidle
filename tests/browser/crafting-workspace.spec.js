@@ -20,8 +20,12 @@ async function setup(page) {
         openTabPane('tab-items');switchItemSubtab('item-tab-craft');selectForCrafting(item.id,false);updateStaticUI();
     });
     await settle(page);
-    const goals=page.locator('#cl-toggle-advanced');
-    if(await goals.isVisible())await goals.click();
+    const harvest=page.locator('#cl-stash-tab-harvest');
+    if(!await harvest.isVisible())await page.locator('#cl-toggle-stash-box').click();
+    await harvest.click();
+    await page.locator('[data-stock-mode="fire"]').click();
+    await expect(page.locator('[data-command="clear-spore"]')).toBeVisible();
+    if(!await page.locator('#cl-goal-stat').isVisible())await page.locator('#cl-toggle-advanced').click();
 }
 async function settle(page) {
     await page.waitForFunction(() => {
@@ -33,7 +37,6 @@ test.afterEach(async({page})=>{expect(page.craftingErrors||[]).toEqual([]);});
 
 test('goal hit consumes once and requires acknowledgement before another craft',async({page})=>{
     await setup(page);
-    await page.locator('#cl-mode').selectOption('fire');
     const stat=await page.evaluate(()=>{
         Math.random=()=>0;
         const row=equipmentCrafting.filterSporeMods(getAvailableMods({...getSelectedCraftItem(),stats:[]}),'fire')[0];return row.statId||row.id;
@@ -54,7 +57,6 @@ test('goal hit consumes once and requires acknowledgement before another craft',
 
 test('automatic crafting stops at goal and leaving the workspace prevents further consumption',async({page})=>{
     await setup(page);
-    await page.locator('#cl-mode').selectOption('fire');
     const stat=await page.evaluate(()=>{Math.random=()=>0;const row=equipmentCrafting.filterSporeMods(getAvailableMods({...getSelectedCraftItem(),stats:[]}),'fire')[0];return row.statId||row.id;});
     await page.locator('#cl-goal-stat').selectOption(stat);
     await page.getByRole('button',{name:'목표까지 자동 사용',exact:true}).click();
@@ -71,7 +73,6 @@ test('automatic crafting stops at goal and leaving the workspace prevents furthe
 
 test('automatic use respects its count limit and the available materials',async({page})=>{
     await setup(page);
-    await page.locator('#cl-mode').selectOption('fire');
     await page.evaluate(()=>{Math.random=()=>0;});
     await page.locator('#cl-goal-stat').selectOption('fireFlatDmg');
     await page.locator('#cl-goal-tier').selectOption('12');
