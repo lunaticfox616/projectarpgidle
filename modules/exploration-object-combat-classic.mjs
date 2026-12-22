@@ -1,6 +1,7 @@
 import * as rules from './combat/exploration-object-rules.mjs';
 import * as setup from './combat/exploration-object-setup.mjs';
 import * as events from './combat/exploration-object-events.mjs';
+import { objectSpawnCells } from './combat/exploration-object-waves.mjs';
 // The object owner remains an extension of the existing progress API until its classic consumers migrate.
 const deps={
     random:()=>Math.random(),
@@ -43,6 +44,7 @@ actExplorationProgress.objects={
     initialize(run,zone) {return present(setup.objectInitialize({owner:game,deps}, run,zone));},
     savedFacing(zone) {return setup.objectSavedFacing({owner:game,deps}, zone);},
     request(id) {return present(events.objectRequest({owner:game,deps}, id));},
+    spawnCells(run,row) {return objectSpawnCells({owner:game,deps},run,row);},
     cancel(run) {return rules.objectCancel(run);},
     step(run,elapsedMs) {return present(events.objectStep({owner:game,deps}, run,elapsedMs));},
     afterDeath(run) {return present(events.objectAfterDeath({owner:game,deps}, run));},

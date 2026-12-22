@@ -88,6 +88,15 @@ function stateFitCerberusBody(env, body,stage,map) {
     if(body.isBoss&&cells.length===6&&cells.every(cell=>env.deps.actExplorationMap.walkable(map,cell)))body.footprint=footprint;
 }
 
+// Legacy bell fights can be drawn before their first tick splits the two bosses.
+function markBellVisitor(state,run) {
+    const called=run.bossLoot?.bellKeys;
+    if (!called) return;
+    for (const enemy of state.enemies) {
+        if (enemy.isBoss && called.includes(enemy.explorationPack)) enemy.uninvited=true;
+    }
+}
+
 export function stateRestore(env, state) {
     const run=state.actExploration;if(run===null || run===undefined)return null;
     env.deps.actExplorationLoot.restore(state,run);
@@ -100,6 +109,7 @@ export function stateRestore(env, state) {
         return null;
     }
     stateValidate(env, run,state.enemies);stateValidCell(env, env.deps.actExplorationMap.forRun(run),state.gridPlayer);
+    markBellVisitor(state,run);
     if (run.source?.pocket) validateExpeditionHome(env, state, run);
     if(run.zoneId==='s6_beast_cerberus') {
         const map=env.deps.actExplorationMap.forRun(run);

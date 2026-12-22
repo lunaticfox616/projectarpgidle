@@ -18,3 +18,9 @@ export function incidentGroups(row) {
 export function objectWaveCount(row) {
     return incidentGroups(row)?.length ?? 1;
 }
+
+// The last entry in this bell's ledger is the visitor itself.
+export function bellBossPending(row) {
+    const chime = row.chime;
+    return chime?.boss === true && chime.entered === chime.total - 1;
+}

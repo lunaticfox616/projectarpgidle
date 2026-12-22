@@ -1,3 +1,4 @@
+import { isEncounterBoss } from '../common/boss-role.mjs';
 import { atlasFindGrantMemoryLeaf } from './atlas-finds-memory.mjs';
 import { atlasFindBurstTreasure, atlasFindGrantBossReward } from './atlas-finds-treasure.mjs';
 import { atlasFindGrantOmenDrop } from './atlas-finds-drops.mjs';
@@ -18,5 +19,5 @@ export function* atlasFindOnAtlasKill(env, owner, zone, enemy) {
  * 보스가 아니라 장비 상자가 대신하지 않으므로 처치 때 떨어뜨린다. */
 export function atlasFindBossRewardAtKill(env, zone, enemy) {
     if (!env.MAP_BOSS_KINDS.has(zone.atlasKind) || zone.memoryTier) return false;
-    return !zone.atlasGearBoxes || !!(enemy.roomInvader || enemy.uninvited || enemy.bossTwin);
+    return !zone.atlasGearBoxes || isEncounterBoss(enemy);
 }

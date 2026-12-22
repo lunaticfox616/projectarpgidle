@@ -1,3 +1,5 @@
+import { paintGlow } from './fx-particles.mjs';
+
 // One 25-dot silhouette per interactive relic. Each row holds the left half through the centre.
 // Shared brass trim, deep ink and coloured enamel. Bright pixels pulse without resampling the sprite.
 const silhouettes={
@@ -74,11 +76,11 @@ const silhouettes={
         '....kkgbbggkw',
         '....kkmbbbgkk',
         '....kbkkkkkkb',
-        '....kbk....kg',
-        '....kbk....km',
-        '...kgmbk....L',
-        '..kggbbk...PH',
-        '.kbbbmmmk...L',
+        '....kbk......',
+        '....kbk......',
+        '...kgmbk.....',
+        '..kggbbk.....',
+        '.kbbbmmmk....',
         '.kkkkkkkk....'
     ]
 };
@@ -109,27 +111,84 @@ function gleam(ctx,kind,unit,now) {
     for(let i=0;i<3;i++) {
         const t=(now/1400+i*.333)%1;
         ctx.globalAlpha=.82*Math.sin(t*Math.PI);
-        const x=kind==='bell' ? 0 : Math.round(Math.sin(t*6+i*2.1)*5);
-        const y=kind==='bell' ? -4 : kind==='mirror' ? -10 : -17;
+        const x=Math.round(Math.sin(t*6+i*2.1)*5);
+        const y=kind==='mirror' ? -10 : -17;
         ctx.fillRect(x*unit,Math.round(y-t*10)*unit,unit,unit*2);
     }
 }
 
-export function drawRelic(ctx,row,at,size,now) {
+// The warning can last through an entire fight. Only a new arrival moves
+// the clapper. A restored wave or a 200ms retry is not a new strike.
+const bells=new WeakMap();
+const swing=[3,3,2,0,-2,-2,-1,0,1,1,0];
+function bellFrame(row,now) {
+    const count=row.chime?.entered ?? row.wave;
+    let state=bells.get(row);
+    if(!state) {
+        state={count,start:-Infinity};
+        bells.set(row,state);
+    }
+    if(count!==state.count) {
+        state.start=now && count>state.count ? now : -Infinity;
+        state.count=count;
+    }
+    return now && now>=state.start ? Math.floor((now-state.start)/46) : Infinity;
+}
+
+function clapper(ctx,row,unit,now) {
+    const frame=bellFrame(row,now),dx=swing[frame] ?? 0;
+    const dot=Math.max(1,Math.round(unit)), x=Math.round(dx*unit);
+    const y=Math.round((Math.abs(dx)===3?-5:-3)*unit);
+    const top=Math.round(-7*unit);
+    ctx.fillStyle=ink.k;
+    ctx.fillRect(Math.round(x/2)-dot,top,3*dot,y-top);
+    ctx.fillStyle=ink.g;
+    ctx.fillRect(Math.round(x/2),top,dot,y-top);
+    ctx.fillStyle=enamel.bell.P;
+    ctx.fillRect(x-dot,y-dot,3*dot,3*dot);
+    ctx.fillStyle=frame<3?enamel.bell.H:enamel.bell.L;
+    ctx.fillRect(x-dot,y,3*dot,dot);
+    ctx.fillRect(x,y-dot,dot,3*dot);
+    ctx.fillStyle=enamel.bell.H;
+    ctx.fillRect(x,y,dot,dot);
+    if(frame>=7)return;
+    const fade=ctx.globalAlpha*(1-frame/7);
+    paintGlow(ctx,{x,y:top,rx:unit*8,ry:unit*7,colour:enamel.bell.L,alpha:fade*.65});
+    ctx.globalAlpha=fade;
+    ctx.fillStyle=enamel.bell.H;
+    if(frame<3)ctx.fillRect(0,Math.round(-9*unit),4*dot,dot);
+    ctx.fillRect(Math.round((10+frame)*unit),Math.round((-9-frame)*unit),dot,dot*2);
+    ctx.fillRect(Math.round((12+frame)*unit),Math.round((-8-frame/2)*unit),dot,dot);
+}
+
+function stoke(ctx,unit,fill,now) {
+    const d=Math.max(1,Math.round(unit)),base=Math.round(-19*unit);
+    for(let i=-1;i<=1;i++) {
+        const h=Math.round((11-Math.abs(i)*4+Math.sin(now/135+i)*2)*fill);
+        const x=Math.round(i*5*unit);
+        for(let y=0;y<h;y++) {
+            const t=y/h, r=Math.round(2*unit*(1-t));
+            const drift=Math.round(t*2*unit*Math.sin(now/170+i+t*3));
+            ctx.fillStyle=t>.7 ? enamel.forge.L : enamel.forge.H;
+            ctx.fillRect(x+drift-r,base-Math.round(y*unit),r*2+d,d);
+            if(t<.55) {
+                ctx.fillStyle=ink.w;
+                ctx.fillRect(x+drift,base-Math.round(y*unit),d,d);
+            }
+        }
+    }
+}
+
+function animateRelic(ctx,row,unit,now,fill) {
+    if(row.kind==='forge' && fill)stoke(ctx,unit,fill,now);
+    if(row.kind==='bell')clapper(ctx,row,unit,now);
+    else if(now)gleam(ctx,row.kind,unit,now);
+}
+
+export function drawRelic(ctx,row,at,size,{now,fill}) {
     const unit=size/25,spent=row.phase==='spent';
     ctx.save();
     ctx.translate(Math.round(at.x),Math.round(at.y));
-    if (row.chime) {
-        const t=(now%920)/920;
-        ctx.save();
-        ctx.globalAlpha=.85*(1-t);
-        ctx.strokeStyle=enamel.bell.H;
-        ctx.lineWidth=unit;
-        ctx.beginPath();
-        ctx.ellipse(0,-unit*2,unit*(8+31*t),unit*(3+11*t),0,0,2*Math.PI);
-        ctx.stroke();
-        ctx.restore();
-    }
     const alpha=ctx.globalAlpha, pulse=.84+.16*Math.sin(now/185);
     for(const [x,y,width,color,hot] of pixelRuns(row.kind)) {
         if(spent && y < -4)continue;
@@ -138,6 +197,7 @@ export function drawRelic(ctx,row,at,size,now) {
         const left=Math.round(x*unit), top=Math.round(y*unit);
         ctx.fillRect(left,top,Math.round((x+width)*unit)-left,Math.round((y+1)*unit)-top);
     }
-    if(!spent)gleam(ctx,row.kind,unit,now);
+    ctx.globalAlpha=alpha;
+    if(!spent)animateRelic(ctx,row,unit,now,fill);
     ctx.restore();
 }

@@ -1,10 +1,11 @@
+import { isProgressionBoss } from '../common/boss-role.mjs';
 import { killNoteOceanKill } from '../combat/ocean-guardian-state.mjs';
 import { killGetGrandBreachRewardSummary } from '../combat/kill-grand-breach.mjs';
 
 /** The kill in the counters: a boss's content records, the grand breach's survival count, the loop's kills, and during an offline
  * settlement the normal/elite/boss mix it projects the rest with. */
 export function* killCountKillForContent(env, enemy, zone, pStats) {
-    if (enemy.isBoss) killMarkBossKillForContent(env, enemy, zone, pStats);
+    if (isProgressionBoss(enemy)) killMarkBossKillForContent(env, enemy, zone, pStats);
     killCountGrandBreachSurvivalKill(env, enemy, zone);
     (yield* killNoteOceanKill(env, enemy, zone));
     env.deps.combatIncidents.onKill(enemy, zone);

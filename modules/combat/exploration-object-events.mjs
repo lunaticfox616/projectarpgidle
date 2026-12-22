@@ -1,5 +1,5 @@
 import { lastHoard } from '../common/encounter-traits.mjs';
-import { ringFieldBell, advanceFieldBell } from './field-bell.mjs';
+import { ringFieldBell, advanceFieldBell, bellWaitingForKills } from './field-bell.mjs';
 import { objectWaveCount } from '../common/field-groups.mjs';
 import { encounterRoll } from '../common/encounter-roll.mjs';
 import { objectInteractive, objectEntries, objectDistance, objectCancel } from './exploration-object-rules.mjs';
@@ -54,7 +54,7 @@ function* objectAdvanceEvent(env, run,row,elapsedMs) {
         row.phase='warning';row.remainingMs=env.deps.state.warningMs.ambush;
     }
     if(row.phase==='warning') {
-        row.remainingMs=Math.max(0,row.remainingMs-elapsedMs);
+        row.remainingMs=bellWaitingForKills(run,row) ? env.deps.state.warningMs.bell : Math.max(0,row.remainingMs-elapsedMs);
         if(!row.remainingMs) yield* spawnDue(env,run,row);
     }
     (yield* objectFinishWave(env, run,row));

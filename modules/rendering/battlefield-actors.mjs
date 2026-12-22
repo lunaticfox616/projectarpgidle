@@ -24,12 +24,17 @@ export class BattlefieldActors {
     noteBody(actor, state) {
         const tile = state.gridProj.tileW;
         if (actor.kind === 'player') {
-            this.deps.doors.seal.body({ ...state.playerPos, halfW: tile * .4, h: this.body.heroHeight(state.playerPos, state.now) });
+            this.noteBounds(state,{ ...state.playerPos, halfW: tile * .4, h: this.body.heroHeight(state.playerPos, state.now) });
         } else if (actor.kind === 'enemy' && actor.entry.enemy.hp > 0) {
             const entry = actor.entry, size = this.deps.roster.bodySize(entry.enemy, tile)
                 || { halfW: tile * .45 * this.deps.footprint(entry.enemy).columns, h: this.body.barLift(entry.enemy) - 10 };
-            this.deps.doors.seal.body({ x: entry.x, y: entry.y, ...size });
+            this.noteBounds(state,{ x: entry.x, y: entry.y, ...size });
         }
+    }
+
+    noteBounds(state,bounds) {
+        this.deps.doors.seal.body(bounds);
+        if(state.eventLabels)(state.eventBodies ??= []).push(bounds);
     }
 
     visible(entries, state) {

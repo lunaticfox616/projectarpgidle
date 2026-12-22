@@ -118,8 +118,8 @@
   :root body[data-ui-skin] #passive-filter-row > button { flex: 1 0 auto; }
   /* 스킬트리 노드 상세가 열려 있으면 안내 카드는 비켜 선다(상세의 "포인트 사용" 단추를 덮었다 — 표시는 그 단추로 옮겨 간다) */
   :root body[data-ui-skin].shows-passive-detail .tutorial-action-card:not(.is-docked) { visibility: hidden; }
-  /* 전체 메뉴 앞에 전장 통로와 DPS 변화가 남지 않게 한다. */
-  :root body[data-ui-skin].mobile-tab-drawer-open :is(.build-dps-chip, #stage-passage-guides) { visibility: hidden; }
+  /* 전체 메뉴 앞에 DPS 변화가 남지 않게 한다. */
+  :root body[data-ui-skin].mobile-tab-drawer-open .build-dps-chip { visibility: hidden; }
   /* 따라 하기 대상이 다른 화면에 있을 때(전투 화면으로 돌아옴): 제목과 단추만 한 줄로 줄여 전장을 덜 가린다(js/tutorial-ui.js) */
   :root body[data-ui-skin] .tutorial-action-card.is-away:not([hidden]) { display: flex; align-items: center; gap: 8px; padding-block: 8px; }
   :root body[data-ui-skin] .tutorial-action-card.is-away > p { display: none; }

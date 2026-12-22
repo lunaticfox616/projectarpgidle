@@ -22,7 +22,7 @@ export class BossDefeat {
     active(now) {
         if (!this.shown()) return null;
         let found = null;
-        for (const fx of this.deps.battleFx) if (fx && fx.type === 'enemyDeath' && fx.boss && now >= fx.start && now - fx.start <= fx.duration) found = fx;
+        for (const fx of this.deps.battleFx) if (fx && fx.type === 'enemyDeath' && fx.boss && !fx.encounterBoss && now >= fx.start && now - fx.start <= fx.duration) found = fx;
         return found;
     }
 

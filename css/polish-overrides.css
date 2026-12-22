@@ -2215,68 +2215,6 @@ img[src*="assets/items/pixel-32/"] {
  *     AND SHARP MINIMAP POLISH
  * ========================================================================= */
 
-/* 14a. Open-only door indicators layered ABOVE all stage UI (#stage-passage-guides) */
-#stage-passage-guides {
-    position: fixed;
-    pointer-events: none;
-    z-index: 21500;
-    overflow: visible;
-}
-#stage-passage-guides[hidden] {
-    display: none !important;
-}
-body:not(.shows-tab-battle) #stage-passage-guides,
-body.shows-stage-cover #stage-passage-guides {
-    visibility: hidden;
-}
-#stage-passage-guides .stage-passage-pill {
-    position: absolute;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2px 7px;
-    min-height: 20px;
-    box-sizing: border-box;
-    background: rgba(18, 14, 11, 0.84);
-    border: 1px solid rgba(176, 232, 184, 0.82);
-    border-radius: 4px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(215, 255, 222, 0.16);
-    color: #cff6d4;
-    font: 700 11px/1.2 var(--font-pixel, "Galmuri11", sans-serif);
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
-    pointer-events: none;
-}
-#stage-passage-guides .stage-passage-pill.is-gate {
-    background: rgba(34, 14, 12, 0.88);
-    border-color: rgba(255, 130, 112, 0.88);
-    color: #ffc5ba;
-}
-#stage-passage-guides .stage-passage-pill.is-door {
-    transform: translate(-50%, -50%);
-}
-#stage-passage-guides .stage-passage-pill.is-dir-north {
-    top: 6px;
-    left: 50%;
-    transform: translateX(-50%);
-}
-#stage-passage-guides .stage-passage-pill.is-dir-south {
-    bottom: 6px;
-    left: 50%;
-    transform: translateX(-50%);
-}
-#stage-passage-guides .stage-passage-pill.is-dir-west {
-    left: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-}
-#stage-passage-guides .stage-passage-pill.is-dir-east {
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-}
-
 /* 14b. Translucent notification toasts (e.g. "자동 이동을 켰습니다") so game screen stays visible */
 :root body .game-toast,
 :root body .mobile-log-toast,

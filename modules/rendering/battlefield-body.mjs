@@ -1,3 +1,5 @@
+import { isBellVisitor } from '../common/boss-role.mjs';
+
 /** Rendering measurements, never serialized onto enemies or the player's save. */
 export class BattlefieldBody {
     constructor(deps) { this.deps = deps; this.heights = new WeakMap(); }
@@ -7,8 +9,9 @@ export class BattlefieldBody {
 
     /** Bar lift in CSS px: clear the drawn head, preserving the old minimum and floating wisps. */
     barLift(enemy, bodyHeight) {
-        const base = enemy.isBoss ? 106 : (this.deps.wispBarLift(enemy) || 56);
         const drawn = bodyHeight ?? this.heights.get(enemy) ?? 0;
+        if (drawn && isBellVisitor(enemy)) return Math.round(drawn + 10);
+        const base = enemy.isBoss ? 106 : (this.deps.wispBarLift(enemy) || 56);
         return Math.max(base, Math.round(drawn + 10));
     }
 

@@ -44,7 +44,7 @@ const MONSTER_COMBAT_ROLES = (() => {
             'ocean-shell': 'oceanCarrier', 'ocean-oracle': 'oceanOracle' })
     });
     /** Optional nests use egg-bearing creatures, even in courts whose ordinary pool contains only deacons.
-     * Nest rows are the two waves of three; ambush rows include the optional fifth member. Rare rolls still take precedence. */
+     * Longer hatches reuse the last brood. Ambush rows include the optional fifth member. */
     const burrow = act => [[`act${act}-worm`, `act${act}-worm`, `act${act}-ant`], [`act${act}-worm`, `act${act}-ant`, `act${act}-ant`]];
     const bugs = act => ({ nest: burrow(act), ambush: [`act${act}-worm`, `act${act}-ant`, `act${act}-ant`, `act${act}-slime`, `act${act}-ant`] });
     const objectEncounters = Object.freeze(Object.fromEntries(Object.entries({

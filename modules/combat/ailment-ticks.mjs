@@ -78,7 +78,7 @@ function applyAilmentTickDamage(env, enemy, ail, pStats, tick) {
     const taken = env.deps.loopMutation.takenMul(enemy, ele);
     const damage = type === 'bleed' ? (dps > 0 ? Math.floor(Math.max(1, Math.floor(raw)) * taken) : 0)
         : takeWholeDotDamage(ail, raw * taken);
-    return { ele, dealt: env.deps.applyDamageToEnemyResource(enemy, damage, damageNames[type], type) };
+    return { ele, dealt: env.deps.applyDamageToEnemyResource(enemy, damage, damageNames[type], type, 'dot') };
 }
 
 function* ailmentHitEffect(env, enemy, type, ele, dealt) {

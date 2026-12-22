@@ -1,3 +1,4 @@
+import { isProgressionBoss } from '../common/boss-role.mjs';
 import { createStageNpcs } from '../rendering/stage-npcs.mjs';
 import { createStoryText } from '../rendering/story-text.mjs';
 import { LIVE_MS, LINE, TONES } from '../rendering/story-presentation-values.mjs';
@@ -356,7 +357,7 @@ class ActTitleCard {
     finalStoryBoss(owner, run) {
         const stages = run.packs.filter(pack => pack.stage !== null);
         const last = stages.reduce((top, pack) => (top && top.stage > pack.stage ? top : pack), null);
-        return last ? owner.enemies.find(enemy => enemy && enemy.isBoss && last.aliveIds.includes(enemy.id)) || null : null;
+        return last ? owner.enemies.find(enemy => isProgressionBoss(enemy) && last.aliveIds.includes(enemy.id)) || null : null;
     }
 
     /** ...and where it stands now (its middle cell, where a revival is drawn when it falls). */
@@ -370,7 +371,7 @@ class ActTitleCard {
         const lines = watch.story.boss;
         if (!lines) return;
         if (run.status === 'cleared') { this.storyBossDown(owner, watch, now); return; }
-        const last = this.finalStoryBoss(owner, run), first = watch.story.oneBoss ? owner.enemies.find(enemy => enemy && enemy.isBoss) : last;
+        const last = this.finalStoryBoss(owner, run), first = watch.story.oneBoss ? owner.enemies.find(isProgressionBoss) : last;
         if (!first) return;
         const seen = this.sighted(watch, first, now), lastSeen = last ? this.sighted(watch, last, now) : null;
         if (now - seen.at < this.LINE.introDelayMs) return;

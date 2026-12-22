@@ -39,7 +39,11 @@ class ExplorationObjectActions {
         this.syncActOnePassage(owner);
         if(!run?.objects)return;
         const shown=new Set();
-        for(const {row,point,actor} of rows){this.button(owner,row,point,p,actor.labelY);shown.add(row.id);}
+        for(const {row,point,actor} of rows) {
+            if(actor.inspect)this.ambushTip(owner,row,actor.tipAt);
+            else this.button(owner,row,point,p,actor.labelY);
+            shown.add(row.id);
+        }
         for(const [id,node] of this.buttons)if(!shown.has(id)){node.remove();this.buttons.delete(id);}
     }
 
@@ -100,6 +104,23 @@ class ExplorationObjectActions {
             t('부를 적이 없으면 망자가 깨어납니다.'),encounterTip(roll,t),prizeHint(roll,owner,t)].filter(Boolean).join('\n');
     }
 
+    // The tracks are still a proximity trigger. Only the name accepts hover / long press.
+    ambushTip(owner,row,at) {
+        if(!this.layer || !at)return;
+        let node=this.buttons.get(row.id);
+        if(!node) {
+            node=this.deps.document.createElement('span');
+            node.className='exploration-ambush-tip';
+            node.dataset.tip=this.eventTip(row,owner);
+            node.setAttribute('role','img');
+            const name=encounterTitle(encounterRoll(row),this.deps._t(this.deps.actExplorationState.objects.name(row)),this.deps._t);
+            node.setAttribute('aria-label',name+' '+node.dataset.tip);
+            this.layer.appendChild(node);
+            this.buttons.set(row.id,node);
+        }
+        this.positionButton(node,{x:Math.round(at.x)-54,y:Math.round(at.y)-33,width:108,height:32});
+    }
+
     buttonSize(p) {
         return Math.max(30,p.tileW*(this.deps.stageActors.mobileArt ? .72 : .9));
     }
@@ -135,7 +156,7 @@ class ExplorationObjectActions {
 
     logObject(event) {
         if (event.detail.breach) {
-            this.deps.addLog(this.deps._t('종소리를 따라 보스가 문을 부수고 들어왔습니다!'),'loot-unique');
+            this.deps.addLog(this.deps._t('종소리를 따라 보스가 문을 부수고 들어왔습니다!'),'loot-unique',{noToast:true});
             return;
         }
         this.logEncounter(event);

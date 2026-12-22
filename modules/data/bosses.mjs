@@ -422,6 +422,8 @@ function getCommonMonsterVisual(pool, slot) {
 }
 function getMonsterVariantDefinition(variantSeed, element, zone, marker) {
     if (marker && marker.ownLook) return null;
+    // Only assigned field roles outrank random wisps and weapon roots.
+    if (marker?.fieldVisualId) return ACT_MONSTER_VISUAL_BY_ID[marker.fieldVisualId];
     const seed = Math.abs(Math.floor(Number(variantSeed) || 0));
     if (seed % WISP_ENEMY_RULES.spawnOneIn === 0) return getWispMonsterVisualDefinition(seed, element);
     const root = getRootMonsterVisualDefinition(seed);
