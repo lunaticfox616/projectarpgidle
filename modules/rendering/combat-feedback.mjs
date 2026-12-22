@@ -151,7 +151,7 @@ class CombatFeedbackRenderer {
     }
 
     deathNotice(fx, now) {
-        if (!fx.boss) return;
+        if (!fx.boss || fx.encounterBoss) return;
         const name = this.deps._t(this.deps.stripDecorativeEmoji(fx.name || ''));
         this.notice = { text: name ? this.deps._t('{name} 처치', { name }) : this.deps._t('보스 처치'), start: now, duration: 1850 };
     }
@@ -287,12 +287,13 @@ class CombatFeedbackRenderer {
     }
 
     objectReward(detail) {
-        if (!this.active || !detail.cell || this.deps.background()) return;
+        if (!this.active || this.deps.background()) return;
         if (detail.objectKind==='bell' && detail.kind==='spawn') {
-            this.deps.addBattleFx('objectReward',{cell:detail.cell,objectKind:detail.breach?'crate':'bell',duration:460});
+            this.deps.addBattleFx('bellToll',{duration:180});
+            if (detail.breach && detail.cell) this.deps.addBattleFx('objectReward',{cell:detail.cell,objectKind:'crate',duration:460});
             return;
         }
-        if (detail.kind !== 'reward') return;
+        if (detail.kind !== 'reward' || !detail.cell) return;
         this.deps.addBattleFx('objectReward', { cell: detail.cell, objectKind: detail.objectKind, grade: detail.grade, duration: 460 });
     }
 

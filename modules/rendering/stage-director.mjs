@@ -1,3 +1,4 @@
+import { isEncounterBoss } from '../common/boss-role.mjs';
 // 무대 감독(2026-11-19 카메라 연출): 화면이 인물에게 다가갔다 물러나는 "장면(shot)"의 하나뿐인 주인이다. 장면은 벽시계로 시작한 평범한
 // 자료다: 카메라 열쇠(배율 1 이상과 매 장면 다시 읽는 초점: 적, 주인공, 칸, 고정된 점)와 시간 배율 열쇠. 감독은 장면마다 카메라
 // { zoom, x, y }(옮기고 키우기, 관측자 장면의 카메라처럼 평소 화면 밖이 보이지 않게 묶는다)와 그림 시계의 배율(0..1)을 답한다.
@@ -118,8 +119,13 @@ class StageDirector {
     /** 'sighting' for a boss entrance, 'finisher' for a boss death, once each and only once it has begun; else null. */
     shotKind(fx, visualNow) {
         if (!fx || this.seen.has(fx) || visualNow < fx.start) return null;
-        if (fx.type === 'bossEntrance') return fx.phaseChange ? null : 'sighting';
-        return fx.type === 'enemyDeath' && fx.boss ? 'finisher' : null;
+        if (fx.type === 'bossEntrance') return this.entranceShot(fx);
+        return fx.type === 'enemyDeath' && fx.boss && !fx.encounterBoss ? 'finisher' : null;
+    }
+
+    entranceShot(fx) {
+        if (fx.phaseChange || fx.enemies?.every(isEncounterBoss)) return null;
+        return 'sighting';
     }
 
     sighting(fx, start) {

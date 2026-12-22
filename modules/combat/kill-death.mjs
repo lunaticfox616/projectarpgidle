@@ -1,3 +1,4 @@
+import { isEncounterBoss, isProgressionBoss } from '../common/boss-role.mjs';
 import { killResolveEnemyDeath, killGrantLoopStarterWeaponOnFirstKill, killTickTalentKillRuntime, killClearDotFxThrottleForEnemy } from '../combat/kill-state.mjs';
 import { killTransferSkillDotOnDeath } from '../combat/kill-dot-transfer.mjs';
 import { killCountKillForContent } from '../combat/kill-counters.mjs';
@@ -96,13 +97,15 @@ function defeatStyle(enemy) {
 
 function* announceKilledEnemy(env, enemy) {
     if (enemy.atlasPhase+1<enemy.atlasPhaseCount) return;
-    const storyRevive = enemy.isBoss && !enemy.chaosActRuler ? env.deps.STAGE_STORY_ART.revives[enemy.bossAssetKey] : null;
+    const mainBoss = isProgressionBoss(enemy);
+    const storyRevive = mainBoss && !enemy.chaosActRuler ? env.deps.STAGE_STORY_ART.revives[enemy.bossAssetKey] : null;
     yield { kind: 'addBattleFx', args: ['enemyDeath', {
         enemyId: enemy.id, name: enemy.name, color: env.deps.getElementColor(enemy.ele),
         defeatStyle: enemy.isBoss ? undefined : defeatStyle(enemy),
         // Reviving bosses keep their standing fade until the story animation ends.
         duration: enemy.isBoss ? (storyRevive?.total || 1600) : (enemy.isElite ? 500 : 340),
-        boss: !!enemy.isBoss, elite: !!enemy.isElite, finisher: !!enemy.isBoss && isBossFinisher(env, enemy)
+        boss: !!enemy.isBoss, elite: !!enemy.isElite, encounterBoss: isEncounterBoss(enemy),
+        finisher: mainBoss && isBossFinisher(env, enemy)
     }] };
 }
 

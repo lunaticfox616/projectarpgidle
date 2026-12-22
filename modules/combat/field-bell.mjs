@@ -1,4 +1,5 @@
 import { encounterRoll, rollEncounterGroup } from '../common/encounter-roll.mjs';
+import { bellBossPending } from '../common/field-groups.mjs';
 import { objectDistance } from './exploration-object-rules.mjs';
 import { objectReward } from './exploration-object-rewards.mjs';
 import { stateGateSealed } from './exploration-state-rules.mjs';
@@ -65,11 +66,45 @@ function arrivalCells(env,run,row,visitor) {
     return spots.sort((a,b)=>objectDistance(a,gate)-objectDistance(b,gate));
 }
 
+// A bell calls the likeness of the boss, never the occupant of the last room.
+// The last key holds the loot until the challenger can actually land.
+function bindBellVisitor(run,row,source,enemy) {
+    const key=`${row.id}:1`;
+    row.wave=1;
+    Object.assign(enemy,{explorationPack:key,uninvited:true,regenBank:0});
+    run.packs.push({key,roomId:row.roomId,stage:null,waiting:[],aliveIds:[enemy.id],eliteIds:[],objectId:row.id,objectWave:1});
+    row.chime.keys=row.chime.keys.map(k=>k===source.key?key:k);
+    run.bossLoot.bellKeys=row.chime.keys;
+}
+
+// A pre-split save may be inside the breach or in the brief payout delay.
+// Keep the active enemy's health and id. Only the missing room occupant is new.
+function resumeBreach(env,run,row) {
+    if (!row.chime.boss || row.wave) return;
+    const source=run.packs.find(p=>p.stage===0 && row.chime.keys.includes(p.key));
+    if (!source || source.waiting.length) return;
+    const visitor=env.owner.enemies.find(e=>e.hp>0 && source.aliveIds.includes(e.id));
+    const room=env.deps.actExplorationMap.forRun(run).rooms.find(r=>r.id===source.roomId);
+    const enemy=env.deps.createEnemy(env.deps.getZone(run.zoneId),{at:0,count:1,boss:true,storyStage:0,plainBoss:true},0);
+    Object.assign(enemy,{gx:room.gx,gy:room.gy,explorationPack:source.key,gridMoveTimer:0,regenBank:0,spawnStamp:0});
+    source.aliveIds=[enemy.id];source.waiting=[enemy];
+    if (visitor) bindBellVisitor(run,row,source,visitor);
+    else row.chime.keys=row.chime.keys.filter(k=>k!==source.key);
+}
+
+function bellVisitor(env,run,row,pack) {
+    const zone=env.deps.getZone(run.zoneId);
+    const enemy=env.deps.createEnemy(zone,{at:0,count:1,boss:true,storyStage:0,plainBoss:true},0);
+    if (pack.waiting[0].footprint) enemy.footprint={...pack.waiting[0].footprint};
+    bindBellVisitor(run,row,pack,enemy);
+    return [enemy];
+}
+
 function sendVisitors(env,run,row,pack,roomLeft) {
     if (pack.stage===0 && stateGateSealed(run)) return null;
     const spots=arrivalCells(env,run,row,pack.waiting[0]);
-    const group=pack.waiting.splice(0,Math.min(spots.length,4,roomLeft));
-    if (!group.length) return null;
+    if (!spots.length) return null;
+    const group=pack.stage===0 ? bellVisitor(env,run,row,pack) : pack.waiting.splice(0,Math.min(spots.length,4,roomLeft));
     if (pack.stage===null) rollEncounterGroup(group,encounterRoll(row));
     group.forEach((enemy,i)=>Object.assign(enemy,spots[i],{
         spawnStamp:env.deps.getBattleSpawnStamp(),gridMoveTimer:0,attackTimer:Math.max(.55,enemy.attackTimer)
@@ -78,6 +113,13 @@ function sendVisitors(env,run,row,pack,roomLeft) {
     env.owner.enemies.push(...group);
     return {kind:'spawn',objectKind:'bell',name:env.deps.state.name(row),wave:row.chime.entered,
         encounterRoll:row.encounterRoll,cell:spots[0],breach:pack.stage!==null,count:group.length};
+}
+
+// Hold the existing warning clock until the last summoned group dies.
+// Only the bell's source packs count, even if another room still has enemies.
+export function bellWaitingForKills(run,row) {
+    return bellBossPending(row) && run.packs.some(p=>
+        p.stage===null && p.aliveIds.length && row.chime.keys.includes(p.key));
 }
 
 function pendingVisitors(run,row) {
@@ -98,11 +140,11 @@ function* leaveBossBehind(env,run,row,pack) {
 
 // The warning holds the door lock even in the gap between groups.
 export function* advanceFieldBell(env,run,row) {
+    resumeBreach(env,run,row);
     const pack=pendingVisitors(run,row);
     if (pack===undefined && !run.bossLoot) {
         delete row.chime;
         yield* objectReward(env,run,row);
-        if (run.packs.filter(p=>p.stage!==null).every(p=>!p.aliveIds.length)) run.status='cleared';
         return;
     }
     row.remainingMs=200;

@@ -7,10 +7,10 @@ import { createPlayerRecovery } from './domain/player-recovery.mjs';
 import { createPlayerWards } from './domain/player-wards.mjs';
 import { addEchoDamage } from './common/echo-sources.mjs';
 // Retire with the classic combat consumers. Resource mutation precedes the existing incident boundary.
-const applyDamageToEnemyResource = (enemy, damage, source, cause) => {
+const applyDamageToEnemyResource = (enemy, damage, source, cause, delivery) => {
     const echo = enemy?.echoStartHp && game.woodsmanEchoRun;
     const before = echo && enemy.hp;
-    const dealt = damageEnemyResource(enemy, damage, game, cause);
+    const dealt = damageEnemyResource(enemy, damage, game, cause, delivery);
     if (dealt === null) return 0;
     if (echo?.active) addEchoDamage(echo.sources ??= [], source || '기타 피해', before - Math.max(0, enemy.hp));
     combatIncidents.noteDamage(enemy, dealt);

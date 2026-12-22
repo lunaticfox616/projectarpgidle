@@ -1,3 +1,4 @@
+import { isProgressionBoss } from '../common/boss-role.mjs';
 import { progressCanMove, progressCollectingLoot, progressWalkStep, progressWalkToLoot, progressPickUp } from './exploration-progress-loot.mjs';
 import { progressRecordVisitedInscription } from './exploration-progress-lifecycle.mjs';
 import { progressRunMode, progressWaitsForAutoGrace, COMMAND_GIVE_UP_STEPS } from './exploration-progress-rules.mjs';
@@ -170,7 +171,7 @@ function* progressAnnounceAlerted(woken) {
 /** Bosses wait in their room from the map's creation: their hidden-journal count (no hit) starts as they wake. */
 function progressWakeBosses(env, woken) {
     const zone=env.deps.getZone(env.owner.currentZoneId);
-    for(const enemy of woken)if(enemy.isBoss && !enemy.roomInvader && !enemy.uninvited){env.deps.restartHiddenJournalBossRun(enemy,zone);env.deps.beginRoomBossRules(zone);}
+    for(const enemy of woken)if(isProgressionBoss(enemy)){env.deps.restartHiddenJournalBossRun(enemy,zone);env.deps.beginRoomBossRules(zone);}
 }
 
 /** Occupancy matters only when the authoritative hit cell crosses the tile boundary. */

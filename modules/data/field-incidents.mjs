@@ -1,5 +1,13 @@
 // Groups by aspect A / B / unique. Missing plans keep the original seeded population.
 export const optionalIncidents = ['nest','mirror','forge','bell'];
+// Authored roles in an incident use existing regular enemies, never story bosses.
+export const fieldEnemies = {
+    keeper: 'wood-knight-bulwark',
+    escort: ['wood-knight-shield','wood-archer-bark','wood-guard-hatchet'],
+    snipers: ['wood-archer-bark','wood-archer-root','wood-archer-moss'],
+    stokers: ['wood-cleric-ash','wood-guard-hatchet','wood-cleric-lantern'],
+    guardian: 'wood-guard-poleaxe'
+};
 // Ordered by reward base. Old saves retain fieldGroups, as do authored unique encounters.
 export const fieldProcessions = {
     sealed:[

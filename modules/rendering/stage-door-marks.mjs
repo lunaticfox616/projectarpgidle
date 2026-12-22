@@ -1,4 +1,5 @@
 import { stageFloorBounds } from './stage-floor-bounds.mjs';
+import { paintGlow } from './fx-particles.mjs';
 
 const PASSAGE_FADE_MS = 400;
 // 원화 아래쪽 발의 안쪽 끝 좌표. 두 절단면은 이 사이에 들어간다.
@@ -15,16 +16,29 @@ const ARCH_FEET = Object.freeze({
     'act-10': [17, 47],
 });
 const passageOpenness = (entry, now) => Math.max(0, Math.min(1, entry.from + (now - entry.at) / PASSAGE_FADE_MS * (entry.locked ? -1 : 1)));
-const PASSAGE_GUIDE_ARROWS = { west: '←', east: '→', north: '↑', south: '↓' };
-
 /** 방 입구의 봉인과 열린 문의 방향 표시. 모바일 액트는 북쪽 문턱의 두 절단면만 켈트 반원으로 잇는다. 원본 화면은 앞뒤 문에 정면,
  * 좌우 문에 옆에서 본 9프레임 시트(STAGE_ROOMS.rootSeal)를 쓴다. 뒤쪽과 앞쪽 표시는 문 칸의 바닥에 선다. 좌우는 화면
  * 가장자리 조명에 묻히지 않게 조명 뒤에 그린다. 저장·잠금·통행 규칙은 바꾸지 않고 그림과 연출 시각만 관리한다.
  */
 class StageDoorMarks {
     constructor(deps) {
-        this.deps = deps, this.ARROW = Object.freeze({ east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1] }), this.INK = Object.freeze({ open: "#f3e5b4", gate: "#ff7a66", shade: "#1b171c" }), this.seals = /* @__PURE__ */ new WeakMap(), this.opened = /* @__PURE__ */ new WeakMap(), this.sheets = /* @__PURE__ */ new Map(), this.passageTrees = /* @__PURE__ */ new Map(), this.runestones = /* @__PURE__ */ new Map(), this.passageGuides = /* @__PURE__ */ new Map(), this.openLabels = [], this._guideSig = "", this.sheetRegion = "", this.fades = /* @__PURE__ */ new WeakMap(), this.FADE = Object.freeze({ alpha: 0.3, ms: 120, enter: 0.2, leave: 0.12 }), this.marks = [], this.bodies = [], this.begin = () => {
-            this.marks = [], this.bodies = [], this.passageGuides.clear(), this.openLabels = [];
+        this.deps = deps;
+        this.ARROW = { east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1] };
+        this.INK = { open: '#ffda85', gate: '#ff795e', back: '#dcb987', shade: '#22141b' };
+        this.seals = new WeakMap();
+        this.opened = new WeakMap();
+        this.sheets = new Map();
+        this.passageTrees = new Map();
+        this.runestones = new Map();
+        this.passageGuides = [];
+        this.pointers = new Map();
+        this.sheetRegion = '';
+        this.fades = new WeakMap();
+        this.FADE = { alpha: .3, ms: 120, enter: .2, leave: .12 };
+        this.marks = [];
+        this.bodies = [];
+        this.begin = () => {
+            this.marks.length = this.bodies.length = this.passageGuides.length = 0;
         }, this.noteBody = (x) => {
             x.h > 0 && x.halfW > 0 && this.bodies.push(x);
         }, this.sheetOf = (x) => x === "west" || x === "east" ? "side" : "front", this.shadedSeals = /* @__PURE__ */ new Map(), this.LABEL_FONT = `12px ${this.deps.i18n.fontFamily("'Galmuri11'")}`, this.shownUntil = (x, limit) => typeof this.deps.messageFrames == "object" ? this.deps.messageFrames.coveredFrom(x, limit) : limit, this.beyond = (x, limit, p) => x < Math.round(p.tileW * 0.5) || x > limit - Math.round(p.tileW * 0.5);
@@ -195,61 +209,49 @@ class StageDoorMarks {
         return [(rx - cx) / (rx * 2), (cx + rx - width) / (rx * 2), (ry - cy) / (ry * 2), (cy + ry - height) / (ry * 2)];
     }
 
-    passageVisibility(ctx, box, locked, gate = false) {
-        const cuts = this.passageCuts(ctx, box), cut = Math.max(...cuts), guided = cut >= 0.16;
-        return guided && !locked && this.notePassageGuide(["west", "east", "north", "south"][cuts.indexOf(cut)], { cut, locked: false, gate: !!gate }), { visible: cut < 1, clipped: cut > 0, guided };
+    // The cue follows the opening between the feet, even on an asymmetric arch.
+    // Keep the large stone/tree and the threshold itself selectable as before.
+    drawPassage(ctx, run, row, { p, region }) {
+        const { door } = row;
+        const act = Object.hasOwn(ARCH_FEET, region);
+        const pad = act ? stageFloorBounds.passageThreshold(p, door) : this.treeThreshold(p, door);
+        if (!row.locked) this.passageGuides.push({door, pad, tile:p.tileW});
+        if ((act || !row.locked) && Math.max(...this.passageCuts(ctx, pad)) < 1)
+            this.registerPassageTarget(door, pad, row.locked);
+        if (act && door.side !== 'north') return;
+        const now = this.deps.performance.now();
+        const open = passageOpenness(this.sealEntry(run, row, now), now);
+        if (act) return this.drawRunestone(ctx, row, p, region, open);
+        this.treeEntrance(ctx, row, pad, p, open);
     }
 
-    notePassageGuide(direction, guide) {
-        const current = this.passageGuides.get(direction);
-        if (!current || guide.cut < current.cut) this.passageGuides.set(direction, guide);
+    treeEntrance(ctx, {door, locked}, pad, p, open) {
+        const size = p.tileW * .8;
+        const box = { x:pad.x, y:pad.y-p.tileW*.62, w:size, h:size };
+        if (Math.max(...this.passageCuts(ctx, box)) >= 1) return;
+        this.drawPassageTree(ctx, box, open * open * (3 - 2 * open));
+        if (!locked) this.registerPassageTarget(door, box);
     }
 
-    drawPassage(owner, ctx, run, row, { p, region }) {
-        if (Object.hasOwn(ARCH_FEET, region)) return this.drawActPassage(owner, ctx, { run, row, p, region });
-        const { door } = row, at = p.cellToScreen(door.cell.gx, door.cell.gy), size = p.tileW * 0.8, box = { x: at.x, y: at.y - p.tileW * 0.62, w: size, h: size }, now = this.deps.performance.now(), entry = this.sealEntry(run, row, now), locked = entry?.locked ?? row.locked, { visible, clipped } = this.passageVisibility(ctx, box, locked, !!door.gate);
-        if (!row.locked) {
-            const threshold = { ...at, w: p.tileW * 0.9, h: p.tileH * 0.96 };
-            Math.max(...this.passageCuts(ctx, threshold)) < 1 && this.registerPassageTarget(door, threshold);
-        }
-        if (!visible) return;
-        const progress = entry ? passageOpenness(entry, now) : +!locked;
-        this.drawPassageTree(ctx, box, progress * progress * (3 - 2 * progress)), row.locked || this.markOpenPassage(owner, ctx, door, box, clipped);
+    treeThreshold(p, door) {
+        const { x, y } = p.cellToScreen(door.cell.gx, door.cell.gy);
+        return { x, y, w: p.tileW * .9, h: p.tileH * .96 };
     }
 
-    drawActPassage(owner, ctx, { run, row, p, region }) {
-        const stone = row.door.side === 'north' ? this.runestoneImage(region) : null;
-        if (stone) return this.drawRunestone(owner, ctx, { run, row, p, stone, feet: ARCH_FEET[region] });
-        this.drawGroundPassage(owner, ctx, row, p);
+    drawRunestone(ctx, row, p, region, open) {
+        const stone = this.runestoneImage(region);
+        if (!stone) return;
+        const arch = stageFloorBounds.passageArch(p, row.door, stone, ARCH_FEET[region]);
+        if (Math.max(...this.passageCuts(ctx, arch.box)) >= 1) return;
+        this.registerPassageTarget(row.door, arch.box, true);
+        this.paintRunestone(ctx, arch, stone, open);
     }
-
-    /** 앞쪽과 옆쪽에서는 문턱 자체가 터치 대상이다. 상태는 바닥 가까이에 한 줄로 보인다. */
-    drawGroundPassage(owner, ctx, row, p) {
-        const pad = stageFloorBounds.passageThreshold(p, row.door), { visible, guided } = this.passageVisibility(ctx, pad, row.locked, !!row.door?.gate);
-        visible && (this.registerPassageTarget(row.door, pad, true), guided || this.markActPassageLabel(owner, ctx, row, pad, true));
-    }
-
-    drawRunestone(owner, ctx, { run, row, p, stone, feet }) {
-        const { door } = row, arch = stageFloorBounds.passageArch(p, door, stone, feet), { box, threshold } = arch, { visible, guided } = this.passageVisibility(ctx, box, row.locked, !!door.gate);
-        if (!row.locked && Math.max(...this.passageCuts(ctx, threshold)) < 1 && this.registerPassageTarget(door, threshold), !visible) return;
-        const now = this.deps.performance.now(), entry = this.sealEntry(run, row, now), open = entry ? passageOpenness(entry, now) : +!row.locked;
-        this.registerPassageTarget(door, box, true), this.paintRunestone(ctx, arch, stone, open), guided || this.markActPassageLabel(owner, ctx, row, box);
-    }
-
     paintRunestone(ctx, { box: { x, y, w, h } }, stone, open) {
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha *= .84 + open * .16;
         ctx.drawImage(stone, x - w / 2, y - h / 2, w, h);
         ctx.restore();
-    }
-
-    markActPassageLabel(owner, ctx, { door, locked }, { x, y, h }, ground = false) {
-        if (locked) return;
-        const label = this.doorLabel(owner, door) || "열림", text = this.deps.i18n.t(label);
-        ctx.save(), ctx.font = this.LABEL_FONT;
-        const at = { x, y: ground ? y : y - h / 2 - 8, w: ctx.measureText(text).width + 4, h: 14 };
-        Math.max(...this.passageCuts(ctx, at)) > 0 && (at.y = ground ? y - h / 2 + 8 : y + h / 2 + 8), Math.max(...this.passageCuts(ctx, at)) <= 0 && this.pushOpenLabel(ctx, text, at.x, at.y, !!door.gate), ctx.restore();
     }
 
     drawPassageTree(ctx, { x, y, w, h }, open) {
@@ -275,61 +277,12 @@ class StageDoorMarks {
         this.marks.push({ door, blocksWhenLocked, box: { x: x - halfW, y: y - halfH, w: halfW * 2, h: halfH * 2 } });
     }
 
-    markOpenPassage(owner, ctx, door, box, clipped) {
-        if (this.registerPassageTarget(door, box), clipped) return;
-        const label = this.doorLabel(owner, door) || this.deps.i18n.t("열림");
-        if (!label) return;
-        const { x, y, h } = box;
-        this.pushOpenLabel(ctx, label, x, y - h / 2 - 10, !!door.gate);
-    }
-
-    /** 가장자리가 숨어 있을 때만 화면에 고정된 방향과 잠금 안내를 표시한다. */
-    hasGuideRect(rect) { return rect && rect.width > 0 && rect.height > 0; }
-
-    collectGuideLabels(items, vp) {
-        for (const [dir, inf] of this.passageGuides) {
-            if (!inf || inf.locked) continue;
-            const st = this.deps.i18n.t("열림"), ar = PASSAGE_GUIDE_ARROWS[dir];
-            items.push({ kind: "edge", direction: dir, caption: dir === "east" ? `${st} ${ar}` : `${ar} ${st}`, gate: !!inf.gate });
-        }
-        if (vp?.width && vp.height) for (const lb of this.openLabels) {
-            const x = Math.round(Math.max(30, Math.min(vp.width - 30, lb.x)) / 2) * 2, y = Math.round(Math.max(14, Math.min(vp.height - 14, lb.y)) / 2) * 2;
-            items.push({ kind: "door", x, y, caption: lb.text, gate: !!lb.gate });
+    // Draw after stage lighting, in the same projection used for pointer input.
+    drawPassageGuides(owner, ctx) {
+        for (const {door, pad, tile} of this.passageGuides) {
+            this.arrows(owner, ctx, {cx:pad.x, cy:pad.y, w:tile}, door, {dot:tile/64});
         }
     }
-
-    drawPassageGuides(ctx) {
-        const h = this.ensureGuideHost();
-        if (!h) return;
-        const cv = ctx?.canvas, rc = cv && typeof cv.getBoundingClientRect == "function" ? cv.getBoundingClientRect() : null, vp = this.deps.viewportSize(), items = [];
-        this.collectGuideLabels(items, vp);
-        if (!items.length || !this.hasGuideRect(rc)) {
-            this._guideSig !== "" && (this._guideSig = "", h.innerHTML = "", h.hidden = true);
-            return;
-        }
-        const bSig = `${Math.round(rc.left)},${Math.round(rc.top)},${Math.round(rc.width)},${Math.round(rc.height)}`, sig = bSig + "#" + items.map((it) => it.kind === "edge" ? `e:${it.direction}:${it.gate ? 1 : 0}:${it.caption}` : `d:${it.x}:${it.y}:${it.gate ? 1 : 0}:${it.caption}`).join("|");
-        if (sig === this._guideSig) return;
-        this._guideSig = sig, h.hidden = false, h.style.left = `${Math.round(rc.left)}px`, h.style.top = `${Math.round(rc.top)}px`, h.style.width = `${Math.round(rc.width)}px`, h.style.height = `${Math.round(rc.height)}px`;
-        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        h.innerHTML = items.map((it) => `<span class="stage-passage-pill is-${it.kind}${it.direction ? " is-dir-" + it.direction : ""}${it.gate ? " is-gate" : ""}"${it.kind === "door" ? ` style="left:${it.x}px;top:${it.y}px"` : ""}>${esc(it.caption)}</span>`).join("");
-    }
-
-    drawPassageGuide(ctx, direction, locked, viewport) {
-        const state = this.deps.i18n.t(locked ? '잠김' : '열림'), arrow = PASSAGE_GUIDE_ARROWS[direction];
-        const caption = direction === 'east' ? `${state} ${arrow}` : `${arrow} ${state}`;
-        const width = Math.ceil(ctx.measureText(caption).width) + 14, height = 22;
-        const left = { west: 6, east: viewport.width - width - 6 }[direction] ?? (viewport.width - width) / 2;
-        const top = direction === 'south' ? viewport.height - height - 6 : 6;
-        const colour = locked ? '#fac394' : '#c9f2cc';
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = '#242026ed';
-        ctx.fillRect(left, top, width, height);
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = colour;
-        ctx.strokeRect(left + .5, top + .5, width - 1, height - 1);
-        this.markLabel(ctx, caption, { x: left + width / 2, y: top + height / 2 }, colour);
-    }
-
     drawSheetSeal(ctx, { kind, image, spec, frame }, at) {
         const shade = typeof this.deps.stageOcean === 'object' ? this.deps.stageOcean.shade() : null;
         const gate = shade || frame === 0 ? this.shadedSeal(kind, image, shade, spec.width) : image;
@@ -354,45 +307,57 @@ class StageDoorMarks {
         return true;
     }
 
-    /** 문 자리의 빛: 바닥에 깔리면 납작한 타원, 좌우 문에 세우면 세로로 긴 타원. */
-    glow(ctx, box, colour, upright) {
-        const light = ctx.createRadialGradient(box.cx, box.cy, 0, box.cx, box.cy, box.w * .75);
-        light.addColorStop(0, colour + (upright ? '80' : '66'));
-        light.addColorStop(1, colour + '00');
-        ctx.save();
-        ctx.translate(box.cx, box.cy); ctx.scale(upright ? .8 : 1, upright ? 1.25 : .5); ctx.translate(-box.cx, -box.cy);
-        ctx.fillStyle = light;
-        ctx.fillRect(box.cx - box.w, box.cy - box.w, box.w * 2, box.w * 2);
-        ctx.restore();
+    /** Only named destinations need text. A single chevron leads back, a pair leads on. */
+    route(owner, door) {
+        if (door.gate) return { tone:'gate', label:this.deps.i18n.t('보스 방') };
+        const run = this.deps.actExplorationState.current(owner);
+        const map = run && this.deps.actExplorationDoors.stageMap(run);
+        const to = map?.rooms[door.to];
+        if (to?.host) return { tone:'open', label:this.deps.i18n.t(this.deps.ATLAS.encounters[to.id.slice(6)].name) };
+        if (map?.rooms[door.room].host) return { tone:'back', label:this.deps.i18n.t('돌아가기') };
+        return { tone:to && run.visitedRooms.includes(to.id) ? 'back' : 'open' };
     }
 
-    /** 도트 갈매기 표시 하나(dx, dy 쪽을 가리킨다): 어두운 그림자 위에 size 굵기로 찍는다. squash = 깊이 쪽 길이를 누르는 비율. */
-    chevron(ctx, mark) {
-        const { dx, dy, size, squash } = mark;
-        for (const [shade, colour] of [[mark.dot, this.INK.shade], [0, mark.colour]]) {
-            ctx.fillStyle = colour;
-            for (let step = 0; step < 4; step++) {
-                const along = dx ? [-dx * step * size, 0] : [0, -dy * step * size * squash], across = dx ? [0, step * size * squash] : [step * size, 0];
-                for (const side of [-1, 1]) {
-                    ctx.fillRect(Math.round(mark.x + along[0] + across[0] * side), Math.round(mark.y + along[1] + across[1] * side + shade), size, size);
-                }
-            }
+    // Pixel bevel in the stage palette. Cache just three right-facing silhouettes.
+    pointer(tone) {
+        if (this.pointers.has(tone)) return this.pointers.get(tone);
+        const tile = this.deps.document.createElement('canvas');
+        const back = tone === 'back';
+        tile.width = back ? 14 : 24;
+        tile.height = 20;
+        const g = tile.getContext('2d');
+        for (const edge of [1, 0]) {
+            this.chevron(g, 1, tone, edge);
+            if (!back) this.chevron(g, 11, tone, edge);
+        }
+        this.pointers.set(tone, tile);
+        return tile;
+    }
+
+    chevron(g, start, tone, edge) {
+        const shade = tone === 'gate' ? '#bc372f' : '#ae7134';
+        for (let y = 0; y < 9; y++) {
+            const depth = 4 - Math.abs(y - 4);
+            const x = start + Math.max(0, depth * 2 - 2);
+            const w = Math.min(6, 2 + depth * 2);
+            g.fillStyle = edge ? this.INK.shade : this.INK[tone];
+            g.fillRect(x-edge, 1+y*2-edge, w+2*edge, 2+2*edge);
+            if (edge) continue;
+            g.fillStyle = y <= 4 ? '#fff2c1' : shade;
+            g.fillRect(x+w-2, 1+y*2, 2, 2);
         }
     }
 
-    /** 문 표시 위의 글(2026-10-16 사용자 "첫 시작 - 오른쪽 방 이동하는 위치(문) 좀 더 직관적으로"): 보스 방 문은 '보스 방', 아직 가 보지 않은
-     * 방으로 가는 문은 '다음 방', 가 본 방으로 가는 문은 글이 없다. NPC 이름과 같은 글꼴로 화살표 위에 선다. */
-    doorLabel(owner, door) {
-        if (door.gate) return '보스 방';
-        const run = this.deps.actExplorationState.current(owner);
-        const map = run && this.deps.actExplorationDoors.stageMap(run);
-        if (!map) return '';
-        const to = map.rooms[door.to];
-        if (to.host) return this.deps.i18n.t(this.deps.ATLAS.encounters[to.id.slice(6)].name);
-        if (map.rooms[door.room].host) return this.deps.i18n.t('돌아가기');
-        return run.visitedRooms.includes(to.id) ? '' : '다음 방';
+    // Keep the actual height of side doors and the lateral position of front/back doors.
+    guidePosition(box, side) {
+        const { width, height } = this.deps.viewportSize();
+        const y = Math.max(22, Math.min(height-22, box.cy));
+        const limit = this.shownUntil(y, width);
+        const x = Math.max(22, Math.min(limit-22, box.cx));
+        if (box.cx < 0 || box.cx > limit) side = box.cx < 0 ? 'west' : 'east';
+        else if (box.cy < 0 || box.cy > height) side = box.cy < 0 ? 'north' : 'south';
+        return {x:Math.round(x), y:Math.round(y), limit, side};
     }
-
     markLabel(ctx, label, at, colour) {
         ctx.globalAlpha = 1;
         ctx.font = this.LABEL_FONT;
@@ -405,29 +370,40 @@ class StageDoorMarks {
         this.deps.drawCrispCanvasText(ctx, label, at.x, at.y);
     }
 
-    /**
-     * @param {{cx:number, cy:number, w:number}} box where the mark sits and how wide its light spreads
-     * @param {{side:string, gate?:boolean, to?:number}} door the side it leads out by; the boss gate is red; to = the room it leads to
-     * @param {{dot:number, thick?:number, upright?:boolean, side?:string}} look one dot on screen, stroke width, upright mark, optional screen-edge direction
-     */
     arrows(owner, ctx, box, door, look) {
-        const half = Math.max(22, box.w * .55), top = Math.max(24, box.w * .8 + 10);
-        this.marks.push({ door, box: { x: box.cx - half, y: box.cy - top, w: half * 2, h: top + 20 } });
-        const [dx, dy] = this.ARROW[look.side || door.side], phase = this.deps.performance.now() / 240, colour = door.gate ? this.INK.gate : this.INK.open;
-        const size = Math.max(2, Math.round(look.dot * (look.thick || 2))), squash = look.upright ? 1 : .5, gap = size * 3.5, dim = look.upright ? .55 : .3;
-        ctx.save();
-        // 밝은 바닥(심해 얕은 암초의 흰 모래)에서는 빛무리가 묻혀 어둡게 깐다
-        this.glow(ctx, box, typeof this.deps.stageOcean === 'object' && this.deps.stageOcean.brightFloor() ? this.INK.shade : colour, !!look.upright);
-        for (let i = 0; i < 3; i++) {
-            const reach = (i - 1) * gap;
-            ctx.globalAlpha = dim + (1 - dim) * Math.max(0, Math.sin(phase - i * .9));
-            this.chevron(ctx, { x: box.cx + dx * reach - size / 2, y: box.cy + dy * reach * squash - size / 2, dx, dy, dot: Math.max(1, Math.round(look.dot)), size, squash, colour });
+        const direction = look.side || door.side;
+        // The tall classic arch can frame the cue above an approaching hero.
+        // Both the cue and the floor at the foot of the arch remain clickable.
+        if (!this.deps.mobileActArt && direction === 'north') {
+            this.registerPassageTarget(door, {x:box.cx, y:box.cy, w:box.w, h:box.w});
+            box = {...box, cy:box.cy - box.w};
         }
-        const label = this.doorLabel(owner, door);
-        if (label) this.markLabel(ctx, label, { x: box.cx, y: box.cy - box.w * 0.8 }, colour);
+        const {x,y,side,limit} = this.guidePosition(box, direction);
+        const {tone,label} = this.route(owner, door);
+        const [dx,dy] = this.ARROW[side], colour = this.INK[tone];
+        const icon = this.pointer(tone);
+        const size = Math.max(44, box.w);
+        this.registerPassageTarget(door, {x,y,w:size,h:size});
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.transform(dx,dy,-dy,dx,0,0);
+        const bright = this.deps.stageOcean?.brightFloor();
+        paintGlow(ctx, {x:0, y:0, rx:26, ry:19, colour:bright ? this.INK.shade : colour,
+            mode:'source-over', alpha:bright ? .65 : tone === 'back' ? .2 : .44});
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(icon, -icon.width/2, -icon.height/2);
         ctx.restore();
+        if (label) this.destinationLabel(ctx, label, colour, {x,y,limit});
     }
 
+    destinationLabel(ctx, label, colour, {x,y,limit}) {
+        ctx.save();
+        ctx.font = this.LABEL_FONT;
+        const half = ctx.measureText(label).width/2 + 5;
+        const cx = Math.round(Math.max(half,Math.min(limit-half,x)));
+        this.markLabel(ctx, label, { x:cx, y:y<34?y+22:y-22 }, colour);
+        ctx.restore();
+    }
     /** 열린 문이 화면 옆으로 벗어나 있으면 그쪽 화면 가장자리에 같은 표시를 세운다. 방이 화면보다 넓어(휴대폰은 여덟 칸만 보인다)
      * 싸움이 끝난 뒤 어느 쪽으로 나가는지 보이지 않았다(2026-10-13 무대를 직접 돌려 본 결과). 문의 높이에 세우므로 뒤쪽, 옆, 앞쪽 문이
      * 서로 다른 높이에 선다. @param rows actExplorationDoors.doorsHere의 줄들 @param width 전장의 가로(CSS px) */
@@ -454,19 +430,6 @@ class StageDoorMarks {
         return !!at && this.beyond(at.x, this.shownUntil(at.y, width), p);
     }
 
-    ensureGuideHost() {
-        const doc = this.deps.document;
-        if (!doc || !doc.body) return null;
-        let h = doc.getElementById("stage-passage-guides");
-        return h ? h.parentElement !== doc.body && doc.body.appendChild(h) : (h = doc.createElement("div"), h.id = "stage-passage-guides", h.className = "stage-passage-guides", h.setAttribute("aria-hidden", "true"), doc.body.appendChild(h)), h;
-    }
-
-    pushOpenLabel(ctx, text, x, y, gate = false) {
-        const vp = this.deps.viewportSize();
-        if (!vp?.width || !vp.height || !ctx.canvas?.width || !ctx.canvas.height) return;
-        const { a, b, c, d, e, f } = ctx.getTransform(), sx = (a * x + c * y + e) / (ctx.canvas.width / vp.width), sy = (b * x + d * y + f) / (ctx.canvas.height / vp.height);
-        Number.isFinite(sx) && Number.isFinite(sy) && this.openLabels.push({ text, x: sx, y: sy, gate: !!gate });
-    }
 }
 
 export function createStageDoorMarks(deps) {

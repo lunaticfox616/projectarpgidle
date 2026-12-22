@@ -1,3 +1,4 @@
+import { isEncounterBoss } from '../common/boss-role.mjs';
 /** 장면 상태 그림(GPT가 만든 묶음, data/stage-story-art.js)을 옆에서 보는 무대에 그린다. 어디에 언제는 data/stage-view.js STAGE_STORY
  * (2026-10-18 사용자: GPT가 새로 뽑은 그림을 "일단 넣고 어느 장면에 넣었는지 보여줘").
  * - 구조물: 이야기 액트 보스 방의 바닥 뒤쪽 끝 가운데에 하나(액트 5 하켄의 뿌리 다리). 정한 보스가
@@ -94,7 +95,7 @@ class StageStory {
 
     /** 그 보스의 일어남 { clip, start, fadeFrom, total }(ms, 쓰러짐 효과 기준), 없으면 null. */
     revive(enemy) {
-        if (enemy?.chaosActRuler) return null;
+        if (enemy?.chaosActRuler || isEncounterBoss(enemy)) return null;
         const key = enemy && enemy.bossAssetKey;
         return key && Object.hasOwn(this.deps.STAGE_STORY_ART.revives, key) ? this.deps.STAGE_STORY_ART.revives[key] : null;
     }

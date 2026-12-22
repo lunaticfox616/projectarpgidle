@@ -1,3 +1,4 @@
+import { isProgressionBoss } from '../common/boss-role.mjs';
 // Read-only large-map rendering. The player's saved fractional position also owns the camera.
 class ActExplorationView {
     constructor(deps) {
@@ -119,10 +120,10 @@ class ActExplorationView {
 
     /** The boss the camera leans toward: the one fighting, else the one rising in its entrance. */
     focusBoss(owner, run) {
-        const fighting=owner.enemies.find(enemy=>enemy.isBoss && enemy.hp>0);
+        const fighting=owner.enemies.find(enemy=>isProgressionBoss(enemy) && enemy.hp>0);
         if(fighting)return fighting;
         const entrance=this.deps.actExplorationState.entrance(run);
-        return entrance ? run.packs.find(pack=>pack.key===entrance.key)?.waiting.find(enemy=>enemy.isBoss) : null;
+        return entrance ? run.packs.find(pack=>pack.key===entrance.key)?.waiting.find(isProgressionBoss) : null;
     }
 
     bossLead(owner, run,cell,view) {

@@ -1,3 +1,4 @@
+import { isEncounterBoss, isProgressionBoss } from '../common/boss-role.mjs';
 const BANNER_MS = 2600;
 const BANNER_SHADE = Object.freeze({ reach: 150, height: 44 });
 const DEFENSE_LABELS = Object.freeze([['dr', '물리 피해 감소'], ['resF', '화염 저항'], ['resC', '냉기 저항'], ['resL', '번개 저항']]);
@@ -64,7 +65,8 @@ export class BattlefieldBossBanner {
 
     displayName(enemy) {
         if (!enemy) return this.deps._t('미확인 적');
-        return this.deps.stripEmoji(this.deps.i18n.enemyName(enemy.name)) || this.deps._t('미확인 적');
+        const name = this.deps.stripEmoji(this.deps.i18n.enemyName(enemy.name)) || this.deps._t('미확인 적');
+        return isEncounterBoss(enemy) ? this.deps._t('[난입] {name}', { name }) : name;
     }
 
     traits(enemy) {
@@ -76,11 +78,10 @@ export class BattlefieldBossBanner {
         return Array.from(new Set(tags.filter(Boolean)));
     }
 
-    /** The boss the band names: an invading boss takes priority over the boss already fighting. A boss felled while its entrance
-     * still runs gives the line to the defeat plate. */
+    /** Only the map's own boss takes the cinematic name band. */
     named(enemies, now) {
         const revealed = this.deps.entrance.revealedBoss(now);
-        const boss = (revealed && revealed.redEntrance ? revealed : null) || (enemies || []).find(enemy => enemy && enemy.isBoss) || revealed;
+        const boss = (enemies || []).find(isProgressionBoss) || (isProgressionBoss(revealed) ? revealed : null);
         return boss && boss.hp > 0 ? boss : null;
     }
 

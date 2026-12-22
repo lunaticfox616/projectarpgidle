@@ -26,9 +26,6 @@ export const BODY_MARKS = Object.freeze([
     ['shows-passive-detail', ['#passive-mobile-detail:not([hidden])'], '#passive-mobile-detail'],
     ['shows-selection', ['.selection-overlay'], '.selection-overlay'],
     ['shows-away-result', ['#background-combat-result-overlay'], '#background-combat-result-overlay'],
-    // 전장의 통로 안내를 가리는 창들.
-    ['shows-stage-cover', ['dialog:modal', '.mobile-battle-tab #ui-goal-drawer.expanded', '#loop-hero-select-overlay.active', '.tutorial-overlay.active', '.background-combat-progress-overlay', '.background-combat-result-overlay', '.selection-overlay.active'],
-        'dialog, #ui-goal-drawer, #loop-hero-select-overlay, .tutorial-overlay, .background-combat-progress-overlay, .background-combat-result-overlay, .selection-overlay'],
     ['shows-modal-dialog', ['dialog:modal'], 'dialog'],
     ['shows-gem-picker', ['#gem-slot-dialog', '#gem-engrave-slot-overlay'], '#gem-slot-dialog, #gem-engrave-slot-overlay'],
     ['shows-tutorial', ['#tutorial-overlay.active'], '#tutorial-overlay'],

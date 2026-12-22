@@ -1,13 +1,18 @@
 import { drawRelic } from './field-relics.mjs';
 import { relics } from '../data/field-incidents.mjs';
 import { drawEncounterSeal } from './encounter-sigil.mjs';
+import { drawFieldSeal } from './field-seal.mjs';
 import { encounterRoll, encounterTitle } from '../common/encounter-roll.mjs';
+import { bellBossPending, incidentGroups, objectWaveCount } from '../common/field-groups.mjs';
+import { drawHatching, drawLock, drawAmbushDust } from './field-warning.mjs';
 // Exploration objects on the stage (js/canvas-stage-objects.js draws the sheet). Standing objects are actors sorted with the hero; broken
 // pots and crates, a spent nest and ambush tracks are ground decals drawn on the terrain, under the fog, the loot and every actor.
 // Until the sheet has arrived (it is fetched again after a failure, js/stage-asset-retry.js) nothing is drawn: the top-down field's
 // 16-dot sprites that stood in were removed on 2026-11-11 (사용자: 구버전 맵 방식은 쓰지 않는다). DOM buttons provide touch/keyboard hit areas only.
 class ExplorationObjectView {
     constructor(deps, interaction) {
+        this.bellMeters = new WeakMap();
+        this.events = new WeakMap();
         this.interaction = interaction, this.deps = deps, this.RIM = { chest: "#ffd36b", sealed: "#e0b4ff", nest: "#ff9a6a", pot: "#f3d6a4", crate: "#f3d6a4" }, this.RIM_HOT = "#fff8e6", this.RIM_GRADE = { silver: "#e4eefa", gold: "#ffbf2e" }, this.rimColour = (row) => row.kind === "chest" && this.RIM_GRADE[row.grade] || this.RIM[row.kind], this.SILVER_HALO = 0.3, this.DRAW_REACH = 3, this.NAME_FONT = `12px ${this.deps.i18n.fontFamily("'Galmuri11'")}`;
     }
 
@@ -43,16 +48,63 @@ class ExplorationObjectView {
             const ready=this.canClick(run,row);
             const actor={kind:'object',id:row.id,y,point,object:row,ready};
             if(this.look(row).standing)actors.push(actor);
-            this.queueEventLabel(view,actor);
-            if(ready&&this.onScreen(point,view))pending.rows.push({row,point,actor});
+            this.queueEventLabel(run,view,actor);
+            if((ready||actor.inspect)&&this.onScreen(point,view))pending.rows.push({row,point,actor});
         }
         return pending;
     }
 
-    queueEventLabel(view,actor) {
+    queueEventLabel(run,view,actor) {
         const {point,object}=actor;
-        if(object.phase==='spent'||!this.deps.actExplorationState.objects.isEvent(object))return;
-        if(point.x>=0 && point.x<=view.width)(view.eventLabels ??= []).push(actor);
+        if(!this.deps.actExplorationState.objects.isEvent(object))return;
+        if(point.x<0 || point.x>view.width)return;
+        if(object.kind!=='bell') {
+            const meter=this.eventMeter(run,object);
+            if(!meter)return;
+            actor.meter=meter;
+            actor.inspect=object.kind==='ambush' && object.phase==='ready' && run.status==='active';
+        } else if(object.phase==='spent')return;
+        (view.eventLabels ??= []).push(actor);
+    }
+
+    // Rendering only. Recover from the current warning timer and live pack on load.
+    // Half of each segment announces a wave. The other half counts actual kills.
+    eventMeter(run,row) {
+        const now=this.deps.performance.now();
+        let meter=this.events.get(row);
+        if(row.phase==='spent') {
+            if(!meter || !meter.live)return;
+            meter.end ??= now;
+            if(now-meter.end>=340)return;
+        }
+        if(!meter) {
+            meter={time:now,lift:0,live:false};
+            this.events.set(row,meter);
+        }
+        if(row.phase==='ready')return meter;
+        meter.live=true;
+        const target=this.progress(run,row,meter);
+        const step=1-Math.exp(-Math.max(0,now-meter.time)/65);
+        const prior=meter.fill ?? target;
+        meter.fill=prior+(target-prior)*step;
+        if(now-meter.end>=145)meter.fill=1;
+        meter.time=now;
+        return meter;
+    }
+
+    progress(run,row,meter) {
+        if(row.phase==='spent')return 1;
+        const total=objectWaveCount(row);
+        if(row.phase==='warning') {
+            const duration=this.deps.actExplorationState.objects.warningMs[row.kind];
+            const charge=1-row.remainingMs/duration;
+            return (row.wave+.5*charge)/total;
+        }
+        if(meter.pack?.objectWave!==row.wave)
+            meter.pack=run.packs.find(p=>p.objectId===row.id && p.objectWave===row.wave);
+        const count=incidentGroups(row)?.[row.wave-1];
+        const alive=count && meter.pack ? meter.pack.aliveIds.length/count : 1;
+        return (row.wave-.5*alive)/total;
     }
 
     canClick(run,row) {return row.phase==='ready'&&row.kind!=='ambush'&&!run.arrival&&!run.completionApplied&&run.status==='active';}
@@ -98,10 +150,27 @@ class ExplorationObjectView {
         ctx.globalAlpha=this.fade(owner, row);
     }
 
+    reduced() { return this.deps.document.body.classList.contains('reduced-effects'); }
+
+    seal(ctx,row,at,r,time) {
+        const roll=encounterRoll(row);
+        if(!roll)return;
+        const clock=this.reduced()?0:time;
+        if(!roll.profile)return drawEncounterSeal(ctx,at,r,roll,clock);
+        drawFieldSeal(ctx,at,r,roll,clock);
+    }
+
+    shake(row,now,dot) {
+        if(row.phase!=='warning'||row.kind!=='nest'||this.reduced())return 0;
+        return Math.round(Math.sin(now/60))*dot;
+    }
+
     /** 옆에서 보는 무대(js/canvas-stage-objects.js): 캐릭터와 같은 도트 크기의 그림으로, 같은 그림자와 숨 쉬는 테, 흔들림, 도화선 막대. */
     drawStaged(owner, ctx, actor, view) {
-        const row = actor.object, dot = this.deps.stageActors.scaleFor(view.gridProj.tileW), now = this.deps.getCombatTime(), tile = view.gridProj.tileW, mobile = !!this.deps.stageActors.mobileArt, shake = row.phase === "warning" ? Math.round(Math.sin(now / 45)) * dot * 2 : 0, at = { x: actor.point.x + shake, y: actor.y, dot };
-        if (actor.ready) drawEncounterSeal(ctx,at,tile*.74,encounterRoll(row),now);
+        const row=actor.object, tile=view.gridProj.tileW, dot=this.deps.stageActors.scaleFor(tile);
+        const now=this.deps.getCombatTime(),mobile=!!this.deps.stageActors.mobileArt;
+        const at={x:actor.point.x+this.shake(row,now,dot),y:actor.y,dot};
+        if (actor.ready) this.seal(ctx,row,at,tile*.74,now);
         ctx.save();
         ctx.imageSmoothingEnabled=false;
         ctx.globalAlpha=this.fade(owner,row);
@@ -110,8 +179,8 @@ class ExplorationObjectView {
         this.objectShadow(ctx,at,tile,mobile);
         ctx.fill();
         if(actor.ready && this.RIM[row.kind])this.drawStagedRim(owner,ctx,row,at);
-        this.drawObject(owner,ctx,row,at,{tile,now,mobile});
-        if(row.phase==="warning") {
+        this.drawObject(owner,ctx,row,at,{tile,now,mobile,fill:actor.meter?.fill});
+        if(row.phase==="warning" && this.countTotal(row)===1) {
             const width = tile * (mobile ? 0.54 : 0.7), left = at.x - width / 2, top = at.y - tile * (mobile ? 0.62 : 0.78);
             ctx.fillStyle = "#1a120d", ctx.fillRect(left - dot, top - dot, width + dot * 2, dot * 4), ctx.fillStyle = row.kind === "sealed" ? "#b47ae0" : "#dfae75", ctx.fillRect(left, top, width * (1 - row.remainingMs / this.deps.actExplorationState.objects.warningMs[row.kind]), dot * 2);
         }
@@ -125,19 +194,40 @@ class ExplorationObjectView {
         const tile=view.gridProj.tileW, lift=this.deps.stageActors.mobileArt ? .98 : 1.15;
         ctx.save();
         for(const actor of view.eventLabels) {
-            const x=actor.point.x, y=actor.labelY ?? actor.y-tile*(this.look(actor.object).standing ? lift : .5);
+            const x=actor.point.x, y=this.labelHeight(actor,view,lift);
             if(actor.labelY!==undefined) {
                 ctx.fillStyle='#ffedb1';
                 ctx.fillRect(Math.round(x),Math.round(y+8),1,Math.max(2,Math.round(actor.y-tile-y-9)));
             }
-            this.nameLabel(ctx,actor.object,x,y,view.width);
+            const cx=this.nameLabel(ctx,actor,x,y,view.width);
+            if(actor.inspect)actor.tipAt={x:cx,y};
         }
         ctx.restore();
     }
 
-    drawObject(owner,ctx,row,at,{tile,now,mobile}) {
-        if(relics[row.kind])drawRelic(ctx,row,at,tile*(mobile ? .78 : .95),now);
-        else this.deps.stageObjects.draw(owner,ctx,this.look(row),at);
+    labelHeight(actor,view,lift) {
+        const tile=view.gridProj.tileW, meter=actor.meter;
+        const height=this.look(actor.object).standing ? lift : .75;
+        if(actor.labelY!==undefined)return actor.labelY;
+        if(!meter)return actor.y-tile*height;
+        const cx=Math.max(60,Math.min(view.width-60,actor.point.x));
+        let y=actor.y-tile*Math.max(height,meter.lift);
+        for(const body of view.eventBodies || []) {
+            if(Math.abs(body.x-cx)>body.halfW+62 || body.y<y-36)continue;
+            y=Math.min(y,body.y-body.h-13);
+        }
+        // Hold the clearance for this encounter. Walking back out mustn't tug the text down.
+        meter.lift=Math.min(2.8,(actor.y-y)/tile);
+        return Math.max(36,actor.y-tile*meter.lift);
+    }
+
+    drawObject(owner,ctx,row,at,{tile,now,mobile,fill=0}) {
+        if(relics[row.kind])return drawRelic(ctx,row,at,tile*(mobile ? .78 : .95),{now:this.reduced()?0:now,fill});
+        this.deps.stageObjects.draw(owner,ctx,this.look(row),at);
+        if(!fill || row.phase==='spent')return;
+        const size=tile*(mobile?.56:.72);
+        if(row.kind==='nest')drawHatching(ctx,at,size,fill);
+        if(row.kind==='sealed')drawLock(ctx,at,size,fill);
     }
 
     objectShadow(ctx, at, tile, mobile) {
@@ -145,14 +235,63 @@ class ExplorationObjectView {
         ctx.ellipse(at.x + dot * (mobile ? 1 : 2), at.y - dot * (mobile ? 0.5 : 1), tile * (mobile ? 0.27 : 0.36), tile * (mobile ? 0.07 : 0.085), 0, 0, Math.PI * 2);
     }
 
-    nameLabel(ctx,row,x,y,width) {
+    nameLabel(ctx,actor,x,y,width) {
+        const row=actor.object;
         ctx.save();ctx.globalAlpha=1;ctx.font=this.NAME_FONT;ctx.textAlign='center';ctx.textBaseline='middle';
         ctx.lineWidth=2;ctx.strokeStyle='rgba(8,6,4,0.9)';ctx.fillStyle=this.RIM[row.kind]||'#f3d6a4';
         const roll=encounterRoll(row);
-        const name=row.chime ? this.deps._t('망자의 종  {n}/{total}',{n:row.chime.entered,total:row.chime.total})
-            : encounterTitle(roll,this.deps._t(this.deps.actExplorationState.objects.name(row)),this.deps._t);
-        this.drawName(ctx,name,{x,y,width},roll);
+        const name=encounterTitle(roll,this.deps._t(this.deps.actExplorationState.objects.name(row)),this.deps._t);
+        const count=this.countTotal(row);
+        // Reserve the gauge's space before activation so the name stays still.
+        const labelY=count>1 ? y-10 : y;
+        const cx=this.drawName(ctx,name,{x,y:labelY,width},roll);
+        if(row.phase!=='ready' && count>1)this.drawCount(ctx,actor,cx,Math.round(labelY)+9,count);
         ctx.restore();
+        return cx;
+    }
+
+    countTotal(row) { return row.chime?.total ?? objectWaveCount(row); }
+
+    // Reserve the last fifth for the toll that calls the visitor. Use the same
+    // warning clock as combat, including when resuming during the final toll.
+    bellFill(row,entered,total) {
+        const delay=this.deps.actExplorationState.objects.warningMs.bell;
+        if(bellBossPending(row) && row.remainingMs<delay)
+            return this.easeBell(row,1,delay-row.remainingMs);
+        const waiting=row.chime?.boss && entered<total;
+        return this.easeBell(row,waiting ? .8*entered/(total-1) : entered/total,0);
+    }
+
+    easeBell(row,target,chargeMs) {
+        const now=this.deps.performance.now();
+        let meter=this.bellMeters.get(row);
+        if(!meter || meter.target!==target) {
+            const from=meter?.value ?? (chargeMs ? .8 : target);
+            meter={target,from,value:from,at:now};
+            this.bellMeters.set(row,meter);
+        }
+        const duration=chargeMs ? this.deps.actExplorationState.objects.warningMs.bell-300 : 340;
+        const t=Math.min(1,Math.max(now-meter.at,chargeMs)/duration);
+        meter.value=meter.from+(target-meter.from)*t*t*(3-2*t);
+        return meter.value;
+    }
+
+    drawCount(ctx,actor,cx,top,total) {
+        const row=actor.object;
+        const entered=row.chime?.entered ?? row.wave;
+        const bell=row.kind==='bell';
+        const share=bell ? this.bellFill(row,entered,total) : actor.meter.fill;
+        const left=cx-27,fill=Math.round(54*share);
+        ctx.fillStyle='#1a120d';ctx.fillRect(left-1,top-1,56,6);
+        ctx.fillStyle='#544536';ctx.fillRect(left,top,54,4);
+        ctx.fillStyle='#dfae75';ctx.fillRect(left,top,fill,4);
+        ctx.fillStyle='#ffedb1';ctx.fillRect(left,top,fill,1);
+        if(bell) {
+            if(fill===54 && bellBossPending(row))ctx.fillRect(left,top,54,3);
+            return;
+        }
+        ctx.fillStyle='#1a120d';
+        for(let i=1;i<total && total<=9;i++)ctx.fillRect(left+Math.round(54*i/total),top,1,4);
     }
 
     drawName(ctx,name,{x,y,width},roll) {
@@ -165,6 +304,7 @@ class ExplorationObjectView {
             this.deps.drawCrispCanvasText(ctx,line,cx,cy,'strokeText');
             this.deps.drawCrispCanvasText(ctx,line,cx,cy);
         });
+        return cx;
     }
 
     /** Where a floor decal is drawn, or null: the object lies on the floor, the player knows its cell and it is near the screen. */
@@ -172,6 +312,20 @@ class ExplorationObjectView {
         if(this.look(row).standing||!this.deps.actExplorationState.objects.visible(run,row))return null;
         const point=p.cellToScreen(row.gx,row.gy);
         return this.nearScreen(point,area,p)?point:null;
+    }
+
+    ambushWarning(ctx,run,row,p) {
+        if(row.phase!=='warning' || this.reduced())return;
+        const meter=this.events.get(row);
+        if(!meter)return;
+        // Read the same free cells as the spawn, once per combat step, never per frame.
+        if(meter.remaining!==row.remainingMs || meter.wave!==row.wave) {
+            meter.cells=this.deps.spawnCells(run,row);
+            meter.remaining=row.remainingMs;
+            meter.wave=row.wave;
+        }
+        const charge=1-row.remainingMs/this.deps.actExplorationState.objects.warningMs.ambush;
+        drawAmbushDust(ctx,p,meter.cells,charge);
     }
 
     /** Floor decals (terrain pass): broken pots and crates, a spent nest, ambush tracks. The fog drawn after covers unseen ones.
@@ -182,9 +336,10 @@ class ExplorationObjectView {
             const point=this.decalPoint(run,row,p,area);
             if(!point)continue;
             ctx.globalAlpha=row.kind==='ambush'&&row.phase==='ready'?.75:1;
-            if (row.phase!=='spent') drawEncounterSeal(ctx,point,p.tileW*.66,encounterRoll(row),run.motionTimeMs);
+            if (row.phase!=='spent') this.seal(ctx,row,point,p.tileW*.66,run.motionTimeMs);
             const at={x:point.x,y:point.y+p.actorGroundOffsetY,dot:this.deps.stageActors.scaleFor(p.tileW)};
             this.drawObject(owner,ctx,row,at,{tile:p.tileW,now:run.motionTimeMs,mobile:this.deps.stageActors.mobileArt});
+            if(row.kind==='ambush')this.ambushWarning(ctx,run,row,p);
         }
         ctx.globalAlpha=1;
     }

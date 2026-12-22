@@ -196,7 +196,8 @@ export class BattlefieldRenderer {
         if (game.isTownReturning && game.moveTimer > 0) return '마을로 귀환 중...';
         if (game.woodsmanEntrancePending) return '혼돈 밖이 침묵합니다… 나무꾼이 다가옵니다.';
         if (game.moveTimer > 0) return '';
-        const left = this.monstersLeft();
+        // The boss name occupies this strip on narrow screens. Keep the actual map count intact.
+        const left = game.enemies.some(enemy => enemy.isBoss && enemy.hp > 0) ? null : this.monstersLeft();
         return [this.deps.barkEffect().on ? '세계수 껍질 구간' : '',
             left > 0 && left <= MAP_MONSTERS_LEFT_HINT ? this.deps._t('몬스터 {left}마리 남음', { left }) : ''].filter(Boolean).join(', ');
     }

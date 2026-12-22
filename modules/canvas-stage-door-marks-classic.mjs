@@ -20,8 +20,8 @@ const native = createStageDoorMarks({
 });
 const stageDoorMarks = Object.freeze({
     floorPassages: native.floorPassages,
-    drawPassage: (ctx, run, row, p, region) => native.drawPassage(game, ctx, run, row, { p, region }),
-    drawPassageGuides: native.drawPassageGuides,
+    drawPassage: (ctx, run, row, p, region) => native.drawPassage(ctx, run, row, { p, region }),
+    drawPassageGuides: ctx => native.drawPassageGuides(game, ctx),
     begin: native.begin,
     targetAt: (point) => native.targetAt(game, point),
     blockedPassageAt: (point) => native.blockedPassageAt(game, point),

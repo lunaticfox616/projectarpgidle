@@ -9,6 +9,7 @@ import { OBJECT_MONSTER_ANIMATION, objectMonsterCastFrame, objectMonsterTimings 
 import { createMobileBossLook } from './mobile-boss-look.mjs';
 import { MOBILE_HIVE_BOSS_ART } from './mobile-boss-art.mjs';
 import { MOBILE_MONSTER_ART_DOT } from '../common/stage-art-scale.mjs';
+import { isBellVisitor } from '../common/boss-role.mjs';
 
 /** 옆에서 보는 무대의 몬스터 새 그림 (data/monster-stage-roster.js, docs/stage-view-20261011.md).
  * 몬스터마다 걷기와 공격 두 장을 쓴다. 공격은 앞서와 같은 규칙으로 타격 프레임을 때린 순간에 맞춘다(js/canvas-monster-actors.js).
@@ -123,8 +124,15 @@ class StageRoster {
         if (enemy.isBoss) {
             return this.useMobileBossArt(owner, enemy, actor.id) ? this.mobileBossActor(actor) : actor;
         }
-        if (this.deps.useObjectMonsterArt?.() && Object.hasOwn(OBJECT_MONSTER_BODY, look)) return this.objectActor(actor, look, enemy);
+        if (this.hasObjectArt(enemy,look)) return this.objectActor(actor, look, enemy);
         return this.deps.useStoryMonsterArt?.(owner, enemy) ? this.mobileActor(actor) : actor;
+    }
+
+    hasObjectArt(enemy,look) {
+        if(!Object.hasOwn(OBJECT_MONSTER_BODY,look))return false;
+        if(this.deps.useObjectMonsterArt?.())return true;
+        // The classic aliases give shield knights, archers and wardens the same deacon.
+        return look.startsWith('wood-') && enemy.explorationPack?.startsWith('object-');
     }
 
     useMobileBossArt(owner, enemy, actorId) {
@@ -147,6 +155,7 @@ class StageRoster {
         const object = { ...actor, ...frame, ...objectMonsterTimings(actor, objectClips, frame), id: `object-32-${look}`, sourceId: look,
             objectBody: true, objectClips, width, height,
             sheetPath: OBJECT_MONSTER_ART.path, version: objectClips.version ?? OBJECT_MONSTER_ART.version };
+        if(!this.deps.useObjectMonsterArt?.())object.dotScale=actor.height*this.lookScale(actor)/height;
         this.objectLooks.set(look, object);
         return object;
     }
@@ -493,10 +502,15 @@ class StageRoster {
         return result;
     }
 
-    /** One dot of the art on screen: the character's dot size, eased in while the monster appears (a boss is not enlarged:
-     * the art is already drawn at its size). */
+    /** Keep body bounds, health bars and every pose at the same field size. */
+    bodyDot(enemy, actor, tile) {
+        const size=isBellVisitor(enemy) ? .8 : enemy?.fieldForm==='brood' ? 1.22 : 1;
+        return this.deps.stageActors.scaleFor(tile) * this.lookScale(actor) * size;
+    }
+
+    /** The roster already includes boss enlargement. Keep only the entrance animation. */
     dotFor(enemy, actor, p) {
-        return this.deps.stageActors.scaleFor(p.tile) * this.lookScale(actor) * (p.spawnScale || 1) / this.deps.getBossDrawScale(enemy);
+        return this.bodyDot(enemy, actor, p.tile) * (p.spawnScale || 1) / this.deps.getBossDrawScale(enemy);
     }
 
     /** 그 외형을 그리는 배율(data/stage-view.js STAGE_MONSTER_SCALE, js/combat-grid.js getStageLookScale). 표에 없으면 1. */
@@ -510,7 +524,7 @@ class StageRoster {
     bodySize(owner, enemy, tile) {
         const actor = this.actorFor(owner, enemy);
         if (!actor) return null;
-        const dot = this.deps.stageActors.scaleFor(tile) * this.lookScale(actor);
+        const dot = this.bodyDot(enemy, actor, tile);
         return { halfW: actor.width * dot / 2, h: actor.height * dot };
     }
 
@@ -556,6 +570,15 @@ class StageRoster {
         return { ...pose, clip: 'still', index: 0 };
     }
 
+    reflectedPose(ctx,size,clip,{left,top,dot}) {
+        if(this.deps.uiDisplay.reducedEffects())return;
+        const offset=Math.max(2,Math.round(size.width*dot*.07));
+        ctx.save();
+        ctx.globalAlpha*=.24;
+        this.deps.stageDots.blit(ctx,size.canvas,clip,{x:left-offset,y:top,scale:dot},size.fixed);
+        ctx.restore();
+    }
+
     drawRosterPose(ctx,enemy,actor,{p,pair,pose,dot,acting}) {
         const painted = this.paintedPose(actor, pair, pose);
         const lift = actor.objectBody ? objectMonsterLift(actor.gait, pose.clip, pose.index, painted.clip !== 'still') : 0;
@@ -575,7 +598,9 @@ class StageRoster {
         const top = this.deps.monsterMotion.snap(position.y - (size.pad + art.feet[1] + hop) * dot);
         const rim = castRimOf(acting);
         if (rim) this.castHalo(ctx, { pair, art, pose: painted, rim }, { x: left + size.pad * dot, y: top + size.pad * dot, dot, p: p.projection });
-        this.deps.stageDots.blit(ctx, size.canvas, { x: 0, y: 0, w: size.width, h: size.height }, { x: left, y: top, scale: dot }, size.fixed);
+        const clip={ x: 0, y: 0, w: size.width, h: size.height };
+        if(enemy.fieldForm==='reflection')this.reflectedPose(ctx,size,clip,{left,top,dot});
+        this.deps.stageDots.blit(ctx, size.canvas, clip, { x: left, y: top, scale: dot }, size.fixed);
         if (acting) this.castAccent(ctx, {acting,actor,enemy,west}, {x:position.x,y:position.y-hop*dot,axis:p.x,dot:effects.dot,projection:p.projection});
         ctx.restore();
     }

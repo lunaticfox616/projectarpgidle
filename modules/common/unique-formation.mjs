@@ -129,8 +129,17 @@ function kindle(foes,dead) {
     if(foes.length===1){foes[0].lastEmber=true;foes[0].incidentHits=0;}
 }
 
+function disarm(guards,fallen) {
+    if(!fallen.encounterBearer)return;
+    for(const guard of guards) {
+        guard.energyShield=0;
+        guard.attackTimer=0;
+        guard.attackCast=null;
+    }
+}
+
 const loss = {
-    sealed:(g,d)=>{if(d.encounterBearer)g.forEach(e=>{e.energyShield=0;e.attackTimer=0;});},
+    sealed:disarm,
     ambush, stray:relay, labyrinth:relay, hive:inherit, cosmos:constellation, fishing:hook, emberField:kindle,
     sapWound:sap, nursery:growth,
     trials:(g,d)=>{if(g.length===1)g[0].incidentShell=d.encounterSize-1;},

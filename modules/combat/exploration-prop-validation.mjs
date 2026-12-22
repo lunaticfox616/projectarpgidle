@@ -93,9 +93,17 @@ function checkChime(run,row) {
     const keys=row.chime.keys;
     if (!Array.isArray(keys) || !keys.length || keys.length>run.packs.length || new Set(keys).size!==keys.length ||
         keys.some(id=>!run.packs.some(p=>p.key===id))) throw Error('잘못된 종의 소집 기록');
-    if (row.kind!=='bell' || row.phase!=='warning' || row.wave!==0) throw Error('잘못된 종 상태');
+    if (row.kind!=='bell' || row.phase!=='warning' || !validBellWave(run,row)) throw Error('잘못된 종 상태');
     checkChimeCount(row.chime);
     checkBellLoot(run,keys);
+}
+
+function validBellWave(run,row) {
+    if (!row.wave) return true;
+    const {boss,entered,total,keys}=row.chime;
+    return row.wave===1 && boss===true && entered===total &&
+        run.packs.some(p=>p.objectId===row.id && keys.includes(p.key) && !p.waiting.length && p.aliveIds.length<=1) &&
+        !run.packs.some(p=>p.stage!==null && keys.includes(p.key));
 }
 
 function checkChimeCount({entered,total}) {

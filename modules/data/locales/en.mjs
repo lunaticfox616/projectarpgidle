@@ -248,7 +248,6 @@ const LANGUAGE_PACK_EN = Object.freeze({
         "다른 방의 적을 불러옵니다. 모두 쓰러뜨리면 전리품이 한꺼번에 떨어집니다.": "Calls enemies from other rooms. Defeat them all to release their loot at once.",
         "부를 적이 없으면 망자가 깨어납니다.": "If no enemies can answer, the dead awaken.",
         "종소리를 따라 보스가 문을 부수고 들어왔습니다!": "The boss heard the bell and broke through the door!",
-        "망자의 종  {n}/{total}": "Knell of the Dead  {n}/{total}",
         "비추기": "Reflect",
         "울리기": "Ring",
         "고유 사건": "Unique encounter",
@@ -10770,6 +10769,7 @@ const LANGUAGE_PACK_EN = Object.freeze({
         '자동 해체 설정': 'Auto-salvage settings',
         '비용: 형체 없는 이슬 {formlessDew}': 'Cost: Formless Dew {formlessDew}',
         '미확인 적': 'Unknown foe',
+        '[난입] {name}': '[Invader] {name}',
         // ── 2026-11-05 로그인 화면 계정 저장 카드의 글 ──
         '계정 저장으로 이어하기를 누르면 서버의 저장을 받습니다.': 'Press "Continue with account save" to download the save from the server.',
         // 2026-11-06 가판대 기록 창

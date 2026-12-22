@@ -1,3 +1,4 @@
+import { isEncounterBoss } from '../common/boss-role.mjs';
 import { atlasCoreLockReason } from './atlas-access.mjs';
 import { atlasCoreRollMap, atlasCoreGuardianDrop, atlasCorePreferredDrops, atlasCoreNodeForTier, atlasCoreStamp } from './atlas-map-drops.mjs';
 import { atlasCoreBonusOf } from './atlas-bonuses.mjs';
@@ -38,7 +39,7 @@ export function atlasCoreDropOutside(env, state, zone, enemy, random) {
 
 function isFinalMapBoss(state,enemy) {
     const packs = state.actExploration?.packs;
-    if (!packs || enemy.roomInvader || enemy.uninvited || enemy.bossTwin) return false;
+    if (!packs || isEncounterBoss(enemy)) return false;
     const pack = packs.find(p => p.key === enemy.explorationPack);
     return pack?.stage != null && !packs.some(p => p.stage != null && p.stage > pack.stage);
 }

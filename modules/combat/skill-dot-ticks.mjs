@@ -40,7 +40,7 @@ function* applySkillDotTick(env, enemy, dot, pStats, tick) {
     const enemyRes = env.deps.getEffectiveEnemyMitigation(ele, tick.zoneTier, enemy, pStats);
     let damage = Math.max(1, Math.floor((dot.rawTickDamage || 1) * (1 - enemyRes / 100)));
     damage = Math.floor(Math.max(1, Math.floor(damage * tick.abyssPlayerMul)) * env.deps.loopMutation.takenMul(enemy, ele));
-    const dealt = env.deps.applyDamageToEnemyResource(enemy, damage, '지속 피해', ele);
+    const dealt = env.deps.applyDamageToEnemyResource(enemy, damage, '지속 피해', ele, 'dot');
     yield { kind: 'addBattleFx', args: ['hit', {
         enemyId: enemy.id, color: env.deps.getElementColor(ele), damage: dealt,
         duration: 240, element: ele, noLine: true, dot: true

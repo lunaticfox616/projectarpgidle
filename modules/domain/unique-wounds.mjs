@@ -28,7 +28,9 @@ const impact = {
     emberField:(e,n)=>e.lastEmber && e.incidentHits===3?n+Math.ceil(e.maxHp*.45):n
 };
 
-export function uniqueDamage(e,n) {
+export function uniqueDamage(e,n,delivery='hit') {
+    // Forge counts strikes. Other laws (e.g. the nest's six layers) count damage instances.
+    if(e.encounterLaw==='forge' && delivery==='dot')return n;
     e.incidentHits=(e.incidentHits || 0)+1;
     return impact[e.encounterLaw]?.(e,n) ?? n;
 }
