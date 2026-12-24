@@ -5,10 +5,10 @@ const { createHash } = require('node:crypto');
 // Imported Director revisions retain their standalone execution and cascade order.
 // Their existing lint exceptions apply only to the exact reviewed source text.
 const revisions = Object.freeze({
-    "css/polish-overrides.css": "c3b36e82ff3fbf53d35cf97acf6d9a05c2a10f507e861a8165fb6412e7433ce4",
+    "css/polish-overrides.css": "887991985bdd1420000fd18b25214039ce79c97ceaa0d9479331ca7b43835fe5",
     "js/basic-main-split.js": "ed63ef48cc23e0be67dca2425696a9681a63d0530fe770de04f643f04f18d023",
     "js/combat-feel-polish.js": "c2eb3fc48fd55348f2ac4ad6bf3740cc60dbc4fe8491e56d580ce02c6bec6ae6",
-    "js/polish-ux.js": "4a562019c604b36320eba45979bae6af6805955501f7547c1fbea2bc7e8587d1"
+    "js/polish-ux.js": "54ecf2084d3db4850b30c0f6823895a73e6146ff8a8a06df0e499a8d7e38062b"
 });
 
 function isDirectorOverlay(file) {

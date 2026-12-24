@@ -2,7 +2,7 @@ import { clearTutorialCallout, placeTutorialCard, setTutorialCallout, revealTuto
 import { coachGuideFor, renderTutorialStep } from './tutorial-notice-markup.mjs';
 import { scheduleViewFrame } from './view-frames.mjs';
 import { scheduleTutorialTimer } from './tutorial-timers.mjs';
-import { storySceneAllowsNotice } from '../domain/story-scenes.mjs';
+import { storyIntroWaiting, storySceneAllowsNotice } from '../domain/story-scenes.mjs';
 import { coachEnsureCard, coachRefreshText, coachRest, coachHushHover, coachPlaceCard, coachFindTarget, coachLeftGuideContext, coachDockCard, coachSetGuideTarget, coachRevealStep, coachClearHighlight, coachFloatCard } from './tutorial-coach-card.mjs';
 
 /** "○○ 열기": an unlock card opens its exact screen (sub-tab, explore list, section); other cards open their tab. */
@@ -33,9 +33,13 @@ export function openMapTutorialTarget(runtime, subtabId) {
     (0, runtime.deps.switchMapExploreSubtab)(subtabId);
 }
 
+function nextReadyIndex({ deps }) {
+    return deps.tutorialQueue.findIndex(notice => !storyIntroWaiting(deps.game, notice.key));
+}
+
 /** A guide card waits while the act title card is on screen (a story scene does not: the title card waits for it). */
 export function tutorialWaitsForTitleCard(runtime) {
-    const next = runtime.deps.tutorialQueue[0];
+    const next = runtime.deps.tutorialQueue[nextReadyIndex(runtime)];
     if (!next || String(next.key).startsWith('story_')) return false;
     return typeof runtime.deps.actTitleCard === 'object' && typeof runtime.deps.actTitleCard.busy === 'function' && runtime.deps.actTitleCard.busy();
 }
@@ -89,7 +93,8 @@ export function tutorialNoticeAllowed(runtime, notice) {
 }
 
 export function tutorialWaitsForReward(runtime) {
-    return !!runtime.deps.tutorialQueue[0] && !String(runtime.deps.tutorialQueue[0].key).startsWith('story_') && (0, runtime.deps.actRewardPromptPending)();
+    const next = runtime.deps.tutorialQueue[nextReadyIndex(runtime)];
+    return !!next && !next.key.startsWith('story_') && (0, runtime.deps.actRewardPromptPending)();
 }
 
 export function tutorialQueueIsHeld(runtime) { return coachHoldsQueue(runtime) || runtime.deps.Date.now() < runtime.state.coachQuietUntil; }
@@ -200,8 +205,8 @@ export function showNextTutorial(runtime) {
     coachExpireNotice(runtime, runtime.deps.Date.now());
     refreshTutorialCardPlacement(runtime);
     if (runtime.deps.activeTutorial || tutorialQueueIsHeld(runtime) || runtime.deps.tutorialQueue.length === 0 || isTutorialPresentationBlocked(runtime)) return;
-    while (runtime.deps.tutorialQueue.length) {
-        const next = runtime.deps.tutorialQueue.shift();
+    for (let index = nextReadyIndex(runtime); index >= 0; index = nextReadyIndex(runtime)) {
+        const [next] = runtime.deps.tutorialQueue.splice(index, 1);
         if (tutorialNoticeAllowed(runtime, next)) {
             runtime.deps.activeTutorial = next;
             runtime.state.notice = next;

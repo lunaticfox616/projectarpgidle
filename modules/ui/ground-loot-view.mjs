@@ -175,18 +175,18 @@ class GroundLootView {
         marker.style.setProperty('--rest-angle', (receipts[0].item?.slot === '무기' ? 54 : -16) + 'deg');
         const flight = this.presentation.appearance(marker, receipts, this.narrow()); this.presentation.beam(marker, receipts[0]); this.ground.append(marker); place(marker, point, this.canvasBox(this.canvas), this.entries);
         const entry = { marker, cell: { gx: cell.gx, gy: cell.gy }, timers: new Set() }; this.entries.set(marker, entry);
-        this.launch(entry, flight, point);
+        this.launch(entry, flight, point, marker.dataset.tier, receipts.some(row => row.item?.rarity === 'unique'));
         this.later(entry, () => this.absorb(entry), important ? 3300 : 2400);
     }
 
-    launch(entry, flight, point, tier = entry.marker.dataset.tier) {
-        this.later(entry, () => this.land(entry, tier), fly(flight, entry.marker, point, { reduced: this.reduced(), drop: this.deps.GROUND_LOOT_DROP, getComputedStyle: this.deps.getComputedStyle }));
+    launch(entry, flight, point, tier, unique) {
+        this.later(entry, () => this.land(entry, tier, unique), fly(flight, entry.marker, point, { reduced: this.reduced(), drop: this.deps.GROUND_LOOT_DROP, getComputedStyle: this.deps.getComputedStyle }));
     }
 
-    land(entry, tier) {
+    land(entry, tier, unique) {
         entry.marker.classList.add('landed');
         const contact = this.deps.document.createElement('span'); contact.className = 'battle-loot-contact'; entry.marker.append(contact);
-        if (tier !== 'plain' && typeof this.deps.playLootDropSound === 'function') this.deps.playLootDropSound(tier === 'major' || tier === 'jackpot');
+        if (tier !== 'plain' || unique) this.deps.playLootDropSound?.(tier === 'major' || tier === 'jackpot', unique);
         if (!this.reduced()) landingPop(entry.marker.querySelector('.battle-loot-item'), tier);
         this.later(entry, () => contact.remove(), 550);
         this.landingMarks(entry, tier);
@@ -283,7 +283,6 @@ class GroundLootView {
     revealUnique(item, fresh) {
         const jackpot = this.deps.lootMoments.ofItem(item) === 'jackpot';
         const name = this.deps._t(item.name);
-        if (typeof this.deps.playLootDropSound === 'function') this.deps.playLootDropSound(true);
         if (jackpot) this.presentation.notice('chase', this.deps._t('체이싱 고유 장비를 획득했습니다. 「{name}」', { name }), 'chase', 6000);
         if (fresh) this.presentation.notice('codex', this.deps._t('도감에 고유 장비를 등록했습니다. 「{name}」', { name }), 'unique', 4500);
         if (!this.air || !this.deps.battleVisualState.playerPos) return;
@@ -342,7 +341,7 @@ class GroundLootView {
         // The permanent marker shows the best item in the pile, but only newly landed rows choose the landing sound/pop.
         if (fresh.length) {
             const lead = this.presentation.floorReceipts({ rows: fresh }, fresh)[0];
-            this.land(entry, this.presentation.pileTier(lead, lead.item?.rarity || 'normal'));
+            this.land(entry, this.presentation.pileTier(lead, lead.item?.rarity || 'normal'), fresh.some(row => row.item?.rarity === 'unique'));
         }
         else marker.classList.add('landed');
     }

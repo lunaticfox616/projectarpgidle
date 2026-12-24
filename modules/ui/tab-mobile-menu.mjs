@@ -2,8 +2,8 @@ import { isMobilePrimaryNavigationEnabled, isMobileStoryNavigation, isTabSurface
 import { listenView, releaseViewTarget } from './view-events.mjs';
 
 export const MOBILE_STORY_NAV_IDS = Object.freeze([
-    'btn-tab-char', 'btn-tab-trade', 'btn-tab-season', 'btn-mobile-nav-more',
-    'btn-tab-battle', 'btn-tab-map', 'btn-tab-stump', 'btn-tab-settings'
+    'btn-tab-battle', 'btn-tab-char', 'btn-tab-trade', 'btn-tab-season',
+    'btn-mobile-nav-more', 'btn-tab-map', 'btn-tab-stump', 'btn-tab-settings'
 ]);
 
 export function syncNavButtonLock(button, locked) {
@@ -12,9 +12,8 @@ export function syncNavButtonLock(button, locked) {
     else button.removeAttribute('aria-disabled');
 }
 
-export function syncNavButtonVisibility(button, unlocked, reserved) {
-    syncNavButtonLock(button, reserved);
-    button.style.display = unlocked || reserved ? 'flex' : 'none';
+export function syncNavButtonVisibility(button, unlocked) {
+    button.style.display = unlocked ? 'flex' : 'none';
 }
 
 export function setMobileTabDrawerOpen(runtime, open) {
@@ -141,12 +140,12 @@ function configureMobileStoryNavigation(runtime, header, more) {
     const { deps } = runtime;
     const story = isMobileStoryNavigation(runtime);
     deps.document.body.classList.toggle('mobile-story-navigation', story);
+    if (!story) delete deps.document.body.dataset.storyNavCount;
     const title = story ? deps._t('콘텐츠') : deps._t('전체 메뉴');
     header.setAttribute('aria-label', title);
     header.querySelector('.mobile-tab-drawer-head > strong').textContent = title;
     more.firstElementChild.textContent = story ? title : deps._t('전체');
     more.setAttribute('aria-label', story ? title : deps._t('전체 메뉴 열기'));
-    syncStoryContentLock(runtime, more);
     if (!story) removeStoryDestinations(runtime, header);
     for (const [id, label] of [['char', '패시브'], ['season', '루프'], ['stump', '그루터기 함']]) {
         const button = deps.document.getElementById('btn-tab-' + id);
@@ -162,9 +161,9 @@ function storyContentLocked(runtime) {
     return isMobileStoryNavigation(runtime) && !isTabSurfaceAvailable(runtime, 'tab-map');
 }
 
-function syncStoryContentLock(runtime, button) {
+export function syncStoryContentLock(runtime, button) {
     const locked = storyContentLocked(runtime);
-    syncNavButtonLock(button, locked);
+    syncNavButtonVisibility(button, !locked);
     if (locked && runtime.deps.document.body.classList.contains('mobile-tab-drawer-open')) setMobileTabDrawerOpen(runtime, false);
 }
 
@@ -195,7 +194,7 @@ function bindStoryNavigationTouch(runtime, bottomHeader) {
     listenView(runtime, bottomHeader, 'pointerdown', event => {
         if (event.pointerType !== 'touch' || !event.isPrimary || !document.body.classList.contains('mobile-story-navigation')) return;
         const button = event.target.closest('.tab-btn, .mobile-nav-more');
-        if (button?.parentElement !== bottomHeader || button.matches(':disabled, .nav-locked, [aria-disabled="true"]')) return;
+        if (button?.parentElement !== bottomHeader || button.matches(':disabled, [aria-disabled="true"]')) return;
         clear();
         pressed = button;
         button.setAttribute('data-story-nav-pressed', '');
@@ -282,6 +281,7 @@ export function teardownMobilePrimaryNavigation(runtime, topHeader, bottomHeader
     });
     runtime.deps.document.body.classList.remove('mobile-primary-navigation', 'mobile-story-navigation', 'mobile-tab-drawer-open', 'has-bottom-tabs');
     runtime.deps.document.body.removeAttribute('data-story-side-content');
+    delete runtime.deps.document.body.dataset.storyNavCount;
     if (topHeader && bottomHeader) {
         Array.from(bottomHeader.querySelectorAll(':scope > .tab-btn')).forEach(button => topHeader.appendChild(button));
     }

@@ -30,8 +30,8 @@ export class AwayPauseGate {
         if (this.unstarted()) return true;
         if (this.blockingScreen()) return true;
         if (this.deps.actExplorationUi.departurePending() || this.deps.sideEncounterUi.withdrawalPending() || this.heroHeld()) return true;
-        if (!this.owner.game?.settings?.pauseGameOnOverlay) return false;
-        return !!(this.deps.isTutorialPausingCombat() || this.overlayOpen());
+        if (this.deps.isTutorialPausingCombat()) return true;
+        return !!this.owner.game?.settings?.pauseGameOnOverlay && this.overlayOpen();
     }
 
     eligible(state) {

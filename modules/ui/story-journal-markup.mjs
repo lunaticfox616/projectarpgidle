@@ -1,9 +1,13 @@
+function narration(deps, scene) {
+    return scene.lines.map(line => `<p>${deps.escapeHTML(deps._t(line))}</p>`).join('');
+}
+
 export function sceneCopy({ deps }, scene) {
     const quote = typeof deps.STORY_SCENE_QUOTES === 'object' && scene.id ? deps.STORY_SCENE_QUOTES[scene.id] : null;
-    const narration = scene.lines.map(line => `<p>${deps.escapeHTML(deps._t(line))}</p>`).join('');
-    if (!quote) return narration;
+    const text = narration(deps, scene);
+    if (!quote) return text;
     const spoken = `<blockquote class="story-scene-quote">${quote.lines.map(line => `<p>${deps.escapeHTML(deps._t(line))}</p>`).join('')}</blockquote>`;
-    return quote.before ? spoken + narration : narration + spoken;
+    return quote.before ? spoken + text : text + spoken;
 }
 
 export function entryCopy({ deps }, entry) {
@@ -32,7 +36,7 @@ export function renderStoryTutorial(runtime, notice) {
     doc.getElementById('tutorial-title').textContent = deps._t(heading.title);
     const art = scene.image ? `<img class="story-scene-art" src="${scene.image}" alt="${deps.escapeHTML(deps._t(scene.title))}" decoding="async">` : '';
     doc.getElementById('tutorial-body').innerHTML = `${art}
-            <div class="story-scene-copy">${sceneCopy(runtime, scene)}</div>`;
+            <div class="story-scene-copy">${scene.act ? narration(deps, scene) : sceneCopy(runtime, scene)}</div>`;
     doc.getElementById('tutorial-open-btn').style.display = 'none';
     doc.getElementById('tutorial-dismiss-btn').textContent = deps._t('계속');
     return true;

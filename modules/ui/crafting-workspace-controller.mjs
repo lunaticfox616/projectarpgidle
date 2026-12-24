@@ -251,6 +251,7 @@ function temperCraft(ctx,item,recipe) {
     return async () => {
         const panel = ctx.state.root.querySelector('.cl-item');
         panel?.classList.add('is-tempering');
+        ctx.deps.playUiFeedbackSound('craftStart');
         try {
             await new Promise(resolve => ctx.deps.setTimeout(resolve,400));
             return owner === ctx.deps.game && selected(ctx) === item && ctx.state.recipe === recipe && workspaceShown(ctx)

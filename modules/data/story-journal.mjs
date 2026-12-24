@@ -5,23 +5,23 @@ import { JOURNAL_DB, JOURNAL_ENTRY_ORDER } from './maps.mjs';
 // (js/content-progression-ui.js, js/loop-ui.js).
 const SUPPLIED_STORY_SCENES = Object.freeze([
     {"id":"prologue","title":"프롤로그, 밑거름의 우물","act":0,"phase":"start","journal":"prologue","image":"assets/journal/prologue.webp","lines":["정원사가 당신의 손목을 뒤집었습니다. 세계수에 뿌리내린 자라면 누구에게나 있어야 할 자국이 없었습니다.","밑거름 판결이 떨어졌습니다. 우물 바닥에서 눈을 떴을 때 진흙 위로 아홉 번, 잔물결이 일었습니다."]},
-    {"id":"act_2_end","title":"액트 2, 다시 추락하다","act":2,"phase":"end","journal":"act_2","image":"assets/journal/unified-20260910/act-2.webp","lines":["잔뿌리 매듭을 가르고 오른 중정에서, 부정한 은총의 부제녀가 길을 가로막았습니다.","그녀의 심장을 꿰뚫었으나 중정 바닥의 황금 수액관이 맥동하자 상처는 순식간에 다시 붙었고, 되살아난 일격에 당신은 아래쪽 허공뿌리로 추락했습니다."]},
-    {"id":"act_3_start","title":"액트 3, 영원의 힘","act":3,"phase":"start","journal":"act_3","image":"assets/journal/unified-20260910/act-3.webp","lines":["당신이 추락한 허공뿌리 현수림은 잎 하나 없이 말라비틀어져, 바람이 불 때마다 마른 가지들이 서로 부딪혀 울었습니다.","중정의 불멸을 지탱하는 황금 길의 수액 수송로가 이 굶주린 숲 너머 미궁으로 이어져 있었습니다."]},
-    {"id":"act_4_end","title":"액트 4, 조력자의 정체","act":4,"phase":"end","journal":"act_4","image":"assets/journal/unified-20260910/act-4.webp","lines":["수액 운반선이 끊기자 부제녀의 상처는 더 이상 아물지 않았습니다.","피를 토하며 쓰러진 부제녀는 마지막 힘을 짜내어, 떨리는 손가락으로 발밑 깊은 성소 쪽을 가리켰습니다."]},
-    {"id":"act_5_end","title":"액트 5, 뿌리가 만든 길","act":5,"phase":"end","journal":"act_5","image":"assets/journal/unified-20260910/act-5.webp","lines":["하켄은 상처를 누르던 손을 거두고 당신의 가슴에 귀를 기울였습니다. 오래전 그가 찾아 헤맨 검은 불꽃이 그 안에서 타고 있었습니다.","그가 마지막 숨을 내쉬자, 그의 발아래서 시작된 뿌리가 무너진 중정까지 이어졌습니다."]},
-    {"id":"act_6_end","title":"액트 6, 가려진 눈","act":6,"phase":"end","journal":"act_6","image":"assets/journal/unified-20260910/act-6.webp","lines":["정원사의 미트라가 벗겨졌습니다. 눈을 가린 천 안쪽에는 같은 목령을 지우고 덧쓴 자국이 빼곡했습니다.","가위가 부러지자 수액이 수관으로 솟구쳤습니다. 그제야 줄기 안쪽에서 누군가 문을 두드리는 소리가 들렸습니다."]},
-    {"id":"act_7_start","title":"액트 7, 속 빈 줄기","act":7,"phase":"start","journal":"act_7","image":"assets/journal/unified-20260910/act-7.webp","lines":["큰 줄기 안의 도시는 텅 비었습니다. 문을 두드리던 것은 갈라진 나뭇결 사이로 뻗어 나온 작은 뿌리들이었습니다.","어머니 나무에게서 생명을 물려받지 못한 삽목들이 제 몸으로 길을 내고 있었습니다."]},
-    {"id":"act_8_start","title":"액트 8, 장막의 성소","act":8,"phase":"start","journal":"act_8","image":"assets/journal/unified-20260910/act-8.webp","lines":["줄기 끝을 넘어선 곳에는 침입자의 기억과 그림자를 겹겹이 비추는 하얀 장막의 성소가 펼쳐져 있었습니다.","희미한 촛불이 줄지어 선 통로마다, 누군가 오래전에 지나간 순례의 흔적이 겹겹이 쌓여 있었습니다."]},
-    {"id":"act_9_start","title":"액트 9, 황금빛 수관","act":9,"phase":"start","journal":"act_9","image":"assets/journal/unified-20260910/act-9-start.webp","lines":["장막 너머, 가느다란 뿌리 아홉 가닥이 서로의 갈라진 곳을 꿰매고 있었습니다.","한 가닥이 말라 갈 때마다 나머지 여덟이 수액을 조금씩 흘려보냈습니다. 그 한가운데서 고치가 뛰었습니다."]},
-    {"id":"act_9_end","title":"액트 9, 고치에서 태어난 존재","act":9,"phase":"end","journal":"act_9","image":"assets/journal/unified-20260910/act-9-end.webp","lines":["비탄의 어머니가 눈을 감자 품 안의 고치가 갈라졌습니다. 떨어진 황금 수액 한 방울이 당신의 손끝에 스며들었습니다.","고치에서 깨어난 형상이 차륜으로 떠올랐습니다. 당신 가슴속에서 같은 박동이 울렸습니다."]},
-    {"id":"act_10_end","title":"액트 10, 손끝 사이","act":10,"phase":"end","journal":"act_10","image":"assets/journal/unified-20260910/act-10.webp","lines":["합일의 차륜 위에서 아홉 목소리가 당신을 불렀습니다. 그들은 고치 위에 맺힌 황금 수액으로 당신을 빚어 우물 쪽으로 떠나보낸 삽목들이었습니다.","당신을 빚었던 손이 다시 당신을 향했습니다. 한 뼘을 남겨 두고 두 손 사이에 혼돈의 층계가 열렸습니다."]}
+    {"id":"act_2_end","title":"액트 2, 다시 추락하다","act":2,"phase":"end","journal":"act_2","image":"assets/journal/unified-20260910/act-2.webp","lines":["중정을 지키던 부제녀의 심장을 꿰뚫었습니다. 그 순간 발밑의 수액관이 한 번 뛰었고, 황금빛 수액이 그녀의 상처를 메웠습니다.","다시 일어선 부제녀가 당신을 중정 밖으로 내던졌습니다. 발아래로 메마른 숲이 다가왔습니다."]},
+    {"id":"act_3_start","title":"액트 3, 영원의 힘","act":3,"phase":"start","journal":"act_3","image":"assets/journal/unified-20260910/act-3.webp","lines":["눈을 뜬 곳은 허공뿌리 현수림이었습니다. 잎 하나 없는 숲에서, 중정으로 이어진 관에만 황금빛 수액이 흐르고 있었습니다.","부제녀의 상처를 아물게 한 수액입니다. 관을 따라가면 숲 너머 갈림뿌리 미궁에서 그 흐름을 끊을 수 있습니다."]},
+    {"id":"act_4_end","title":"액트 4, 조력자의 정체","act":4,"phase":"end","journal":"act_4","image":"assets/journal/unified-20260910/act-4.webp","lines":["수액이 끊긴 뒤 다시 부제녀와 맞섰습니다. 이번에는 상처가 아물지 않았습니다.","쓰러진 부제녀가 마지막 힘을 모아 아래를 가리켰습니다. 뿌리 깊은 곳, 하켄이 갇힌 성소였습니다."]},
+    {"id":"act_5_end","title":"액트 5, 뿌리가 만든 길","act":5,"phase":"end","journal":"act_5","image":"assets/journal/unified-20260910/act-5.webp","lines":["하켄이 당신의 가슴에 귀를 댔습니다. 그가 평생 찾아 헤맨 검은 불꽃이 그 안에서 타고 있었습니다.","하켄이 마지막 숨을 내쉬자 발아래에서 굵은 뿌리가 뻗어 나왔습니다. 그가 목숨을 바쳐 무너진 중정까지 길을 낸 것입니다."]},
+    {"id":"act_6_end","title":"액트 6, 가려진 눈","act":6,"phase":"end","journal":"act_6","image":"assets/journal/unified-20260910/act-6.webp","lines":["정원사의 눈을 가린 천이 벗겨졌습니다. 안쪽에는 어머니 나무의 명령을 지우고 고쳐 쓴 흔적이 빼곡했습니다.","가위가 부러지자 막혀 있던 수액이 꼭대기로 솟구쳤습니다. 그때 줄기 안에서 누군가 문을 두드렸습니다."]},
+    {"id":"act_7_start","title":"액트 7, 속 빈 줄기","act":7,"phase":"start","journal":"act_7","image":"assets/journal/unified-20260910/act-7.webp","lines":["줄기 안의 도시는 텅 비어 있었습니다. 문을 두드린 건 나무 틈에서 뻗어 나온 어린 뿌리들이었습니다.","어머니 나무가 생명을 나눠 주지 않은 어린 가지들, 삽목들이 스스로 길을 내고 있었습니다."]},
+    {"id":"act_8_start","title":"액트 8, 장막의 성소","act":8,"phase":"start","journal":"act_8","image":"assets/journal/unified-20260910/act-8.webp","lines":["줄기 끝에서 보랏빛 장막을 걷자 촛불이 늘어선 길이 나타났습니다. 천 위로 당신이 지나온 길이 비쳤습니다.","당신의 그림자에 낯선 그림자들이 포개졌습니다. 오래전 이 길을 걸었던 이들의 흔적이었습니다."]},
+    {"id":"act_9_start","title":"액트 9, 황금빛 수관","act":9,"phase":"start","journal":"act_9","image":"assets/journal/unified-20260910/act-9-start.webp","lines":["장막 너머에서 뿌리 아홉 가닥이 고치 하나를 감싸고 있었습니다. 한 가닥이 마를 때마다 나머지 여덟이 수액을 나눠 주었습니다.","가운데 놓인 고치가 심장처럼 뛰었습니다."]},
+    {"id":"act_9_end","title":"액트 9, 고치에서 태어난 존재","act":9,"phase":"end","journal":"act_9","image":"assets/journal/unified-20260910/act-9-end.webp","lines":["비탄의 어머니가 눈을 감자 품에 안은 고치가 갈라졌습니다. 황금빛 수액 한 방울이 당신의 손끝에 스며들었습니다.","고치에서 깨어난 존재가 합일의 차륜으로 떠올랐습니다. 그 심장과 당신의 심장이 같은 박자로 뛰었습니다."]},
+    {"id":"act_10_end","title":"액트 10, 손끝 사이","act":10,"phase":"end","journal":"act_10","image":"assets/journal/unified-20260910/act-10.webp","lines":["합일의 차륜 위에서 아홉 목소리가 당신을 불렀습니다. 고치를 지키던 아홉 삽목이 황금 수액으로 당신을 빚어 우물로 내려보냈던 것입니다.","당신을 빚은 손이 다시 다가왔습니다. 두 손이 닿기 직전, 그 사이가 갈라지며 혼돈으로 내려가는 계단이 드러났습니다."]}
 ]);
 
 // Text-only scenes for beats the illustrated set skips (act 1 only: the act 3, 7 and 8 ends were dropped on
 // 2026-10-15, docs/stage-view-20261011.md). A scene added here after release needs the seen marker in js/story-journal-ui.js
 // markPassedBridges raised, or saves already past its act get it out of order.
 const STORY_BRIDGE_SCENES = Object.freeze([
-    {"id":"act_1_start","title":"액트 1, 뿌리끝의 드루이드","act":1,"phase":"start","journal":"act_1","lines":["누군가 당신의 옷깃을 쥐고 진흙 밖으로 끌어냈습니다. 하켄이라 이름을 댄 노인의 팔에는 잔뿌리들이 감겨 있었습니다.","당신이 매듭을 끊자 하켄은 비로소 손을 놓았습니다. 손바닥에는 가시가 깊이 박혀 있었습니다."]}
+    {"id":"act_1_start","title":"액트 1, 뿌리끝의 드루이드","act":1,"phase":"start","journal":"act_1","lines":["노인이 당신의 옷깃을 잡아 진흙에서 끌어냈습니다. “나는 하켄이라 하네.” 그의 팔에는 잔뿌리가 꽉 감겨 있었습니다.","당신이 뿌리의 매듭을 끊어 주자 하켄이 손을 폈습니다. 손바닥에 가시가 깊이 박혀 있었습니다."]}
 ]);
 
 // Story order: the journal, the popups and the idle-return fold read it in this order.

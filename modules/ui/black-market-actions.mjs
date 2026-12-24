@@ -81,7 +81,7 @@ export async function buyBlackOffer(runtime, index, place = null) {
     if (ask && !await askBlackMarket(runtime, ask, { title: blackPurchaseTitle(runtime, offer), tone: 'danger', confirmLabel: (0, runtime.deps._t)('구매') })) return;
     const result = runtime.deps.blackMarketShop.buy(index, { place, offer });
     if (!result.ok) return noteBlackMarket(runtime, result.reason);
-    if (!ask) (0, runtime.deps.playUiFeedbackSound)('uiConfirm'); // A confirmed purchase already sounded in the dialog.
+    if (!ask) (0, runtime.deps.playUiFeedbackSound)('trade'); // A confirmed purchase already sounded in the dialog.
     (0, runtime.deps.addLog)((0, runtime.deps._t)('🕶️ 암거래 구매, {summary}', { summary: result.summary }), result.notable ? 'loot-unique' : 'loot-magic');
     runtime.state.chosen = null; runtime.state.note = '';
     (0, runtime.deps.checkUnlocks)();

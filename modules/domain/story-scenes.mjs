@@ -11,7 +11,21 @@ function storySceneAvailable(defs, owner, scene) {
     if (scene.id === 'prologue') return true;
     if (owner.journalEntries.includes(scene.journal)) return true;
     if (scene.phase === 'end') return false;
-    return Number.isInteger(owner.currentZoneId) && owner.currentZoneId < defs.acts.length && owner.currentZoneId >= scene.act - 1;
+    if (scene.act === 1) return Number.isInteger(owner.currentZoneId) && owner.currentZoneId < defs.acts.length;
+    return exploredAct(owner, scene.act);
+}
+
+// Automatic travel parks the hero in the entry room while the previous act's ending is still on screen.
+function exploredAct(owner, act) {
+    const run = owner.actExploration;
+    return owner.currentZoneId === act - 1 && run?.zoneId === owner.currentZoneId && !run.source && run.visitedRooms?.length > 1;
+}
+
+/** Older saves can already have the next introduction in their pending tutorial queue. */
+export function storyIntroWaiting(owner, key) {
+    if (!key.startsWith('story_act_') || owner.settings.showActJournal === false) return false;
+    const act = Number(/^story_act_(\d+)_start$/.exec(key)?.[1]);
+    return act > 1 && !owner.journalEntries.includes('act_' + act) && !exploredAct(owner, act);
 }
 
 export function storySceneAllowsNotice(owner, key) {
@@ -51,7 +65,8 @@ function* storyScenesToQueue(defs, owner) {
 
 /** Offline return retains the latest scene, marks older scenes read, and removes only their queued notices. */
 function storyFoldPassedScenes(defs, owner, queue) {
-    const queued = new Set(queue.map(notice => notice.key));
+    // A deferred introduction in an older save must not displace the latest playable ending.
+    const queued = new Set(queue.map(notice => notice.key).filter(key => !storyIntroWaiting(owner, key)));
     const pending = defs.scenes.filter(scene => scene.id !== 'prologue'
         && (queued.has('story_' + scene.id) || (storySceneAvailable(defs, owner, scene) && !owner.seenTutorials.includes('story_' + scene.id))));
     const passed = pending.slice(0, -1), keys = new Set(passed.map(scene => 'story_' + scene.id));

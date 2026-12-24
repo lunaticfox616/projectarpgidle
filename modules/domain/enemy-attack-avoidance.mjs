@@ -51,7 +51,7 @@ function blockMonsterHit(c, e, h) {
         let blockedTakenPct = Math.max(0, Math.min(100, Number(c.pStats.uniqueBlockedDamageTakenPct) || 0));
         // 다 막으면 '막아냄!'(피해 없음), 일부만 막으면 받는 몫을 적는다.
         let blockText = blockedTakenPct <= 0 ? c.deps._t('막아냄!') : c.deps._t('막아냄, 피해 {blockedTakenPct}%', { blockedTakenPct });
-        c.deps.addBattleFx('statusText', { text: blockText, color: '#ebdfc2', duration: 260, bodyCue: true });
+        c.deps.addBattleFx('statusText', { text: blockText, color: '#ebdfc2', duration: 260, bodyCue: true, blocked: true });
         if (c.owner.settings.showCombatLog) c.deps.addLog(`🛡️ ${blockText}`, "loot-magic", { noToast: true, aggregateKey: `combat:block:${blockText}`, aggregateWindowMs: 450 });
         if (blockedTakenPct <= 0) return 'continue';
         h.dmg = h.scaleBreakdownToTotal(Math.max(1, Math.floor(h.dmg * blockedTakenPct / 100)));

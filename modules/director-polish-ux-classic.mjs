@@ -464,43 +464,6 @@
         scheduleSync();
     }
 
-    function installAdaptiveBottomNav() {
-        const nav = document.getElementById('tab-header-bottom'), body = document.body;
-        if (!nav) return;
-        let syncing = false;
-        const sync = () => {
-            if (syncing) return;
-            syncing = true;
-            try {
-                if (body.classList.contains('mobile-primary-navigation') || body.classList.contains('mobile-story-navigation')) {
-                    const battleBtn = nav.querySelector(':scope > #btn-tab-battle');
-                    if (battleBtn && nav.firstElementChild !== battleBtn) nav.prepend(battleBtn);
-                }
-                let visibleCount = 0;
-                if (body.classList.contains('mobile-story-navigation')) {
-                    for (const button of nav.querySelectorAll(':scope > :is(.tab-btn, .mobile-nav-more)')) {
-                        if (button.hidden || button.style.display === 'none') continue;
-                        if (getComputedStyle(button).display !== 'none') visibleCount++;
-                    }
-                }
-                const single = visibleCount > 0 && visibleCount <= 4;
-                if (nav.classList.contains('is-single-row') !== single) nav.classList.toggle('is-single-row', single);
-                if (body.classList.contains('polish-nav-single-row') !== single) body.classList.toggle('polish-nav-single-row', single);
-                const cols = single ? String(visibleCount) : '';
-                if (nav.style.getPropertyValue('--nav-visible-cols') !== cols) nav.style.setProperty('--nav-visible-cols', cols);
-            } finally {
-                obs?.takeRecords?.();
-                syncing = false;
-            }
-        };
-        const obs = new MutationObserver(sync);
-        obs.observe(nav, { childList: true, subtree: true, attributes: true,
-            attributeFilter: ['class', 'hidden', 'data-content-locked', 'aria-disabled', 'style'] });
-        obs.observe(body, { attributes: true, attributeFilter: ['class'] });
-        sync();
-        setTimeout(sync, 600);
-    }
-
     function installAwayTooltipStability() {
         const body = document.body;
         const touchClass = 'rignin-away-tooltip-touch';
@@ -548,7 +511,6 @@
 
     function boot() {
         installAwayTooltipStability();
-        installAdaptiveBottomNav();
         installCombatFeedAndChatSplit();
         installBagNavHighlight();
         installTutorialPolish();

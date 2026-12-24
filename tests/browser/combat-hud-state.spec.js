@@ -66,7 +66,8 @@ test('effect timers tick in place and the shield text changes only its numbers',
     const result=await page.evaluate(()=>{
         window.GameModules.application.timers.stopCombat();
         const host=document.getElementById('ui-player-ailments-under'),stats=getUiPlayerStats();
-        const paint=ailments=>{game.playerAilments=ailments;updatePlayerCombatEffectHud(stats,null);return [...host.children];};
+        // 세로 화면은 상태이상과 강화 아이콘을 각각 한 묶음 안에 배치한다.
+        const paint=ailments=>{game.playerAilments=ailments;updatePlayerCombatEffectHud(stats,null);return [...host.querySelectorAll('.combat-effect-icon')];};
         const read=el=>({angle:el.style.getPropertyValue('--effect-remaining-angle'),time:el.querySelector('.combat-effect-time').textContent});
         const first=paint([{type:'bleed',time:8,duration:8,power:1},{type:'chill',time:6,duration:6,power:10}]);
         const ticked=paint([{type:'bleed',time:4.3,duration:8,power:1},{type:'chill',time:2.1,duration:6,power:10}]);

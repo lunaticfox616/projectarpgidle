@@ -2,6 +2,10 @@ import { clampNumber } from '../common/numbers.mjs';
 import { elementContact } from './element-contact.mjs';
 import { drawRemains } from './defeat-pixels.mjs';
 import { drawBossVictoryCaption } from './boss-victory-caption.mjs';
+import { isEncounterBoss } from '../common/boss-role.mjs';
+import { castSound, swingDelay } from './skill-sound-cues.mjs';
+
+const FIELD_SOUNDS = { sealed:'seal', nest:'hatch', ambush:'ambush', mirror:'mirror', forge:'forgeWake' };
 
 // Authored pixel trajectories. The same launch vectors are reused for every corpse.
 const SHARDS = [[-31,21], [21,34], [-15,43], [38,18], [-44,10], [8,42], [-25,29], [30,26], [-8,36], [43,12]];
@@ -12,7 +16,7 @@ class CombatFeedbackRenderer {
     constructor(deps) {
         this.deps = deps;
         this.active = true;
-        for (const name of ["advanceClock","begin","observe","hitSound","weaponSound","areaSound","physicalSound","fireSound","coldSound","lightSound","chaosSound","skillSound","dotCastSound","eventSound","deathNotice","contactStyle","contact","chips","death","object","screen"]) this[name] = this[name].bind(this);
+        for (const name of ["advanceClock","begin","observe","hitSound","weaponSound","areaSound","physicalSound","fireSound","coldSound","lightSound","chaosSound","skillSound","swingSound","eventSound","deathNotice","contactStyle","contact","chips","death","object","screen"]) this[name] = this[name].bind(this);
         this.epoch = -1;
         this.sceneState = null;
         this.lastNow = 0;
@@ -26,15 +30,24 @@ class CombatFeedbackRenderer {
         this.flaskGlass = name => this.deps.SKILL_RUNE_FAMILY[name] === 'flask' && name !== '빈 플라스크';
         this.eventCues = {
         hit: this.hitSound,
-        bellToll: () => this.deps.playUiFeedbackSound('bellToll'),
-        playerSwing: this.dotCastSound,
-        playerHit: fx => { if (fx.damage > 0 && !fx.deflected) this.deps.playUiFeedbackSound('playerHurt'); },
-        enemySpawn: fx => { if (fx.boss) this.deps.playUiFeedbackSound('bossEntrance'); },
-        objectReward: fx => this.deps.playUiFeedbackSound(({pot:'potBreak',crate:'woodBreak'})[fx.objectKind] || 'chestOpen'),
+        bellToll: fx => this.deps.playUiFeedbackSound(fx.fieldSound || 'bellToll'),
+        playerMobility: fx => {
+            if (!castSound(fx.skillName, this.deps.SKILL_DB[fx.skillName])) this.deps.playUiFeedbackSound('dash');
+        },
+        statusText: fx => { if (fx.blocked) this.deps.playUiFeedbackSound('guard'); },
+        phaseBreak: () => this.deps.playUiFeedbackSound('phaseBreak'),
+        playerSwing: this.swingSound,
+        playerHit: fx => { if (fx.damage > 0) this.deps.playUiFeedbackSound(fx.deflected ? 'guard' : 'playerHurt'); },
+        enemySpawn: fx => { if (fx.boss && !fx.encounterBoss) this.deps.playUiFeedbackSound('bossEntrance'); },
+        objectReward: fx => {
+            if (!fx.silent) this.deps.playUiFeedbackSound(({pot:'potBreak',crate:'woodBreak',chest:'chestOpen',sealed:'chestOpen'})[fx.objectKind] || 'fieldReward');
+        },
         levelUp: () => this.deps.playUiFeedbackSound('levelUp'),
         lootBurst: () => this.deps.playUiFeedbackSound('lootBurst'),
         fishCatch: fx => { if (!fx.background) this.deps.playUiFeedbackSound('fishCatch'); },
-        bossEntrance: fx => { if (!fx.phaseChange) this.deps.playUiFeedbackSound('bossEntrance'); },
+        bossEntrance: fx => {
+            if (!fx.phaseChange && !fx.enemies?.every(isEncounterBoss)) this.deps.playUiFeedbackSound('bossEntrance');
+        },
         observerCollapse: () => this.deps.playUiFeedbackSound('riftOpen'),
         playerReturnDepart: () => this.deps.playUiFeedbackSound('returnWarp')
     };
@@ -77,14 +90,23 @@ class CombatFeedbackRenderer {
     observe(fx, now) {
         if (!this.active || now - fx.start > 500 || this.deps.background() || this.deps.hidden()) return;
         this.deps.stageSkillRules.repeat(fx, now); // 이중 발동, 이중 시전의 두 번째 발동 연출(js/canvas-stage-skill-rules.js)
-        this.eventSound(fx);
+        this.eventSound(fx, now);
         if (fx.type === 'enemyDeath') this.deathNotice(fx, now);
     }
 
     hitSound(fx) {
         if (fx.dot || !(fx.damage > 0)) return;
-        if (this.deps.SKILL_DB[fx.skillName]?.nativeCastId === 89) return; // 종은 맞은 적마다 울리지 않고 울림 판정마다 한 번만 난다.
-        this.deps.playUiFeedbackSound(this.skillSound(fx));
+        const skill = this.deps.SKILL_DB[fx.skillName];
+        if (castSound(fx.skillName, skill)) {
+            if (fx.crit && !fx.stageIndex && !fx.repeatIndex) this.deps.playUiFeedbackSound('hitCritical');
+            return;
+        }
+        if (this.dotOnSwing(skill)) return;
+        this.deps.playUiFeedbackSound(fx.crit ? 'hitCritical' : this.skillSound(fx));
+    }
+
+    dotOnSwing(skill) {
+        return !skill?.nativeCastId && skill?.tags?.includes('dot');
     }
 
     weaponSound(fx, tags) {
@@ -108,7 +130,7 @@ class CombatFeedbackRenderer {
         if (area) return area;
         if (skill.targetMode === 'cleave') return 'hitSlash';
         if (this.deps.getEquippedWeaponStance() === 'unarmed') return 'hitUnarmed'; // 맨손 주먹 소리(2026-11-04 사용자 소리)
-        return fx.crit || fx.impactTier === 'heavy' ? 'hitCritical' : 'hitPhysical';
+        return 'hitPhysical';
     }
 
     fireSound(fx, skill, tags) {
@@ -135,6 +157,8 @@ class CombatFeedbackRenderer {
     }
 
     skillSound(fx) {
+        const cue = castSound(fx.skillName, this.deps.SKILL_DB[fx.skillName]);
+        if (cue) return cue;
         if (this.flaskGlass(fx.skillName)) return 'hitFlaskGlass';
         const skill = this.deps.SKILL_DB[fx.skillName] || {}, tags = skill.tags || [];
         // Cast-time element wins: staged/prismatic skills may differ from their base definition.
@@ -142,12 +166,16 @@ class CombatFeedbackRenderer {
         return (this.elementSounds[element] || this.physicalSound)(fx, skill, tags);
     }
 
-    dotCastSound(fx) {
-        if (this.deps.SKILL_DB[fx.skillName]?.tags?.includes('dot')) this.deps.playUiFeedbackSound(this.skillSound(fx));
+    swingSound(fx, now) {
+        const skill = this.deps.SKILL_DB[fx.skillName];
+        if (skill?.nativeCastId) return;
+        const cue = castSound(fx.skillName, skill);
+        if (cue) this.deps.playUiFeedbackSound(cue, 1, swingDelay(cue, fx, now));
+        else if (this.dotOnSwing(skill)) this.deps.playUiFeedbackSound(this.skillSound(fx));
     }
 
-    eventSound(fx) {
-        this.eventCues[fx.type]?.(fx);
+    eventSound(fx, now) {
+        this.eventCues[fx.type]?.(fx, now);
     }
 
     deathNotice(fx, now) {
@@ -288,13 +316,20 @@ class CombatFeedbackRenderer {
 
     objectReward(detail) {
         if (!this.active || this.deps.background()) return;
-        if (detail.objectKind==='bell' && detail.kind==='spawn') {
-            this.deps.addBattleFx('bellToll',{duration:180});
-            if (detail.breach && detail.cell) this.deps.addBattleFx('objectReward',{cell:detail.cell,objectKind:'crate',duration:460});
-            return;
-        }
+        if (detail.kind === 'spawn') return this.objectSpawn(detail);
         if (detail.kind !== 'reward' || !detail.cell) return;
         this.deps.addBattleFx('objectReward', { cell: detail.cell, objectKind: detail.objectKind, grade: detail.grade, duration: 460 });
+    }
+
+    objectSpawn(detail) {
+        if (detail.objectKind === 'bell') {
+            this.deps.addBattleFx('bellToll',{duration:180,fieldSound:detail.breach ? 'bellBreach' : 'fieldBell'});
+            if (detail.breach && detail.cell) this.deps.addBattleFx('objectReward',{cell:detail.cell,objectKind:'crate',duration:460,silent:true});
+            return;
+        }
+        if (detail.wave === 1 && FIELD_SOUNDS[detail.objectKind]) {
+            this.deps.playUiFeedbackSound(FIELD_SOUNDS[detail.objectKind]);
+        }
     }
 
     explorationAlert(detail) {

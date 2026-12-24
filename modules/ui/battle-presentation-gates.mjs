@@ -31,6 +31,7 @@ export function pauseSettingOverlayOpen(deps, watch) {
 }
 
 export function tutorialPausingCombat(deps) {
-    if (!(deps.game.settings && deps.game.settings.pauseGameOnOverlay)) return false;
+    if (deps.openingJourney.equipmentPrompt()) return true;
+    if (!deps.tutorialActions.openingGuide && !deps.game.settings?.pauseGameOnOverlay) return false;
     return (deps.tutorialOpen() && deps.tutorialActions.requiresAttention(deps.activeTutorial)) || deps.tutorialActions.holdsQueue();
 }

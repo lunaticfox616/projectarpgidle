@@ -1,6 +1,7 @@
 import { createWorldTreeSkillFx } from './rendering/world-tree-skill-fx.mjs';
 
 const native = createWorldTreeSkillFx({
+    get playUiFeedbackSound() { return playUiFeedbackSound; },
     get fxRemake() { return fxRemake; },
     get SKILL_FX_ATLAS() { return SKILL_FX_ATLAS; },
     get stageSkillRules() { return typeof stageSkillRules === 'undefined' ? undefined : stageSkillRules; },

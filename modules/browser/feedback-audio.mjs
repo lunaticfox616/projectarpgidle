@@ -34,7 +34,7 @@ class FeedbackAudio {
     }
 
     async fetchFile(path) {
-        const response = await this.environment.fetch(path + '?v=20261110-bell-wave'); // 묶음(bank.json)이나 소리 파일이 바뀌면 올린다
+        const response = await this.environment.fetch(path + '?v=rignin-cues-1'); // 묶음(bank.json)이나 소리 파일이 바뀌면 올린다
         if (!response.ok) throw Error(`Audio fetch failed: ${response.status} ${path}`);
         return response;
     }
@@ -149,17 +149,25 @@ class FeedbackAudio {
         return {file: deck.remaining[0], deck};
     }
 
-    playSample(spec) {
+    startSample(node, sliceMs, delayMs) {
+        // Offsets and lengths are in the original buffer's timebase, before playbackRate.
+        const when = delayMs > 0 ? this.context.currentTime + delayMs / 1000 : 0;
+        if (sliceMs) node.start(when, sliceMs[0] / 1000, sliceMs[1] / 1000);
+        else node.start();
+    }
+
+    playSample(spec, speed, delayMs) {
         if (this.throttled(spec)) return;
         const choice = this.sampleChoice(spec);
         if (!choice || !this.makeRoom(spec.priority)) return;
         const node = this.context.createBufferSource(), gain = this.context.createGain();
         // sampleRates, sampleGains: 같은 묶음 안에서 한 파일만 높낮이나 크기를 바꿀 때(2026-11-05 사용자: 항아리 깨는 소리 하나만 톤을 낮게)
-        node.buffer = this.buffers.get(choice.file); node.playbackRate.value = spec.rate * (spec.sampleRates?.[choice.file] ?? 1);
+        node.buffer = this.buffers.get(choice.file); node.playbackRate.value = speed * spec.rate * (spec.sampleRates?.[choice.file] ?? 1);
         gain.gain.value = spec.gain * (spec.sampleGains?.[choice.file] ?? 1);
         const voice = this.attach(node, gain, spec.priority);
         try {
-            node.start(); this.lastPlayed.set(spec.group, this.environment.performance.now());
+            this.startSample(node, spec.sliceMs, delayMs);
+            this.lastPlayed.set(spec.group, this.environment.performance.now());
             choice.deck.last = choice.deck.remaining.shift();
         }
         catch (error) { this.release(voice); throw error; }
@@ -169,33 +177,12 @@ class FeedbackAudio {
         return !this.disposed && this.inputs.permitted() && this.context?.state === 'running';
     }
 
-    synthReward(kind, notes) {
-        const bright = kind === 'craftHigh';
-        const spec = {group:kind, cooldown:bright ? 480 : 90};
-        if (this.inputs.hidden() || this.throttled(spec)) return;
-        const start = this.context.currentTime;
-        for (const [index, hz] of notes.entries()) {
-            if (!this.makeRoom(2)) break;
-            const node = this.context.createOscillator(), gain = this.context.createGain();
-            const at = start + (bright ? .055 : .024) * index, duration = kind === 'temperStrike' ? .16 : .34;
-            node.type = kind === 'threadPluck' || kind === 'temperStrike' ? 'triangle' : 'sine';
-            node.frequency.setValueAtTime(hz, at);
-            gain.gain.setValueAtTime(.0001, start);
-            gain.gain.exponentialRampToValueAtTime(.12 / notes.length, at + .004);
-            gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
-            this.attach(node,gain,2); node.start(at); node.stop(at + duration + .01);
-        }
-        this.lastPlayed.set(spec.group,this.environment.performance.now());
-    }
-
-    playUiFeedbackSound(kind) {
+    playUiFeedbackSound(kind, speed = 1, delayMs = 0) {
         if (!this.readyToPlay()) return;
         try {
-            const notes = REWARD_NOTES[kind];
-            if (notes) return this.synthReward(kind,notes);
             const spec = this.bank?.[this.uiKinds[kind] || kind];
             if (!spec || spec.enabled === false) return;
-            this.playSample(spec);
+            this.playSample(spec, speed, delayMs);
         } catch (error) { this.failure(`play ${kind}`, error); }
     }
 
@@ -212,9 +199,6 @@ class FeedbackAudio {
     }
 }
 
-const REWARD_NOTES = {threadPluck:[392,784],threadRing:[880,2240],threadChord:[523,659,784],
-    temperStrike:[176,717],craftHigh:[587,740,880],goldenKnot:[523,1047,1568]};
-
 export function createFeedbackAudio(environment, inputs) {
     const core = new FeedbackAudio(environment, inputs);
     return Object.freeze({
@@ -229,7 +213,7 @@ export function createFeedbackAudio(environment, inputs) {
         playInventory(kind, phase) {
             const spec = core.bank?.[kind];
             if (!spec || spec.enabled === false) return;
-            try { core.playSample({ ...spec, group: 'inventory:' + phase }); }
+            try { core.playSample({ ...spec, group: 'inventory:' + phase }, 1, 0); }
             catch (error) { core.failure('inventory ' + kind, error); }
         }
     });

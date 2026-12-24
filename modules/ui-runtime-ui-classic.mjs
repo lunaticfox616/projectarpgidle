@@ -386,6 +386,7 @@ const battlePresentation = createBattlePresentation({
     get loadingOpen() { return isLoadingOverlayOpen; },
     get tutorialOpen() { return isTutorialOpen; },
     get tutorialActions() { return tutorialActionUi; },
+    get openingJourney() { return openingJourney; },
     get activeTutorial() { return activeTutorial; },
     get switchTab() { return switchTab; },
     get queueImportantSave() { return queueImportantSave; },

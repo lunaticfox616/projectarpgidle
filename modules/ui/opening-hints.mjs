@@ -79,7 +79,7 @@ export function showHint(runtime, step) {
     runtime.deps.document.getElementById('btn-act-exploration-auto')?.classList.toggle('is-opening-glow', step === 'auto');
     const canvas = runtime.deps.document.getElementById('battlefield-canvas');
     showWakeMark(runtime, step === 'rise' && !runtime.state.rising, canvas);
-    if (!step || !canvas) return markLessonBottom(runtime, null);
+    if (!step || !canvas) return;
     const fresh = runtime.state.hintEl.dataset.step !== step || runtime.state.hintEl.dataset.language !== runtime.deps.i18n.language;
     if (fresh) {
         const [name, arg] = step.split(':');
@@ -94,14 +94,6 @@ export function showHint(runtime, step) {
     runtime.state.hintField = field;
     const top = cardTop(runtime, canvas, fresh || resized);
     place(runtime, runtime.state.hintEl, canvas.offsetLeft + (canvas.offsetWidth - runtime.state.hintEl.offsetWidth) / 2, canvas.offsetTop + top);
-    markLessonBottom(runtime, canvas.offsetTop + top + runtime.state.hintEl.offsetHeight);
-}
-
-/** The card's bottom (battlefield px), or null without a card: on a tall screen the targeted enemy's health bar stands under it
- * (css/themes/rift-stage.css --lesson-bottom, 2026-11-03 사용자: 적 생명력 게이지는 안내창보다 밑에). Written only when it changes. */
-export function markLessonBottom(runtime, bottom) {
-    const tab = runtime.deps.document.getElementById('tab-battle'), value = bottom === null ? '' : `${Math.round(bottom)}px`;
-    if (tab && tab.style.getPropertyValue('--lesson-bottom') !== value) tab.style.setProperty('--lesson-bottom', value);
 }
 
 /** The card's top in canvas pixels: 6% down, raised while its bottom would reach the standing hero's head (a short battlefield such as

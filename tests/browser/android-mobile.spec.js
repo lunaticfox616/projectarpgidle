@@ -96,34 +96,21 @@ test('all unlocked mobile navigation entries open without page overflow or runti
     await info.attach('visited-mobile-tabs', { body: JSON.stringify(ids), contentType: 'application/json' });
 });
 
-test('the phone dock keeps its cells when the map unlocks', async ({ page }, info) => {
+test('the phone dock exposes only unlocked tabs and opens the map as soon as it unlocks', async ({ page }, info) => {
     test.skip(!info.project.use.isMobile, 'Phone bottom dock');
     await openMobile(page);
-    // The portrait dock reserves both rows while activities unlock. Gear opens from the battle HUD.
-    const cells = () => page.locator('#tab-header-bottom > :is(.tab-btn, .mobile-nav-more):visible').evaluateAll(elements =>
-        elements.map(el => {
-            const { left, top } = el.getBoundingClientRect();
-            return [el.id, Math.round(left), Math.round(top)];
-        }));
-    const before = await cells();
-    expect(before.map(([id]) => id).sort()).toEqual(['btn-mobile-nav-more', 'btn-tab-battle', 'btn-tab-char', 'btn-tab-map',
-        'btn-tab-season', 'btn-tab-settings', 'btn-tab-stump', 'btn-tab-trade']);
-    expect(new Set(before.map(([, x, y]) => x + ',' + y)).size).toBe(8);
-    await expect(page.locator('#btn-combat-gear')).toBeVisible();
+    const dock = page.locator('#tab-header-bottom');
+    const visible = () => dock.locator(':scope > :is(.tab-btn, .mobile-nav-more):visible')
+        .evaluateAll(elements => elements.map(el => el.id).sort());
     const map = page.locator('#btn-tab-map');
-    await expect(map).toHaveClass(/nav-locked/);
-    await expect(map).toHaveAttribute('aria-disabled', 'true');
-    // The locked cell is aria-disabled for assistive tech, yet a tap still explains when it opens.
-    await map.tap({ force: true });
-    await expect(page.locator('#tab-map')).toBeHidden();
-    await expect(page.locator('#game-toast-region .game-toast', { hasText: '액트 1 완료 후 지도 해금' })).toBeVisible();
+    await expect.poll(visible).toEqual(['btn-tab-battle', 'btn-tab-settings']);
+    await expect(page.locator('#btn-combat-gear')).toBeVisible();
+    await expect(map).toBeHidden();
     await page.evaluate(() => { game.maxZoneId = 1; checkUnlocks(); updateStaticUI(); });
-    await page.waitForFunction(() => {
-        if (window.GameModules.uiRuntime.status().running || window.GameModules.uiRuntime.status().queued) return false;
-        tutorialQueue.length = 0; if (activeTutorial) dismissTutorial(false);
-        return !document.getElementById('btn-tab-map').classList.contains('nav-locked');
-    });
-    expect(await cells()).toEqual(before);
+    await expect(map).toBeVisible();
+    await page.waitForFunction(() => !window.GameModules.uiRuntime.status().running && !window.GameModules.uiRuntime.status().queued);
+    await page.evaluate(() => { tutorialQueue.length = 0; if (activeTutorial) dismissTutorial(false); });
+    await expect.poll(visible).toEqual(['btn-mobile-nav-more', 'btn-tab-battle', 'btn-tab-map', 'btn-tab-settings']);
     await map.tap();
     await expect(page.locator('#tab-map')).toBeVisible();
 });
