@@ -2,12 +2,14 @@
  * The renderer reads combat snapshots and never applies damage.
  */
 import { moveCaster } from './redrawn/caster-motion.mjs';
+import { nativeCastSound } from './skill-sound-cues.mjs';
 
 class WorldTreeSkillFx {
     constructor(deps) {
         this.deps = deps;
         this.remaining = 48;
         this.layouts = new WeakMap();
+        this.sounded = new WeakSet();
         this.adapters = new WeakMap();
         this.stageKeys = new Map();
         this.castTick = null;
@@ -86,7 +88,14 @@ class WorldTreeSkillFx {
         return !this.deps.SKILL_FX_ATLAS[event.skillName]; // the movement gems have no PixelLab art: only their redrawn art draws them
     }
 
+    soundCast(event) {
+        if (this.castNow < event.at || this.sounded.has(event)) return;
+        this.sounded.add(event);
+        if (this.castNow - event.at < 250) nativeCastSound(event, this.deps.SKILL_DB[event.skillName], this.deps.playUiFeedbackSound);
+    }
+
     paintCast(ctx,event,projection,clock) {
+        this.soundCast(event);
         if(this.paintCastTaken(ctx,event,projection))return;
         const renderer=this.layouts.get(event) || this.prepareNative(event,projection);
         const native=renderer.effects[0];

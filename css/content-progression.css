@@ -2,8 +2,7 @@
 .content-passive-entry:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:18px;margin-bottom:16px;border:1px solid var(--skin-line);color:var(--color-text-secondary);font-size:13px}
 }
 @layer overrides{
-/* 휴대폰 하단 메뉴의 잠긴 지도 칸(.nav-locked)은 열리면 들어갈 자리를 지키려 흐리게 남긴다(js/ui.js syncTabUnlockButton). */
-[data-content-locked]:not(.nav-locked){/* Overrides inline presentation from the runtime; keep state visibility and window geometry authoritative. */display:none!important}
+[data-content-locked]{/* Overrides inline presentation from the runtime; keep state visibility and window geometry authoritative. */display:none!important}
 .content-craft-locked [data-content-action="craft"]{display:none}
 .content-choice-progression #season-content-section{/* Overrides inline presentation from the runtime; keep state visibility and window geometry authoritative. */display:none!important}}
 @layer features{

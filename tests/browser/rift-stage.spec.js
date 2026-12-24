@@ -162,7 +162,7 @@ test('desktop battlefield fills the screen and management windows overlay it', a
     expect(errors).toEqual([]);
 });
 
-test('mobile portrait battlefield leaves its controls reachable and lends space to the expanded log', async ({ page }, info) => {
+test('mobile portrait keeps the battlefield visible while the log and minimap share the lower panel', async ({ page }, info) => {
     test.skip(!info.project.use.isMobile, 'Mobile stage');
     const errors = await openGame(page, info);
     const zone = await rectOf(page, '#tab-battle .combat-zone-row');
@@ -171,19 +171,25 @@ test('mobile portrait battlefield leaves its controls reachable and lends space 
     const feed = await rectOf(page, '#tab-battle .combat-feed');
     const nav = await rectOf(page, '#tab-header-bottom');
     const actions = await rectOf(page, '#tab-battle .combat-zone-actions');
-    expect(field.top).toBeLessThanOrEqual(zone.top + 1);
-    expect(zone.bottom).toBeLessThan(field.top + field.height / 2);
+    expect(zone.top).toBeGreaterThanOrEqual(0);
+    expect(field.top).toBeGreaterThanOrEqual(zone.bottom - 1);
+    expect(field.height).toBeGreaterThan(0);
     expect(hud.top).toBeGreaterThanOrEqual(field.bottom - 1);
     expect(feed.top).toBeGreaterThanOrEqual(hud.bottom - 1);
     expect(actions.top).toBeGreaterThanOrEqual(feed.bottom - 1);
     expect(actions.bottom).toBeLessThanOrEqual(nav.top + 1);
     await expect(page.locator('#log')).toBeHidden();
-    const toggle = page.locator('#btn-combat-log-toggle');
+    const map = page.locator('#mobile-combat-map-dock');
+    await expect(map).toBeVisible();
+    const toggle = page.locator('#btn-combat-feed-tab');
     await toggle.tap();
     await expect(page.locator('#log')).toBeVisible();
-    expect((await rectOf(page, '#battlefield-wrap')).height).toBeLessThan(field.height);
+    await expect(map).toBeHidden();
+    expect((await rectOf(page, '#battlefield-wrap')).height).toBeCloseTo(field.height, 0);
+    expect((await rectOf(page, '#log')).bottom).toBeLessThanOrEqual(nav.top + 1);
     await toggle.tap();
     await expect(page.locator('#log')).toBeHidden();
+    await expect(map).toBeVisible();
     expect(errors).toEqual([]);
 });
 

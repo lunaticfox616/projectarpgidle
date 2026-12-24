@@ -22,7 +22,7 @@ export function buyShopWare(runtime, root, index, place = null) {
     const id = root.dataset.npcShop, busy = runtime.deps.shopView.busyReason(), seen = runtime.state.shown.stock.offers[index];
     const result = busy ? { ok: false, reason: busy } : runtime.deps.npcShop.buy(id, index, { place, resonanceCap: (0, runtime.deps.getEffectiveResonanceCap)(), seen });
     if (!result.ok) { runtime.state.chosen = { id, index }; redrawShop(runtime, root, result.reason); return; }
-    (0, runtime.deps.playUiFeedbackSound)('uiConfirm');
+    (0, runtime.deps.playUiFeedbackSound)('trade');
     const who = runtime.deps.contentUnlockUi.personal(runtime.deps.STORY_NPCS[id].name);
     (0, runtime.deps.addLog)((0, runtime.deps._t)('{who}에게서 [{offer}] 구매, {currencyName} {price}', { who, offer: (0, runtime.deps.escapeHTML)(wareName(runtime, result.offer)), currencyName: runtime.deps.npcShop.currencyName(result.offer.priceKey), price: result.offer.price }), 'loot-magic');
     runtime.state.chosen = result.offer.gem?.kind === 'attack' ? { id, index } : null;

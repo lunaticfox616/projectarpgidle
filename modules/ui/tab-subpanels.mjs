@@ -175,8 +175,7 @@ export function notifyLockedTab(runtime, tabId, prompt = false) {
         deps.showGameToast(message, { tone: 'info' });
         return;
     }
-    const reserved = !!deps.document.getElementById('btn-' + tabId)?.classList.contains('nav-locked');
-    deps.addLog(message, 'attack-monster', { toast:reserved });
+    deps.addLog(message, 'attack-monster', { toast:false });
 }
 
 function getLockedTabMessage(runtime, tabId) {

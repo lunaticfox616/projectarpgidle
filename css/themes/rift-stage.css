@@ -286,7 +286,7 @@
     font-family: var(--font-display); font-size: var(--font-size-heading); font-weight: var(--font-weight-emphasis);
     line-height: 1.2; text-shadow: var(--px-text-bold);
   }
-  :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .combat-stage > #enemy-area { top: calc(max(var(--zone-row-bottom, 44px), var(--lesson-bottom, 0px)) + 4px); }
+  :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .combat-stage > #enemy-area { top: calc(var(--zone-row-bottom, 44px) + 4px); }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle #enemy-area .enemy-card.targeted { margin-top: 0; }
   body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .player-hud { grid-row: 2; align-self: center; }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .combat-panel > .combat-zone-actions {
@@ -390,7 +390,7 @@
     min-height: 44px;
   }
   :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-stage > #enemy-area {
-    top: calc(var(--lesson-bottom, 0px) + 4px);
+    top: 4px;
   }
   :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #ui-atlas-combat { top: 6px; }
 }

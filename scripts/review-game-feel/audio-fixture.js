@@ -43,7 +43,7 @@
             source.start = (...args) => {
                 start(...args); total++; active++; maximum = Math.max(maximum,active);
                 const file = bufferNames.get(source.buffer) || '이름 미확인';
-                last = `${file} · ${source.buffer.duration.toFixed(2)}초`;
+                last = `${file}  ${(args[2] ?? source.buffer.duration).toFixed(2)}초`;
                 recent.push(file);if(recent.length>6)recent.shift();
                 source.addEventListener('ended',()=>{active--;},{once:true});
             };
@@ -79,6 +79,11 @@
         previews.clear();
     }
     function preview(spec,index) {
+        if (spec.sliceMs) {
+            const key = Object.keys(sampleBank).find(id => sampleBank[id] === spec);
+            action(a => a.playUiFeedbackSound(key));
+            return;
+        }
         if(previews.size>=4)return;
         const file=spec.files[index],player=new Audio(`/assets/audio/game-sfx-v2/${file}?v=20261006-boss-stage`);
         player.volume=.55*spec.gain;previews.add(player);
@@ -97,7 +102,7 @@
     function selected() {
         return sampleBank?.[document.querySelector('#audio-family').value];
     }
-    fetch('/assets/audio/game-sfx-v2/bank.json?v=20261006-boss-stage').then(response=>{
+    fetch('/assets/audio/game-sfx-v2/bank.json?v=rignin-cues-1').then(response=>{
         if(!response.ok)throw Error('원본 목록을 불러오지 못했습니다.');
         return response.json();
     }).then(bank=>{

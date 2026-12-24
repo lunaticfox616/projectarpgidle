@@ -219,6 +219,7 @@ export function open(runtime) {
     if (!map) return;
     const reason = runtime.deps.atlasRun.open(map.uid, runtime.state.selectedNode ?? undefined, dewChoice(runtime, map).on);
     if (reason) return (0, runtime.deps.addLog)(reason, 'attack-monster');
+    (0, runtime.deps.playUiFeedbackSound)('gate');
     // 달의 별(dewKeep)이 이슬을 남겼다: 이슬 입장의 효과는 그대로.
     if (runtime.deps.game.atlas.run?.dewKept) dewToast(runtime, (0, runtime.deps._t)('형체 없는 이슬을 보존했습니다.'));
     // 이슬 선택은 한 번의 입장에만 쓴다: 다음 지도석이 모르게 이슬을 쓰지 않게.
@@ -262,6 +263,7 @@ export function openGate(runtime, id) {
     if (runtime.deps.atlasEndgame.isFight(fight)) return runtime.deps.atlasEndgameUi.challenge(fight);
     const reason = runtime.deps.atlasRun.openGate(id);
     if (reason) return (0, runtime.deps.addLog)(reason, 'attack-monster');
+    (0, runtime.deps.playUiFeedbackSound)('gate');
     (0, runtime.deps.queueImportantSave)(200);
     refresh(runtime);
     (0, runtime.deps.switchTab)('tab-battle');
@@ -270,6 +272,7 @@ export function openGate(runtime, id) {
 export function reenter(runtime) {
     const reason = runtime.deps.atlasRun.reenter();
     if (reason) return (0, runtime.deps.addLog)(reason, 'attack-monster');
+    (0, runtime.deps.playUiFeedbackSound)('gate');
     refresh(runtime);
     (0, runtime.deps.switchTab)('tab-battle');
 }

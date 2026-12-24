@@ -119,13 +119,22 @@ export class DamageTextQueue {
         return ended?.scene === this.runtime.scene && ended.id === fx.enemyId && fx.start <= ended.until ? ended.finishAt : undefined;
     }
 
+    labelImpact(fx) {
+        // Keep routine swings neutral even when several numbers merge. The hit itself keeps its full feedback.
+        if (!fx.dot && !fx.crit && fx.impactTier !== 'annihilate' && this.deps.isBasicHit(fx.skillName)) {
+            return { impactTier: 'normal', damageRatio: 0 };
+        }
+        return { impactTier: fx.impactTier || 'normal', damageRatio: fx.damageRatio || 0 };
+    }
+
     fromHit(fx, x, y, start, compact) {
-        const low = compact && !fx.dot && !fx.crit && (!fx.impactTier || fx.impactTier === 'normal');
+        const impact = this.labelImpact(fx);
+        const low = compact && !fx.dot && !fx.crit && impact.impactTier === 'normal';
         this.spawnDamageText({
             start, x, y, enemyId: fx.enemyId, finishAt: this.endingFor(fx),
             value: Number.isFinite(Number(fx.rawDamage)) ? Number(fx.rawDamage) : fx.damage,
             crit: !!fx.crit, dot: !!fx.dot, dotType: fx.element || '',
-            impactTier: fx.impactTier || 'normal', damageRatio: fx.damageRatio || 0,
+            ...impact,
             // Compact normal hits share a short target-and-element window. Other direct hits keep their skill bucket.
             // Phones: plain hits share a 320 ms window and leave sooner, so numbers over a crowd do not pile up.
             ...(low ? COMPACT_PLAIN_HIT : {}),

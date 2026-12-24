@@ -137,18 +137,13 @@ function syncGearLauncherNotices(runtime) {
     if (dot) dot.style.display = deps.game.noti.items && isNotiEnabled(runtime, 'items') ? 'block' : 'none';
 }
 
-/** 해금 단추 표시. 휴대폰 하단 메뉴의 지도는 열리기 전에도 흐린 잠금 칸으로 자리를 지킨다 — 액트 1을 마쳐 지도가 열리는 순간
- * 메뉴 칸이 넷에서 다섯으로 늘며 스킬룬 칸이 밀리던 것을 막는다(누르면 notifyLockedTab이 여는 조건을 알린다). */
+/** 하단 바로가기는 실제로 열 수 있을 때만 메뉴에 자리를 차지한다. */
 export function syncTabUnlockButton(runtime, key) {
-    let button = runtime.deps.document.getElementById('btn-tab-' + key);
-    if (isMobileStoryNavigation(runtime) && MOBILE_STORY_NAV_IDS.includes(button.id)) {
-        const unlocked = isTabSurfaceAvailable(runtime, 'tab-' + key);
-        syncNavButtonVisibility(button, unlocked, !unlocked);
-        return;
-    }
-    let reserved = key === 'map' && !runtime.deps.game.unlocks.map && isMobilePrimaryNavigationEnabled(runtime)
-        && !runtime.deps.contentProgression.opening.applies(runtime.deps.game) && runtime.deps.game.settings.tabLayouts.mobile.tabPlacement['btn-tab-map'] !== 'bottom';
-    syncNavButtonVisibility(button, runtime.deps.game.unlocks[key], reserved);
+    const button = runtime.deps.document.getElementById('btn-tab-' + key);
+    const unlocked = isMobilePrimaryNavigationEnabled(runtime) && MOBILE_STORY_NAV_IDS.includes(button.id)
+        ? isTabSurfaceAvailable(runtime, 'tab-' + key)
+        : runtime.deps.game.unlocks[key];
+    syncNavButtonVisibility(button, unlocked);
 }
 
 export function updateTabUnlockButtons(runtime) {

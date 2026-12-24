@@ -369,6 +369,12 @@ function tutorialCoachFields(runtime) {
 
 function tutorialCoachActivityFields(runtime) {
     return {
+        get openingGuide() {
+            const action = runtime.state.coachActive;
+            const notice = action ? action.notice : runtime.deps.activeTutorial;
+            if (!notice || notice.replay || runtime.deps.game.season !== 1) return false;
+            return runtime.state.TUTORIAL_START_KEYS.has(notice.key) || notice.key === runtime.deps.basicSkills.weaponGuide;
+        },
         get noticeUntil() { return runtime.state.coachNoticeUntil; },
         set noticeUntil(value) { runtime.state.coachNoticeUntil = value; },
         get quietUntil() { return runtime.state.coachQuietUntil; },

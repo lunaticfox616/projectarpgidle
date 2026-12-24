@@ -24,6 +24,35 @@ export class BattlePresentationLoop {
         if (!this.active || this.handle !== null || this.deps.startupOpen()) return;
         this.handle = this.deps.requestFrame(this.tick);
     }
+
+    // Read only transitions between consecutive foreground frames. Never replay
+    // changes made by offline settlement, loading a save or returning to a hidden tab.
+    presentRunSounds(frameNow) {
+        const owner = this.deps.game, colony = owner.colony, rift = owner.voidRift;
+        const wave = colony?.inRun && colony.wave;
+        const live = !owner.isBackgroundCalculation && !this.deps.document.hidden;
+        if (live && this.soundOwner === owner && frameNow - this.soundAt < 400) {
+            this.runSoundChanges(wave, colony, rift);
+        }
+        this.soundOwner = live ? owner : null;
+        this.soundAt = frameNow;
+        this.wave = wave;
+        this.coreHp = wave && colony.coreHp;
+        this.rememberRift(rift);
+    }
+
+    rememberRift(rift) {
+        this.riftActive = rift?.active;
+        this.breaches = rift?.breachClears;
+    }
+
+    runSoundChanges(wave, colony, rift) {
+        if (wave && wave !== this.wave) this.deps.playUiFeedbackSound('colonyWave');
+        else if (wave && colony.coreHp > 0 && colony.coreHp < this.coreHp) this.deps.playUiFeedbackSound('colonyCoreHit');
+        if (!rift) return;
+        if (rift.active && !this.riftActive) this.deps.playUiFeedbackSound('riftOpen');
+        if (rift.breachClears > this.breaches) this.deps.playUiFeedbackSound('riftGaugeFull');
+    }
     presentPhaseBreak() {
         const run = this.deps.game.atlas?.run;
         if (run?.phaseBreak) {
@@ -58,6 +87,7 @@ export class BattlePresentationLoop {
             if (battlePresentationSuspended(this.deps)) return;
             if (!this.deps.game.isGuideReplay) {
                 this.deps.explorationFrame(frameNow);
+                this.presentRunSounds(frameNow);
                 this.presentThreadDrops();
                 this.presentPhaseBreak();
                 this.deps.explorationUi.render();

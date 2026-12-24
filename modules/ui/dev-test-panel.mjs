@@ -7,6 +7,7 @@ const STAGE_STANCES = [['auto', '착용 무기'], ['unarmed', '맨손'], ['great
         ['orb', '오브'], ['flask', '플라스크'], ['censer', '향로']];
 const STYLE = `#dev-test-panel{--dtp-bottom:170px;position:fixed;left:10px;bottom:var(--dtp-bottom);z-index:30000;font:13px/1.45 'Malgun Gothic',sans-serif;color:#efe6cf}
 @media (max-width:1080px){#dev-test-panel{--dtp-bottom:250px}}
+body:has(#tutorial-overlay.active, #tab-settings.active) #dev-test-panel:has(.dtp-panel[hidden]){visibility:hidden}
 #dev-test-panel button{background:#231d15;color:#f3dfae;border:1px solid #6b5431;border-radius:6px;padding:4px 8px;cursor:pointer}
 #dev-test-panel button:hover,#dev-test-panel button.on{background:#4a3a1f;border-color:#d7b36f}
 #dev-test-panel select{background:#15120e;color:#efe6cf;border:1px solid #6b5431;border-radius:6px;padding:3px;max-width:190px}

@@ -4,8 +4,17 @@
     --story-nav-icon-size: 48px;
     --story-nav-emblem-size: calc(var(--story-nav-icon-size) - 12px);
     --story-nav-transition: 100ms;
-    --mobile-primary-nav-height: calc(2 * var(--story-nav-icon-size) + 4px);
+    --mobile-primary-nav-height: calc(var(--story-nav-icon-size) + 4px);
     --mobile-nav-height: calc(var(--mobile-primary-nav-height) + env(safe-area-inset-bottom));
+  }
+
+  :root body.mobile-primary-navigation.mobile-story-navigation:is([data-story-nav-count="5"], [data-story-nav-count="6"], [data-story-nav-count="7"], [data-story-nav-count="8"]) {
+    --mobile-primary-nav-height: calc(2 * var(--story-nav-icon-size) + 4px);
+  }
+
+  /* Three across for five or six destinations, so the last row never contains a lone tab. */
+  :root body.mobile-primary-navigation.mobile-story-navigation:is([data-story-nav-count="5"], [data-story-nav-count="6"]) {
+    --story-nav-basis: 33.333%;
   }
 
   @media (max-height: 720px) {
@@ -26,9 +35,8 @@
   :root body.mobile-primary-navigation.mobile-story-navigation #tab-header-bottom {
     --story-nav-left: max(6px, env(safe-area-inset-left));
     --story-nav-right: max(6px, env(safe-area-inset-right));
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: repeat(2, var(--story-nav-icon-size));
+    display: flex;
+    flex-wrap: wrap;
     align-content: start;
     gap: 0;
     min-height: var(--mobile-nav-height);
@@ -43,7 +51,8 @@
     min-width: 0;
     min-height: 44px;
     width: auto;
-    height: 100%;
+    flex: 1 0 var(--story-nav-basis, 25%);
+    height: var(--story-nav-icon-size);
     padding: 0;
     margin: 0;
     justify-content: center;
@@ -173,8 +182,8 @@
     transition: color var(--story-nav-transition);
   }
 
-  /* Paint the shared rails once, above both neighboring frames. */
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom::before {
+  /* Shared rails only align when both rows are full. */
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation[data-story-nav-count="8"]:not(.high-contrast) #tab-header-bottom::before {
     content: '';
     position: absolute;
     inset: 0 var(--story-nav-right) auto var(--story-nav-left);
@@ -187,7 +196,7 @@
     pointer-events: none;
   }
 
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom::after {
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation[data-story-nav-count="8"]:not(.high-contrast) #tab-header-bottom::after {
     content: '';
     position: absolute;
     inset: var(--story-nav-icon-size) var(--story-nav-right) auto var(--story-nav-left);
@@ -223,29 +232,23 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(.nav-locked, [aria-disabled="true"]):hover {
+    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not([aria-disabled="true"]):hover {
       color: #fff1ca;
       border-image-source: var(--portrait-compact-hover);
       background: radial-gradient(ellipse at center, #7c573578, transparent 76%), var(--px-wood-dark), var(--px-stone);
     }
-    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(.nav-locked, [aria-disabled="true"]):hover::after {
+    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not([aria-disabled="true"]):hover::after {
       background-image: var(--story-nav-hover, var(--story-trade-emblem));
       filter: none;
     }
   }
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(.nav-locked, [aria-disabled="true"]):is(:active, [data-story-nav-pressed]) {
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not([aria-disabled="true"]):is(:active, [data-story-nav-pressed]) {
     border-image-source: var(--portrait-compact-pressed);
   }
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(.nav-locked, [aria-disabled="true"]):is(:active, [data-story-nav-pressed])::after {
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not([aria-disabled="true"]):is(:active, [data-story-nav-pressed])::after {
     background-image: var(--story-nav-pressed, var(--story-trade-emblem));
     filter: none;
     transition-duration: 0ms;
-  }
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more).nav-locked {
-    color: #938a7b;
-  }
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more).nav-locked::after {
-    filter: saturate(.63) brightness(.61);
   }
   /* Use the existing trade emblem without shrinking its icon to stretch the outer frame. */
   :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade {
@@ -258,27 +261,12 @@
     clip-path: inset(0 round 5px);
   }
   @media (hover: hover) and (pointer: fine) {
-    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade:hover:not(.nav-locked) {
+    :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade:hover {
       --story-trade-emblem: var(--px-button-art-hover);
     }
   }
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade:is(:active, [data-story-nav-pressed]):not(.nav-locked) {
+  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > #btn-tab-trade:is(:active, [data-story-nav-pressed]) {
     --story-trade-emblem: var(--px-button-art-down);
-  }
-
-  /* A root follows the lower edge of the emblem, leaving the symbol legible behind it. */
-  :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation #tab-header-bottom > :is(.tab-btn, .mobile-nav-more).nav-locked::before {
-    content: '';
-    display: block;
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    background: center / min(100%, 96px) 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23211611' stroke-width='4' stroke-linejoin='round' d='M8 33h8l7 3h8l10 4h15l9-3h12l10-5M25 36l-6 5h-6m35-1 5-5 7-2m9 4 4 4h8'/%3E%3Cpath fill='none' stroke='%236c4c2e' stroke-width='2' stroke-linejoin='round' d='M8 33h8l7 3h8l10 4h15l9-3h12l10-5M25 36l-6 5h-6m35-1 5-5 7-2m9 4 4 4h8'/%3E%3Cpath fill='none' stroke='%23937047' d='M11 32h5l7 3h6m12 4h15l9-3h10l7-4'/%3E%3Cpath fill='%23221a13' d='M71 12h2V9l2-2h6l2 2v3h2v11H71z'/%3E%3Cpath fill='%23c4a16a' d='M74 12V9l2-1h4l2 1v3h-2V10h-4v2zM72 13h12v9H72zm6 2-2 2 1 1v2h2v-2l1-1z' fill-rule='evenodd'/%3E%3C/svg%3E");
-    pointer-events: none;
   }
 
   :root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):focus-visible {

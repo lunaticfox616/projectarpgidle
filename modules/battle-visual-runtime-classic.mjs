@@ -15,7 +15,10 @@ const queue = new BattleEffectQueue({
     get STAGE_CHARACTERS() { return typeof STAGE_CHARACTERS === 'undefined' ? undefined : STAGE_CHARACTERS; },
     get STAGE_STORY_ART() { return STAGE_STORY_ART; }
 }, runtime);
-const damageQueue = new DamageTextQueue({ get performance() { return performance; } }, runtime);
+const damageQueue = new DamageTextQueue({
+    get performance() { return performance; },
+    isBasicHit: name => window.basicMainSplit?.isBasicRune(name) ?? (name === '기본 공격' || !!SKILL_DB[name]?.basicSkill)
+}, runtime);
 const damageRenderer = new DamageTextRenderer({
     get document() { return typeof document === 'undefined' ? undefined : document; },
     get damageNumberFormat() { return window.GameModules.state.game?.settings?.damageNumberFormat; },

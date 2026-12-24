@@ -129,12 +129,6 @@ img[src*="assets/items/pixel-32/"] {
     transition-duration: 0ms;
 }
 
-:root body[data-ui-skin].mobile-primary-navigation.mobile-story-navigation:not(.high-contrast) #tab-header-bottom > :is(.tab-btn, .mobile-nav-more):not(#btn-tab-trade).nav-locked::after {
-    background-image: var(--clean-nav-normal);
-    background-position: center center;
-    filter: saturate(0.45) brightness(0.55);
-}
-
 /* =========================================================================
  * 2. BAG ICON (#btn-combat-gear) UNIFIED WITH BOTTOM UI (#tab-header-bottom)
  *    - Same dark-wood portrait-compact frame, same radial gold glow hover,
@@ -197,7 +191,7 @@ img[src*="assets/items/pixel-32/"] {
  * ========================================================================= */
 /* 3a. Top battlefield opening lesson banner -> sleek translucent dark strip so gameplay stays visible */
 :root body .opening-lesson {
-    background: rgba(14, 11, 9, 0.78);
+    background: rgba(14, 11, 9, 0.95);
     background-clip: border-box;
     backdrop-filter: none;
     transition: opacity 150ms ease;
@@ -327,9 +321,11 @@ img[src*="assets/items/pixel-32/"] {
     border-radius: 8px;
     box-shadow: inset 0 0 0 1px rgba(245, 214, 150, 0.14), 0 12px 32px rgba(0, 0, 0, 0.65);
     padding: 14px 16px;
+    box-sizing: border-box;
+}
+:root body :is(#reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay, #death-overlay) .tutorial-card {
     width: min(368px, calc(100vw - 24px));
     max-height: calc(100dvh - var(--tutorial-bottom, 74px) - 24px);
-    box-sizing: border-box;
 }
 :root body #tutorial-overlay .tutorial-card::before,
 :root body :is(#reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay, #death-overlay) .tutorial-card::before {
@@ -2549,16 +2545,16 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     box-sizing: border-box;
     width: max-content;
     min-width: 0;
-    max-width: min(218px, 96vw);
+    max-width: min(248px, 96vw);
     padding: 5px 7px;
 }
-.split-mini-tip { max-width: 215px; font-size: 11px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.split-mini-tip { font: 400 var(--font-size-ui)/18px var(--font-pixel); font-variant-numeric: tabular-nums; }
 .split-mini-head { display: flex; align-items: center; justify-content: space-between; gap: 5px; color: #e4ecf6; }
-.split-mini-head small { padding: 0 3px; border: 1px solid #586475; border-radius: 3px; color: #c0ccdc; white-space: nowrap; }
+.split-mini-head small { font: inherit; line-height: 16px; padding: 0 3px; border: 1px solid #586475; border-radius: 3px; color: #c0ccdc; white-space: nowrap; }
 .split-mini-stat { color: #cdd7e5; }
 .split-mini-auto .is-on { color: #c0da91; }
 .split-mini-auto .is-off { color: #d0bbb0; }
-.split-mini-foot { color: #bdafa0; font-size: 10px; }
+.split-mini-foot { color: #bdafa0; }
 
 @media (max-width: 720px) {
     #tab-skills #skill-tab-equip :is(.skill-board, .skill-picker, .support-slots) { padding: 7px; min-width: 0; }
@@ -2719,19 +2715,6 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     color: #ded5c6;
     white-space: pre-line;
 }
-
-:root body.mobile-story-navigation #tab-header-bottom > :is(.tab-btn, .mobile-nav-more)[hidden] { display: none !important; }
-:root body.mobile-primary-navigation.mobile-story-navigation.polish-nav-single-row {
-    --mobile-primary-nav-height: calc(var(--story-nav-icon-size) + 4px);
-}
-:root body.mobile-primary-navigation.mobile-story-navigation #tab-header-bottom.is-single-row {
-    grid-template-rows: var(--story-nav-icon-size) !important;
-    grid-template-columns: repeat(var(--nav-visible-cols, 2), minmax(0, 112px)) !important;
-    justify-content: center;
-    column-gap: 6px;
-}
-:root body.mobile-story-navigation #tab-header-bottom.is-single-row::before,
-:root body.mobile-story-navigation #tab-header-bottom.is-single-row::after { display: none !important; }
 
 /* Away-settlement item tooltips follow the active pointer type. */
 :root body.shows-away-result:not(.rignin-away-tooltip-touch) #item-tooltip-box {

@@ -1,14 +1,17 @@
 {
   "hitPhysical": {
-    "label": "근접 타격",
+    "label": "일반 타격",
     "files": [
-      "selected-20261023/hitPhysical-A-e5455c01.wav",
-      "selected-20261023/hitPhysical-D-ad8d03fc.wav"
+      "rignin-combat.wav"
     ],
-    "gain": 0.32,
+    "sliceMs": [
+      0,
+      266
+    ],
+    "gain": 0.41,
     "rate": 1,
     "group": "impact",
-    "cooldown": 110,
+    "cooldown": 98,
     "priority": 0,
     "enabled": true
   },
@@ -113,7 +116,7 @@
       "hitFireBlade-a.wav",
       "hitFireBlade-b.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.21,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
@@ -126,7 +129,7 @@
       "hitFireBurst-a.wav",
       "hitFireBurst-b.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.23,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
@@ -134,15 +137,18 @@
     "enabled": true
   },
   "hitFireBreath": {
-    "label": "화염 숨결·장판",
+    "label": "불길",
     "files": [
-      "hitFireBreath-a.wav",
-      "hitFireBreath-b.wav"
+      "rignin-combat.wav"
     ],
-    "gain": 0.32,
+    "sliceMs": [
+      7769,
+      590
+    ],
+    "gain": 0.34,
     "rate": 1,
     "group": "impact",
-    "cooldown": 180,
+    "cooldown": 206,
     "priority": 0,
     "enabled": true
   },
@@ -152,7 +158,7 @@
       "sounds-20261104/cold-pierce.wav",
       "sounds-20261104/cold-pierce-b.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.43,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
@@ -165,7 +171,7 @@
       "sounds-20261104/cold-burst.wav",
       "sounds-20261104/cold-burst-b.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.47,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
@@ -179,12 +185,15 @@
       "hitLightArc-b.wav",
       "selected-20261023/hitLightArc-C-41a19e22.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.49,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
     "priority": 0,
-    "enabled": true
+    "enabled": true,
+    "sampleGains": {
+      "selected-20261023/hitLightArc-C-41a19e22.wav": 4.2
+    }
   },
   "hitLightBeam": {
     "label": "번개 광선",
@@ -193,12 +202,15 @@
       "hitLightBeam-b.wav",
       "selected-20261023/hitLightBeam-C-6be4484e.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.44,
     "rate": 1,
     "group": "impact",
     "cooldown": 180,
     "priority": 0,
-    "enabled": true
+    "enabled": true,
+    "sampleGains": {
+      "selected-20261023/hitLightBeam-C-6be4484e.wav": 0.4
+    }
   },
   "hitLightBurst": {
     "label": "낙뢰·룬 폭발",
@@ -221,7 +233,7 @@
       "hitChaosCut-b.wav",
       "selected-20261023/hitChaosCut-C-b47d8d1a.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.24,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
@@ -233,7 +245,7 @@
     "files": [
       "selected-20261023/hitChaosPulse-A-7ba23fbd.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.21,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
@@ -241,15 +253,18 @@
     "enabled": true
   },
   "hitVenom": {
-    "label": "독·카오스 투척",
+    "label": "맹독",
     "files": [
-      "hitVenom-a.wav",
-      "hitVenom-b.wav"
+      "rignin-combat.wav"
     ],
-    "gain": 0.32,
+    "sliceMs": [
+      7384,
+      365
+    ],
+    "gain": 0.33,
     "rate": 1,
     "group": "impact",
-    "cooldown": 110,
+    "cooldown": 134,
     "priority": 0,
     "enabled": true
   },
@@ -260,7 +275,7 @@
       "hitFlask-b.wav",
       "selected-20261023/hitFlask-D-08bfef8a.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.42,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
@@ -273,7 +288,7 @@
       "sounds-20261108/flask-arcane.wav",
       "sounds-20261108/flask-shatter.wav"
     ],
-    "gain": 0.32,
+    "gain": 0.41,
     "rate": 1,
     "group": "impact",
     "cooldown": 110,
@@ -281,13 +296,15 @@
     "enabled": true
   },
   "bellToll": {
-    "label": "거둬 가는 종 울림",
+    "label": "거둬 가는 종",
     "files": [
-      "sounds-20261110/09-wave-comfort-04-quiet-ring.wav",
-      "sounds-20261110/09-wave-comfort-05-light-bass.wav",
-      "sounds-20261110/09-wave-comfort-10-repeat.wav"
+      "rignin-skills.wav"
     ],
-    "gain": 0.20,
+    "sliceMs": [
+      16247,
+      1370
+    ],
+    "gain": 0.33,
     "rate": 1,
     "group": "bellToll",
     "cooldown": 100,
@@ -319,7 +336,10 @@
     "group": "death",
     "cooldown": 160,
     "priority": 0,
-    "enabled": true
+    "enabled": true,
+    "sampleGains": {
+      "kill-a.wav": 0.51
+    }
   },
   "potBreak": {
     "label": "항아리 파괴",
@@ -369,19 +389,22 @@
       "lootMajor-a.wav",
       "selected-20261023/lootMajor-C-fbc10eea.wav"
     ],
-    "gain": 0.6,
+    "gain": 0.26,
     "rate": 1,
     "group": "lootMajor",
     "cooldown": 1600,
     "priority": 2,
-    "enabled": true
+    "enabled": true,
+    "sampleGains": {
+      "selected-20261023/lootMajor-C-fbc10eea.wav": 1.25
+    }
   },
   "levelUp": {
     "label": "레벨업",
     "files": [
       "selected-20261023/levelUp-baseline-9cda3f22.wav"
     ],
-    "gain": 0.4,
+    "gain": 0.27,
     "rate": 1,
     "group": "level",
     "cooldown": 2500,
@@ -390,13 +413,19 @@
   },
   "killBoss": {
     "label": "보스 처치",
-    "files": [],
-    "gain": 0.5,
+    "files": [
+      "rignin-combat.wav"
+    ],
+    "sliceMs": [
+      5076,
+      1490
+    ],
+    "gain": 0.36,
     "rate": 1,
     "group": "boss",
-    "cooldown": 1600,
+    "cooldown": 2100,
     "priority": 2,
-    "enabled": false
+    "enabled": true
   },
   "returnWarp": {
     "label": "귀환",
@@ -424,37 +453,50 @@
     "enabled": true
   },
   "hitCritical": {
-    "label": "강한 타격",
+    "label": "치명타",
     "files": [
-      "sounds-20261104/heavy-dull.wav",
-      "sounds-20261104/heavy-dull-b.wav"
+      "rignin-combat.wav"
     ],
-    "gain": 0.43,
+    "sliceMs": [
+      286,
+      480
+    ],
+    "gain": 0.44,
     "rate": 1,
     "group": "impact",
-    "cooldown": 110,
-    "priority": 0,
+    "cooldown": 126,
+    "priority": 1,
     "enabled": true
   },
   "killElite": {
     "label": "정예 처치",
-    "files": [],
-    "gain": 0.42,
+    "files": [
+      "rignin-combat.wav"
+    ],
+    "sliceMs": [
+      4244,
+      812
+    ],
+    "gain": 0.39,
     "rate": 1,
-    "group": "death",
-    "cooldown": 160,
+    "group": "elite",
+    "cooldown": 520,
     "priority": 1,
-    "enabled": false
+    "enabled": true
   },
   "bossEntrance": {
     "label": "보스 등장",
     "files": [
-      "selected-20261023/bossEntrance-A-ab7c1057.wav"
+      "rignin-combat.wav"
     ],
-    "gain": 0.5,
+    "sliceMs": [
+      786,
+      2720
+    ],
+    "gain": 0.39,
     "rate": 1,
     "group": "bossEntrance",
-    "cooldown": 3000,
+    "cooldown": 3400,
     "priority": 2,
     "enabled": true
   },
@@ -463,7 +505,7 @@
     "files": [
       "selected-20261023/stageClear-D-9880bc59.wav"
     ],
-    "gain": 0.44,
+    "gain": 0.22,
     "rate": 1,
     "group": "stageClear",
     "cooldown": 3000,
@@ -475,7 +517,7 @@
     "files": [
       "sounds-20261105/player-death.wav"
     ],
-    "gain": 0.6,
+    "gain": 0.42,
     "rate": 1,
     "group": "playerDeath",
     "cooldown": 2000,
@@ -495,34 +537,48 @@
     "enabled": true
   },
   "craftStart": {
-    "label": "제작 시작",
+    "label": "세공 준비",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      2010,
+      297
+    ],
+    "gain": 0.27,
     "rate": 1,
-    "gain": 0.4,
-    "group": "craftStart",
-    "cooldown": 150,
+    "group": "prep",
+    "cooldown": 280,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "craftSuccess": {
     "label": "제작 성공",
     "rate": 1,
-    "gain": 0.4,
+    "gain": 0.16,
     "group": "craftSuccess",
     "cooldown": 150,
     "priority": 1,
-    "files": ["selected-20261106/craftSuccess-low.wav"],
+    "files": [
+      "selected-20261106/craftSuccess-low.wav"
+    ],
     "enabled": true
   },
   "craftFailure": {
-    "label": "제작 실패·무효",
+    "label": "제작 실패",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      2788,
+      368
+    ],
+    "gain": 0.36,
     "rate": 1,
-    "gain": 0.4,
-    "group": "craftFailure",
-    "cooldown": 150,
+    "group": "craft",
+    "cooldown": 180,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "gemSocket": {
     "label": "젬·룬 장착",
@@ -537,14 +593,20 @@
     "enabled": true
   },
   "itemEquip": {
-    "label": "장비 착용",
+    "label": "금속 장비 장착",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      3176,
+      315
+    ],
+    "gain": 0.42,
     "rate": 1,
-    "gain": 0.4,
     "group": "itemEquip",
-    "cooldown": 150,
+    "cooldown": 115,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "itemDismantle": {
     "label": "장비 분해",
@@ -553,58 +615,90 @@
     "group": "itemDismantle",
     "cooldown": 150,
     "priority": 1,
-    "files": ["selected-20261106/itemDismantle.wav"],
+    "files": [
+      "selected-20261106/itemDismantle.wav"
+    ],
     "enabled": true
   },
   "riftOpen": {
-    "label": "대균열 개방",
+    "label": "균열 개방",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      2320,
+      1060
+    ],
+    "gain": 0.37,
     "rate": 1,
-    "gain": 0.4,
-    "group": "riftOpen",
-    "cooldown": 150,
+    "group": "rift",
+    "cooldown": 1290,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "riftGaugeFull": {
-    "label": "대균열 게이지 완성",
-    "rate": 1,
+    "label": "균열 소탕",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      3400,
+      690
+    ],
     "gain": 0.4,
-    "group": "riftGaugeFull",
-    "cooldown": 150,
+    "rate": 0.84,
+    "group": "riftClear",
+    "cooldown": 1300,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "colonyWave": {
-    "label": "군락지 다음 공세",
+    "label": "군락지 공세",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      4110,
+      607
+    ],
+    "gain": 0.36,
     "rate": 1,
-    "gain": 0.4,
     "group": "colonyWave",
-    "cooldown": 150,
+    "cooldown": 1000,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "colonyCoreHit": {
     "label": "군락지 핵 피격",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      4737,
+      341
+    ],
+    "gain": 0.37,
     "rate": 1,
-    "gain": 0.4,
-    "group": "colonyCoreHit",
-    "cooldown": 150,
+    "group": "colonyCore",
+    "cooldown": 520,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "colonyFailure": {
-    "label": "군락지 파괴·실패",
+    "label": "군락지 핵 파괴",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      5098,
+      1155
+    ],
+    "gain": 0.41,
     "rate": 1,
-    "gain": 0.4,
     "group": "colonyFailure",
-    "cooldown": 150,
-    "priority": 1,
-    "files": [],
-    "enabled": false
+    "cooldown": 1920,
+    "priority": 2,
+    "enabled": true
   },
   "fishBite": {
     "label": "낚시 입질",
@@ -613,7 +707,9 @@
     "group": "fishBite",
     "cooldown": 150,
     "priority": 1,
-    "files": ["selected-20261106/fishBite.wav"],
+    "files": [
+      "selected-20261106/fishBite.wav"
+    ],
     "enabled": true
   },
   "fishCatch": {
@@ -643,47 +739,63 @@
   "uiConfirm": {
     "label": "확인·구매",
     "rate": 1,
-    "gain": 0.4,
+    "gain": 0.52,
     "group": "uiConfirm",
     "cooldown": 150,
     "priority": 1,
-    "files": ["selected-20261106/uiConfirm.wav"],
+    "files": [
+      "selected-20261106/uiConfirm.wav"
+    ],
     "enabled": true
   },
   "uiCancel": {
     "label": "취소·닫기",
     "rate": 1,
-    "gain": 0.4,
+    "gain": 0.58,
     "group": "uiCancel",
     "cooldown": 150,
     "priority": 1,
-    "files": ["selected-20261106/uiCancel-low.wav"],
+    "files": [
+      "selected-20261106/uiCancel-low.wav"
+    ],
     "enabled": true
   },
   "uiDanger": {
-    "label": "실행 불가·경고",
+    "label": "주의",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      7994,
+      242
+    ],
+    "gain": 0.31,
     "rate": 1,
-    "gain": 0.4,
     "group": "uiDanger",
-    "cooldown": 150,
+    "cooldown": 200,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "uiSuccess": {
-    "label": "해금·완료 알림",
+    "label": "확인 완료",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      8256,
+      283
+    ],
+    "gain": 0.53,
     "rate": 1,
-    "gain": 0.4,
     "group": "uiSuccess",
-    "cooldown": 150,
+    "cooldown": 176,
     "priority": 1,
-    "files": [],
-    "enabled": false
+    "enabled": true
   },
   "inventoryMetal": {
     "label": "금속 · 철걱",
     "rate": 1,
-    "gain": 0.7,
+    "gain": 0.39,
     "group": "inventory",
     "cooldown": 45,
     "priority": 1,
@@ -708,7 +820,7 @@
   "inventoryLeather": {
     "label": "가죽 · 낮은 펄럭",
     "rate": 1,
-    "gain": 0.7,
+    "gain": 0.34,
     "group": "inventory",
     "cooldown": 45,
     "priority": 1,
@@ -751,6 +863,678 @@
     "rate": 1,
     "group": "stumpFrame",
     "cooldown": 300,
+    "priority": 1,
+    "enabled": true
+  },
+  "guard": {
+    "label": "막기와 비껴냄",
+    "files": [
+      "rignin-combat.wav"
+    ],
+    "sliceMs": [
+      3526,
+      395
+    ],
+    "gain": 0.3,
+    "rate": 1,
+    "group": "hurt",
+    "cooldown": 260,
+    "priority": 1,
+    "enabled": true
+  },
+  "dash": {
+    "label": "빠른 이동",
+    "files": [
+      "rignin-combat.wav"
+    ],
+    "sliceMs": [
+      3941,
+      283
+    ],
+    "gain": 0.28,
+    "rate": 1,
+    "group": "movement",
+    "cooldown": 240,
+    "priority": 0,
+    "enabled": true
+  },
+  "phaseBreak": {
+    "label": "보스 단계 전환",
+    "files": [
+      "rignin-combat.wav"
+    ],
+    "sliceMs": [
+      6586,
+      778
+    ],
+    "gain": 0.43,
+    "rate": 1,
+    "group": "phase",
+    "cooldown": 960,
+    "priority": 2,
+    "enabled": true
+  },
+  "spirit": {
+    "label": "영혼 흡수",
+    "files": [
+      "rignin-combat.wav"
+    ],
+    "sliceMs": [
+      8379,
+      804
+    ],
+    "gain": 0.32,
+    "rate": 1,
+    "group": "spirits",
+    "cooldown": 550,
+    "priority": 1,
+    "enabled": true
+  },
+  "cleave": {
+    "label": "내려베기",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      0,
+      585
+    ],
+    "gain": 0.35,
+    "rate": 1,
+    "group": "cleave",
+    "cooldown": 155,
+    "priority": 0,
+    "enabled": true
+  },
+  "whirl": {
+    "label": "회오리",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      605,
+      521
+    ],
+    "gain": 0.37,
+    "rate": 1,
+    "group": "whirl",
+    "cooldown": 280,
+    "priority": 0,
+    "enabled": true
+  },
+  "pierce": {
+    "label": "관통 사격",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      1146,
+      405
+    ],
+    "gain": 0.36,
+    "rate": 1,
+    "group": "pierce",
+    "cooldown": 171,
+    "priority": 0,
+    "enabled": true
+  },
+  "viper": {
+    "label": "독사의 춤",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      1571,
+      736
+    ],
+    "gain": 0.39,
+    "rate": 1,
+    "group": "viper",
+    "cooldown": 390,
+    "priority": 1,
+    "enabled": true
+  },
+  "timeSlash": {
+    "label": "시간의 사선",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      2327,
+      582
+    ],
+    "gain": 0.4,
+    "rate": 1,
+    "group": "timeSlash",
+    "cooldown": 350,
+    "priority": 1,
+    "enabled": true
+  },
+  "voidCut": {
+    "label": "공허 가르기",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      2929,
+      1050
+    ],
+    "gain": 0.38,
+    "rate": 1,
+    "group": "voidCut",
+    "cooldown": 480,
+    "priority": 1,
+    "enabled": true
+  },
+  "descent": {
+    "label": "강림",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      3999,
+      1750
+    ],
+    "gain": 0.37,
+    "rate": 1,
+    "group": "descent",
+    "cooldown": 646,
+    "priority": 1,
+    "enabled": true
+  },
+  "blizzard": {
+    "label": "난타 눈보라",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      5769,
+      1220
+    ],
+    "gain": 0.39,
+    "rate": 1,
+    "group": "blizzard",
+    "cooldown": 755,
+    "priority": 1,
+    "enabled": true
+  },
+  "freeze": {
+    "label": "빙결 침식",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      7009,
+      1120
+    ],
+    "gain": 0.38,
+    "rate": 1,
+    "group": "freeze",
+    "cooldown": 675,
+    "priority": 1,
+    "enabled": true
+  },
+  "frostWave": {
+    "label": "서리 파동",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      8149,
+      748
+    ],
+    "gain": 0.38,
+    "rate": 1,
+    "group": "frostWave",
+    "cooldown": 417,
+    "priority": 1,
+    "enabled": true
+  },
+  "absoluteZero": {
+    "label": "절대 영도",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      8917,
+      1760
+    ],
+    "gain": 0.38,
+    "rate": 1,
+    "group": "absoluteZero",
+    "cooldown": 916,
+    "priority": 1,
+    "enabled": true
+  },
+  "iceFlask": {
+    "label": "과냉각 혼합물",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      10697,
+      970
+    ],
+    "gain": 0.39,
+    "rate": 1,
+    "group": "iceFlask",
+    "cooldown": 480,
+    "priority": 1,
+    "enabled": true
+  },
+  "fork": {
+    "label": "천뢰 분기",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      11687,
+      540
+    ],
+    "gain": 0.37,
+    "rate": 1,
+    "group": "fork",
+    "cooldown": 240,
+    "priority": 1,
+    "enabled": true
+  },
+  "meteor": {
+    "label": "유성 낙화",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      12247,
+      2600
+    ],
+    "gain": 0.36,
+    "rate": 1,
+    "group": "meteor",
+    "cooldown": 1220,
+    "priority": 1,
+    "enabled": true
+  },
+  "baptism": {
+    "label": "불의 세례",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      14867,
+      1360
+    ],
+    "gain": 0.38,
+    "rate": 1,
+    "group": "baptism",
+    "cooldown": 443,
+    "priority": 1,
+    "enabled": true
+  },
+  "fieldBell": {
+    "label": "망자의 종",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      0,
+      1400
+    ],
+    "gain": 0.38,
+    "rate": 1,
+    "group": "fieldBell",
+    "cooldown": 900,
+    "priority": 1,
+    "enabled": true
+  },
+  "bellBreach": {
+    "label": "망자의 종 난입",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      1420,
+      880
+    ],
+    "gain": 0.41,
+    "rate": 1,
+    "group": "breach",
+    "cooldown": 980,
+    "priority": 2,
+    "enabled": true
+  },
+  "seal": {
+    "label": "봉인함",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      6273,
+      507
+    ],
+    "gain": 0.42,
+    "rate": 1,
+    "group": "field",
+    "cooldown": 500,
+    "priority": 1,
+    "enabled": true
+  },
+  "hatch": {
+    "label": "알집 부화",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      6800,
+      594
+    ],
+    "gain": 0.36,
+    "rate": 1,
+    "group": "field",
+    "cooldown": 500,
+    "priority": 1,
+    "enabled": true
+  },
+  "ambush": {
+    "label": "매복 흔적",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      7414,
+      410
+    ],
+    "gain": 0.37,
+    "rate": 1,
+    "group": "field",
+    "cooldown": 500,
+    "priority": 1,
+    "enabled": true
+  },
+  "mirror": {
+    "label": "잔향 거울",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      3400,
+      690
+    ],
+    "gain": 0.38,
+    "rate": 1,
+    "group": "field",
+    "cooldown": 500,
+    "priority": 1,
+    "enabled": true
+  },
+  "gate": {
+    "label": "천문도 입장",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      7844,
+      571
+    ],
+    "gain": 0.41,
+    "rate": 1,
+    "group": "gate",
+    "cooldown": 650,
+    "priority": 1,
+    "enabled": true
+  },
+  "incense": {
+    "label": "향로구름",
+    "files": [
+      "rignin-combat.wav"
+    ],
+    "sliceMs": [
+      7769,
+      590
+    ],
+    "gain": 0.33,
+    "rate": 0.78,
+    "group": "incense",
+    "cooldown": 440,
+    "priority": 1,
+    "enabled": true
+  },
+  "timeWarp": {
+    "label": "시간 가속",
+    "files": [
+      "rignin-skills.wav"
+    ],
+    "sliceMs": [
+      2327,
+      582
+    ],
+    "gain": 0.32,
+    "rate": 0.72,
+    "group": "timeWarp",
+    "cooldown": 850,
+    "priority": 1,
+    "enabled": true
+  },
+  "holyMist": {
+    "label": "신성한 안개",
+    "files": [
+      "rignin-combat.wav"
+    ],
+    "sliceMs": [
+      8379,
+      804
+    ],
+    "gain": 0.32,
+    "rate": 0.78,
+    "group": "mist",
+    "cooldown": 580,
+    "priority": 1,
+    "enabled": true
+  },
+  "singularity": {
+    "label": "특이점 분리",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      2320,
+      1060
+    ],
+    "gain": 0.36,
+    "rate": 1.24,
+    "group": "singularity",
+    "cooldown": 578,
+    "priority": 1,
+    "enabled": true
+  },
+  "pact": {
+    "label": "계약",
+    "files": [
+      "rignin-field.wav"
+    ],
+    "sliceMs": [
+      1420,
+      880
+    ],
+    "gain": 0.34,
+    "rate": 0.86,
+    "group": "pact",
+    "cooldown": 540,
+    "priority": 1,
+    "enabled": true
+  },
+  "lootUnique": {
+    "label": "고유 장비 착지",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      0,
+      1990
+    ],
+    "gain": 0.61,
+    "rate": 1,
+    "group": "unique",
+    "cooldown": 1700,
+    "priority": 3,
+    "enabled": true
+  },
+  "temperStrike": {
+    "label": "모루 타격",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      2327,
+      441
+    ],
+    "gain": 0.4,
+    "rate": 1,
+    "group": "craft",
+    "cooldown": 140,
+    "priority": 1,
+    "enabled": true
+  },
+  "threadPluck": {
+    "label": "실타래 착지",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      3511,
+      324
+    ],
+    "gain": 0.36,
+    "rate": 1,
+    "group": "thread",
+    "cooldown": 290,
+    "priority": 1,
+    "enabled": true
+  },
+  "threadRing": {
+    "label": "희귀 실타래 착지",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      3855,
+      603
+    ],
+    "gain": 0.42,
+    "rate": 1,
+    "group": "threadRare",
+    "cooldown": 430,
+    "priority": 1,
+    "enabled": true
+  },
+  "threadChord": {
+    "label": "실타래 완성",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      4478,
+      1112
+    ],
+    "gain": 0.44,
+    "rate": 1,
+    "group": "set",
+    "cooldown": 910,
+    "priority": 2,
+    "enabled": true
+  },
+  "craftHigh": {
+    "label": "상급 제작 결과",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      5610,
+      648
+    ],
+    "gain": 0.49,
+    "rate": 1,
+    "group": "craftHigh",
+    "cooldown": 480,
+    "priority": 2,
+    "enabled": true
+  },
+  "goldenKnot": {
+    "label": "황금 세공",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      6278,
+      1305
+    ],
+    "gain": 0.56,
+    "rate": 1,
+    "group": "goldenKnot",
+    "cooldown": 910,
+    "priority": 3,
+    "enabled": true
+  },
+  "trade": {
+    "label": "상점 구매",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      7603,
+      371
+    ],
+    "gain": 0.33,
+    "rate": 1,
+    "group": "shop",
+    "cooldown": 190,
+    "priority": 1,
+    "enabled": true
+  },
+  "mapPage": {
+    "label": "지도 펼치기",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      8559,
+      191
+    ],
+    "gain": 0.28,
+    "rate": 1,
+    "group": "ui",
+    "cooldown": 100,
+    "priority": 1,
+    "enabled": true
+  },
+  "forgeWake": {
+    "label": "잿불 화로",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      2327,
+      441
+    ],
+    "gain": 0.36,
+    "rate": 0.79,
+    "group": "field",
+    "cooldown": 500,
+    "priority": 1,
+    "enabled": true
+  },
+  "fieldReward": {
+    "label": "사건 보상",
+    "files": [
+      "rignin-treasure.wav"
+    ],
+    "sliceMs": [
+      5610,
+      648
+    ],
+    "gain": 0.37,
+    "rate": 0.83,
+    "group": "fieldReward",
+    "cooldown": 830,
     "priority": 1,
     "enabled": true
   }

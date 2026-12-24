@@ -1,6 +1,6 @@
 import { isMobilePrimaryNavigationEnabled } from './tab-navigation-queries.mjs';
 import { listenView } from './view-events.mjs';
-import { MOBILE_STORY_NAV_IDS, teardownMobilePrimaryNavigation, ensureMobilePrimaryNavigation, renderMobileMenuGroups, syncMobilePrimaryNavigationState, restoreMobileMenuFocus, renderTabOrderSettings } from './tab-mobile-menu.mjs';
+import { MOBILE_STORY_NAV_IDS, teardownMobilePrimaryNavigation, ensureMobilePrimaryNavigation, renderMobileMenuGroups, syncMobilePrimaryNavigationState, syncStoryContentLock, restoreMobileMenuFocus, renderTabOrderSettings } from './tab-mobile-menu.mjs';
 
 export function getTabButtonFromTarget(runtime, target) {
     return target && target.closest ? target.closest('.tab-header .tab-btn') : null;
@@ -236,12 +236,11 @@ export function onTabHeaderClickCapture(runtime, event) {
 
 function notifyStoryNavigationLock(runtime, event) {
     if (!runtime.deps.document.body.classList.contains('mobile-story-navigation')) return false;
-    const button = event.target.closest?.('#tab-header-bottom > .nav-locked, #btn-combat-gear.nav-locked');
+    const button = event.target.closest?.('#btn-combat-gear.nav-locked');
     if (!button) return false;
     event.preventDefault();
     event.stopPropagation();
-    const tabId = button.id === 'btn-combat-gear' ? 'tab-items' : button.id.slice(4);
-    runtime.handlers.notifyLockedTab(tabId, true);
+    runtime.handlers.notifyLockedTab('tab-items', true);
     return true;
 }
 
@@ -312,10 +311,26 @@ function syncBottomHeader(runtime, bottomHeader) {
         const button = document.getElementById(id);
         if (button) bottomHeader.appendChild(button);
     }
-    let hasBottomTabs = bottomHeader.children.length > 0;
-    bottomHeader.style.display = hasBottomTabs ? (story ? 'grid' : 'flex') : 'none';
+    const hasBottomTabs = bottomHeader.children.length > 0;
+    bottomHeader.style.display = hasBottomTabs ? 'flex' : 'none';
     runtime.deps.document.body.classList.toggle('has-bottom-tabs', hasBottomTabs);
+    if (!syncStoryDock(runtime)) updateBottomTabSpacing(runtime);
+}
+
+/** Reflow after both tab placement and unlock changes, before the HUD measures its available space. */
+export function syncStoryDock(runtime) {
+    const { document } = runtime.deps;
+    const more = document.getElementById('btn-mobile-nav-more');
+    if (!more) return false;
+    syncStoryContentLock(runtime, more);
+    const body = document.body;
+    if (!body.classList.contains('mobile-story-navigation')) return false;
+    const buttons = document.getElementById('tab-header-bottom').children;
+    const count = Array.from(buttons).filter(button => !button.hidden && button.style.display !== 'none' && !button.hasAttribute('data-content-locked')).length;
+    if (body.dataset.storyNavCount === String(count)) return false;
+    body.dataset.storyNavCount = String(count);
     updateBottomTabSpacing(runtime);
+    return true;
 }
 
 function refreshOrderSettings(runtime, force) {

@@ -44,11 +44,12 @@ function itemSoundKind(item) {
     if (types.has('evasion')) return 'inventoryLeather';
     return 'inventoryCloth';
 }
-const playUiFeedbackSound = kind => audio.play(kind);
+const playUiFeedbackSound = audio.play;
 playUiFeedbackSound.inventory = (item, phase) => {
     if (!item || !audio.ready()) return;
     if (phase === 'equip' && bagItems.isJewel(item)) return;
-    audio.playInventory(itemSoundKind(item), phase);
+    const sound = itemSoundKind(item);
+    audio.playInventory(phase === 'equip' && sound === 'inventoryMetal' ? 'itemEquip' : sound, phase);
 };
 playUiFeedbackSound.syncSettings = () => { audio.syncSettings(); syncVolumeControl(); };
 playUiFeedbackSound.context = audio.context;
@@ -61,5 +62,7 @@ playUiFeedbackSound.disposeControls = installFeedbackAudioControls({ document, w
 });
 // Stop BGM first: both players share this device. Closing it is a bootstrap lifecycle operation.
 playUiFeedbackSound.dispose = () => { playUiFeedbackSound.disposeControls(); return audio.dispose(); };
-const playLootDropSound = major => { if (major) playUiFeedbackSound('lootMajor'); };
+const playLootDropSound = (major, unique = false) => {
+    if (unique || major) playUiFeedbackSound(unique ? 'lootUnique' : 'lootMajor');
+};
 safeExposeGlobals({ playUiFeedbackSound, playLootDropSound });

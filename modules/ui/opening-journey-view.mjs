@@ -58,9 +58,19 @@ function initialize(runtime) {
     runtime.state.LESSON_TITLES = Object.freeze({ rise: '깨어나기', move: '움직이기', attack: '하켄 구하기', go: '하켄 구하기', pickup: '무기 줍기', equip: '무기 장착하기', auto: '자동 사냥' });
 }
 
+// A floor drop and a weapon still in flight both need live combat to reach the bag.
+function holdingFirstEquipmentLesson(runtime) {
+    const { hintEl, owner } = runtime.state;
+    if (!hintEl || hintEl.hidden || owner !== runtime.deps.game) return false;
+    if (hintEl.dataset.step === 'system:tab-items') return true;
+    if (hintEl.dataset.step !== 'equip' || owner.starterWeaponTutorialPending == null) return false;
+    return owner.inventory.some(item => item && item.id === owner.starterWeaponTutorialPending);
+}
+
 function OpeningJourneyViewApi(runtime) {
     const api = {
         holds: runtime.handlers.holds,
+        equipmentPrompt: () => holdingFirstEquipmentLesson(runtime),
         hushes: runtime.handlers.hushes,
         lying: runtime.handlers.lying,
         afterStartPick: runtime.handlers.afterStartPick,
@@ -87,5 +97,4 @@ function disposeOpeningJourneyView(runtime) {
     runtime.state.wakeEl?.remove();
     runtime.state.hintEl = runtime.state.wakeEl = null;
     runtime.deps.document.getElementById('btn-act-exploration-auto')?.classList.remove('is-opening-glow');
-    runtime.deps.document.getElementById('tab-battle')?.style.removeProperty('--lesson-bottom');
 }

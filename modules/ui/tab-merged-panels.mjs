@@ -1,6 +1,7 @@
 import { MERGED_TAB_GROUPS } from './tab-definitions.mjs';
-import { isTabSurfaceAvailable, getSelectedMergedTabId, isNotiEnabled, isMergedTabAvailable, resolveRenderedTabId, getMergedTabGroup, isMobileStoryNavigation } from './tab-navigation-queries.mjs';
-import { MOBILE_STORY_NAV_IDS, syncMobilePrimaryNavigationState, syncNavButtonVisibility } from './tab-mobile-menu.mjs';
+import { isTabSurfaceAvailable, getSelectedMergedTabId, isNotiEnabled, isMergedTabAvailable, resolveRenderedTabId, getMergedTabGroup } from './tab-navigation-queries.mjs';
+import { syncMobilePrimaryNavigationState, syncNavButtonVisibility } from './tab-mobile-menu.mjs';
+import { syncStoryDock } from './tab-header-layout.mjs';
 import { listenView, releaseViewTarget } from './view-events.mjs';
 import { scheduleViewFrame } from './view-frames.mjs';
 import { syncBodyMarks } from '../browser/body-marks.mjs';
@@ -251,13 +252,13 @@ function rememberMergedTabSelection(runtime, groupKey, tabId) {
 
 export function syncMergedTabLauncherVisibility(runtime) {
     runtime.deps.contentUnlockUi.sync();
-    const story = isMobileStoryNavigation(runtime);
     Object.values(MERGED_TAB_GROUPS).forEach(group => {
         let launcher = runtime.deps.document.getElementById('btn-' + group.launcher);
         if (!launcher) return;
         const unlocked = group.tabs.some(runtime.handlers.isMergedTabAvailable);
-        syncNavButtonVisibility(launcher, unlocked, story && MOBILE_STORY_NAV_IDS.includes(launcher.id) && !unlocked);
+        syncNavButtonVisibility(launcher, unlocked);
     });
+    syncStoryDock(runtime);
 }
 
 export function syncMergedTabLauncherState(runtime) {
@@ -292,7 +293,7 @@ export function openMergedTabPicker(runtime, event, groupKey) {
 
 function openStoryDockTab(runtime, button, tabId) {
     if (tabId === 'tab-trade' || !button?.matches('#tab-header-bottom > .tab-btn') || !runtime.deps.document.body.classList.contains('mobile-story-navigation')) return false;
-    if (button.classList.contains('nav-locked')) runtime.handlers.notifyLockedTab(tabId);
+    if (!isTabSurfaceAvailable(runtime, tabId)) runtime.handlers.notifyLockedTab(tabId);
     else (0, runtime.deps.switchTab)(tabId);
     return true;
 }

@@ -36,7 +36,7 @@ export function getStaticRenderContext(runtime) {
 
 export function syncStaticTradeButton(runtime) {
     const tradeButton = runtime.deps.document.getElementById('btn-tab-trade'); // 거래 창의 메뉴 단추(2026-11-06): 열 칸이 하나라도 있으면 보인다
-    // The merged launcher owns both visibility and the lock state of its fixed portrait cell.
+    // 세로 메뉴는 거래 창에서 실제로 열 수 있는 하위 탭을 기준으로 표시한다.
     if (!tradeButton || runtime.deps.document.body.classList.contains('mobile-story-navigation')) return;
     tradeButton.style.display = runtime.deps.contentProgression.canOpen('tab-trade') ? 'flex' : 'none';
 }
