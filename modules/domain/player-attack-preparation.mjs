@@ -1,3 +1,4 @@
+import { divineCast } from './divine-strikes.mjs';
 import { beginStoryCast } from './story-actions.mjs';
 // Ordered combat stages. c is cast-local; h is contact-local; dependencies are explicit at the classic boundary.
 
@@ -154,6 +155,7 @@ function readTalentAttackMultiplier(c) {
 
 function queueInitialCast(c) {
     if (!c.isStageReplay) {
+        divineCast(c);
         c.deps.queuePlayerAttackSequence(c.pStats, c.pendingStages, {
             storyCast: beginStoryCast(c),
             skillName: c.skillName, forcedCrit: c.isCrit, forcedElement: c.swingElement, stageCount: c.stageCount,

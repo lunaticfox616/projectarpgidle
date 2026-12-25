@@ -1,6 +1,6 @@
 // 천문도 아래 띠의 셋째 카드(아틀라스 개편 D1): 진행. 머리의 두 쪽(진행, 지난 결과)을 오간다. 진행 쪽은 지도 첫 완료 막대(50곳), 보스 칸(10곳),
 // 세계수 씨앗, 자동 지도. 지난 결과 쪽은 마지막 지도의 결과(장비 상자, 지침, 발견). 새 결과가 생기면 처음 볼 때 그 쪽이 열린다.
-import { ledger, nodeName, tierLabel } from './atlas-view-model.mjs';
+import { ledger, nodeName, tierLabel, repeatPlan } from './atlas-view-model.mjs';
 import { highlightStrip } from '../rendering/loot-highlights.mjs';
 import { givenHtml, boxesHtml, receiptHtml, overflowHtml, failureHtml, resultMemoryHtml, resultMaterialsHtml, resultNotes } from './atlas-view-results.mjs';
 import { esc } from './atlas-view-pick.mjs';
@@ -42,6 +42,13 @@ function resultTierHtml(runtime, result, node) {
 /** 결과 판의 말: 완료, 직접 닫은 지도는 지도 포기, 마지막 포털을 쓴 지도는 포털 소진, 구분 없이 기록된 이전 결과와 나이테 원정은 실패. */
 const RESULT_PLATES = { abandoned: '지도 포기', portals: '포털 소진' };
 
+function repeatHtml(runtime) {
+    const plan = repeatPlan(runtime);
+    if (!plan) return '';
+    if (plan.reason) return `<small class="atlas-muted">${esc(runtime, plan.reason)}</small>`;
+    return `<button type="button" class="as-mini as-repeat" onclick="atlasUi.prepareRepeat()">${esc(runtime, plan.label)}</button>`;
+}
+
 /** 지난 결과 쪽: 머리 줄(지도와 등급, 완료나 실패, 첫 완료 같은 표시), 받은 지침, 장비 상자, 기억, 후반 재료, 이번 판의 발견과 재화. */
 export function resultBodyHtml(runtime) {
     const result = ledger(runtime).lastResult, done = result.outcome === 'complete', node = runtime.deps.atlas.node(result.nodeId);
@@ -49,7 +56,7 @@ export function resultBodyHtml(runtime) {
         : result.triad ? runtime.deps._t('세 별의 약속 {n}/3', {n:result.triad}) : '';
     const tier = resultTierHtml(runtime, result, node), notes = resultNotes(runtime, result), plate = done ? '완료' : RESULT_PLATES[result.closeReason] || '실패';
     return `<div class="as-result${done ? '' : ' is-failed'}"><p class="as-result-head"><strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(nodeName(runtime, result.nodeId)))}${tier}</strong>
-            <span class="as-plate is-${done ? 'complete' : 'failed'}">${esc(runtime, runtime.deps._t(plate))}</span>${notes ? `<small>${(0, runtime.deps.escapeHTML)(notes)}</small>` : ''}</p>
+            <span class="as-plate is-${done ? 'complete' : 'failed'}">${esc(runtime, runtime.deps._t(plate))}</span>${repeatHtml(runtime)}${notes ? `<small>${(0, runtime.deps.escapeHTML)(notes)}</small>` : ''}</p>
             ${triad ? `<p class="as-line as-triad"><b>${esc(runtime,triad)}</b></p>` : ''}
             ${highlightStrip(runtime.deps.game.sessionHighlights,runtime.deps)}${done ? overflowHtml(runtime, result) : failureHtml(runtime, result)}${givenHtml(runtime, result)}${boxesHtml(runtime, result.boxes)}${resultMemoryHtml(runtime, result)}${resultMaterialsHtml(runtime, result)}${receiptHtml(runtime, result.loot)}</div>`;
 }

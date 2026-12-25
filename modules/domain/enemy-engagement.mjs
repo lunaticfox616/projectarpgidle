@@ -1,3 +1,4 @@
+import { fallenSummon } from './divine-strikes.mjs';
 // Current owner and explicit service ports are supplied per call; no game or restored queues are captured.
 function stateColonyRunEndedDuringAttacks(c, zone) { return zone.type==='colony' && !c.owner.colony?.inRun; }
 
@@ -103,6 +104,7 @@ function stateApplyMonsterDamageToSummon(c, input) {
     if (c.deps.resolveEntropyEvasion(summon, evade, c.deps.getCombatTime())) return 0;
     const attackElement = c.deps.enemyAttackRules.element(enemy, bossPattern);
     const damage = mitigateSummonHit(summon, rawDamage, attackElement);
+    if (pStats.sacredRelic === 'motherEmbrace') return damage;
     summon.hp = Math.max(0, summon.hp - damage);
     if (damage > 0) {
         c.deps.addBattleFx('summonHit', {
@@ -116,6 +118,7 @@ function stateApplyMonsterDamageToSummon(c, input) {
     summon.alive = false;
     summon.respawnAt = stateGetSummonRespawnAt(c, summon, false);
     recordSummonDeathBuff(c, pStats.uniqueSummonDeathDamageBuff);
+    fallenSummon(c,pStats,summon);
     return damage;
 }
 
@@ -132,8 +135,11 @@ function stateDispatchMonsterHitTargets(c, input) {
     const coreHit=targets.some(unit=>unit.isColonyCore);
     if(coreHit)stateStrikeColonyDefenseCore(c, damage);
     if(coreHit && !c.owner.colony?.inRun)return false;
-    targets.filter(unit => unit !== c.owner.gridPlayer && !unit.isColonyCore)
-        .forEach(summon => stateApplyMonsterDamageToSummon(c, {summon, rawDamage: damage, enemy, pStats, bossPattern}));
+    for (const summon of targets) {
+        if (summon === c.owner.gridPlayer || summon.isColonyCore) continue;
+        const amount = stateApplyMonsterDamageToSummon(c, {summon, rawDamage: damage, enemy, pStats, bossPattern});
+        if (pStats.sacredRelic === 'motherEmbrace') input.transferred += amount;
+    }
     return targets.includes(c.owner.gridPlayer);
 }
 

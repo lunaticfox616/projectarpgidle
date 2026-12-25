@@ -1,4 +1,6 @@
-import { uniqueFrame } from '../common/region-work.mjs';
+import { offerings, offerLine } from './offerings.mjs';
+import { offeringLockReason } from '../common/offering.mjs';
+import { uniqueFrame, ordinaryPick, supportsCraftLine } from '../common/region-work.mjs';
 import { seasonTools, intrusionLines } from '../data/season-forge.mjs';
 import { blessingPercent, ordinaryNumber, rareShape, riskOf } from '../common/season-gear.mjs';
 import { craftFindCraftItem } from './equipment-craft-results.mjs';
@@ -8,13 +10,15 @@ const lineId=line=>line.statId || line.id;
 const editable=line=>ordinaryNumber(line) && !line.lockedByHoney && !line.lockedByRift;
 const copy=value=>JSON.parse(JSON.stringify(value));
 
-function block(owner,item) {
-    if (!item?.baseId || item.rarity!=='rare' || !intrusionLines[item.slot]) return '희귀 장비를 선택하세요.';
+const rareTarget=item=>item?.baseId && item.rarity==='rare' && intrusionLines[item.slot];
+function block(owner,item,key) {
+    if (!rareTarget(item)) return '희귀 장비를 선택하세요.';
+    if (item.offeringSealed) return offeringLockReason;
     if (['fusedRelic','uniqueId','hallReplica'].some(key=>item[key])) return '융합 유물과 전당 복제품에는 사용할 수 없습니다.';
     if (owner.woodsmanBuildLock) return '나무꾼 전투 중에는 장비를 바꿀 수 없습니다.';
     if (owner.craftChoice) return '먼저 제작 결과를 선택하세요.';
     if (item.locked) return '장비 잠금을 먼저 해제하세요.';
-    if (item.corrupted) return '타락한 장비에는 사용할 수 없습니다.';
+    if (item.corrupted && key!=='myrrh') return '타락한 장비에는 사용할 수 없습니다.';
     return '';
 }
 
@@ -50,7 +54,10 @@ function reversible(s) {
 function numeric(d,item,key) {
     const rows=accessible(d,item).filter(s=>key==='twistedEmber' || reversible(s));
     const indexes=rows.map(s=>item.stats.indexOf(s));
-    return {options:rows.length?[recipe(key,key,{indexes})]:[],reason:'변경할 수 있는 일반 수치 옵션이 없습니다.'};
+    const options=rows.length?[recipe(key,key,{indexes})]:[];
+    if(key==='reversedRing' && item.regionFind==='remembrance' && indexes.length>1)
+        for(const index of indexes) options.push(recipe(key,'one-'+index,{index,indexes:[index]}));
+    return {options,reason:'변경할 수 있는 일반 수치 옵션이 없습니다.'};
 }
 
 function closeSlots(d,item,key) {
@@ -94,12 +101,51 @@ function split(d,item,key,owner) {
     return {options:[recipe(key,key,{count:item.stats.length})]};
 }
 
-const methods={secondBark:shell,rootInvasion:invasion,emptyGrace:closeSlots,unfinishedCocoon:cocoon,
-    twistedEmber:numeric,reversedRing:numeric,twinSeed:split};
+function exchangeLines(d,item) {
+    const cap=d.getItemCraftTier(item);
+    const sides={prefix:[],suffix:[]};
+    item.stats.forEach((s,index)=>{
+        if(!ordinaryPick(s) || !ordinaryNumber(s) || !reversibleTier(s,cap))return;
+        const mod=d.findStoredEquipmentAffix(item,s);
+        if(!mod || !supportsCraftLine(mod) || s.tier>mod.tierValues.length)return;
+        const side=d.equipmentCrafting.storedAffixKind(item,s);
+        if(side===mod.type && sides[side])sides[side].push({index,mod,tier:s.tier});
+    });
+    return sides;
+}
+
+function reversibleTier(s,cap) {
+    return Number.isInteger(s.tier) && s.tier<=cap && !s.isMasterwork && !s.isStarlit &&
+        s.val>=s.valMin && s.val<=s.valMax;
+}
+
+function exchangeRanks(d,item,key) {
+    if(!d.contentProgression.isUnlocked('ringRoute',d.game))return {reason:'나이테 원정을 먼저 해금하세요.'};
+    const {prefix,suffix}=exchangeLines(d,item),options=[];
+    for(const a of prefix)for(const b of suffix){
+        if(a.tier===b.tier || a.tier>b.mod.tierValues.length || b.tier>a.mod.tierValues.length)continue;
+        const pair=[a.index,b.index];
+        options.push(recipe(key,pair.join('-'),{pair}));
+    }
+    return {options,reason:'등급이 서로 다른 일반 접두어와 접미어가 한 줄씩 필요합니다. 고정, 특수, 황금 세공은 제외됩니다.'};
+}
+
+function swapRanks(d,item,pair) {
+    // Roll both replacements before mutating either slot. Never clamp an unsupported tier.
+    const rolls=pair.map((index,i)=>{
+        const mod=d.findStoredEquipmentAffix(item,item.stats[index]);
+        const tier=item.stats[pair[1-i]].tier;
+        return d.rollAffixValueInTierRange(mod,tier,tier);
+    });
+    pair.forEach((index,i)=>{item.stats[index]=rolls[i];});
+}
+
+const methods={secondBark:shell,rootInvasion:invasion,emptyGrace:closeSlots,unfinishedCocoon:cocoon,interlockedRings:exchangeRanks,
+    twistedEmber:numeric,reversedRing:numeric,twinSeed:split,myrrh:offerings};
 
 export function seasonPlan(d,item,key,choice='') {
     const owner=d.game;
-    let reason=block(owner,item);
+    let reason=block(owner,item,key);
     if (!reason && item.imprint && ['twinSeed','secondBark','emptyGrace'].includes(key))
         reason='기억 조각칼의 기록을 먼저 사용하세요.';
     const result=reason?{}:methods[key](d,item,key,owner);
@@ -196,6 +242,11 @@ export function applySeasonTool(d,item,snapshot,row,random=Math.random) {
 function resolveTool(d,item,change,random) {
     let twin;
     switch(change.tool) {
+        case 'myrrh':
+            offerLine(item,change,random);
+            item.offeringSealed=true;
+            break;
+        case 'interlockedRings': swapRanks(d,item,change.pair); break;
         case 'secondBark': item.barkSide=change.side; break;
         case 'rootInvasion': item.rootLine=change.id; break;
         case 'emptyGrace': item.seasonSeal=change.count; break;

@@ -12,8 +12,10 @@ export function catalogVisible(ctx, key) {return !!catalogGroup(ctx, key)&&ctx.d
 
 export function catalogGroup(ctx, key) { return ctx.deps.craftingWorkspaceState.group(key); }
 
-export function catalogDescription(ctx, key, compact=false) {
-    return esc(ctx, (0, ctx.deps._t)(compact?catalogSummary(ctx, key):ctx.deps.ORB_DB[key].desc)).replace(ctx.state.keywordPattern,word=>`<span class="cl-keyword" data-keyword="${ctx.state.keywordTones[word]}">${word}</span>`);
+export function catalogDescription(ctx, key, compact=false, guide=false) {
+    const orb=ctx.deps.ORB_DB[key];
+    const detail=compact?catalogSummary(ctx, key):guide&&orb.guide||orb.desc;
+    return esc(ctx, (0, ctx.deps._t)(detail)).replace(ctx.state.keywordPattern,word=>`<span class="cl-keyword" data-keyword="${ctx.state.keywordTones[word]}">${word}</span>`);
 }
 
 export function catalogActionLabel(ctx, key, state) {
@@ -55,7 +57,7 @@ export function catalogSelect(ctx, key) {
     const available=canOpenResource(ctx,key);
     const label=['fossil','fossilPrimal','fossilAncientPrimal'].includes(key)?ctx.deps._t('정제/복원 열기'):ctx.deps._t('제작실에서 선택');
     const state=ctx.state.useState(key), blocked=state&&!state.enabled;
-    detail.innerHTML=`<div><strong>${styledName(ctx, key)}</strong><p>${catalogDescription(ctx, key)}</p>${blocked?`<small class="cl-use-reason">${esc(ctx, state.reason)}</small>`:''}</div>${available?`<button type="button" data-apply ${blocked&&!finishKeys.includes(key)&&!storyMaterials.includes(key)?'disabled':''}>${label}</button>`:''}`;
+    detail.innerHTML=`<div><strong>${styledName(ctx, key)}</strong><p>${catalogDescription(ctx, key,false,true)}</p>${blocked?`<small class="cl-use-reason">${esc(ctx, state.reason)}</small>`:''}</div>${available?`<button type="button" data-apply ${blocked&&!finishKeys.includes(key)&&!storyMaterials.includes(key)?'disabled':''}>${label}</button>`:''}`;
     detail.hidden=false;
     const selectedCard=ctx.state.dialog.querySelector(`[data-resource="${key}"]`);
     if(selectedCard){selectedCard.focus({preventScroll:true});selectedCard.scrollIntoView({block:'nearest',inline:'nearest'});}

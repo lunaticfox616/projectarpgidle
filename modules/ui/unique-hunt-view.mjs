@@ -65,6 +65,10 @@ class UniqueHuntView {
     }
 
     sourceForDrop(drop, entry) {
+        if (drop.type === 'atlasLate' && drop.bossId) {
+            const boss = this.deps.ATLAS_ENDGAME.apexes.find(row => row.id === drop.bossId);
+            if (boss) return { ...this.UNIQUE_HUNT_SOURCE_TYPES.atlasLate, label:this.deps._t(boss.name) };
+        }
         if (drop.type === 'cosmosBoss' && !this.UNIQUE_HUNT_SOURCE_IDS[drop.id]) {
             const boss = this.deps._t(this.UNIQUE_HUNT_COSMOS_BOSSES[drop.bossId] || '은하 보스');
             return { label: this.deps._t('우주계, {boss}', { boss }), mapSubtab: 'map-tab-cosmos' };

@@ -1,4 +1,5 @@
 import { seasonTools } from './season-forge.mjs';
+import { sacredFinds } from './sacred-relics.mjs';
 import { incidentEquipment } from './incident-equipment.mjs';
 import { gearReactions } from './gear-reactions.mjs';
 // 처치 한 번의 장비 기대 개수(몬스터 등급별 기본값). 지역 · 아틀라스 수량 · 특성 배율이 곱해지고(js/loot.js getEquipmentDropChances),
@@ -163,6 +164,7 @@ const ITEM_VISUAL_ASSET_DB = Object.freeze({
         basePath: undefined,
         defaultFallback: undefined,
         uniqueAssets: Object.freeze({
+            ...Object.fromEntries(sacredFinds.map(item => [item.name, 'assets/items/pixel-32/unique/'+item.icon+'.png'])),
             '가장 낮은 가지': 'assets/items/pixel-32/stories/14.png',
             '놓지 않은 손': 'assets/items/pixel-32/stories/15.png',
             ...Object.fromEntries(incidentEquipment.map(({name, dropOnly}) =>
@@ -1169,13 +1171,13 @@ const UNIQUE_DB = [
     { name: "대지의 태동", slots: ["갑옷"], reqTier: 18, ultraRare: true, dropOnly: { type: 'underworld' }, uniqueEffect: "모든 저항 최대치가 82%로 고정", uniqueEffectKey: "fixedAllMaxRes", uniqueEffectParams: { max: 82 }, stats: [{ id: "flatHp", min: 210, max: 310 }, { id: "armor", min: 460, max: 680 }, { id: "armorPct", min: 52, max: 78 }, { id: "dr", min: 14, max: 22 }, { id: "resAll", min: 22, max: 34 }, { id: "regen", min: 1.6, max: 2.4 }] },
     { name: "사건의 지평선", slots: ["목걸이"], reqTier: 20, ultraRare: true, dropOnly: { type: 'cosmos' }, uniqueEffect: "모든 룬 레벨 +5", uniqueEffectKey: "uniqueGemLevelBonus", uniqueEffectParams: { level: 5 }, stats: [{ id: "gemLevel", min: 5, max: 5 }, { id: "suppCap", min: 2, max: 2 }, { id: "resPen", min: 14, max: 22 }, { id: "critDmg", min: 80, max: 110 }, { id: "resAll", min: 18, max: 28 }, { id: "energyShield", min: 180, max: 260 }] },
     { name: "만화경", slots: ["방패"], reqTier: 20, ultraRare: true, dropOnly: { type: 'chaosRealm' }, uniqueEffect: "추가 옵션 0개로 드랍, 모든 부위 옵션 등장 가능, 추가 옵션 6개 이하이면 잿불가지 계속 사용 가능, 모든 추가 옵션 효과 2배", uniqueEffectKey: "kaleidoscopeShield", uniqueEffectParams: { explicitStatMultiplier: 2, allowAllSlotMods: true, taintedMaxOptions: 6 }, stats: [] },
-    { name: "무한한 허기", slots: ["허리띠"], reqTier: 20, ultraRare: true, dropOnly: { type: 'underworld' }, uniqueEffect: "정예 몬스터 처치 시 해당 적의 특성 중 하나를 30초간 획득", uniqueEffectKey: "stealEliteTrait", uniqueEffectParams: { duration: 30 }, stats: [{ id: "flatHp", min: 140, max: 210 }, { id: "pctHp", min: 24, max: 36 }, { id: "dr", min: 10, max: 16 }, { id: "resAll", min: 16, max: 24 }, { id: "move", min: 10, max: 16 }, { id: "aspd", min: 12, max: 18 }] },
+    { name: "무한한 허기", slots: ["허리띠"], reqTier: 20, ultraRare: true, dropOnly: { type: 'underworld' }, syncEffectOnLoad: true, uniqueEffect: "정예 처치 시 특성을 30초간 획득. 서로 다른 특성은 함께 유지하고 같은 특성은 시간 갱신", uniqueEffectKey: "stealEliteTrait", uniqueEffectParams: { duration: 30, collect: true }, stats: [{ id: "flatHp", min: 140, max: 210 }, { id: "pctHp", min: 24, max: 36 }, { id: "dr", min: 10, max: 16 }, { id: "resAll", min: 16, max: 24 }, { id: "move", min: 10, max: 16 }, { id: "aspd", min: 12, max: 18 }] },
     { name: "거울 반지", slots: ["반지"], reqTier: 20, ultraRare: true, dropOnly: { type: 'cosmos' }, uniqueEffect: "반대편 반지의 모든 효과를 복사", uniqueEffectKey: "mirrorOppositeRing", stats: [] },
     { name: "아리안로드의 파편", slots: ["목걸이"], reqTier: 30, ultraRare: true, dropOnly: { type: 'seasonBoss', id: 'cosmos_astra', bossDropChance: 0.08 }, uniqueEffect: "장착한 다른 고유(유니크) 장비 1개당 모든 피해 +5% (최대 8개)", uniqueEffectKey: "astraUniqueConvergence", uniqueEffectParams: { pctPerUnique: 5, capCount: 8 }, stats: [{ id: "flatHp", min: 150, max: 220 }, { id: "resAll", min: 16, max: 24 }, { id: "critDmg", min: 50, max: 75 }, { id: "resPen", min: 10, max: 16 }, { id: "energyShield", min: 100, max: 160 }] },
     // 아틀라스 후반부 최종 보스와 금고지기의 보상(data/atlas-endgame.js): 자연 드롭은 없고 그 보스가 준다(첫 처치는 반드시).
     { name: "정원사의 가지 왕관", slots: ["투구"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "모든 스킬룬 레벨 +2", uniqueEffectKey: "uniqueGemLevelBonus", uniqueEffectParams: { level: 2 }, stats: [{ id: "flatHp", min: 120, max: 180 }, { id: "resAll", min: 14, max: 20 }, { id: "energyShieldPct", min: 28, max: 40 }, { id: "critDmg", min: 40, max: 60 }] },
     { name: "장로의 썩은 심장", slots: ["목걸이"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "타격 시 적 카오스 저항 -3% (최대 12중첩)", uniqueEffectKey: "hitApplyChaosResDown", uniqueEffectParams: { perHit: 3, maxStacks: 12 }, stats: [{ id: "chaosPctDmg", min: 30, max: 45 }, { id: "resChaos", min: 20, max: 30 }, { id: "flatHp", min: 100, max: 150 }, { id: "leech", min: 0.8, max: 1.4 }] },
-    { name: "엮인 나이테", slots: ["반지"], reqTier: 22, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "반대편 반지의 모든 효과를 복사", uniqueEffectKey: "mirrorOppositeRing", stats: [] },
+    { name: "엮인 나이테", slots: ["반지"], reqTier: 22, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "반대편 반지의 기본 옵션만 3배로 복사. 신성 옵션 포함", uniqueEffectKey: "weaveOppositeBase", stats: [] },
     { name: "괴브니우의 성화 장갑", slots: ["장갑"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "점화 피해 40% 증폭", uniqueEffectKey: "igniteDamageMorePct", uniqueEffectParams: { pct: 40 }, stats: [{ id: "firePctDmg", min: 30, max: 45 }, { id: "resF", min: 20, max: 30 }, { id: "aspd", min: 8, max: 12 }, { id: "flatHp", min: 80, max: 120 }] },
     { name: "케르눈노스의 이빨띠", slots: ["허리띠"], reqTier: 20, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "흡혈의 15% 즉시 적용, 8% 확률로 2배 피해", uniqueEffectKey: "instantLeechAndDoubleDamage", uniqueEffectParams: { instantLeechPct: 15, doubleDamageChance: 8 }, stats: [{ id: "flatHp", min: 120, max: 180 }, { id: "leech", min: 1, max: 1.6 }, { id: "resChaos", min: 15, max: 25 }, { id: "armorPct", min: 20, max: 30 }] },
     { name: "금고지기의 열쇠꾸러미", slots: ["반지"], reqTier: 16, ultraRare: true, dropOnly: { type: 'atlasLate' }, uniqueEffect: "연속 타격 +10%, 스킬 타겟 수 +1", uniqueEffectKey: "dsAndTargetAnyBonus", uniqueEffectParams: { ds: 10, target: 1 }, stats: [{ id: "resAll", min: 12, max: 18 }, { id: "critDmg", min: 30, max: 45 }, { id: "flatHp", min: 60, max: 90 }] },
@@ -1659,6 +1661,10 @@ UNIQUE_DB.push(
       stats: [{id:'aspd',min:12,max:12},{id:'crit',min:2,max:4},{id:'flatHp',min:35,max:60}] }
 );
 
+for (const { source, name, slots, reqTier, uniqueEffectKey, uniqueEffect, stats } of sacredFinds) {
+    UNIQUE_DB.push({ name, slots, reqTier, uniqueEffectKey, uniqueEffect, stats,
+        dropOnly:{type:'atlasLate', bossId:source}, ultraRare:true, syncEffectOnLoad:true });
+}
 // Acquisition realm is presentation metadata, not an effect activation condition.
 // Keep realmCodexOnly unchanged: existing main-codex rewards and hunt targets retain their contract.
 UNIQUE_DB.forEach(unique => {
@@ -1707,17 +1713,17 @@ function getCanonicalCurrencyKey(currencyKey) {
 }
 
 const ORB_DB = {
-    ...Object.fromEntries(Object.entries(seasonTools).map(([key,{name,desc}])=>[key,{name,desc}])),
-    sapElbow: { name:'황금 관절', desc:'황금 길의 끝에서 얻습니다. 방어구에 초과 회복을 보관하거나 피격 뒤 회복하는 수로를 새기고 키웁니다. 3단계에서 분기 두 곳을 열고 다른 부위와 연결합니다. 상위 방어구 승급에도 씁니다.' },
-    sapHeart: { name:'고동치는 심재', desc:'마지막 공납에서 드물게 얻습니다. 3단계 수로의 저장과 회귀를 연결하거나, 황금 관절 3개와 함께 빈 기본 옵션에 일반 옵션 한 줄을 옮깁니다.' },
-    firstPalm: { name:'최초의 손자국', desc:'빈손에서 드물게 얻습니다. 손금 발동 시 무기에 맞는 후속 동작을 일으키거나, 두 얼굴의 무기에 보스용 접미어를 새깁니다.' },
-    skyDew: { name:'하늘 이슬', desc:'함 안의 하늘에서 얻습니다. 주얼에 나이테를 새기고 그루터기 함 배치에 맞는 무늬를 키웁니다. 상위 장신구 승급에도 씁니다.' },
-    skySeed: { name:'하늘을 품은 씨앗', desc:'누가 뚜껑을 닫는가에서 드물게 얻습니다. 장신구에 열린 홈을 겹나이테 홈으로 바꿔 서로 다른 나이테 두 가지를 발동합니다.' },
-    palmTrace2: { name:'과열의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본 3회 뒤 주요 첫 타격에 추가 피해. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 공격 속도입니다.' },
-    palmTrace3: { name:'응고의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 주요 뒤 기본 첫 타격으로 적의 보호막을 빼앗음. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 물리 피해 감소 무시입니다.' },
-    palmTrace4: { name:'탐식의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본으로 처치한 뒤 주요 첫 타격으로 생명력 흡수. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 생명력 흡수입니다.' },
-    palmTrace5: { name:'허상의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 주요 뒤 기본 첫 타격으로 이전 착탄 칸의 다른 적 공격. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 치명타 확률입니다.' },
-    palmTrace6: { name:'역류의 손금', desc:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본으로 건 점화와 중독의 남은 피해 일부를 주요 첫 타격으로 앞당김. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 지속 피해 배율입니다.' },
+    ...Object.fromEntries(Object.entries(seasonTools).map(([key,{name,desc,guide}])=>[key,{name,desc,guide}])),
+    sapElbow: { name:'황금 관절', desc:'방어구 회복 수로 새김, 강화 및 상위 방어구 승급', guide:'황금 길의 끝에서 얻습니다. 방어구에 초과 회복을 보관하거나 피격 뒤 회복하는 수로를 새기고 키웁니다. 3단계에서 분기 두 곳을 열고 다른 부위와 연결합니다. 상위 방어구 승급에도 씁니다.' },
+    sapHeart: { name:'고동치는 심재', desc:'3단계 수로 연결 또는 황금 관절 3개와 함께 일반 옵션 1줄을 빈 기본 옵션 칸으로 이동', guide:'마지막 공납에서 드물게 얻습니다. 3단계 수로의 저장과 회귀를 연결하거나, 황금 관절 3개와 함께 빈 기본 옵션에 일반 옵션 한 줄을 옮깁니다.' },
+    firstPalm: { name:'최초의 손자국', desc:'무기 손금에 후속 동작 추가 또는 두 얼굴의 무기에 보스전 접미어 새김', guide:'빈손에서 드물게 얻습니다. 손금 발동 시 무기에 맞는 후속 동작을 일으키거나, 두 얼굴의 무기에 보스용 접미어를 새깁니다.' },
+    skyDew: { name:'하늘 이슬', desc:'주얼 나이테 새김, 강화 및 상위 장신구 승급', guide:'함 안의 하늘에서 얻습니다. 주얼에 나이테를 새기고 그루터기 함 배치에 맞는 무늬를 키웁니다. 상위 장신구 승급에도 씁니다.' },
+    skySeed: { name:'하늘을 품은 씨앗', desc:'장신구의 빈 홈을 겹나이테 홈으로 변경. 다른 나이테 2종 동시 발동', guide:'누가 뚜껑을 닫는가에서 드물게 얻습니다. 장신구에 열린 홈을 겹나이테 홈으로 바꿔 서로 다른 나이테 두 가지를 발동합니다.' },
+    palmTrace2: { name:'과열의 손금', desc:'기본 스킬 3회 후 주요 스킬 첫 타격에 추가 피해. 무기 승급 시 공격 속도', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본 3회 뒤 주요 첫 타격에 추가 피해. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 공격 속도입니다.' },
+    palmTrace3: { name:'응고의 손금', desc:'주요 스킬 사용 후 기본 스킬 첫 타격에 보호막 강탈. 무기 승급 시 물리 피해 감소 무시', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 주요 뒤 기본 첫 타격으로 적의 보호막을 빼앗음. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 물리 피해 감소 무시입니다.' },
+    palmTrace4: { name:'탐식의 손금', desc:'기본 스킬로 처치 후 주요 스킬 첫 타격에 생명력 흡수. 무기 승급 시 생명력 흡수', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본으로 처치한 뒤 주요 첫 타격으로 생명력 흡수. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 생명력 흡수입니다.' },
+    palmTrace5: { name:'허상의 손금', desc:'주요 스킬 사용 후 기본 스킬 첫 타격으로 이전 착탄 지점 추가 공격. 무기 승급 시 치명타 확률', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 주요 뒤 기본 첫 타격으로 이전 착탄 칸의 다른 적 공격. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 치명타 확률입니다.' },
+    palmTrace6: { name:'역류의 손금', desc:'주요 스킬 첫 타격에 기본 스킬의 남은 점화와 중독 피해 일부 즉시 적용. 무기 승급 시 지속 피해 배율', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본으로 건 점화와 중독의 남은 피해 일부를 주요 첫 타격으로 앞당김. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 지속 피해 배율입니다.' },
     transferStone: { name:'전이석', desc:'일반 접미어 한 줄을 빈 접두어 칸으로 옮깁니다. 등급과 수치는 유지됩니다.', icon:'assets/ui/currency/strong-seal-shard.png', dropUnlocks:['fossilRestore'] },
     artManual: { name:'비전서', desc:'무기의 일반 접두어 한 줄을 지정한 룬의 특정 타격을 강화하는 옵션으로 교체합니다.', icon:'assets/ui/grove/recipe-book.png', dropUnlocks:['gemForge'] },
     balanceWeight: { name:'천칭의 추', desc:'최저 등급 옵션을 선택 계열로 바꾸고 최고 등급 옵션을 한 등급 낮춰 다시 굴립니다.', icon:'assets/items/pixel-refresh-20261108/unique_exact_scales.png', dropUnlocks:['underworld'] },
@@ -1758,17 +1764,17 @@ const ORB_DB = {
     rootIron: { name: '뿌리철', desc: '방어구 전용 퀄리티 재화. 장비 퀄리티 1%당 베이스 옵션 효과가 1% 증가합니다.' },
     jewelPolish: { name: '보석연마제', desc: '장신구 전용 퀄리티 재화. 장비 퀄리티 1%당 베이스 옵션 효과가 1% 증가합니다.' },
     abyssCatalyst: { name: '심연 촉매', desc: '장비 퀄리티 속성을 순환 변경합니다. 기본 퀄리티는 베이스 옵션을, 속성 퀄리티는 해당 추가 옵션 수치를 증가시킵니다.' },
-    catalystFire: { name: '화염 기폭제', desc: '장비의 품질 속성을 화염으로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 화염 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 화염 뿌리 둘로도 만듭니다.' },
-    catalystCold: { name: '냉기 기폭제', desc: '장비의 품질 속성을 냉기로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 냉기 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 냉기 뿌리 둘로도 만듭니다.' },
-    catalystLight: { name: '번개 기폭제', desc: '장비의 품질 속성을 번개로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 번개 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 번개 뿌리 둘로도 만듭니다.' },
-    catalystChaos: { name: '카오스 기폭제', desc: '장비의 품질 속성을 카오스로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 카오스 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 카오스 뿌리 둘로도 만듭니다.' },
-    catalystPhys: { name: '물리 기폭제', desc: '장비의 품질 속성을 물리로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 물리 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 물리 뿌리 둘로도 만듭니다.' },
-    catalystCrit: { name: '치명 기폭제', desc: '장비의 품질 속성을 치명으로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 치명 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다.' },
-    catalystSummon: { name: '소환 기폭제', desc: '장비의 품질 속성을 소환으로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 소환 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다.' },
-    oilFire: { name: '불씨 기름', desc: '목걸이에 바르는 정원 기름(화염). 기름 셋을 바르면 그 조합이 이번 루프에 부르는 패시브 노드 셋 가운데 하나가 새겨집니다. 아틀라스의 시든 정원에서 얻고, 그루터기 함 화염 열매 둘로도 만듭니다.' },
-    oilCold: { name: '서리 기름', desc: '목걸이에 바르는 정원 기름(냉기). 기름 셋을 바르면 그 조합이 이번 루프에 부르는 패시브 노드 셋 가운데 하나가 새겨집니다. 아틀라스의 시든 정원에서 얻고, 그루터기 함 냉기 열매 둘로도 만듭니다.' },
-    oilLight: { name: '뇌우 기름', desc: '목걸이에 바르는 정원 기름(번개). 기름 셋을 바르면 그 조합이 이번 루프에 부르는 패시브 노드 셋 가운데 하나가 새겨집니다. 아틀라스의 시든 정원에서 얻고, 그루터기 함 번개 열매 둘로도 만듭니다.' },
-    oilChaos: { name: '그늘 기름', desc: '목걸이에 바르는 정원 기름(카오스). 기름 셋을 바르면 그 조합이 이번 루프에 부르는 패시브 노드 셋 가운데 하나가 새겨집니다. 아틀라스의 시든 정원에서 얻고, 그루터기 함 카오스 열매 둘로도 만듭니다.' },
+    catalystFire: { name: '화염 기폭제', desc:'품질 속성을 화염으로 변경. 품질 +2% (최대 20%, 타락 제외)', guide:'장비의 품질 속성을 화염으로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 화염 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 화염 뿌리 둘로도 만듭니다.' },
+    catalystCold: { name: '냉기 기폭제', desc:'품질 속성을 냉기로 변경. 품질 +2% (최대 20%, 타락 제외)', guide:'장비의 품질 속성을 냉기로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 냉기 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 냉기 뿌리 둘로도 만듭니다.' },
+    catalystLight: { name: '번개 기폭제', desc:'품질 속성을 번개으로 변경. 품질 +2% (최대 20%, 타락 제외)', guide:'장비의 품질 속성을 번개로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 번개 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 번개 뿌리 둘로도 만듭니다.' },
+    catalystChaos: { name: '카오스 기폭제', desc:'품질 속성을 카오스로 변경. 품질 +2% (최대 20%, 타락 제외)', guide:'장비의 품질 속성을 카오스로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 카오스 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 카오스 뿌리 둘로도 만듭니다.' },
+    catalystPhys: { name: '물리 기폭제', desc:'품질 속성을 물리로 변경. 품질 +2% (최대 20%, 타락 제외)', guide:'장비의 품질 속성을 물리로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 물리 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다, 그루터기 함 물리 뿌리 둘로도 만듭니다.' },
+    catalystCrit: { name: '치명 기폭제', desc:'품질 속성을 치명으로 변경. 품질 +2% (최대 20%, 타락 제외)', guide:'장비의 품질 속성을 치명으로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 치명 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다.' },
+    catalystSummon: { name: '소환 기폭제', desc:'품질 속성을 소환으로 변경. 품질 +2% (최대 20%, 타락 제외)', guide:'장비의 품질 속성을 소환으로 바꾸고 품질을 2% 올립니다(20%까지, 타락한 장비 제외). 품질은 소환 태그 옵션을 그만큼 키웁니다. 아틀라스의 수액 상처에서 얻습니다.' },
+    oilFire: { name: '불씨 기름', desc:'화염 기름. 기름 3개를 조합해 목걸이에 패시브 1개 새김', guide:'목걸이에 바르는 정원 기름(화염). 기름 셋을 바르면 그 조합이 이번 루프에 부르는 패시브 노드 셋 가운데 하나가 새겨집니다. 아틀라스의 시든 정원에서 얻고, 그루터기 함 화염 열매 둘로도 만듭니다.' },
+    oilCold: { name: '서리 기름', desc:'냉기 기름. 기름 3개를 조합해 목걸이에 패시브 1개 새김', guide:'목걸이에 바르는 정원 기름(냉기). 기름 셋을 바르면 그 조합이 이번 루프에 부르는 패시브 노드 셋 가운데 하나가 새겨집니다. 아틀라스의 시든 정원에서 얻고, 그루터기 함 냉기 열매 둘로도 만듭니다.' },
+    oilLight: { name: '뇌우 기름', desc:'번개 기름. 기름 3개를 조합해 목걸이에 패시브 1개 새김', guide:'목걸이에 바르는 정원 기름(번개). 기름 셋을 바르면 그 조합이 이번 루프에 부르는 패시브 노드 셋 가운데 하나가 새겨집니다. 아틀라스의 시든 정원에서 얻고, 그루터기 함 번개 열매 둘로도 만듭니다.' },
+    oilChaos: { name: '그늘 기름', desc:'카오스 기름. 기름 3개를 조합해 목걸이에 패시브 1개 새김', guide:'목걸이에 바르는 정원 기름(카오스). 기름 셋을 바르면 그 조합이 이번 루프에 부르는 패시브 노드 셋 가운데 하나가 새겨집니다. 아틀라스의 시든 정원에서 얻고, 그루터기 함 카오스 열매 둘로도 만듭니다.' },
     uberRootTicketFlame: { name: '그림자 뿌리 입장권: 화염', desc: '지하계 보스가 드물게, 아틀라스 지역 수호자가 처치마다 떨어뜨립니다. 네 속성을 하나씩 바쳐 세계수의 그림자에 도전합니다.' },
     uberRootTicketFrost: { name: '그림자 뿌리 입장권: 냉기', desc: '지하계 보스가 드물게, 아틀라스 지역 수호자가 처치마다 떨어뜨립니다. 네 속성을 하나씩 바쳐 세계수의 그림자에 도전합니다.' },
     uberRootTicketStorm: { name: '그림자 뿌리 입장권: 번개', desc: '지하계 보스가 드물게, 아틀라스 지역 수호자가 처치마다 떨어뜨립니다. 네 속성을 하나씩 바쳐 세계수의 그림자에 도전합니다.' },
@@ -1787,8 +1793,8 @@ const ORB_DB = {
     enchantedHoney: { name: '마력 깃든 벌꿀', desc: '장비 옵션 1개를 영구 고정하는 매우 희귀 재화입니다.' },
     venomStinger: { name: '독벌침', desc: '무기에 랜덤 공격 옵션 한 줄을 추가/재설정합니다.' },
     pollen: { name: '꽃가루', desc: '벌집에서 모으는 벌 재화입니다. 벌집 원정의 불리한 선택지가 가져가기도 합니다.' },
-    beeswax: { name: '밀랍', desc: '벌집 원정을 연 뒤 혼돈 사냥과 벌집 원정에서 얻는 벌 재화입니다. 그루터기 함의 부적에 발라 옵션 한 줄을 일부 복사해 붙입니다(부적마다 한 번).' },
-    awakenedEcho: { name: '각성 잔향', desc: '‘해금’의 룬 각성을 열면 정예, 보스에게서 발견되는 각성 재료입니다. Lv.20 이상의 공격 룬을 각성 룬으로 변환해 룬 자체 보너스를 부여할 때 사용됩니다. 각성 각인은 각성 룬이 아니어도 모든 공격 룬에 부여할 수 있습니다.' },
+    beeswax: { name: '밀랍', desc:'그루터기 함 부적 옵션 1줄의 일부를 복사. 부적당 1회', guide:'벌집 원정을 연 뒤 혼돈 사냥과 벌집 원정에서 얻는 벌 재화입니다. 그루터기 함의 부적에 발라 옵션 한 줄을 일부 복사해 붙입니다(부적마다 한 번).' },
+    awakenedEcho: { name: '각성 잔향', desc:'Lv.20 이상 공격 룬을 각성시켜 고유 보너스 부여', guide:'‘해금’의 룬 각성을 열면 정예, 보스에게서 발견되는 각성 재료입니다. Lv.20 이상의 공격 룬을 각성 룬으로 변환해 룬 자체 보너스를 부여할 때 사용됩니다. 각성 각인은 각성 룬이 아니어도 모든 공격 룬에 부여할 수 있습니다.' },
     voidChisel: { name: '공허의 끌', desc: '반지, 목걸이, 허리띠에 주얼을 끼울 홈을 하나 뚫습니다. 다른 부위에는 잿불가지로 타락시켜 홈을 뚫습니다.' },
     sealShard: { name: '봉인편린', desc: '고대 미궁에서 떨어집니다. 그루터기 함에서 하나로 부적 하나를 풉니다.' },
     strongSealShard: { name: '강력한 기운의 봉인편린', desc: '희귀한 고급 봉인편린입니다. 줄이 둘인 더 강한 부적을 풉니다.' },
@@ -1796,8 +1802,8 @@ const ORB_DB = {
     reefFragment: { name: '암초 조각', desc: '심해에서 발견되는 암초 조각입니다. 심해 거점에 설치하면 낚시 게이지 충전 속도가 증가합니다.' },
     oceanRerollShard: { name: '심해의 파편', desc: '봉인되지 않은 무작위 추가 옵션 1줄의 종류와 수치를 교체하는 심해 전용 재화입니다.' },
     // 붉은 제단, 푸른 제단의 재료(2026-10-10 지갑 재화로): 최종 보스 입장 10개, 제작실에서 하나로 영향 줄 새기기(data/item-influences.js).
-    altarEmber: { name: '성화 잉걸', desc: '붉은 제단에서 얻습니다. 투구, 갑옷, 장갑, 신발, 완갑, 허리띠의 베이스 옵션 한 줄을 태양 줄로 바꿉니다(수호자, 마름 아이템 제외). 10개를 모으면 화로의 괴브니우에게 도전합니다.' },
-    altarIchor: { name: '허기의 즙', desc: '푸른 제단에서 얻습니다. 투구, 갑옷, 장갑, 신발, 완갑, 허리띠의 베이스 옵션 한 줄을 허기 줄로 바꿉니다(수호자, 마름 아이템 제외). 10개를 모으면 혈맥의 케르눈노스에게 도전합니다.' },
+    altarEmber: { name: '성화 잉걸', desc:'방어구 기본 옵션 1줄을 태양 줄로 교체. 10개로 괴브니우에게 도전', guide:'붉은 제단에서 얻습니다. 투구, 갑옷, 장갑, 신발, 완갑, 허리띠의 베이스 옵션 한 줄을 태양 줄로 바꿉니다(수호자, 마름 아이템 제외). 10개를 모으면 화로의 괴브니우에게 도전합니다.' },
+    altarIchor: { name: '허기의 즙', desc:'방어구 기본 옵션 1줄을 허기 줄로 교체. 10개로 케르눈노스에게 도전', guide:'푸른 제단에서 얻습니다. 투구, 갑옷, 장갑, 신발, 완갑, 허리띠의 베이스 옵션 한 줄을 허기 줄로 바꿉니다(수호자, 마름 아이템 제외). 10개를 모으면 혈맥의 케르눈노스에게 도전합니다.' },
     // 제작 뿌리: 제작실에서 하나를 걸어 두면
     // 그 뿌리가 바꾸는 다음 제작 한 번에 쓰인다(CRAFT_OMENS).
     omenPruning: { name: '가지치기의 뿌리', desc: '다음 전정 가위 사용 시 가장 낮은 등급의 옵션을 제거' },
@@ -1807,7 +1813,7 @@ const ORB_DB = {
     omenHunger: { name: '허기의 뿌리', desc: '다음 기본 재화 제작 시 결과가 접두어나 접미어에만 적용' },
     // 기억 조각칼: 장비의 제작 칸을 새겨 두고(그 장비는 '기억 새겨짐') 한 번
     // 되돌린다(js/equipment-crafting.js engrave). 체이싱 티어(data/loot-omens.js moments).
-    memoryImprint: { name: '기억 조각칼', desc: '제작실에서 장비의 지금 추가 옵션을 새겨 둡니다(기억 새겨짐). 뒤에 제작이 마음에 들지 않으면 새긴 때의 추가 옵션과 등급으로 한 번 되돌립니다. 베이스 옵션, 퀄리티, 소켓은 그대로이고, 타락한 장비, 고유, 융합 유물에는 쓸 수 없습니다. 기억 싸움에서 드물게 얻습니다.' }
+    memoryImprint: { name: '기억 조각칼', desc:'장비 등급과 추가 옵션을 기록하고 한 번 복원. 타락, 고유, 융합 유물 제외', guide:'제작실에서 장비의 지금 추가 옵션을 새겨 둡니다(기억 새겨짐). 뒤에 제작이 마음에 들지 않으면 새긴 때의 추가 옵션과 등급으로 한 번 되돌립니다. 베이스 옵션, 퀄리티, 소켓은 그대로이고, 타락한 장비, 고유, 융합 유물에는 쓸 수 없습니다. 기억 싸움에서 드물게 얻습니다.' }
 };
 
 /** 제작 뿌리: 걸어 둔 하나(game.craftOmen { key, side })가 actions에 드는 다음 제작 한 번을 바꾸고 하나 줄어든다(js/equipment-crafting.js).
@@ -1894,6 +1900,7 @@ function getStyledOrbName(orbKey, name = getCurrencyInfo(orbKey).name) {
 }
 // Natural drops require at least one usable content branch. Exchanges, refunds and entry rewards keep their own contracts.
 for (const [unlock, keys] of [
+    ['ringRoute', ['interlockedRings']],
     ['craft', ['omenPruning','omenCompost','omenWeave','omenPyre','omenHunger','memoryImprint','magicBud','sapBud','formlessDew','goldenRule','fairyRing','pruningShears','blightSpore','ouroboros','blessing','emberBranch','burningEmberBranch','deepWhetstone','rootIron','jewelPolish','abyssCatalyst','catalystPhys','catalystFire','catalystCold','catalystLight','catalystChaos','catalystCrit','catalystSummon','oilFire','oilCold','oilLight','oilChaos','enchantedHoney','venomStinger','oceanRerollShard']],
     ['fossil', ['fossil','fossilPrimal','fossilAncientPrimal','fossilPrimordial','fossilJagged','fossilBound','fossilGale','fossilPrismatic','fossilAbyssal','fossilBulwark','fossilWedge','fossilOld','fossilRift']],
     ['gemForge', ['bossCore','skyEssence','awakenedEcho']],

@@ -11,7 +11,7 @@ export function createViewServices(deps) {
         createGameShell(environment),
         createScrollTop({ ...environment, translate: deps.translate }),
         createPlainTip(environment, {
-            translate: deps.translate, console: deps.console,
+            translate: deps.translate, console: deps.console, formatAccent: deps.formatAccent,
             show: deps.showInfoTooltipHtml, hide: deps.hideInfoTooltip
         })
     ];

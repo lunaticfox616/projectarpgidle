@@ -3,6 +3,20 @@ export function lessonHtml(runtime, lesson) {
             <button type="button" data-guide-lesson="${lesson.key}">${(0, runtime.deps._t)('가이드 다시보기')}</button></li>`;
 }
 
+function baseGuide(runtime,key) {
+    if(key==='myrrh')return '<p>'+esc(runtime,'망자의 종에서 일반 옵션 한 줄을 잃고 신성 옵션이 강해진 순교목이 나옵니다.')+'</p>';
+    if(key==='reversedRing')return '<p>'+esc(runtime,'루프 42부터 기억 던전의 회상목은 기본 옵션 한 줄이 적고 뒤집힌 나이테로 일반 옵션 한 줄만 골라 반전할 수도 있습니다.')+'</p>';
+    return '';
+}
+
+function resourceGuide(runtime) {
+    const { ORB_DB, contentProgression } = runtime.deps;
+    const rows = Object.entries(ORB_DB)
+        .filter(([key, orb]) => orb.guide && contentProgression.canDropCurrency(key))
+        .map(([key, orb]) => `<details><summary>${esc(runtime, orb.name)}</summary><p>${esc(runtime, orb.guide)}</p>${baseGuide(runtime,key)}</details>`);
+    return rows.length ? `<details class="guide-resources"><summary>${esc(runtime, '재화 획득처와 사용법')}</summary>${rows.join('')}</details>` : '';
+}
+
 export function render(runtime) {
     const host = runtime.deps.document.getElementById('ui-player-guide');
     if (!host) return;
@@ -10,6 +24,7 @@ export function render(runtime) {
     const definitions = runtime.state.terms.filter(term => term.unlock ? runtime.deps.contentProgression.isUnlocked(term.unlock) : runtime.deps.contentProgression.canOpen(term.tab));
     const glossary = definitions.map(term => `<div><dt>${esc(runtime, term.name)}</dt><dd>${esc(runtime, term.body)}</dd></div>`).join('');
     (0, runtime.deps.writeHtmlIfChanged)(host, `<section class="player-guide"><h3>${(0, runtime.deps._t)('가이드 다시보기')}</h3><ul>${available}</ul>
+            ${resourceGuide(runtime)}
             ${glossary ? `<h3>${(0, runtime.deps._t)('용어')}</h3><dl>${glossary}</dl>` : ''}</section>`);
 }
 

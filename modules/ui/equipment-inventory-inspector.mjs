@@ -83,7 +83,7 @@ export function groupSheetActions(runtime, actions, sheet) {
     const secondary = runtime.deps.document.createElement('div');
     secondary.className = 'eqw-secondary-actions';
     secondary.id = 'eqw-management-actions';
-    [...actions.children].filter(node => !node.classList.contains('equipment-card-primary')).forEach(node => secondary.append(node));
+    [...actions.children].filter(node => !node.matches('.equipment-card-primary, [data-content-action="craft"]')).forEach(node => secondary.append(node));
     const button = runtime.deps.document.createElement('button');
     button.type = 'button';
     button.className = 'eqw-manage-toggle';

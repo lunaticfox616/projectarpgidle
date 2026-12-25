@@ -1,4 +1,4 @@
-
+import { escapeHTML } from '../common/text.mjs';
 
 export class AccountGameEntry {
     constructor(account, deps, links) {
@@ -41,12 +41,30 @@ export class AccountGameEntry {
             if (this.disposed) return;
             this.links.runtime.assertCloudSaveContext(context);
             (0, this.deps.ensureInitialHeroSelection)();
+            this.announceReturnedRelics(context.owner);
             await this.settleAwayOnEntry();
         } finally {
             this.deps.gameEntryRunning = false;
             this.deps.backgroundCombatRuntime.launchSettlementPending = false;
         }
         if (!this.disposed && this.account.isCurrentAccount(context.userId, context.sessionEpoch)) (0, this.deps.showNextTutorial)();
+    }
+
+    announceReturnedRelics(owner) {
+        const ids = owner.saveMeta?.returnedRelicIds;
+        if (!Array.isArray(ids)) return;
+        const { _t, addLog, showGameToast } = this.deps;
+        const destinations = [];
+        for (const [items, place] of [[owner.inventory, _t('가방')], [owner.equipmentTemporaryStorage, _t('임시 보관함')]]) {
+            const names = items.filter(item => ids.includes(item.id)).map(item => _t(item.name));
+            if (names.length) destinations.push(_t('{items} → {place}', { items:names.join(', '), place }));
+        }
+        if (destinations.length) {
+            const text = _t('성유물은 한 점만 장착할 수 있어요. {moved}', { moved:destinations.join(' / ') });
+            showGameToast(text, { tone:'info', duration:9000 });
+            addLog(escapeHTML(text), 'loot-unique', { noToast:true });
+        }
+        delete owner.saveMeta.returnedRelicIds;
     }
 
     /** The battle tab with every window closed, drawn once under the loading screen. A failure here leaves the entry going. */

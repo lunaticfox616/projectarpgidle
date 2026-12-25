@@ -101,11 +101,11 @@ npm run build
 npm run build:mobile
 ```
 
-PostCSS resolves imports and source-relative asset URLs, autoprefixer handles browser prefixes,
-and cssnano optimizes the result. Cross-rule merging and identifier removal are disabled to preserve
-the legacy cascade and animation contracts. No JavaScript is bundled or converted to modules.
-CSS tooling uses cssnano 7 and postcss-import 16 to retain Node 20 LTS compatibility (20.9+),
-instead of versions requiring newer Node majors. CI continues using Node 22.
+PostCSS resolves imports and source-relative asset URLs. Autoprefixer handles browser prefixes.
+The build runs postcss-discard-comments and postcss-normalize-whitespace directly to preserve
+the cascade, animation identifiers, fallback declarations and embedded SVG contents.
+These plugins and postcss-import 16 support Node 20.9+. CI uses Node 22.
+The CSS build handles stylesheets only.
 
 Both web and Android packaging use the same CSS build function. Web output is `dist/`;
 Android web output remains `www/`. Each generated HTML has one stylesheet URL:

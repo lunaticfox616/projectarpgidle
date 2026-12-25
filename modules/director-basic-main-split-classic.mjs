@@ -232,7 +232,12 @@
     function getMainSkillCooldownInfo(name, pStats, owner) {
         if (!isMainSkillRune(name, owner)) return { isMain: false, baseMs: 0, effectiveMs: 0 };
         const baseMs = w.SKILL_DB[name].mainCooldownMs;
-        return { isMain: true, baseMs, effectiveMs: w.getSkillCooldownMs(baseMs, pStats) };
+        const effectiveMs = pStats?.sacredRelic === 'fallenFruit' ? 0 : w.getSkillCooldownMs(baseMs, pStats);
+        return { isMain: true, baseMs, effectiveMs };
+    }
+
+    function mainLifeCost(stats) {
+        return stats.sacredRelic === 'fallenFruit' ? Math.max(1, Math.ceil(stats.maxHp * .15)) : 0;
     }
 
     function canUseBasicWithStance(name, stance, owner) {
@@ -373,7 +378,7 @@
             const mainAspd = Math.max(0.1, Number(stats.aspd) || 1);
             const basicAspd = Math.max(0.1, Number(basicStats.aspd) || 1);
             const cutMs = getEquippedBasicCooldownCutMs(owner, stats);
-            const mainRate = Math.min(mainAspd, 1000 / Math.max(250, cdInfo.effectiveMs / (1 + cutMs * basicAspd / 1000)));
+            const mainRate = !cdInfo.effectiveMs ? mainAspd : Math.min(mainAspd, 1000 / Math.max(250, cdInfo.effectiveMs / (1 + cutMs * basicAspd / 1000)));
             const basicRate = basicAspd * Math.max(0, 1 - mainRate / mainAspd);
             const mainDps = (Number(stats.dps) || 0) / mainAspd * mainRate;
             const basicMul = getBasicDamageMul(owner, name);
@@ -1001,9 +1006,12 @@
 
     function castMain(owner, stats, now, channelLocked, isChannel, tactics) {
         const name = owner.activeSkill, cd = getMainSkillCooldownInfo(name, stats, owner);
+        const cost = channelLocked ? 0 : mainLifeCost(stats);
+        const fatalCost = cost > 0 && owner.playerHp <= cost;
         if (!channelLocked) {
             const hold = isChannel ? (w.getCombatChannelCycleMs?.(stats.aspd) || 0) : 0;
-            state.mainCooldownTotalMs = Math.max(250, cd.effectiveMs + hold);
+            owner.playerHp = Math.max(0, owner.playerHp - cost);
+            state.mainCooldownTotalMs = cd.effectiveMs === 0 ? 0 : Math.max(250, cd.effectiveMs + hold);
             state.mainCooldownUntil = now + state.mainCooldownTotalMs;
             state.mainLastCastAt = now;
         }
@@ -1017,9 +1025,12 @@
         }
         w.performPlayerAttack(stats);
         tactics.recoverUntil = Math.max(tactics.recoverUntil || 0, now + w.getPlayerAttackRecoveryMs(stats.aspd));
-        doubleStrikes(owner, stats);
+        // A hit that recovers life cannot refund a lethal cost.
+        if (fatalCost) owner.playerHp = 0;
+        else if (owner.playerHp > 0) doubleStrikes(owner, stats);
         owner.lastLoopMainSkill = name;
         state.stats.mainCasts++;
+        return fatalCost;
     }
 
     let basicCastRefundPct = null;
@@ -1065,7 +1076,9 @@
         const castBlocked = now < (delay > now + 5000 ? now + 500 : delay) || !!hazardEvasion.avoiding;
         const isChannel = Array.isArray(pStats.sSkill?.tags) && pStats.sSkill.tags.includes('channeling');
         const channelLocked = hasMain && isChannel && gate.locked;
-        const mainReady = hasMain && (now >= state.mainCooldownUntil || channelLocked);
+        if (mainLifeCost(pStats)) resetMainCooldown();
+        const canStartMain = () => now >= state.mainCooldownUntil && owner.playerHp > 0;
+        const mainReady = hasMain && (canStartMain() || channelLocked);
         const basicName = resolveBasicAttackSkill(owner), paired = basicByCombinedStats.get(pStats);
         const basicStats = paired?.name === basicName ? paired.basicStats : getBasicAttackStats(owner, basicName, pStats);
         const holdPosition = w.actExplorationProgress.holdPosition(hazardEvasion.holdPosition);
@@ -1099,11 +1112,16 @@
         if (!castBlocked) session.pTimer += 0.1 * activeAspd * w.getWalkingChargeScale(pStats, walkedMs);
         if (!inSkillRange) session.pTimer = Math.min(session.pTimer, 1);
         function executeMain() {
-            castMain(owner, pStats, now, channelLocked, isChannel, tactics);
+            const fatalCost = castMain(owner, pStats, now, channelLocked, isChannel, tactics);
             if (manualMainPending && state.manualMainQueued) {
                 clearManualMain();
                 state.stats.manualMainCasts++;
             }
+            if (!fatalCost) return false;
+            session.pTimer = 0;
+            clearManualBasic();
+            w.handlePlayerDefeat(w.getZone(owner.currentZoneId), pStats, null, { fatalElement:'other', sourceName:w._t('낙과') });
+            return true;
         }
         function executeBasic() {
             castBasic(owner, basicName, basicStats, pStats, now, tactics);
@@ -1113,7 +1131,7 @@
             }
         }
         if (!castBlocked && manualMainPending && mainReady && owner.enemies.length && (w.getSkillTargets(pStats) || []).length) {
-            executeMain();
+            if (executeMain()) return 'defeated';
             session.pTimer = Math.min(session.pTimer, 0.25);
         }
         if (!castBlocked && manualBasicPending && owner.enemies.length && basicTargets().length) {
@@ -1125,10 +1143,11 @@
                 session.pTimer = Math.min(session.pTimer, 1);
                 break;
             }
-            const canMainNow = hasMain && (channelLocked || (now >= state.mainCooldownUntil && (autoMain || state.manualMainQueued))) &&
+            const canMainNow = hasMain && (channelLocked || (canStartMain() && (autoMain || state.manualMainQueued))) &&
                 (w.getSkillTargets(pStats) || []).length > 0;
-            if (canMainNow) executeMain();
-            else if ((autoBasic || state.manualBasicQueued) && basicTargets().length) executeBasic();
+            if (canMainNow) {
+                if (executeMain()) return 'defeated';
+            } else if ((autoBasic || state.manualBasicQueued) && basicTargets().length) executeBasic();
             else {
                 session.pTimer = Math.min(session.pTimer, 1);
                 break;
@@ -1379,7 +1398,7 @@
         const dps = main ? stats?.splitDpsBreakdown?.mainDps : basic ? stats?.splitDpsBreakdown?.basicDps : null;
         const foot = (Number.isFinite(dps) ? '실전 DPS ' + dps.toLocaleString() + ' / ' : '') + '상세 정보는 룬 탭';
         const displayName = w.escapeHTML(w._t?.(name) || name);
-        const html = `<div class="split-mini-tip"><div class="split-mini-head"><strong>${displayName}</strong><small>${role}</small></div><div class="split-mini-stat">${stat}</div>${auto}<div class="split-mini-foot">${foot}</div></div>`;
+        const html = `<div class="split-mini-tip"><div class="split-mini-head"><strong class="rune-name-${kind}">${displayName}</strong><small>${role}</small></div><div class="split-mini-stat">${stat}</div>${auto}<div class="split-mini-foot">${foot}</div></div>`;
         const color = main ? '#dfa94a' : basic ? '#786c5c' : mobility ? '#5c8256' : '#856e8c';
         w.showInfoTooltipHtml?.(event.clientX, event.clientY, html, color, 'split-hud:' + kind + ':' + name);
     }
@@ -1405,6 +1424,7 @@
         const owner = liveOwner(), now = w.getCombatTime();
         if (isAutoMain(owner) || !isMainSkillRune(owner?.activeSkill, owner)) return false;
         syncRoomAndClock(owner, now);
+        if (mainLifeCost(w.getPlayerStats(false))) resetMainCooldown();
         if (now < state.mainCooldownUntil) {
             flash(btn, 'manual-deny', 220);
             w.playUiFeedbackSound?.('uiCancel');

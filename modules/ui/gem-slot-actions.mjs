@@ -1,3 +1,4 @@
+import { runeName } from './rune-name.mjs';
 import { runeFitsBoardSlot } from './attack-board-view.mjs';
 import { supportSlotNames } from '../common/support-gems.mjs';
 
@@ -76,7 +77,7 @@ export function slotCardHtml(runtime, name, stats, state) {
     if (isSupportSlot(runtime)) return supportCandidateHtml(runtime, name, stats, state);
     const level = (0, runtime.deps.getUiGemPresentation)(name, isSupportSlot(runtime), stats).totalLevel;
     return `<button type="button" class="gem-slot-card${slotToneClass(runtime, name)}${state.blocked ? ' is-blocked' : ''}" data-slot-gem="${(0, runtime.deps.escapeHTML)(name)}" aria-disabled="${state.blocked}" ${runtime.state.HINT_HANDLERS}>
-            ${slotArtHtml(runtime, name, 'gem-slot-card-art', false)}<span class="gem-slot-card-copy"><strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}${level ? `<small>Lv.${(0, runtime.deps.formatValue)('', level)}</small>` : ''}${!isSupportSlot(runtime) && runtime.deps.gemDropRewards.spareCount(runtime.deps.game, name) ? `<small>×${runtime.deps.gemDropRewards.spareCount(runtime.deps.game, name) + 1}</small>` : ''}</strong>
+            ${slotArtHtml(runtime, name, 'gem-slot-card-art', false)}<span class="gem-slot-card-copy"><strong>${runeName(runtime.deps, name, isSupportSlot(runtime))}${level ? `<small>Lv.${(0, runtime.deps.formatValue)('', level)}</small>` : ''}${!isSupportSlot(runtime) && runtime.deps.gemDropRewards.spareCount(runtime.deps.game, name) ? `<small>×${runtime.deps.gemDropRewards.spareCount(runtime.deps.game, name) + 1}</small>` : ''}</strong>
             <span class="gem-slot-numbers">${gemNumbersHtml(runtime, name, stats)}</span><em>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(state.note))}</em></span></button>`;
 }
 
@@ -99,7 +100,7 @@ export function supportCandidateHtml(runtime, name, stats, state) {
     const level = (0, runtime.deps.getUiGemPresentation)(name, true, stats).totalLevel;
     const def = runtime.deps.SUPPORT_GEM_DB[name];
     return `<article class="gem-slot-card support-candidate${slotToneClass(runtime, name)}${runtime.state.slot.preview === name ? ' is-preview' : ''}" data-support-candidate="${(0, runtime.deps.escapeHTML)(name)}">
-            <button type="button" class="support-candidate-heading" data-slot-action="preview" data-name="${(0, runtime.deps.escapeHTML)(name)}">${slotArtHtml(runtime, name, 'gem-slot-card-art', false)}<span><strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}</strong><small>${(0, runtime.deps._t)('Lv.{value}, 공명 {name}', { value: (0, runtime.deps.formatValue)('', level), name: (0, runtime.deps.getSupportTierResonanceCost)(name) })}</small></span>${runtime.deps.gemSelectionUi.indicators(name, runtime.state.slot.name)}</button>
+            <button type="button" class="support-candidate-heading" data-slot-action="preview" data-name="${(0, runtime.deps.escapeHTML)(name)}">${slotArtHtml(runtime, name, 'gem-slot-card-art', false)}<span><strong>${runeName(runtime.deps, name, isSupportSlot(runtime))}</strong><small>${(0, runtime.deps._t)('Lv.{value}, 공명 {name}', { value: (0, runtime.deps.formatValue)('', level), name: (0, runtime.deps.getSupportTierResonanceCost)(name) })}</small></span>${runtime.deps.gemSelectionUi.indicators(name, runtime.state.slot.name)}</button>
             <p class="support-candidate-effect">${gemNumbersHtml(runtime, name, stats)}</p>${def.tradeoff ? `<p class="support-tradeoff">${(0, runtime.deps._t)('대가: {tradeoff}', { tradeoff: (0, runtime.deps.escapeHTML)(def.tradeoff) })}</p>` : ''}
             ${runtime.deps.gemSelectionUi.targetDetails(name, stats, runtime.state.slot.name)}${candidateComparison(runtime, name)}${candidateTierButtons(runtime, name, stats)}
             <div class="support-candidate-bottom"><small class="${state.blocked ? 'is-short' : ''}">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(state.note))}</small><button type="button" data-slot-action="choose" data-name="${(0, runtime.deps.escapeHTML)(name)}" ${state.blocked ? 'disabled' : ''}>${runtime.state.slot.name || supportIsFull(runtime, stats) ? (0, runtime.deps._t)('바꾸기') : (0, runtime.deps._t)('장착')}</button></div></article>`;
@@ -116,12 +117,13 @@ export function slotCandidates(runtime) {
 export function slotListHtml(runtime, stats) {
     const definitions = isSupportSlot(runtime) ? runtime.deps.SUPPORT_GEM_DB : runtime.deps.SKILL_DB;
     const rows = slotCandidates(runtime).filter(name => (0, runtime.deps.matchSearchQuery)(runtime.deps.window.getGemSearchText(name, definitions[name]), runtime.state.slot.query))
-        .map(name => candidateRow(runtime, name, stats)).sort((a, b) => b.count - a.count || b.dps - a.dps || a.state.rank - b.state.rank);
-    if (!rows.length) return '<p class="gem-slot-empty">조건에 맞는 룬이 없습니다.</p>';
+        .map(name => candidateRow(runtime, name, stats)).sort((a, b) => a.state.rank - b.state.rank || b.count - a.count || b.dps - a.dps);
+    if (!rows.length) return `<p class="gem-slot-empty">${runtime.deps._t('조건에 맞는 룬이 없습니다.')}</p>`;
     const render = row => slotCardHtml(runtime, row.name, stats, row.state);
     if (!isSupportSlot(runtime)) return rows.map(render).join('');
     const matched = rows.filter(row => row.count > 0), unmatched = rows.filter(row => !row.count);
-    return matched.map(render).join('') + (unmatched.length ? `<details class="support-unmatched"><summary>${(0, runtime.deps._t)('지금 장착한 스킬에 안 맞음 ({length})', { length: unmatched.length })}</summary><div class="support-unmatched-grid">${unmatched.map(render).join('')}</div></details>` : '');
+    const searching = Boolean(runtime.state.slot.query.trim());
+    return matched.map(render).join('') + (unmatched.length ? `<details class="support-unmatched"${searching ? ' open' : ''}><summary>${(0, runtime.deps._t)('지금 장착한 스킬에 안 맞음 ({length})', { length: unmatched.length })}</summary><div class="support-unmatched-grid">${unmatched.map(render).join('')}</div></details>` : '');
 }
 
 export function candidateRow(runtime, name, stats) {
@@ -161,7 +163,7 @@ export function slotCurrentHtml(runtime, stats) {
     const info = (0, runtime.deps.getUiGemPresentation)(name, isSupportSlot(runtime), stats);
     return `<div class="gem-slot-current${slotToneClass(runtime, name)}">
             <div class="gem-slot-current-main" data-slot-gem="${(0, runtime.deps.escapeHTML)(name)}" ${runtime.state.HINT_HANDLERS}>${slotArtHtml(runtime, name, 'gem-slot-current-art', true)}
-                <div class="gem-slot-current-copy"><small>${(0, runtime.deps._t)('지금 낀 룬')}</small><strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}${info.totalLevel ? `<i>Lv.${(0, runtime.deps.formatValue)('', info.totalLevel)}</i>` : ''}</strong>
+                <div class="gem-slot-current-copy"><small>${(0, runtime.deps._t)('지금 낀 룬')}</small><strong>${runeName(runtime.deps, name, isSupportSlot(runtime))}${info.totalLevel ? `<i>Lv.${(0, runtime.deps.formatValue)('', info.totalLevel)}</i>` : ''}</strong>
                 <span class="gem-slot-numbers">${gemNumbersHtml(runtime, name, stats)}</span><p>${runtime.deps.statToneText.html((0, runtime.deps._t)(info.desc) || '')}</p><em>${(0, runtime.deps.escapeHTML)(slotReachText(runtime, name, stats))}</em></div></div>
             <div class="gem-slot-controls">${runtime.state.CONTROLS[runtime.state.slot.kind](name, stats)}</div>${isSupportSlot(runtime) ? runtime.deps.gemSelectionUi.targetDetails(name, stats) : runtime.state.slot.kind === 'basic' ? (0, runtime.deps._t)('능력치 보조 룬 자동 적용 / 쿨타임 보조 룬은 주요 스킬 전용') : runtime.deps.gemSelectionUi.skillSummary(runtime.state.slot.kind, name, stats)}</div>`;
 }
@@ -198,19 +200,24 @@ export function resonancePreview(runtime, stats) {
 
 export function replacementHtml(runtime, stats) {
     if (!runtime.state.slot.pending) return supportIsFull(runtime, stats) ? '<p class="support-full-banner">보조 칸이 차서 후보의 ‘바꾸기’로 교체할 칸을 고릅니다.</p>' : '';
-    return `<section class="support-replacement"><b>${(0, runtime.deps._t)('{pending}: 교체할 칸 선택', { pending: (0, runtime.deps.escapeHTML)(runtime.state.slot.pending) })}</b><div>${runtime.deps.game.equippedSupports.map(name => `<button type="button" data-slot-action="replace-slot" data-name="${(0, runtime.deps.escapeHTML)(name)}">${(0, runtime.deps.escapeHTML)(name)}<small>${(0, runtime.deps._t)('공명 {name} 반환', { name: (0, runtime.deps.getSupportTierResonanceCost)(name) })}</small></button>`).join('')}</div><button type="button" data-slot-action="cancel-replace">${(0, runtime.deps._t)('취소')}</button></section>`;
+    const pending = runeName(runtime.deps, runtime.state.slot.pending, true);
+    return `<section class="support-replacement"><b>${(0, runtime.deps._t)('{pending}: 교체할 칸 선택', { pending })}</b><div>${runtime.deps.game.equippedSupports.map(name => `<button type="button" data-slot-action="replace-slot" data-name="${(0, runtime.deps.escapeHTML)(name)}">${runeName(runtime.deps, name, true)}<small>${(0, runtime.deps._t)('공명 {name} 반환', { name: (0, runtime.deps.getSupportTierResonanceCost)(name) })}</small></button>`).join('')}</div><button type="button" data-slot-action="cancel-replace">${(0, runtime.deps._t)('취소')}</button></section>`;
 }
 
 export function renderSlotDialog(runtime) {
     const stats = (0, runtime.deps.getUiPlayerStats)();
     // 공용 틀은 창 전체의 스크롤만 기억한다. 이 창은 목록만 구르므로 목록의 자리를 따로 지킨다.
     const list = runtime.deps.document.getElementById('gem-slot-grid'), scroll = list ? list.scrollTop : 0;
+    const showUnmatched = list?.querySelector('.support-unmatched')?.open;
     const body = `${slotHeadHtml(runtime, stats)}${slotCurrentHtml(runtime, stats)}${isSupportSlot(runtime) ? replacementHtml(runtime, stats) : ''}
             <div class="gem-slot-list-head"><b>${runtime.state.slot.name ? (0, runtime.deps._t)('바꿔 낄 룬') : (0, runtime.deps._t)('낄 룬')}</b>
                 <input type="search" id="gem-slot-search" class="gem-slot-search" placeholder="${(0, runtime.deps._t)('이름, 효과 검색')}" aria-label="${(0, runtime.deps._t)('룬 검색')}" value="${(0, runtime.deps.escapeHTML)(runtime.state.slot.query)}"></div>
             <div class="gem-slot-grid" id="gem-slot-grid">${slotListHtml(runtime, stats)}</div>`;
     runtime.deps.selectionDialog.show({ id: runtime.state.DIALOG_ID, title: runtime.deps._t(runtime.state.TITLES[runtime.state.slot.kind]), panelClass: `gem-slot-panel is-kind-${runtime.state.slot.kind}`, body });
-    runtime.deps.document.getElementById('gem-slot-grid').scrollTop = scroll;
+    const refreshed = runtime.deps.document.getElementById('gem-slot-grid');
+    const unmatched = refreshed.querySelector('.support-unmatched');
+    if (unmatched && showUnmatched) unmatched.open = true;
+    refreshed.scrollTop = scroll;
 }
 
 /** @param {'basic'|'active'|'mobility'|'summon'|'support'} kind the board slot @param {string} name the gem in it, '' for an empty slot */
@@ -285,7 +292,9 @@ export function onSlotSearchInput(runtime, event) {
     if (!currentGemSlot(runtime)) return;
     if (!runtime.state.slot || event.target.id !== 'gem-slot-search') return;
     runtime.state.slot.query = event.target.value;
-    runtime.deps.document.getElementById('gem-slot-grid').innerHTML = slotListHtml(runtime, (0, runtime.deps.getUiPlayerStats)());
+    const list = runtime.deps.document.getElementById('gem-slot-grid');
+    list.innerHTML = slotListHtml(runtime, (0, runtime.deps.getUiPlayerStats)());
+    list.scrollTop = 0;
 }
 
 /** Hover on a gem in the dialog, mouse only: the full gem tooltip, and for a candidate what the swap does to DPS.

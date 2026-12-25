@@ -50,14 +50,32 @@ export class AwaySettlementView {
         const stop = this.deps.document.getElementById('background-combat-finish-button');
         if (stop) stop.disabled = finish;
     }
-    updateBackgroundProgressOverlay(doneMs, totalMs, actualElapsedMs, skippedMs = 0, phase) {
+    // Estimate work, not rewards. A real minute at the start costs far more than a projected minute.
+    // The weight tapers as the sample grows. Short runs use their actual time fraction.
+    progressPercent(doneMs, totalMs, realMs) {
+        if (totalMs <= 0 || doneMs >= totalMs) return 100;
+        const { realBudgetMs, realCapMs } = this.deps.OFFLINE_PROJECTION;
+        const fraction = Math.max(0, doneMs / totalMs);
+        const weight = Math.max(0, Math.min(1 - realBudgetMs / totalMs, 1 - realBudgetMs / realCapMs));
+        const sample = realMs / (realMs + realBudgetMs);
+        return Math.floor(1000 * (fraction + (1 - fraction) * weight * sample)) / 10;
+    }
+    updateBackgroundProgressOverlay(doneMs, totalMs, actualElapsedMs, skippedMs = 0, work = { phase:'', projectedMs:0 }) {
         let overlay = this.getBackgroundProgressOverlay();
         if (!overlay) return;
-        let pct = totalMs > 0 ? Math.max(0, Math.min(100, Math.floor(doneMs / totalMs * 1000) / 10)) : 100;
-        const signature = `${pct}:${skippedMs}:${phase}`;
+        const { phase, projectedMs } = work;
+        const calculated = Math.max(0, doneMs - skippedMs);
+        const estimate = this.progressPercent(doneMs, totalMs, Math.max(0, calculated - projectedMs));
+        // A tab switch can extend the run while the progress card is visible.
+        const pct = doneMs ? Math.max(Number(overlay.dataset.workPercent || 0), estimate) : 0;
+        overlay.dataset.workPercent = String(pct);
+        const signature = `${pct}:${skippedMs}:${phase}:${Math.floor(calculated / 1000)}:${totalMs}`;
         if (overlay.dataset.progressPercent === signature) return;
         overlay.dataset.progressPercent = signature;
         this.updateBackgroundSkippedTime(skippedMs);
+        this.paintWork(pct, phase, actualElapsedMs, calculated, Math.max(0, totalMs - skippedMs));
+    }
+    paintWork(pct, phase, actualElapsedMs, calculated, targetMs) {
         let percent = this.deps.document.getElementById('background-combat-progress-percent');
         let progressBar = this.deps.document.querySelector('.background-combat-progress-track');
         let progressFill = this.deps.document.getElementById('background-combat-progress-bar-fill');
@@ -66,7 +84,10 @@ export class AwaySettlementView {
         if (percent) percent.textContent = this.deps._t('계산 진행 {pct}%{phase}', { pct, phase: this.backgroundProgressPhaseText(phase) });
         if (progressBar) progressBar.setAttribute('aria-valuenow', String(pct));
         if (progressFill) progressFill.style.width = `${pct}%`;
-        if (duration) duration.textContent = this.deps._t('자리 비움 {actualElapsedMs}, 계산 {max}', { actualElapsedMs: this.formatBackgroundDuration(actualElapsedMs), max: this.formatBackgroundDuration(Math.max(0, doneMs - skippedMs)) });
+        if (duration) duration.textContent = this.deps._t('자리 비움 {actualElapsedMs}, 계산 {max}', {
+            actualElapsedMs: this.formatBackgroundDuration(actualElapsedMs),
+            max: this.formatBackgroundDuration(calculated) + ' / ' + this.formatBackgroundDuration(targetMs)
+        });
         if (guide) {
             let limits = this.limits(this.deps.game);
             guide.textContent = this.deps._t('진행 한도 {recognitionHours}시간, 효율 {round}%', { recognitionHours: limits.recognitionHours, round: Math.round(limits.efficiencyRate * 100) });

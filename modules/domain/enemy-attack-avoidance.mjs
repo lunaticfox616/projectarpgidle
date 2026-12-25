@@ -1,4 +1,5 @@
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
+import { fanFlames } from './divine-strikes.mjs';
 import { onGearAvoid } from './gear-guard.mjs';
 function rollMonsterEvade(c, e, h) {
     h.evadeChance = Math.max(0, c.pStats.evadeChance || 0);
@@ -31,6 +32,7 @@ function evadeMonsterHit(c, e, h) {
 }
 
 function onSuccessfulBlock(c) {
+    fanFlames(c);
     onGearAvoid(c,'block');
     if (c.pStats.incidentRelics?.sky) (c.owner.relicGuard ??= {}).bolt = true;
     c.deps.recoverEnergyShieldOnBlock(c.pStats);

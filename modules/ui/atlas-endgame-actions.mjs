@@ -156,6 +156,7 @@ export function announce(runtime, detail) {
     const text = spoilsText(runtime, spoils);
     if (text) (0, runtime.deps.addLog)((0, runtime.deps._t)('🌳 후반부 보상: {text}', { text }), 'season-up');
     if (spoils.unique) (0, runtime.deps.addLog)((0, runtime.deps._t)("👑 고유 장비 <span class='loot-unique'>[{unique}]</span>", { unique: (0, runtime.deps.escapeHTML)(spoils.unique) }), 'loot-unique');
+    if (spoils.sacred) runtime.deps.addLog(runtime.deps._t("성유물 <span class='loot-unique'>[{name}]</span>", { name: runtime.deps.escapeHTML(runtime.deps._t(spoils.sacred)) }), 'loot-unique');
     if (spoils.blight && spoils.blight.cleansed) (0, runtime.deps.addLog)((0, runtime.deps._t)('🌿 사도가 쓰러져 {region}의 마름이 걷혔습니다.', { region: (0, runtime.deps.escapeHTML)(regionName(runtime, spoils.blight.region)) }), 'season-up');
 }
 

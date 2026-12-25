@@ -1,3 +1,5 @@
+import { offeringsPicker, offeringChances } from './offerings.mjs';
+import { byAffixSide, storedKind, affixKindName } from './equipment-affix-kind.mjs';
 import { regionPlan } from '../domain/region-forging.mjs';
 import { workList } from './region-forging.mjs';
 import { seasonTools } from '../data/season-forge.mjs';
@@ -109,7 +111,13 @@ export function comparison(ctx,before,after,changes,done) {
 function selector(ctx,item,plan) {
     const {escapeHTML,_t}=ctx.deps;
     if (plan.options.length<2 && plan.row) return '<strong>'+escapeHTML(storyOption(item,plan.row,_t))+'</strong>';
-    const options=plan.options.map(row=>'<option value="'+row.choice+'"'+(row===plan.row?' selected':'')+'>'+escapeHTML(storyOption(item,row,_t))+'</option>');
+    const side=row=>row.changes.tool && Number.isInteger(row.changes.index)
+        ? storedKind(ctx.deps,item,item.stats[row.changes.index]) : '';
+    const sorted=byAffixSide(plan.options.filter(side),side);
+    let i=0;
+    const ordered=plan.options.map(row=>side(row)?sorted[i++]:row);
+    const label=row=>(side(row)?affixKindName(_t,side(row))+'  ':'')+storyOption(item,row,_t);
+    const options=ordered.map(row=>'<option value="'+row.choice+'"'+(row===plan.row?' selected':'')+'>'+escapeHTML(label(row))+'</option>');
     if (!plan.row) options.unshift('<option value="" disabled selected>'+_t('효과 선택')+'</option>');
     return '<label>'+_t('제작 효과')+' <select id="cl-story-option"'+(ctx.state.busy?' disabled':'')+'>'+options.join('')+'</select></label>';
 }
@@ -142,6 +150,8 @@ export function storyControls(ctx,item,state) {
     const details=extraHelp(ctx,item,state)+workList(ctx.deps);
     if (!state.options?.length) return details;
     const {row}=state;
+    if (row?.key==='myrrh') return '<div class="cl-finish-options cl-story-options">'+offeringsPicker(ctx,item,state)+
+        comparison(ctx,item,item,row.changes,false)+offeringChances(ctx,item,row.changes)+'</div>';
     const help=state.cost?ctx.deps._t('추가 소모  {name} 3개',{name:ctx.deps._t(state.cost.name)}):growthGuide(ctx,item,state);
     const preview=row?comparison(ctx,item,item,row.changes,false):'';
     return '<div class="cl-finish-options cl-story-options">'+selector(ctx,item,state)+preview+details+
@@ -151,5 +161,5 @@ export function storyControls(ctx,item,state) {
 export function storyResult(ctx,last) {
     const {deps:d}=ctx, {currencyKey,storyCost,storyChanges}=last.meta;
     const paid=d._t('{name} {count}개 사용',{name:d.craftingCatalogUi.name(currencyKey),count:storyCost});
-    return '<h3>'+d._t('직전 제작')+'  '+d.escapeHTML(paid)+'</h3>'+comparison(ctx,last.before.story,last.after.story,storyChanges,true);
+    return '<h3>'+d._t('직전 제작')+'  '+d.escapeHTML([paid,last.meta.storyExtra].filter(Boolean).join(" / "))+'</h3>'+comparison(ctx,last.before.story,last.after.story,storyChanges,true);
 }

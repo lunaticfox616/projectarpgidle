@@ -1,4 +1,5 @@
 import { prizeChanceText } from '../common/incident-prize.mjs';
+import { isSacredRelic } from '../data/sacred-relics.mjs';
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
 
 /** Owns screen state and subscriptions. Saves and domain rules are supplied by the application. */
@@ -119,6 +120,7 @@ class UniqueCodexView {
 
     entryStatus(entry,stored) {
         const status = this.deps._t(stored ? '등록됨' : '미등록');
+        if (isSacredRelic({ ...entry, rarity:'unique' })) return status + ' / ' + this.deps._t('성유물  한 점만 장착 가능');
         if (entry.dropOnly?.type === 'uniqueIncident') return status + ' / ' + prizeChanceText(!!stored,this.deps._t);
         return status + (this.isChase(entry) ? this.deps._t(', 극희귀') : '');
     }

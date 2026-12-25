@@ -9,6 +9,9 @@ export const ringGrains=/* @__PURE__ */ Object.freeze([
     {name:'탄생',key:'palmTrace2',icon:'palm-overheat',move:'rootSnare',attack:'뿌리 올가미'},
     {name:'하늘',key:'skyDew',icon:'sky-dew',move:'starfall',attack:'별똥 비'}
 ]);
+// The board preview and the gatekeeper payout use the same one-per-kind bonus.
+export const ringCompletionBonus = grains => ringGrains.every((_,i)=>grains[i]>0)
+    ? [['reversedRing',1],['interlockedRings',1]] : [];
 // Non-map spaces have no grain, so they must not advance the reward cycle.
 export function ringGrainIndex(tiles,position,lap) {
     const mapsBefore = tiles.slice(0,position).filter(tile=>tile.kind==='map').length;
@@ -26,6 +29,6 @@ export const forgeWindows=/* @__PURE__ */ Object.freeze([
     ['birth','여섯 번의 탄생','문지기와 보스에게 바뀌는 접미어'],
     ['sky','함 안의 하늘','잠재 옵션 발현'],
     ['ember','잿불 터','타락한 장비 다시 세공'],
-    ['ringRoute','나이테 원정','세 결을 모아 문지기에게 도전'],
+    ['ringRoute','나이테 원정','세 결 완주 시 맞물린 나이테 획득. 희귀 장비는 엇결로 드랍될 수 있음'],
     ['harvest','고급 수확','같은 계열로 한 줄 교체']
 ]);

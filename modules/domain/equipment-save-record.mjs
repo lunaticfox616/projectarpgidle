@@ -1,4 +1,5 @@
 import { cleanRegionWork } from '../common/region-work.mjs';
+import { restoreOfferings } from '../common/offering.mjs';
 import { cleanSeasonGear } from '../common/season-gear.mjs';
 import { equipmentSaveRenameAndExpandItemLines, equipmentSaveMigrateEquipmentBlockBases, equipmentSaveSyncStoredUniqueEffect } from './equipment-save-identity.mjs';
 import { equipmentSaveNormalizeStatRecord, equipmentSaveCoerceFiniteNumber, equipmentSaveMigrateEquipmentAffixBalance } from './equipment-save-stats.mjs';
@@ -27,6 +28,7 @@ export function equipmentSaveNormalizeItem(env, item) {
     equipmentSaveMigrateWeaponBaseDamage(env, item);
     cleanSeasonGear(item);
     cleanRegionWork(item,env.deps);
+    restoreOfferings(item);
     equipmentSaveMigrateEquipmentAffixBalance(env, item);
     equipmentSaveNormalizeItemHallFlags(item);
     env.deps.equipmentCrafting.restoreFinishSlots(item);

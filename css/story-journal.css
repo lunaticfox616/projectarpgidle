@@ -74,6 +74,9 @@ body #journal-reader.is-text-only { width:min(660px,calc((100vw - 24px) / var(--
 #ui-journal-list [hidden] { /* Overrides inline presentation from the runtime; keep state visibility and window geometry authoritative. */ display:none!important; } }
 @layer features {
 .player-guide h3 { margin: 12px 0 4px; }
+.player-guide .guide-resources { margin-block: 12px; }
+.player-guide .guide-resources summary { padding-block: 9px; cursor: pointer; font-weight: 700; }
+.player-guide .guide-resources details { padding-inline: 12px; overflow-wrap: anywhere; }
 .player-guide :is(ul, dl) { list-style: none; margin: 0; padding: 0; }
 .player-guide li, .player-guide dl > div {
     border-bottom: 1px solid #ac9a6240;

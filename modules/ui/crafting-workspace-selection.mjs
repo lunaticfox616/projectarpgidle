@@ -41,6 +41,7 @@ export function workspaceGoalReachable(ctx, rule) {
 export function workspaceUseState(ctx) { return ctx.deps.equipmentCrafting.pendingChoice(ctx.deps.game)?ctx.state.CHOICE_WAIT:workspaceResourceState(ctx, ctx.state.recipe.key); }
 
 export function workspaceResourceState(ctx, key) {
+    if(selected(ctx)?.offeringSealed)return {enabled:false,reason:ctx.deps._t('봉헌이 끝난 장비는 더 이상 제작할 수 없습니다.'),options:[]};
     if(!ctx.deps.contentProgression.canOpen('item-tab-craft')||!ctx.deps.contentProgression.canDropCurrency(key))return {enabled:false,reason:(0, ctx.deps._t)('아직 해금되지 않았습니다.')};
     const locked=ctx.deps.equipmentCrafting.buildLockReason(ctx.deps.game);if(locked)return {enabled:false,reason:locked};
     const row=ctx.state.recipes.find(entry=>entry.key===key);if(!row)return null;

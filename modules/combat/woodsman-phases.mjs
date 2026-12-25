@@ -11,11 +11,13 @@ export function effectGetWoodsmanPhaseProgress(env, enemy) {
     return clampNumber(env.deps.WOODSMAN_PHASE_OLD_FINAL_PROGRESS + finalProgress * (1 - env.deps.WOODSMAN_PHASE_OLD_FINAL_PROGRESS), 0, 1);
 }
 
-export function effectWoodsmanElementAt(env, progress) {
-    return env.deps.WOODSMAN_ELEMENTS[Math.max(0, Math.floor(progress / 0.05)) % env.deps.WOODSMAN_ELEMENTS.length];
+export function woodsmanPhaseElement(elements, progress) {
+    // The final five percent changes each 1% of HP. Dividing .95 by .05 gives 18.999... at exactly 1%.
+    const step = Math.floor(Math.max(0, progress) * 20 + 1e-12);
+    return elements[step % elements.length];
 }
 
 export function effectWoodsmanAttackFxElement(env, enemy) {
     return enemy.isWoodsman && env.owner.currentZoneId === env.deps.OUTSIDE_CHAOS_ZONE_ID
-        ? effectWoodsmanElementAt(env, effectGetWoodsmanPhaseProgress(env, enemy)) : null;
+        ? woodsmanPhaseElement(env.deps.WOODSMAN_ELEMENTS, effectGetWoodsmanPhaseProgress(env, enemy)) : null;
 }

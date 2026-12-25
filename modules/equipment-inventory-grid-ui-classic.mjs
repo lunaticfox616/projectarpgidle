@@ -10,6 +10,8 @@ const equipmentInventoryInteraction = createEquipmentInventoryView({
     get innerWidth() { return innerWidth; },
     get equipmentInventoryGridRuntime() { return equipmentInventoryGridRuntime; },
     get game() { return window.GameModules.state.game; },
+    get getSelectedCraftItem() { return getSelectedCraftItem; },
+    get switchItemSubtab() { return switchItemSubtab; },
     get updateStaticUI() { return typeof updateStaticUI === 'undefined' ? undefined : updateStaticUI; },
     get equipmentTriage() { return typeof equipmentTriage === 'undefined' ? undefined : equipmentTriage; },
     get EQUIPMENT_INVENTORY_MAX_PAGES() { return typeof EQUIPMENT_INVENTORY_MAX_PAGES === 'undefined' ? undefined : EQUIPMENT_INVENTORY_MAX_PAGES; },

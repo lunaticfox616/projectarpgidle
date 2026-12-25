@@ -164,16 +164,16 @@ export function renderEquipmentInventoryGrid(runtime, layout, rows) {
 export function renderEquipmentInspectorActions(runtime, item, slot, presetProtected) {
     let primaryAction = slot ? `equipmentInventoryInteraction.focus(null);unequipItem('${slot}')` : `equipmentInventoryInteraction.cancelCarry();equipItemById(${item.id})`;
     let craftAction = slot ? `equipmentInventoryInteraction.focus(null);switchItemSubtab('item-tab-craft');selectForCrafting('${slot}',true)` : `equipmentInventoryInteraction.focus(null);craftSelectInventoryItemById(${item.id})`;
-    // 단추 줄(2026-10-10 개편): 장착, 잠금, 제작실, 해체, 그다음 주입, 소켓, 기름. 주얼은 제작실에서 하늘 이슬만 받는다.
+    // 장착과 제작실은 바로 누른다. 주얼은 제작실에서 하늘 이슬만 받는다.
     let craft = (!runtime.deps.bagItems.isSpecial(item) || runtime.deps.bagItems.isJewel(item)) && runtime.deps.contentProgression.canOpen('item-tab-craft') ? `<button data-content-action="craft" onclick="${craftAction}"><span class="px-center">${(0, runtime.deps._t)('제작실')}</span></button>` : '';
     let tools = runtime.deps.bagItems.isSpecial(item) ? '' : `${runtime.deps.chaosInfusionUi.actionHtml(item, slot)}${runtime.deps.equipmentSocketsUi.actionHtml(item, slot)}${runtime.deps.gardenOilsUi.actionHtml(item, slot)}`;
     return `<button class="equipment-card-primary" onclick="${primaryAction}"><span class="px-center">${slot ? (0, runtime.deps._t)('장착 해제') : runtime.deps.bagItems.isJewel(item) ? (0, runtime.deps._t)('끼우기') : (0, runtime.deps._t)('장착')}</span></button>
-        ${slot ? craft : renderEquipmentInventoryProtectionActions(runtime, item, presetProtected, craft)}${tools}`;
+        ${craft}${slot ? '' : renderEquipmentInventoryProtectionActions(runtime, item, presetProtected)}${tools}`;
 }
 
-export function renderEquipmentInventoryProtectionActions(runtime, item, presetProtected, middle = '') {
+export function renderEquipmentInventoryProtectionActions(runtime, item, presetProtected) {
     let salvageTitle = presetProtected ? '장비 세팅 프리셋에서 제거한 뒤 해체할 수 있습니다.' : '장비를 해체합니다.';
-    return `<button class="${item.locked ? 'is-locked' : ''}" onclick="toggleItemLockById(${item.id})"><span class="px-center">${item.locked ? (0, runtime.deps._t)('잠금해제') : (0, runtime.deps._t)('잠금')}</span></button>${middle}
+    return `<button class="${item.locked ? 'is-locked' : ''}" onclick="toggleItemLockById(${item.id})"><span class="px-center">${item.locked ? (0, runtime.deps._t)('잠금해제') : (0, runtime.deps._t)('잠금')}</span></button>
         <button class="equipment-card-danger" data-tip="${salvageTitle}" onclick="equipmentInventoryInteraction.cancelCarry();salvageItemById(${item.id})" ${item.locked || presetProtected ? 'disabled' : ''}><span class="px-center">${presetProtected ? (0, runtime.deps._t)('보호됨') : (0, runtime.deps._t)('해체')}</span></button>`;
 }
 

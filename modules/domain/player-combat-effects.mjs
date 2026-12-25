@@ -1,3 +1,5 @@
+import { liveStolenTraits } from '../common/stolen-traits.mjs';
+
 /** Combat mutations use the supplied owner. Times/deadlines are milliseconds; no state is retained here. */
 function effectTime(now, clock) {
     return Number.isFinite(Number(now)) ? Number(now) : clock();
@@ -53,7 +55,12 @@ export function stealEliteTrait(owner, enemy, stats, clock) {
     const trait = enemy.trait || null;
     if (!trait) return;
     const durationMs = Math.max(1000, Math.floor(Number(stats.uniqueStealEliteTrait.duration || 30) * 1000));
-    owner.uniqueEliteTraitBuff = { trait: { ...trait }, expiresAt: clock() + durationMs };
+    const now = clock(), next = { trait: { ...trait }, expiresAt: now + durationMs };
+    if (stats.uniqueStealEliteTrait.collect) {
+        const live = liveStolenTraits(owner, now) || [];
+        const others = live.filter(row => (row.trait.id || row.trait.name) !== (trait.id || trait.name));
+        owner.uniqueEliteTraitBuff = [...others, next];
+    } else owner.uniqueEliteTraitBuff = next;
     return trait;
 }
 

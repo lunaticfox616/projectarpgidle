@@ -42,6 +42,7 @@ function cosmosReached(env, owner, galaxy) {
 
 /** Whether owner killed a late atlas boss (apexes and leagues) whose own unique (row.unique) is unique. */
 function atlasKilled(env, owner, unique) {
+    if (unique.dropOnly.bossId) return atlasLateKills(owner, unique.dropOnly.bossId) > 0;
     const { apexes, leagues } = env.deps.ATLAS_ENDGAME;
     return [...apexes, ...leagues].some(row => [].concat(row.unique || []).includes(unique.name) && atlasLateKills(owner, row.id) > 0);
 }

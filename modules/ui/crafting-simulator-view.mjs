@@ -1,4 +1,4 @@
-import { affixKindBadge, storedAffixBadge } from './equipment-affix-kind.mjs';
+import { affixKindBadge, storedAffixBadge, shownAffixes } from './equipment-affix-kind.mjs';
 import { esc, selected, workspaceCoin, workspaceArmedOmen } from './crafting-workspace-selection.mjs';
 import { workspaceOmenOptions } from './crafting-workspace-markup.mjs';
 
@@ -135,7 +135,7 @@ export function workspaceStudyVerdict(ctx, result, rules) { return !rules.rules.
 
 /** One practice, or with 성화의 뿌리 each result numbered with its own verdict. */
 export function workspacePracticeHtml(ctx, results, rules) {
-    const many=results.length>1, lines=result=>`<ul>${result.stats.map(stat=>workspaceStudyLineHtml(ctx, stat,rules.rules)).join('')}</ul>`;
+    const many=results.length>1, lines=result=>`<ul>${shownAffixes(ctx.deps,selected(ctx),result.stats).map(stat=>workspaceStudyLineHtml(ctx, stat,rules.rules)).join('')}</ul>`;
     return `<strong>시뮬레이션 결과${many?(0, ctx.deps._t)(', {length}개 가운데 고르기', { length: results.length }):''}</strong>${many?'':workspaceStudyVerdict(ctx, results[0],rules)}`
         +results.map((result,index)=>`${many?`<div class="cl-study-pick">${(0, ctx.deps._t)('{value}번 결과{result}', { value: index+1, result: workspaceStudyVerdict(ctx, result,rules) })}</div>`:''}${lines(result)}`).join('');
 }

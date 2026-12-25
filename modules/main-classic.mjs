@@ -42,6 +42,7 @@ const deps = {
     hideInfoTooltip: function appCallHideInfoTooltip(...args) { return hideInfoTooltip(...args); },
     showInfoTooltipHtml: function appCallShowInfoTooltipHtml(...args) { return showInfoTooltipHtml(...args); },
     translate: (...args) => _t(...args),
+    formatAccent: text => window.statToneText.progress(text),
     hideItemTooltip: function appCallHideItemTooltip(...args) { return hideItemTooltip(...args); },
     get hotkeysUi() { return hotkeysUi; },
     get i18n() { return i18n; },

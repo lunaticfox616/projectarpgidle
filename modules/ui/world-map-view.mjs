@@ -1,5 +1,7 @@
 import { linesHtml, zoneHtml, markHtml, tagHtml, overviewHtml, placeTabsHtml, offMapRoutes, pick, pickAct, link, atlasIcon, turnToAtlas, turnToWorld, atlasEntranceSpot, mixHex } from './world-map-actions.mjs';
 
+import { toggleFavorite } from './world-map-actions.mjs';
+
 /** Owns this screen's transient state. deps reads the current game after save replacement. */
 export function createWorldMapView(deps) {
     const runtime = { deps, state: {}, handlers: {}, api: null, turns: new Set() };
@@ -10,6 +12,7 @@ export function createWorldMapView(deps) {
     runtime.api = { overviewHtml: runtime.handlers.overviewHtml, placeTabsHtml: runtime.handlers.placeTabsHtml, offMapRoutes: runtime.handlers.offMapRoutes, pick: runtime.handlers.pick, pickAct: runtime.handlers.pickAct, link: runtime.handlers.link, atlasIcon: runtime.handlers.atlasIcon, turnToAtlas: runtime.handlers.turnToAtlas, turnToWorld: runtime.handlers.turnToWorld, atlasEntranceSpot: runtime.handlers.atlasEntranceSpot,
         get compactWorldMap() { return deps.uiDisplay?.compactWorldMap === true; } };
 
+    runtime.api.toggleFavorite = () => toggleFavorite(runtime);
     runtime.api.dispose = () => disposeWorldMapView(runtime);
     return runtime.api;
 }

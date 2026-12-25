@@ -50,9 +50,11 @@ export function storageSelect(runtime, key, label, value, choices) {
 
 /** One row (2026-10-25 사용자 "압축할 수 있는 부분 압축"): 상태, 정렬, 일괄 거름 · 버리기, 거른 것이 있을 때만 몇 개 보이는지. */
 export function storageToolsHtml(runtime, count, total) {
-    const shown = count < total ? `<span class="stump-hint">${(0, runtime.deps._t)('{count}/{total}개', { count, total })}</span>` : '';
+    const shown = storageShowsSlots(runtime) ? '' : '<div class="stump-filter-status">'
+        + '<span class="stump-hint" role="status">' + runtime.deps._t('{count}/{total}개', { count, total }) + '</span>'
+        + '<button type="button" data-stump-action="clear-filters">' + runtime.deps._t('필터 초기화') + '</button></div>';
     return '<div class="stump-storage-tools">' + storageSelect(runtime, 'state', (0, runtime.deps._t)('상태'), runtime.state.stateFilter, runtime.state.STORAGE_STATES)
-        + storageSelect(runtime, 'sort', (0, runtime.deps._t)('정렬'), runtime.state.storageSort, runtime.state.STORAGE_SORTS) + (runtime.state.stateFilter === 'all' ? runtime.deps.stumpRipeningUi.bulkHtml(runtime.state.colorFilter) : '') + shown + '</div>';
+        + storageSelect(runtime, 'sort', (0, runtime.deps._t)('정렬'), runtime.state.storageSort, runtime.state.STORAGE_SORTS) + (count && runtime.state.stateFilter === 'all' ? runtime.deps.stumpRipeningUi.bulkHtml(runtime.state.colorFilter) : '') + shown + '</div>';
 }
 
 /** Cells to lay out on the shown page: the whole capacity like the equipment bag (2026-10-16 사용자 "창크기에따라 아이템크기 변경시키지
@@ -97,7 +99,7 @@ export function storageSlotTotal(runtime, items) {
 
 export function storageFiltersHtml(runtime, all) {
     const keys = ['all'].concat(runtime.state.COLORS, all.some(item => item.family === 'talisman') || runtime.state.colorFilter === 'talisman' ? ['talisman'] : []);
-    return all.length ? keys.map(key => `<button type="button" class="stump-filter${runtime.state.colorFilter === key ? ' is-on' : ''}" data-stump-action="filter"`
+    return all.length || !storageShowsSlots(runtime) ? keys.map(key => `<button type="button" class="stump-filter${runtime.state.colorFilter === key ? ' is-on' : ''}" data-stump-action="filter"`
             + ` data-filter="${key}" aria-pressed="${runtime.state.colorFilter === key}" style="--stump-tone:${stumpFilterTone(runtime, key)}">${stumpFilterLabel(runtime, key)}</button>`).join('') : '';
 }
 
@@ -107,7 +109,7 @@ export function storageCellsHtml(runtime, all, items, cells, layout) {
     if (layout) return storageSlotCells(runtime, layout, from, Math.min(cells, from + runtime.state.STORAGE_PAGE_CELLS));
     const shown = items.slice(from, from + runtime.state.STORAGE_PAGE_CELLS);
     const slots = '<span class="stump-slot" aria-hidden="true"></span>'.repeat(Math.max(0, Math.min(runtime.state.STORAGE_PAGE_CELLS, cells - from) - shown.length));
-    return `${shown.map(runtime.handlers.stumpStorageCard).join('') || (all.length ? (0, runtime.deps._t)('<p class="stump-hint">이 분류는 비어 있습니다.</p>') : '')}${slots}`;
+    return `${shown.map(runtime.handlers.stumpStorageCard).join('') || `<p class="stump-hint">${(0, runtime.deps._t)('이 분류는 비어 있습니다.')}</p>`}${slots}`;
 }
 
 export function stumpStorageHtml(runtime) {
@@ -118,7 +120,7 @@ export function stumpStorageHtml(runtime) {
     runtime.state.storagePage = Math.min(runtime.state.storagePage, pages - 1);
     const target = runtime.state.selectedId !== null && runtime.deps.stumpBox.isPlaced(runtime.deps.game, runtime.state.selectedId) ? ' is-target' : '';
     return `<div class="stump-storage-head"><h3>${(0, runtime.deps._t)('보관함 {length}/{storageLimit}', { length: all.length, storageLimit: runtime.deps.stumpBox.storageLimit(runtime.deps.game) })}</h3><div class="stump-filters">${storageFiltersHtml(runtime, all)}</div>${storagePagesHtml(runtime, pages)}</div>`
-        + (all.length ? storageToolsHtml(runtime, items.length, all.length) : '')
+        + (all.length || !storageShowsSlots(runtime) ? storageToolsHtml(runtime, items.length, all.length) : '')
         + `<div class="stump-storage-grid${target}" data-stump-action="storage" data-stump-drop-storage="1">${storageCellsHtml(runtime, all, items, cells, layout)}</div>`;
 }
 
