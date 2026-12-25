@@ -267,7 +267,7 @@ function canEnemyAttackFromHere(enemy, target) { return engagement.canEnemyAttac
 function advanceEnemyGridApproach(enemy, target, slowPct) { return engagement.advanceEnemyGridApproach(game, enemy, target, slowPct); }
 function getSummonRespawnAt(summon, shortened) { return engagement.getSummonRespawnAt(game, summon, shortened); }
 function getClosestLivingSummonToPlayer() { return engagement.getClosestLivingSummonToPlayer(game); }
-function applyMonsterDamageToSummon(summon, rawDamage, enemy, pStats, bossPattern) { return engagement.applyMonsterDamageToSummon(game, {summon, rawDamage, enemy, pStats, bossPattern}); }
+function applyMonsterDamageToSummon(summon, rawDamage, enemy, pStats, bossPattern) { return resolver.hitSummon(game, {summon, rawDamage, enemy, pStats, bossPattern}); }
 function queueEnemyCombatAttack(enemy, target, bossPattern, delivery) { return flights.queue(game, enemy, target, bossPattern, delivery); }
 function announceEnemyAttackRelease(enemy, bossPattern, delivery, target) { return flights.release(game, enemy, bossPattern, delivery, target); }
 function retireDeadEnemyAttacks(enemy) { return flights.retire(game, enemy); }

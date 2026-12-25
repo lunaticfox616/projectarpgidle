@@ -1,4 +1,4 @@
-import { ringGrains,ringGrainIndex } from '../data/region-work.mjs';
+import { ringGrains, ringGrainIndex, ringCompletionBonus } from '../data/region-work.mjs';
 /** 아래에서 위로 굽이쳐 오르는 길. 짝수 줄은 왼쪽에서 오른쪽, 홀수 줄은 반대로. */
 export function cell(runtime, i, cols, rows) {
     const r = Math.floor(i / cols), k = i % cols;
@@ -96,8 +96,14 @@ function grainDetail(runtime,t,i,b) {
 function grainBank(runtime,b) {
     const {deps:d}=runtime;
     const list=ringGrains.map((g,i)=>'<span>'+grainIcon(g)+esc(runtime,d._t(g.name))+' <b>'+b.grains[i]+'</b></span>');
-    const text=b.grains.every(n=>n>0)?d._t('완주 보너스  뒤집힌 나이테 1개'):d._t('세 결을 모아 완주하면 뒤집힌 나이테 +1');
-    return '<div class="ab-grains">'+list.join('')+'</div><p class="ab-hint">'+esc(runtime,text)+'</p>';
+    const grains='<div class="ab-grains">'+list.join('')+'</div>';
+    const bonus=ringCompletionBonus(b.grains);
+    if(!bonus.length)return grains+'<p class="ab-hint">'+esc(runtime,d._t('세 결을 모아 완주하면 맞물린 나이테와 뒤집힌 나이테 각 1개'))+'</p>';
+    const items=bonus.map(([key,count])=>{
+        const info=d.getCurrencyInfo(key);
+        return `<span><img class="ab-grain" src="${esc(runtime,info.icon)}" alt="">${esc(runtime,d._t(info.name))} <b>${count}</b></span>`;
+    });
+    return grains+`<div class="ab-grains"><span>${esc(runtime,d._t('완주 보너스'))}</span>${items.join('')}</div>`;
 }
 function aimHtml(runtime,b) {
     const index=runtime.state.inspected, dist=index-b.position;
@@ -181,10 +187,11 @@ export function bankHtml(runtime, b) {
     const rows = Object.entries(b.bank).filter(([, n]) => n > 0)
         .map(([key, n]) => `<li><span>${esc(runtime, (0, runtime.deps.getCurrencyInfo)(key).name)}</span><b>${n}</b></li>`);
     if (b.gear) rows.push(`<li class="is-gear"><span>${esc(runtime, runtime.state.T.gear)}</span><b>${b.gear}</b></li>`);
+    const empty=b.grains.some(n=>n>0)?'':`<p class="ab-empty">${esc(runtime, runtime.state.T.bankEmpty)}</p>`;
     return `<section class="ab-bank" aria-labelledby="ab-bank-title">
             <header><h4 id="ab-bank-title">${esc(runtime, runtime.state.T.bankTitle)}</h4><small${b.promise ? ' class="is-oath"' : ''}>${esc(runtime, b.promise ? runtime.state.T.bankOath(runtime.state.B.promise.rewardPct) : runtime.state.T.bankHint)}</small></header>
             ${grainBank(runtime,b)}
-            ${rows.length ? `<ul>${rows.join('')}</ul>` : `<p class="ab-empty">${esc(runtime, runtime.state.T.bankEmpty)}</p>`}</section>`;
+            ${rows.length ? `<ul>${rows.join('')}</ul>` : empty}</section>`;
 }
 
 export function rulesHtml(runtime) {

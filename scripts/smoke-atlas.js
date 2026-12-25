@@ -73,7 +73,7 @@ assert.deepEqual(graph.content, [['검은 뿌리의 잔영', 1, 'atlas-roots-0']
     'a map borrows the rows of its region in branch order and starts over past the ninth');
 assert.deepEqual(graph.hosts, [['sun1', 'sunWarmQuarry'], ['sun4'], ['inner1', 'innerGardenSeal', 'inner2', 'innerWillThreshold'], []], 'old node ids resolve to the maps that took their rows');
 
-// Ancient paths must not unlock a final encounter by killing only one subordinate.
+// An expedition pays its three-grain bonus once, even when restored at the gate.
 {
     const {run: boardRun}=fixture(731);
     boardRun(`game.season=55;game.maxZoneId=29;game.currentZoneId=29;game.chaosRealm.unlocked=true;
@@ -83,10 +83,23 @@ assert.deepEqual(graph.hosts, [['sun1', 'sunWarmQuarry'], ['sun4'], ['inner1', '
     boardRun('game=mergeDefaults(JSON.parse(serializeSaveState(game)));');
     assert.equal(boardRun('new Set(game.atlas.run.board.moves).size'),3);
     const payout = boardRun('Object.fromEntries(atlas.complete(game).board.rewards)');
-    for (const id of ['sapElbow','palmTrace2','skyDew','reversedRing']) assert.equal(payout[id],1);
+    for (const id of ['sapElbow','palmTrace2','skyDew','reversedRing','interlockedRings']) assert.equal(payout[id],1);
     assert.ok(boardRun('game.atlas.board.grains.every(n=>n===0)'));
     assert.equal(boardRun('atlas.complete(game)'),null,'the same expedition must not pay twice');
 }
+// An old loadout must not lose a newly classified relic or equip a second one on reload.
+{
+    const {run:restore}=fixture(114);
+    restore(`game.level=110;game.equipment['투구']=generateUniqueItem(24,null,'황혼의 왕관');
+        game.equipment['갑옷']=generateUniqueItem(24,null,'어머니의 품');game.inventory=[];`);
+    for (let i=0;i<2;i++) {
+        restore('game=mergeDefaults(JSON.parse(serializeSaveState(game)))');
+        assert.equal(restore("game.equipment['투구'].name"),'황혼의 왕관');
+        assert.equal(restore("game.inventory.length===1 && game.inventory[0].name"),'어머니의 품');
+        assert.equal(restore("equipItemById(game.inventory[0].id,'갑옷')"),false);
+    }
+}
+// Ancient paths must not unlock a final encounter by killing only one subordinate.
 {
     const { run: gate } = fixture(86);
     // 예전 수호자의 처치 기록(endgame.kills)이 고대 존재의 조건을 잇는다: 천문도로 옮겨도 그 기록은 남는다.

@@ -4,7 +4,7 @@ function shardBlockReason(deps, owner, item) {
     if (!Array.isArray(item.stats) || item.stats.length === 0) return '재굴림할 수 있는 옵션 줄이 없습니다.';
     const locked = deps.equipmentCrafting.buildLockReason(owner);
     if (locked) return locked;
-    if (item.corrupted) return '타락한 아이템은 더 이상 제작할 수 없습니다.';
+    if (item.corrupted) return '타락한 아이템에는 사용할 수 없습니다.';
     if (item.fusedRelic) return '융합 유물은 황금률, 잿불가지, 축복의 꽃잎만 사용할 수 있습니다.';
     return item.rarity === 'unique' ? '고유 장비에는 쓸 수 없습니다.' : '';
 }

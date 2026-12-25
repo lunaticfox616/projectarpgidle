@@ -1,3 +1,6 @@
+import { votiveDrop } from './ritual-bases.mjs';
+import { isBellVisitor } from '../common/boss-role.mjs';
+import { offeringOpen } from '../common/offering.mjs';
 import { regionDrop } from './region-drop.mjs';
 import { huntExtraChance } from './hunt-traits.mjs';
 /** Roll and deliver a kill's rewards in order. Yielded notices never grant rewards a second time.
@@ -14,6 +17,7 @@ class KillLoot {
         for (let index = 0; index < length; index++) {
             const item = drop.items[index];
             const other=regionDrop(this.deps,state,item,zone);
+            votiveDrop(state,enemy,item,this.deps.random);
             if(other)yield* this.keepEquipment(state,enemy,other,{guaranteedKeep:true});
             if ((yield* this.keepEquipment(state, enemy, item, item.hiveFixed||item.regionFind?{guaranteedKeep:true}:options)) === 'kept') kept.push(item);
         }
@@ -52,6 +56,8 @@ class KillLoot {
         const chance = huntExtraChance(enemy);
         const extra = chance > 0 ? Math.floor(chance) + Number(this.deps.random() < chance % 1) : 0;
         yield* this.rollItems(state,enemy,zone,context);
+        if (isBellVisitor(enemy) && offeringOpen(state) && this.deps.random()<.04)
+            yield* this.keepCurrency(state,enemy,'myrrh',1);
         if (enemy.isBoss && ['abyss','chaosRealm'].includes(zone.type) && this.deps.random()<0.035)
             yield* this.keepCurrency(state,enemy,'twistedEmber',1);
         for (let i=0;i<extra;i++) yield* this.rollItems(state,enemy,zone,{...context,extra:true});

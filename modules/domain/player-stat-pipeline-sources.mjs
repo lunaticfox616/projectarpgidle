@@ -6,7 +6,7 @@ export function prepareSources(c, s, deps) {
     ({ safePassives: c.safePassives, safeSeasonNodes: c.safeSeasonNodes, safeAscendNodes: c.safeAscendNodes, safeRewardBonuses: c.safeRewardBonuses, safeJournalBonuses: c.safeJournalBonuses, safeEquippedSupports: c.safeEquippedSupports,
         baseDmg: c.baseDmg, baseHp: c.baseHp, baseMove: c.baseMove, glovePairAspdBonus: c.glovePairAspdBonus, passive: c.passive, support: c.support, season: c.season, ascend: c.ascend, reward: c.reward, starBlessing: c.starBlessing,
         colonyWardBonus: c.colonyWardBonus } = s.inputs.begin(c.owner));
-    ({ storyGear: c.storyGear, resolvedStats: c.resolvedStats, barbarismKeystone: c.barbarismKeystone, gearBase: c.gearBase, gearExplicit: c.gearExplicit, localDefenseTotals: c.localDefenseTotals, globalDefensePct: c.globalDefensePct,
+    ({ divine: c.divine, storyGear: c.storyGear, resolvedStats: c.resolvedStats, barbarismKeystone: c.barbarismKeystone, gearBase: c.gearBase, gearExplicit: c.gearExplicit, localDefenseTotals: c.localDefenseTotals, globalDefensePct: c.globalDefensePct,
         shieldArmorForDamage: c.shieldArmorForDamage, shieldBaseBlockChance: c.shieldBaseBlockChance, shieldBlockChancePct: c.shieldBlockChancePct, shieldBlockChanceFlat: c.shieldBlockChanceFlat,
         equippedUniqueEffects: c.equippedUniqueEffects, equippedUniqueJewels: c.equippedUniqueJewels, activeUniqueIds: c.activeUniqueIds } = s.inputs.equipment(c.owner, c.tick, c.reward));
     Object.assign(c, s.uniqueEffects.evaluate(c.owner, { effects: c.equippedUniqueEffects, activeUniqueIds: c.activeUniqueIds, equippedUniqueJewels: c.equippedUniqueJewels, baseHp: c.baseHp, reward: c.reward }));

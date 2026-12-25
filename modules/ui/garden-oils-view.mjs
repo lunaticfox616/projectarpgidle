@@ -19,7 +19,7 @@ class GardenOilsView {
     }
 
     actionHtml(item, slot) {
-        if (!item || item.slot !== '목걸이' || !(this.deps.gardenOils.open(this.deps.game) || item.anoint)) return '';
+        if (!item || item.slot !== '목걸이' || item.offeringSealed || !(this.deps.gardenOils.open(this.deps.game) || item.anoint)) return '';
         const ref = slot ? `'${slot}',true` : `${item.id},false`;
         return `<button type="button" data-content-action="anoint" onclick="equipmentInventoryInteraction.focus(null);gardenOilsUi.open(${ref})"><span class="px-center">${this.deps._t('기름')}</span></button>`;
     }

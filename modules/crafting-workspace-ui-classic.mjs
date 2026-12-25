@@ -51,6 +51,7 @@ const views = createCraftingViews({
     get formatSignedValue() { return formatSignedValue; },
     get isFixedEquipmentAffix() { return isFixedEquipmentAffix; },
     get findStoredEquipmentAffix() { return findStoredEquipmentAffix; },
+    get getListedAffixTierRange() { return getListedAffixTierRange; },
     allocateItemId: () => ++window.GameModules.state.session.itemIdCounter,
     get getAvailableMods() { return getAvailableMods; },
     get pickWeightedMod() { return pickWeightedMod; },

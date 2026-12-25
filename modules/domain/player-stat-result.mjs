@@ -285,6 +285,8 @@ function assembleUniqueRecovery(input) {
         supportResonanceOverflow: input.supportResonanceOverflow,
         inquisitorResonanceBonus: input.inquisitorResonanceBonus,
         incidentRelics: input.incidentRelics,
+        sacredRelic: input.sacredRelic || '',
+        divine: input.divine,
         storyGear: input.storyGear,
         skillReactions: input.skillReactions,
         incidentStrikes: input.incidentStrikes,

@@ -1,4 +1,5 @@
-import { affixKindName, affixKindBadge, storedKind, storedAffixBadge } from './equipment-affix-kind.mjs';
+import { affixKindName, affixKindBadge, storedKind, storedAffixBadge, byAffixSide, shownAffixes, workspaceAffixList } from './equipment-affix-kind.mjs';
+import { divineText } from '../common/offering.mjs';
 import { materialButton } from './crafting-materials.mjs';
 import { openLines } from '../common/season-gear.mjs';
 import { storyControls, storyResult } from './story-gear-actions.mjs';
@@ -28,6 +29,8 @@ export function workspaceMaxRollClass(ctx, stat) {
 
 /** One base option in the base line: the name in its stat colour like the added options, the value, its range. */
 export function workspaceBaseStatHtml(ctx, item, stat) {
+    const sacred=divineText(stat,ctx.deps._t);
+    if(sacred)return '<span class="cl-base-stat" style="--cl-affix-tone:var(--skin-accent)">'+esc(ctx,ctx.deps._t('신성')+'  '+sacred)+'</span>';
     return `<span class="cl-base-stat${workspaceMaxRollClass(ctx, stat)}" style="--cl-affix-tone:${(0, ctx.deps.getItemStatToneColor)(stat.id)}"><span class="cl-base-name">${esc(ctx, stat.statName||(0, ctx.deps.getStatName)(stat.id))}</span> `
         +`<b class="cl-base-value">${esc(ctx, (0, ctx.deps.formatSignedValue)(stat.id,stat.val))}</b> <span class="cl-affix-range">${esc(ctx, workspaceAffixRange(ctx, stat))}</span>${ctx.deps.itemInfluencesUi.lineBadgeHtml(item,stat)}</span>`;
 }
@@ -80,6 +83,11 @@ export function workspaceFoldButton(id, label) {
     return `<button type="button" class="cl-fold-toggle" id="cl-toggle-${id}" aria-controls="cl-${id}" aria-expanded="false">${label}</button>`;
 }
 
+function locateItemButton(ctx) {
+    const t = ctx.deps._t;
+    return `<button type="button" class="cl-locate-item" data-tip="${esc(ctx,t('장비 창에서 이 아이템을 선택합니다.'))}" onclick="equipmentInventoryInteraction.revealCraftItem()">${esc(ctx,t('위치 보기'))}</button>`;
+}
+
 function jewelTarget(ctx,item) {
     const d=ctx.deps,t=d._t;
     const stats=item.stats.map(stat=>{
@@ -90,7 +98,7 @@ function jewelTarget(ctx,item) {
     const detail=storyItemLine(item,t) || '<div class="tooltip-line">'+t('나이테 없음')+'</div>';
     return `<section id="forge-item-display" class="cl-item">
         <div class="cl-item-head"><div class="cl-art"><img src="${art}" alt=""></div>
-        <div><small>${t('제작 중인 주얼')}</small><h2>${name}</h2><span>${t('하늘 이슬로 나이테를 새기거나 키웁니다.')}</span></div></div>
+        <div><small>${t('제작 중인 주얼')}</small><h2>${name}</h2><span>${t('하늘 이슬로 나이테를 새기거나 키웁니다.')}</span></div>${locateItemButton(ctx)}</div>
         <div class="cl-target-row">${ctx.state.adapter.targetControls()}${workspaceFoldButton('item-options',t('상세'))}</div>
         <div id="cl-item-options"><div class="cl-story-current">${detail}</div>
         <div class="cl-section-title">${t('주얼 옵션')}</div><ul class="cl-affixes">${stats.join('')}</ul></div></section>`;
@@ -101,10 +109,10 @@ export function workspaceItemHtml(ctx) {
     if(isJewel(item))return jewelTarget(ctx,item);
     const sources=new Set(item.stats.map(stat=>ctx.deps.equipmentCrafting.getSource(stat)));
     return `<section id="forge-item-display" class="cl-item ${matches(ctx, item)?'goal-hit':''}"><div class="cl-item-head"><div class="cl-art"><img src="${esc(ctx, (0, ctx.deps.getEquipmentGridVisualAsset)(item))}" alt="${esc(ctx, (0, ctx.deps.getItemSlotDisplayLabel)(item))}"></div>
-            <div><small>${(0, ctx.deps._t)('제작 중인 장비 &ensp; T{item}', { item: (0, ctx.deps.getItemCraftTier)(item) })}</small><h2>${esc(ctx, (0, ctx.deps.getItemDisplayName)(item))}${ctx.api.imprintMark(item)}</h2>${ctx.deps.itemInfluencesUi.tagsHtml(item)}<span>${(0, ctx.deps._t)('{baseName} &ensp; 추가 옵션 {item}/{cap}', { baseName: esc(ctx, (0, ctx.deps._t)(item.baseName)), item: (0, ctx.deps.getItemExplicitOptionCount)(item), cap:openLines(item,6) })}</span></div></div>
+            <div><small>${(0, ctx.deps._t)('제작 중인 장비 &ensp; T{item}', { item: (0, ctx.deps.getItemCraftTier)(item) })}</small><h2>${esc(ctx, (0, ctx.deps.getItemDisplayName)(item))}${ctx.api.imprintMark(item)}</h2>${ctx.deps.itemInfluencesUi.tagsHtml(item)}<span>${(0, ctx.deps._t)('{baseName} &ensp; 추가 옵션 {item}/{cap}', { baseName: esc(ctx, (0, ctx.deps._t)(item.baseName)), item: (0, ctx.deps.getItemExplicitOptionCount)(item), cap:openLines(item,6) })}</span></div>${locateItemButton(ctx)}</div>
             <div class="cl-target-row">${ctx.state.adapter.targetControls()}${workspaceFoldButton('item-options', (0, ctx.deps._t)('상세'))}</div><div id="cl-item-options"><div class="cl-sources"><span class="${sources.has('spore')?'filled':''}">${(0, ctx.deps._t)('수확 {value}/1', { value: sources.has('spore')?'1':'0' })}</span><span class="${sources.has('fossil')?'filled':''}">${(0, ctx.deps._t)('화석 {value}/1', { value: sources.has('fossil')?'1':'0' })}</span></div>
             <div class="cl-story-current">${storyItemLine(item,ctx.deps._t)}</div>
-            <div class="cl-section-title">${(0, ctx.deps._t)('추가 옵션')}</div><ul class="cl-affixes">${item.stats.map(ctx.handlers.workspaceAffixHtml).join('')}${item.chaosInfusion?`<li class="cl-affix">${storedAffixBadge(ctx.deps,item,item.chaosInfusion)}${(0, ctx.deps._t)('혼돈 주입 {id} +{chaosInfusion}', { id: esc(ctx, (0, ctx.deps.getStatName)(item.chaosInfusion.id)), chaosInfusion: esc(ctx, workspaceAffixValue(ctx, item.chaosInfusion,item.chaosInfusion.val)) })}</li>`:''}</ul>
+            <div class="cl-section-title">${(0, ctx.deps._t)('추가 옵션')}</div><ul class="cl-affixes">${workspaceAffixList(ctx,item)}${item.chaosInfusion?`<li class="cl-affix">${storedAffixBadge(ctx.deps,item,item.chaosInfusion)}${(0, ctx.deps._t)('혼돈 주입 {id} +{chaosInfusion}', { id: esc(ctx, (0, ctx.deps.getStatName)(item.chaosInfusion.id)), chaosInfusion: esc(ctx, workspaceAffixValue(ctx, item.chaosInfusion,item.chaosInfusion.val)) })}</li>`:''}</ul>
             <div class="cl-base">기본 옵션 &ensp; ${[esc(ctx, workspaceWardSlotsText(ctx, item)),...(item.baseStats||[]).map(stat=>workspaceBaseStatHtml(ctx, item,stat))].filter(Boolean).join(' / ')}</div>${workspaceImprintHtml(ctx, item)}${workspaceEncroachmentHtml(ctx, item)}${ctx.deps.emberCorruptionUi.cardHtml(item)}
             ${ctx.state.extras}</div></section>`;
 }
@@ -115,7 +123,7 @@ export function workspaceImprintHtml(ctx, item) {
     if(!have&&!imprint)return '';
     return `<div class="cl-imprint" data-theme="special"><div class="cl-section-title"><span>${(0, ctx.deps._t)('{value}기억 조각칼', { value: workspaceCoin(ctx, 'memoryImprint') })}</span><small>${(0, ctx.deps._t)('보유 {have}', { have })}</small></div>
             <div class="cl-imprint-actions">${workspaceImprintButton(ctx, 'engrave',imprint?'다시 새기기':'지금 옵션 새기기',ctx.deps.equipmentCrafting.engraveReason(ctx.deps.game,item))}${imprint?workspaceImprintButton(ctx, 'restore','새긴 옵션으로 되돌리기',ctx.deps.equipmentCrafting.restoreReason(item)):''}</div>
-            ${imprint?`<details><summary>${(0, ctx.deps._t)('기억 새겨짐, 새긴 옵션 {length}줄', { length: imprint.stats.length })}</summary><ul>${imprint.stats.map(stat=>`<li>${storedAffixBadge(ctx.deps,item,stat)}${esc(ctx, stat.statName||(0, ctx.deps.getStatName)(stat.id))} +${esc(ctx, workspaceAffixValue(ctx, stat,stat.val))}${(0, ctx.deps.getItemAffixTierHtml)(stat)}</li>`).join('')}</ul></details>`:''}</div>`;
+            ${imprint?`<details><summary>${(0, ctx.deps._t)('기억 새겨짐, 새긴 옵션 {length}줄', { length: imprint.stats.length })}</summary><ul>${shownAffixes(ctx.deps,item,imprint.stats).map(stat=>`<li>${storedAffixBadge(ctx.deps,item,stat)}${esc(ctx, stat.statName||(0, ctx.deps.getStatName)(stat.id))} +${esc(ctx, workspaceAffixValue(ctx, stat,stat.val))}${(0, ctx.deps.getItemAffixTierHtml)(stat)}</li>`).join('')}</ul></details>`:''}</div>`;
 }
 
 export function workspaceGoalHtml(ctx) {
@@ -130,7 +138,8 @@ export function workspaceGoalHtml(ctx) {
 export function workspaceExtraGoalsHtml(ctx) {
     const rows=ctx.state.goal.rules.slice(1).map((rule,index)=>`<li>${esc(ctx, rule.tag?ctx.deps.AFFIX_TAG_LABELS[rule.tag]+' '+rule.minCount+'줄':(0, ctx.deps.getStatName)(rule.statId))}, ${rule.minTier?'T'+rule.minTier+' 이상':(0, ctx.deps._t)('티어 무관')} <button data-command="remove-goal:${index+1}" aria-label="${(0, ctx.deps._t)('목표 조건 제거')}">${(0, ctx.deps._t)('제거')}</button></li>`).join('');
     const simulator=ctx.deps.contentProgression.status('craftSimulator');
-    return `<ul class="cl-extra-goals">${rows}</ul><div class="cl-study-controls"><button data-command="add-goal" ${ctx.state.goal.rules.length>=3||!ctx.state.goal.rules.length?'disabled':''}>${(0, ctx.deps._t)('조건 추가')}</button><label>${(0, ctx.deps._t)('목표 조합')} <select id="cl-goal-match"><option value="all" ${ctx.state.goalMatch==='all'?'selected':''}>${(0, ctx.deps._t)('모두 충족')}</option><option value="any" ${ctx.state.goalMatch==='any'?'selected':''}>${(0, ctx.deps._t)('하나 이상')}</option></select></label><button data-command="study" ${simulator.unlocked?'':`disabled data-tip="${esc(ctx, simulator.reason)}"`}>${(0, ctx.deps._t)('제작 시뮬레이터{value}', { value: simulator.unlocked?'':(0, ctx.deps._t)(' (잠김)') })}</button></div>`;
+    const combine=rows.length?`<label>${ctx.deps._t('목표 조합')} <select id="cl-goal-match"><option value="all" ${ctx.state.goalMatch==='all'?'selected':''}>${ctx.deps._t('모두 충족')}</option><option value="any" ${ctx.state.goalMatch==='any'?'selected':''}>${ctx.deps._t('하나 이상')}</option></select></label>`:'';
+    return `${rows.length?`<ul class="cl-extra-goals">${rows}</ul>`:''}<div class="cl-study-controls"><button type="button" data-command="add-goal" ${ctx.state.goal.rules.length>=3||!ctx.state.goal.rules.length?'disabled':''}>${ctx.deps._t('조건 추가')}</button>${combine}<button type="button" data-command="study" ${simulator.unlocked?'':`disabled data-tip="${esc(ctx, simulator.reason)}"`}>${ctx.deps._t('제작 시뮬레이터{value}', { value: simulator.unlocked?'':ctx.deps._t(' (잠김)') })}</button></div>`;
 }
 
 /** Tags the craft can roll first, then single options; a goal it can no longer reach stays listed as the current one. */
@@ -152,6 +161,7 @@ export function workspaceEncroachmentHtml(ctx, item) {
     if(!item.encroached)return '';
     const stat=item.encroached.chosen;
     if(item.encroached.liberated&&stat)return `<div class="cl-base">${(0, ctx.deps._t)('잠식 {statName} +{id}', { statName: esc(ctx, stat.statName||(0, ctx.deps.getStatName)(stat.id)), id: esc(ctx, (0, ctx.deps.formatValue)(stat.id,stat.val)) })}</div>`;
+    if(item.offeringSealed)return `<div class="cl-base">${ctx.deps._t('봉헌 완료  제작 불가')}</div>`;
     return '<div class="cl-base">잠식 미해방 <button type="button" onclick="liberateSelectedEncroachedItem()">해방</button></div>';
 }
 
@@ -265,7 +275,7 @@ function workspaceCostText(ctx,state) {
 
 export function workspacePreviousOptionsHtml(ctx) {
     if(!ctx.state.last)return '';
-    return `<details><summary>${(0, ctx.deps._t)('이전 옵션 보기')}</summary>${ctx.state.last.before.stats.map(stat=>`<div>${affixKindBadge(ctx.deps,previousKind(ctx,stat))}${esc(ctx, stat.statName||(0, ctx.deps.getStatName)(stat.id))} +${esc(ctx, workspaceAffixValue(ctx, stat,stat.val))}, T${stat.tier||0} <small>${esc(ctx, workspaceAffixRange(ctx, stat))}</small></div>`).join('')}</details>`;
+    return `<details><summary>${(0, ctx.deps._t)('이전 옵션 보기')}</summary>${byAffixSide(ctx.state.last.before.stats,stat=>previousKind(ctx,stat)).map(stat=>`<div>${affixKindBadge(ctx.deps,previousKind(ctx,stat))}${esc(ctx, stat.statName||(0, ctx.deps.getStatName)(stat.id))} +${esc(ctx, workspaceAffixValue(ctx, stat,stat.val))}, T${stat.tier||0} <small>${esc(ctx, workspaceAffixRange(ctx, stat))}</small></div>`).join('')}</details>`;
 }
 
 function primaryLabels(ctx) {
@@ -338,7 +348,9 @@ function sameRoll(prior,stat) {
 function optionChanges(ctx,before,after,group) {
     const changes=[];
     const item=selected(ctx);
-    for(const [index,stat] of after.entries()) {
+    const ordered=group?after:byAffixSide(after,(_,index)=>storedKind(ctx.deps,item,item?.stats[index]));
+    for(const stat of ordered) {
+        const index=after.indexOf(stat);
         const prior=before.find(row=>row.id===stat.id);
         const kind=group?'':storedKind(ctx.deps,item,item?.stats[index]);
         const from=previousKind(ctx,prior);
@@ -348,7 +360,7 @@ function optionChanges(ctx,before,after,group) {
         changes.push(optionLine(ctx,stat,prior,group,side));
     }
     const removed=before.filter(old=>!after.some(row=>row.id===old.id));
-    if(removed.length)changes.push('<li class="cl-lost">'+esc(ctx,ctx.deps._t('제거된 옵션'))+' '+removed.map(row=>
+    if(removed.length)changes.push('<li class="cl-lost">'+esc(ctx,ctx.deps._t('제거된 옵션'))+' '+byAffixSide(removed,row=>previousKind(ctx,row)).map(row=>
         affixKindBadge(ctx.deps,previousKind(ctx,row))+esc(ctx,ctx.deps._t(row.statName||ctx.deps.getStatName(row.id)))).join(', ')+'</li>');
     return changes;
 }
@@ -368,7 +380,7 @@ function optionLine(ctx,stat,prior,group,side) {
 function currentOptions(ctx) {
     const item=selected(ctx);
     if(isJewel(item)||!item.stats.length)return '';
-    const lines=item.stats.map(stat=>{
+    const lines=shownAffixes(ctx.deps,item).map(stat=>{
         const text=ctx.deps._t(stat.statName || ctx.deps.getStatName(stat.id));
         const keeps=stat===ctx.state.fossilRetained||ctx.deps.equipmentCrafting.keptOnReroll(item,stat);
         const value=Number.isFinite(stat.val)?esc(ctx,workspaceAffixValue(ctx,stat,stat.val)):'';

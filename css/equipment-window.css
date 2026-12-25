@@ -162,15 +162,24 @@
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-cap i { position: relative; grid-column: 1 / -1; height: 5px; background: #241d16; border: 1px solid #000; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-cap i::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--v); background: #b98a3e; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-cap.is-full i::after { background: #d0563b; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-filter-summary {
-  flex: 1 1 min(180px, 48%);
-  min-width: 0;
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-filter-summary:not([hidden]) {
+  display: block;
   overflow: hidden;
   color: var(--eqw-gold);
   font-size: var(--font-size-meta);
-  text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-tag-quick-reset {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline: 6px;
+  border-color: color-mix(in srgb, var(--eqw-gold) 45%, transparent);
+  color: var(--eqw-gold);
+  font-size: var(--font-size-meta);
+}
+@media (pointer: coarse) {
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-tag-quick-reset { min-height: 44px; }
 }
 /* 세팅 줄의 ⋯ 메뉴(js/equipment-loadouts-ui.js) */
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-more { position: relative; }
@@ -504,7 +513,8 @@
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .tools-open .eqw-secondary-actions { display: grid; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-manage-toggle[aria-expanded="true"] { border-color: #ecc982; color: #fff3d6; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-manage-toggle:disabled { display: none; }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-grid-inspector-actions:has(.eqw-manage-toggle:disabled) .equipment-card-primary { grid-column: 1 / -1; }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open > .equipment-grid-inspector-actions:has(> [data-content-action="craft"]):has(> .eqw-manage-toggle:enabled) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-grid-inspector-actions:has(.eqw-manage-toggle:disabled):not(:has(> [data-content-action="craft"])) .equipment-card-primary { grid-column: 1 / -1; }
 }
 
 /* 왼쪽의 이름과 동작은 고정하고 오른쪽 비교표와 옵션만 스크롤한다. */

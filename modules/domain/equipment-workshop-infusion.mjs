@@ -1,5 +1,7 @@
 
 
+import { offeringLockReason } from '../common/offering.mjs';
+
 export function* workshopApplyChaosInfusion(env, owner, item, optionId) {
     if (!item) return (yield { kind: 'workshopLog', args: [env.deps._t('혼돈 주입 대상 아이템을 선택하세요.'), 'attack-monster'] });
     let eligibility = env.deps.isChaosInfusionEligibleItem(item);
@@ -19,6 +21,7 @@ export function* workshopApplyChaosInfusion(env, owner, item, optionId) {
 
 export function* workshopRemoveChaosInfusion(env, owner, item) {
     if (!item || !item.chaosInfusion) return;
+    if (item.offeringSealed) return yield { kind:'workshopLog', args:[env.deps._t(offeringLockReason),'attack-monster'] };
     let costs = [{ key: 'blightSpore', amount: 1 }];
     if (!env.deps.canPayCurrencyCosts(owner, costs)) return (yield { kind: 'workshopLog', args: [env.deps._t('혼돈 주입 제거에는 {name} 1개가 필요합니다.', { name: env.deps._t(env.deps.ORB_DB.blightSpore.name) }), 'attack-monster'] });
     if (!env.deps.payCurrencyCosts(owner, costs)) return;

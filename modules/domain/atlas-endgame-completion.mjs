@@ -1,3 +1,4 @@
+import { patrons } from '../data/offerings.mjs';
 import { atlasLateKills, atlasLateCountKill, atlasLateAwakened } from './atlas-endgame-ledger.mjs';
 import { atlasLateKeepHeld, atlasLateBossMaterial, atlasLateFightSpoils, atlasLateWitnessKill } from './atlas-endgame-spoils.mjs';
 import { atlasLateCleanseBlight, atlasLateSpreadBlight } from './atlas-endgame-blight.mjs';
@@ -13,6 +14,7 @@ export function* atlasLateOnComplete(env, state, node, run) {
     const awake = atlasLateAwakened(state);
     if (!awake && !env.deps.atlas.gateOf(node.id)) return out;
     atlasLateFightSpoils(env, state, node, out, first);
+    if (patrons.some(p=>p.boss===node.id) && Math.random()<.075) out.rewards.push(['myrrh',1]);
     if (node.kind === 'apex') yield* atlasLateApexStumpDrops(state); // 그루터기 함 불씨의 흉터(포식이 열린 뒤)와 고대 씨앗(루프 42)
     if (awake) atlasLateAwakeSpoils(env, state, { node, run, apostle }, out);
     return out;

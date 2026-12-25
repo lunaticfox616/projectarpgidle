@@ -1,7 +1,7 @@
 import { openLines } from '../common/season-gear.mjs';
 /** 장비 상세 동작 줄의 단추(상세 팝오버는 최상위 층이라 먼저 닫는다). 혼돈 5층을 돌파하기 전이거나 주입할 수 없는 등급이면 없다. */
 export function actionHtml(ctx, item, slot) {
-    if (!item || !(0, ctx.deps.isChaosInfuserUnlocked)() || (item.rarity !== 'rare' && !item.chaosInfusion)) return '';
+    if (!item || item.offeringSealed || !(0, ctx.deps.isChaosInfuserUnlocked)() || (item.rarity !== 'rare' && !item.chaosInfusion)) return '';
     const ref = slot ? `'${slot}',true` : `${item.id},false`;
     return `<button type="button" data-content-action="infuse" onclick="equipmentInventoryInteraction.focus(null);chaosInfusionUi.open(${ref})"><span class="px-center">${(0, ctx.deps._t)('주입')}</span></button>`;
 }
@@ -46,7 +46,7 @@ export function optionsHtml(ctx, item) {
 /** Opens the dialog, or redraws it in place after a change. */
 export function render(ctx) {
     const item = (0, ctx.deps.getSelectedCraftItem)();
-    if (!item) return close(ctx);
+    if (!item || item.offeringSealed) return close(ctx);
     ctx.deps.selectionDialog.show({ id: ctx.state.OVERLAY_ID, title: (0, ctx.deps._t)('혼돈 주입'), panelClass: 'chaos-infusion-panel', body: `<div class="selection-overlay-help"><strong>[${(0, ctx.deps.escapeHTML)((0, ctx.deps.getItemSlotDisplayLabel)(item))}] ${(0, ctx.deps.escapeHTML)((0, ctx.deps.getItemDisplayName)(item))}</strong><br>
                 ${(0, ctx.deps._t)('희귀 장비에 T5급 범위 옵션 한 줄을 더합니다. 추가 옵션 {item}/{cap}. 교체와 제거에는 마름병 포자 1개가 더 듭니다.', { item: (0, ctx.deps.getItemExplicitOptionCount)(item), cap:openLines(item,6) })}</div>
             ${currentHtml(ctx, item)}${optionsHtml(ctx, item)}` });

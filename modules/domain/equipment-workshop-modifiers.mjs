@@ -1,6 +1,8 @@
 
+import { offeringLockReason } from '../common/offering.mjs';
 
 export function honeyBlockReason(item) {
+    if (item.offeringSealed) return offeringLockReason;
     const stats = Array.isArray(item.stats) ? item.stats : [];
     if (stats.length < 4) return '벌꿀 고정은 추가 옵션이 4개 이상일 때만 사용할 수 있습니다.';
     if (stats.some(stat => stat?.lockedByHoney)) return '이 장비에는 이미 고정 옵션이 있습니다.';
@@ -50,6 +52,7 @@ export function* workshopApplyVoidChisel(env, owner, item) {
 }
 
 export function* workshopApplyWoodsmanTouch(env, owner, item) {
+    if (item?.offeringSealed) return yield {kind:'workshopLog',args:[env.deps._t(offeringLockReason),'attack-monster']};
     if (!item) return (yield { kind: 'workshopLog', args: [env.deps._t('먼저 봉인할 장비를 선택하세요.'), 'attack-monster'] });
     if ((owner.currencies.ouroboros || 0) < 1) return (yield { kind: 'workshopLog', args: [env.deps._t('우로보로스가 부족합니다.'), 'attack-monster'] });
     if (item.loopSealed) return (yield { kind: 'workshopLog', args: [env.deps._t('이미 봉인된 장비입니다.'), 'attack-monster'] });

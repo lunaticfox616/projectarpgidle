@@ -415,6 +415,14 @@
     & #btn-item-tab-craft::before { background: url('../../assets/ui/currency/pruning-shears.png') center / contain no-repeat; }
     & #btn-item-tab-knitting { --px-icon: 4; }
     & .window-tab-icon, & .gear-item-routes > .subtab-btn::before { opacity: .75; }
+    @media (max-width: 440px) {
+      & .window-tab-dot { position: absolute; inset: 3px 3px auto auto; margin: 0; }
+      & .window-tab[data-tab-id="tab-skills"] { gap: 3px; padding-inline: 2px; }
+      & .window-tab-name { flex-shrink: 0; }
+    }
+    @media (max-width: 372px) {
+      &.has-item-routes .window-tab-icon, &.has-item-routes .gear-item-routes > .subtab-btn::before { display: none; }
+    }
     & .subtab-btn:is([aria-current="page"],[aria-selected="true"]) {
       color: #ffe6ac; background: linear-gradient(0deg,#61452780,#41332444 72%); box-shadow: inset 0 -2px #d9ab60;
     }

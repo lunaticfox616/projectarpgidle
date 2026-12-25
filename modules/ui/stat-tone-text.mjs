@@ -2,6 +2,9 @@ import { getItemStatToneColor } from './stat-tone-palette.mjs';
 
 // 핵심어 → 색표의 능력치 id. 긴 말이 먼저 맞는다("화염 저항"이 "화염"보다, "피해 감소"가 "피해"보다 먼저).
 const KEYWORDS = Object.freeze([
+    ['물리 피해 감소 무시', 'physIgnore'], ['연속 타격', 'ds'], ['지속 피해 배율', 'dotPctDmg'],
+    ['최소 피해 보정', 'minDmgRoll'], ['최대 피해 보정', 'maxDmgRoll'], ['초당 재생', 'regen'],
+    ['근접 피해', 'meleePctDmg'], ['투사체 피해', 'projectilePctDmg'], ['경험치 획득', 'expGain'],
     ['에너지 보호막', 'energyShield'], ['보호막', 'energyShield'],
     ['공격 속도', 'aspd'], ['시전 속도', 'aspd'], ['이동 속도', 'move'], ['이속', 'move'], ['공속', 'aspd'],
     // 붙여 쓴 말(재능 카드 원문 등)
@@ -97,4 +100,20 @@ function lineColor(text, fallback = null) {
 function statLine(stat, text) {
     return `<span class="stat-tone" style="color:${getItemStatToneColor(stat)}">${escape(text)}</span>`;
 }
-export const statToneText = Object.freeze({ html, markup, segments, lineColor, statLine });
+
+// Progression nouns belong in the unlock/loop panels only. Keep prose elsewhere in the normal copy colour.
+const progressWords = new Map([
+    ['--color-cyan', ['스킬트리 포인트','스킬트리','패시브','주얼','스킬 룬','스킬룬','보조 룬','보조룬','각인','전술']],
+    ['--color-positive-muted', ['그루터기 함','그루터기함','보관함','가방','접붙이기','수확','작물','방치','자동 사냥','자동 이동','전투 효율']],
+    ['--color-chaos', ['아틀라스','천문도','지도석','심해','지하계','미궁','원정','군락지','벌집','혼돈','보스']],
+    ['--color-rarity-unique', ['장비','제작실','제작','제련','재련','품질 상한','품질','봉인','화석','고유','거래소']],
+    ['--color-reward-gold-highlight', ['루프 포인트','루프','포인트','선행 노드','단계','해금']]
+].flatMap(([tone, words]) => Array.from(words, word => [word, tone])));
+const progressTerms = new RegExp('(' + [...progressWords.keys()].sort((a,b) => b.length-a.length).join('|') + ')', 'g');
+function progressText(text) {
+    return String(text).split(progressTerms).map((part, index) => index % 2
+        ? `<span class="stat-tone" style="color:var(${progressWords.get(part)})">${escape(part)}</span>`
+        : html(part)).join('');
+}
+
+export const statToneText = Object.freeze({ html, markup, segments, lineColor, statLine, progress: progressText });

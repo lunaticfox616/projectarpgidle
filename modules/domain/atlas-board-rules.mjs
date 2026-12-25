@@ -178,7 +178,7 @@ export function atlasBoardRuleSettleBoss(env, b, run) {
     const dice = run.diceFound ? Math.min(1, env.C.diceCap - b.dice) : 0;
     const result = { rewards: atlasBoardRulePayout(env, b, 1, b.promise ? env.C.promise.rewardPct : 0), gear: b.gear, boss: true, dice };
     for(const [i,grain] of ringGrains.entries())if(b.grains[i])result.rewards.push([grain.key,b.grains[i]]);
-    if(b.grains.every(n=>n>0))result.rewards.push(['reversedRing',1]);
+    result.rewards.push(...ringCompletionBonus(b.grains));
     b.grains=[0,0,0]; b.aimed=false;
     b.dice += dice;
     b.position = 0; b.lap += 1; b.risk = 0; b.boost = 0; b.gear = 0; b.trail = []; b.promise = false;
@@ -201,4 +201,4 @@ export function atlasBoardRuleOnKill(env, state, enemy, zone, random = Math.rand
     b.dice += n;
     return n;
 }
-import { ringGrains,ringGrainIndex } from '../data/region-work.mjs';
+import { ringGrains, ringGrainIndex, ringCompletionBonus } from '../data/region-work.mjs';

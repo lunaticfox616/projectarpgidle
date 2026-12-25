@@ -74,7 +74,7 @@ export class CombatReplay {
     /**
  * @typedef {{elapsedMs:number, snapshot:typeof defaultGame, startNowMs?:number, project?:boolean,
  * isPaused?:()=>boolean, isCancelled?:()=>boolean, getElapsedMs?:()=>number, getControl?:()=>({tier:number,finish:boolean}),
- * onProgress?:(doneMs:number,totalMs:number,skippedMs:number,phase:string)=>void}} CombatReplayOptions
+ * onProgress?:(doneMs:number,totalMs:number,skippedMs:number,phase:string,projectedMs:number)=>void}} CombatReplayOptions
  * snapshot must already have passed save migration. Durations are effective combat milliseconds.
  * project: measure the pace with real combat, then project the rest (replay-projection.mjs). The settlement uses it.
  * getElapsedMs: read when the page comes back from a pause: the whole duration to settle by now. The replay goes on where it
@@ -114,7 +114,8 @@ export class CombatReplay {
             this.rules.applyCombatReplayControl(replay, options.getControl?.());
             pending = this.advanceProjectedReplay(replay, REPLAY_SLICE_MS);
             if (options.onProgress) options.onProgress(replay.processedMs + replay.skippedMs,
-                replay.elapsedMs + replay.skippedMs, replay.skippedMs, this.projection.getReplayProjectionPhase(replay));
+                replay.elapsedMs + replay.skippedMs, replay.skippedMs, this.projection.getReplayProjectionPhase(replay),
+                replay.projection?.projectedMs ?? 0);
             if (pending) await this.deps.scheduler.waitFrame();
         } while (pending);
         return this.rules.finishCombatReplay(replay);

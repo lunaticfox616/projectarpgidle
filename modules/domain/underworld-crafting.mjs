@@ -111,6 +111,7 @@ export class UnderworldCrafting {
     enchant(owner, slot) {
         const item = owner.equipment && owner.equipment[slot];
         if (!item) return {reason:'item'};
+        if (item.offeringSealed) return {reason:'offeringSealed'};
         const pool = this.deps.enchantPools[slot];
         if (!pool) return {reason:'item'};
         // Preserve the original draw order, including both draws before an unaffordable attempt is rejected.
@@ -126,6 +127,7 @@ export class UnderworldCrafting {
     limitBreak(owner, slot) {
         const item = owner.equipment && owner.equipment[slot], rule = this.deps.limitBreak;
         if (!item) return {reason:'item'};
+        if (item.offeringSealed) return {reason:'offeringSealed'};
         const before = Math.floor(item.quality || 0);
         if (before !== rule.quality) return {reason:'quality',before,required:rule.quality};
         if (item.qualityLockedByLimitBreak) return {reason:'locked'};

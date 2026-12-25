@@ -1,10 +1,10 @@
-
+import { woodsmanPhaseElement } from './woodsman-phases.mjs';
 
 export function woodOwns(env, enemy) { return !!enemy?.isWoodsman && !enemy.noAttack && env.owner.currentZoneId === env.deps.OUTSIDE_CHAOS_ZONE_ID; }
 
 export function woodPhase(env, enemy) { return env.deps.getWoodsmanPhaseProgress(enemy); }
 
-export function woodElement(env, enemy) { return env.deps.WOODSMAN_BATTLE.elements[Math.floor(woodPhase(env, enemy) / .05) % 5]; }
+export function woodElement(env, enemy) { return woodsmanPhaseElement(env.deps.WOODSMAN_BATTLE.elements, woodPhase(env, enemy)); }
 
 /** The boss remains owned by pack.waiting until this combat-clock introduction ends.
      * Views may show the body and its existing story line; target selection/HP HUD only see active enemies. */
@@ -28,7 +28,8 @@ export function woodPreview(env, enemy) {
     }
 
 export function woodInstallationDue(enemy, kept) {
-        return kept?.type === 'stump' || !enemy.woodsmanStumpsPlaced && (enemy.woodsmanStumpsDue || enemy.hp <= enemy.maxHp * .6);
+        if (kept) return kept.type === 'stump';
+        return !enemy.woodsmanStumpsPlaced && (enemy.woodsmanStumpsDue || enemy.hp <= enemy.maxHp * .6);
     }
 
 export function woodChoosePattern(env, enemy, n, kept) {

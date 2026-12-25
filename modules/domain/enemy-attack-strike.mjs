@@ -1,4 +1,6 @@
 import { releaseImitation } from './story-imitation.mjs';
+import { commitSummonTransfer } from './enemy-attack-resources.mjs';
+import { showReceivedHit } from './enemy-attack-effects.mjs';
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
 function readMonsterStrike(c, e, h) {
     if (e.enemy.isBoss && e.bossAttacksThisTick >= 1) {
@@ -79,10 +81,24 @@ function scaleBossPatternHit(c, e, h) {
     }
 }
 
-function dispatchOutgoingHit(c, e, h) {
+export function transferSummonBlow(c, enemy, bossPattern, amount) {
+    if (!(amount > 0) || c.deps.getCombatTime() < (c.owner.realmInvulnerableBarrierUntil || 0)) return;
+    const attackElement = c.deps.enemyAttackRules.element(enemy, bossPattern);
+    const hit = { attackElement, bossPattern, remaining: amount, dmg: amount, damageBreakdown: [{ele:attackElement, amount}] };
+    commitSummonTransfer(c, {enemy}, hit);
+    return showReceivedHit(c, {enemy}, hit);
+}
+
+function scaleEncounterHit(c, e, h) {
     if (!e.enemy.isBoss) h.dmg = Math.floor(h.dmg * c.crowdPenalty);
     h.dmg = Math.floor(h.dmg * (c.abyssScale.dmgMul || 1) * (c.abyssScale.playerTakenMul || 1) * (e.enemy.isBoss ? (c.abyssScale.bossMul || 1) : 1));
-    if (!c.deps.engagement.dispatchMonsterHitTargets(c.owner, {targets: e.impactTargets, damage: h.dmg, enemy: e.enemy, pStats: c.pStats, bossPattern: h.bossPattern})) return 'break';
+}
+
+function dispatchOutgoingHit(c, e, h) {
+    const impact = {targets:e.impactTargets, damage:h.dmg, enemy:e.enemy, pStats:c.pStats, bossPattern:h.bossPattern, transferred:0};
+    const direct = c.deps.engagement.dispatchMonsterHitTargets(c.owner, impact);
+    if (transferSummonBlow(c, e.enemy, h.bossPattern, impact.transferred)) return 'stop';
+    if (!direct) return 'break';
     if (c.deps.getCombatTime() < Math.max(0, Number(c.owner.realmInvulnerableBarrierUntil) || 0)) {
         c.deps.addBattleFx('statusText', { text: c.deps._t('균열 장막'), color: '#c49bff', duration: 220 });
         return 'continue';
@@ -92,6 +108,7 @@ function dispatchOutgoingHit(c, e, h) {
 function rollOutgoingHit(c, e, h) {
     scaleMonsterBaseHit(c, e, h);
     scaleBossPatternHit(c, e, h);
+    scaleEncounterHit(c, e, h);
     const step2 = dispatchOutgoingHit(c, e, h);if (step2) return step2;
 }
 

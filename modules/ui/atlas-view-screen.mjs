@@ -37,7 +37,7 @@ export function mapJourney(runtime) {
         action: `atlasUi.selectMap(${missing.uid},true)`, label: (0, runtime.deps._t)('수호자 준비 보기') };
     const maps = [...stash].sort((a, b) => a.tier - b.tier || a.uid - b.uid), map = selectedMap(runtime) || maps[0];
     if (map) return { title: (0, runtime.deps._t)('지침 {length}개 준비됨', { length: stash.length }), text: mapName(runtime, map),
-        action: `atlasUi.selectMap(${map.uid},true)`, label: (0, runtime.deps._t)('지도 준비 보기') };
+        action: `atlasUi.selectMap(${map.uid},true)`, label: (0, runtime.deps._t)('지도 준비 보기'), mapTier: map.tier };
     return { title: (0, runtime.deps._t)('다음 지침 모으기'), text: (0, runtime.deps._t)('혼돈 20 이상 보스가 지침을 줍니다.'),
         ...huntingJourneyAction(runtime) };
 }

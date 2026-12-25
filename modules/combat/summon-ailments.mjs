@@ -4,6 +4,7 @@ export function summonGetSummonAilmentStats(env, pStats, element) {
     let scale = (env.deps.hasKeystone('sb6')) ? 0.5 : 0.35;
     return {
         ...pStats,
+        sacredRelic: undefined, // Only the wearer's own ignites can light the lamp.
         sSkill: { ...(pStats.sSkill || {}), ele: element || 'phys' },
         ...summonInheritedAilmentChances(pStats, scale),
         ailmentResistPenPct: Math.max(0, (pStats.ailmentResistPenPct || 0) * scale),

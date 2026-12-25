@@ -1,7 +1,8 @@
 import { AFTER, DIVIDED, BEFORE } from './boss-move-values.mjs';
 
+// Continuous maps have no room-owner grid. Their boss uses the existing cosmos rotation.
 export function observerMatches(env, enemy) { return env.owner.currentZoneId === env.deps.BEYOND_BOUNDARY_UNLOCK_BOSS_ID
-            && enemy.isBoss && enemy.monsterVisualId === 'pinnacle_observer'; }
+            && enemy.isBoss && enemy.monsterVisualId === 'pinnacle_observer' && !!env.deps.getCombatGridSize().stage; }
 
 export function observerOpeningAt(env, enemy) { return env.memory.phases.get(enemy)?.at ?? null; }
 

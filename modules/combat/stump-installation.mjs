@@ -3,7 +3,7 @@ import { stumpFootprintCells, stumpOwner, stumpStumpCellKey } from './stump-occu
 
 export function stumpWarning(env, enemy, state, now, box) {
         const installCells = stumpPositions(env, enemy, box), cells = installCells.flatMap((arg0) => stumpFootprintCells(env, arg0));
-        const cast = { type: 'stump', motion: state.motion, element: enemy.ele, startedAt: now,
+        const cast = { type: 'stump', motion: state.motion, element: state.attackElement, startedAt: now, attackNumber:state.attackNumber,
             warningMs: state.warningMs, box, events: [], stages: [{ ms: 160, cells }], installCells };
         return { kind: 'woodsman', cells, source: { gx: enemy.gx, gy: enemy.gy }, woodsman: cast };
     }

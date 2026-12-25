@@ -26,14 +26,16 @@ function warriorWeapon(item, owner) {
 
 /** Most items need no other equipped item. Preserve that fast path before asking for the active view. */
 export function needsEquipmentStatView(item, owner) {
-    return item.uniqueEffectKey === 'mirrorOppositeRing' || warriorWeapon(item, owner);
+    return copiesRing(item) || warriorWeapon(item, owner);
 }
 
+const copiesRing = item => item.uniqueEffectKey === 'mirrorOppositeRing' || item.uniqueEffectKey === 'weaveOppositeBase';
+
 function mirrorSource(slot, item, equipment) {
-    if (item.uniqueEffectKey !== 'mirrorOppositeRing') return { slot: null, item: null };
+    if (!copiesRing(item)) return { slot: null, item: null };
     const opposite = slot === '반지1' ? '반지2' : slot === '반지2' ? '반지1' : null;
     const source = opposite && equipment ? equipment[opposite] : null;
-    if (!source || source.uniqueEffectKey === 'mirrorOppositeRing') return { slot: null, item: null };
+    if (!source || copiesRing(source)) return { slot: null, item: null };
     return { slot: opposite, item: source };
 }
 
@@ -53,11 +55,13 @@ class EquipmentStatResolution {
         const qualityMode = this.deps.qualityMode(item);
         const baseMultiplier = qualityMode === 'base' ? qualityMultiplier : 1;
         const own = scaleLines(item.baseStats, getUniqueImplicitMultiplier(item));
-        const source = [...own, ...((mirror && mirror.baseStats) || [])];
+        const source = item.uniqueEffectKey === 'weaveOppositeBase' ? own : [...own, ...((mirror && mirror.baseStats) || [])];
         const scaled = source.filter(Boolean).map(stat => {
             const value = Number(stat.val);
             return Number.isFinite(value) ? { ...stat, val: Number((value * baseMultiplier).toFixed(2)) } : { ...stat };
         });
+        // Already fixed at triple the source values. The receiving ring's quality only raises its own lines.
+        if (mirror && item.uniqueEffectKey === 'weaveOppositeBase') scaled.push(...scaleLines(mirror.baseStats, 3));
         return { stats: scaleLines(scaled, multiplier), qualityMode, qualityMultiplier };
     }
 
@@ -99,8 +103,9 @@ class EquipmentStatResolution {
         const mirror = mirrorSource(slot, item, equipment);
         const multiplier = itemMultiplier(item, owner, equipment);
         const base = this.baseStats(item, mirror.item, multiplier);
-        return { baseStats: base.stats, explicitStats: this.explicitStats(item, mirror.item, multiplier, base),
-            mirrorSourceItem: mirror.item, mirrorSourceSlot: mirror.slot };
+        const fullCopy = item.uniqueEffectKey === 'mirrorOppositeRing' ? mirror.item : null;
+        return { baseStats: base.stats, explicitStats: this.explicitStats(item, fullCopy, multiplier, base),
+            mirrorSourceItem: fullCopy, mirrorSourceSlot: fullCopy && mirror.slot };
     }
 }
 

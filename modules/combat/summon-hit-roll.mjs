@@ -23,6 +23,7 @@ export function summonGetSummonHitDamageInfo(env, s, pStats, target, options) {
  * hero's attack power. */
 export function summonGetSummonBaseHit(env, s, pStats, options, expected) {
     let base = Math.max(1, Math.floor(s.baseDamage || 20));
+    if (pStats.sacredRelic === 'motherEmbrace') base += Math.floor((s.maxHp || 0) * .2);
     if (env.deps.hasKeystone('sb1')) base = Math.max(1, Math.floor(base * (1 + env.deps.ASCENDANCY_KEYSTONE_VALUES.sb1.summonBaseMorePct / 100)));
     let dmgMul = summonGetSummonHitDamageMultiplier(env, s, pStats);
     const { critChance, critMul } = summonGetSummonCritProfile(env, s, pStats);

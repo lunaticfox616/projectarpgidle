@@ -279,6 +279,7 @@
 #ui-atlas .as-result-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:0}
 #ui-atlas .as-result-head strong{color:#f0dfb4;font-size:12px;font-weight:700}
 #ui-atlas .as-result-head small{flex-basis:100%;color:var(--atlas-muted);white-space:normal}
+#ui-atlas .as-result-head button.as-repeat{flex:1 0 auto;min-height:32px;padding:2px 8px;color:var(--atlas-gold-hi)}
 #ui-atlas .as-result :is(.atlas-result-finds,.atlas-result-currencies){display:flex;flex-wrap:wrap;align-items:center;gap:3px}
 #ui-atlas .as-result :is(.atlas-result-finds,.atlas-result-currencies)>small{flex-basis:100%;margin:0;color:var(--atlas-muted)}
 #ui-atlas .as-result .atlas-find{min-height:20px;padding:0 5px}

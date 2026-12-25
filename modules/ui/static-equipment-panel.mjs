@@ -15,8 +15,11 @@ export function renderEquipmentBagPanel(runtime, isItemRarityVisible, renderRari
     const equipmentPage = runtime.deps.equipmentInventoryInteraction.renderPageControls(equipmentGridLayout, rows, filterKey);
     const equipmentPageLayout = runtime.deps.equipmentInventoryGridRuntime.getPageLayout(equipmentGridLayout, equipmentPage);
     const equipmentPageKeys = new Set(equipmentPageLayout.entries.map(entry => entry.key));
-    const equipmentPageRows = rows.filter(row => row.tagMatched && equipmentPageKeys.has(runtime.deps.equipmentInventoryGridRuntime.getItemKey(row.item)));
-    (0, runtime.deps.renderEquipmentInventoryInspector)(equipmentPageRows);
+    const revealed = runtime.deps.equipmentInventoryInteraction.getRevealedKey();
+    const equipmentPageRows = rows.filter(row => {
+        const key = runtime.deps.equipmentInventoryGridRuntime.getItemKey(row.item);
+        return equipmentPageKeys.has(key) && (row.tagMatched || key === revealed);
+    });
     // 드래그 중에는 포인터 캡처 중인 DOM을 유지하고, 놓을 때 배치를 갱신한다.
     if (!runtime.deps.equipmentInventoryInteraction.isCarrying()) {
         const grid = runtime.deps.document.querySelector('#ui-inventory-list > .search-result-list');
@@ -25,7 +28,8 @@ export function renderEquipmentBagPanel(runtime, isItemRarityVisible, renderRari
         runtime.deps.writeHtmlIfChanged(grid, html);
         grid.dataset.equipmentGridRows = String(equipmentPageLayout.rows);
     }
-
+    // The inspector needs its anchor on the newly displayed page.
+    (0, runtime.deps.renderEquipmentInventoryInspector)(equipmentPageRows);
 }
 
 export function renderStaticEquipment(runtime, context) {

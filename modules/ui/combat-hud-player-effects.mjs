@@ -2,6 +2,7 @@ import { getUiCombatEffectPresentation, renderCombatEffectIcon, renderUiRuntimeE
 import { getConditionEffectTitle, renderIncidentBreathIcon, getUiEliteTraitBuffDetail, getUiRecoveryEffectSummary, getUiLeechEffectDetail } from './combat-hud-effect-details.mjs';
 
 import { groupAilmentIcons } from './ailment-description.mjs';
+import { liveStolenTraits } from '../common/stolen-traits.mjs';
 
 export function buildPlayerAilmentEffectIcons(runtime) {
     return groupAilmentIcons(runtime.deps.game.playerAilments).map(ail => {
@@ -70,10 +71,21 @@ function appendUniqueReadyIcons(runtime, pStats, now, icons) {
         icons.push(renderUiRuntimeEffectIcon(runtime, { key: 'riderCompassReady' }, now));
     }
     icons.push(renderIncidentBreathIcon(runtime, now));
-    let elite = runtime.deps.game.uniqueEliteTraitBuff;
-    if (elite && Number(elite.expiresAt) > now) {
-        icons.push(renderUiNamedEffectIcon(runtime, { key: 'eliteTraitBuff', name: (elite.trait || {}).name || '무한한 허기', detail: getUiEliteTraitBuffDetail(runtime, elite.trait), expiresAt: elite.expiresAt }, now));
-    }
+    const traits = liveStolenTraits(runtime.deps.game, now);
+    if (traits) icons.push(stolenTraitIcon(runtime, traits, now));
+}
+
+function stolenTraitIcon(runtime, traits, now) {
+    const first = traits[0], many = traits.length > 1;
+    const name = many ? runtime.deps._t('무한한 허기') : first.trait.name;
+    const detail = traits.map(row => {
+        const effect = getUiEliteTraitBuffDetail(runtime, row.trait);
+        return many ? runtime.deps._t('{name} {seconds}초  {effect}', {
+            name:runtime.deps._t(row.trait.name), seconds:Math.ceil((row.expiresAt-now)/1000), effect
+        }) : effect;
+    }).join('\n');
+    return renderUiNamedEffectIcon(runtime, { key:'eliteTraitBuff', name, detail,
+        badge:many ? String(traits.length) : '', expiresAt:first.expiresAt }, now);
 }
 
 function appendUniqueStackIcons(runtime, pStats, now, icons) {

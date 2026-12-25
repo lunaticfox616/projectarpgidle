@@ -1,5 +1,5 @@
 import { aimEnemyCast, prepareEnemyTurn } from './enemy-attack-prepare.mjs';
-import { prepareEnemyHit } from './enemy-attack-strike.mjs';
+import { prepareEnemyHit, transferSummonBlow } from './enemy-attack-strike.mjs';
 import { calculateEnemyHit } from './enemy-attack-damage.mjs';
 import { avoidEnemyHit } from './enemy-attack-avoidance.mjs';
 import { redirectEnemyHit } from './enemy-attack-redirect.mjs';
@@ -51,4 +51,14 @@ function resolveEnemyContact(c, e, h) {
     return showReceivedHit(c, e, h);
 }
 
-export function createMonsterAttackResolver(deps) {return Object.freeze({resolve:(owner, stats)=>resolveMonsterAttacks(owner, stats, deps)});}
+export function createMonsterAttackResolver(deps) {
+    function hitSummon(owner, input) {
+        const damage = deps.engagement.applyMonsterDamageToSummon(owner, input);
+        if (input.pStats.sacredRelic === 'motherEmbrace') {
+            const c = {owner, deps, pStats: input.pStats, zone: deps.getZone(owner.currentZoneId)};
+            transferSummonBlow(c, input.enemy, input.bossPattern, damage);
+        }
+        return damage;
+    }
+    return Object.freeze({ resolve:(owner, stats)=>resolveMonsterAttacks(owner, stats, deps), hitSummon });
+}

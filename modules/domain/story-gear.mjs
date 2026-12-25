@@ -1,3 +1,4 @@
+import { bankLeech } from './divine-strikes.mjs';
 import { learnedPalm } from './story-growth.mjs';
 import { addChannel, addRing, weaponStyle, ringPower } from './story-channels.mjs';
 // Combat-only buffers are deliberately not part of saves or stat snapshots.
@@ -96,6 +97,7 @@ export function storyRecovery(owner,stats,cap,amount,leech=false) {
         amount*=0.7;
     }
     const after=owner.playerHp+amount;
+    if (leech) bankLeech(owner,stats,after-cap);
     if (after>cap) captureExcess(owner,stats,after-cap);
     owner.playerHp=Math.min(cap,after);
 }

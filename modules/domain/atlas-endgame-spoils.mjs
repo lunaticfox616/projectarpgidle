@@ -1,4 +1,5 @@
 import { atlasLateAwakened, atlasLateGive, atlasLateDef, atlasLateWitness } from './atlas-endgame-ledger.mjs';
+import { sacredFinds } from '../data/sacred-relics.mjs';
 
 // ---------------------------------------------------------------- rooms in a map
 export function atlasLateRoomItem(env, room) {
@@ -44,6 +45,8 @@ export function atlasLateFightSpoils(env, state, node, out, first) {
     // 고유가 둘인 우두머리(묘목장: 어미나무의 손길, 떨어지지 않는 열매, 시든 정원: 마른 꽃잎 고리, 감기는 덩굴손)는 그 가운데 하나를 준다.
     const uniques = [].concat(row.unique || []);
     if (uniques.length && (first || Math.random() < chance)) out.unique = uniques[Math.floor(Math.random() * uniques.length)];
+    const relic = sacredFinds.find(item => item.source === node.id);
+    if (relic && Math.random() < relic.chance) out.sacred = relic.name;
 }
 
 /** The weaver witnesses late bosses (not herself, nor the kill that woke the atlas). */

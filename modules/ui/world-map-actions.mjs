@@ -139,7 +139,7 @@ export function atlasEntranceSpot(runtime) {
 
 export function actionsHtml(runtime, { region, state }) {
     if (region.type === 'act') return runtime.state.api.actActionsHtml(state.index);
-    return `<button class="wm-go" onclick="${state.go}">${(0, runtime.deps._t)('이동')}</button>`;
+    return `<button type="button" class="wm-go" onclick="${state.go}">${(0, runtime.deps._t)('상세')}</button>`;
 }
 
 /** 설명 칸(지도 왼쪽, 사용자 11-09): 고른 곳 하나의 종류(액트 번호, 보스전 같은 한 낱말), 이름, 설명, 보상 이름(갈 곳 카드에 있던 것), 추적 중인 고유,
@@ -150,7 +150,7 @@ export function sideFor(runtime, entry) {
     const { region, state } = entry;
     const kind = state.kind ? `<small>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(state.kind))}</small>` : '';
     const reward = runtime.deps.EXPLORATION_REGIONS.guides[state.route]?.reward;
-    const description = reward ? (0, runtime.deps._t)('주요 보상 · {reward}', { reward: (0, runtime.deps._t)(reward) }) : state.description;
+    const description = reward ? (0, runtime.deps._t)('주요 보상  {reward}', { reward: (0, runtime.deps._t)(reward) }) : state.description;
     const blocked = state.entryBlock && state.route !== 'map-tab-underworld' ? `<p>${(0, runtime.deps.escapeHTML)(state.entryBlock)}</p>` : '';
     return `<div class="wm-side" data-wm="${region.id}" style="--wm-tone:${state.color}">
             <div class="wm-side-text">${kind}<strong>${(0, runtime.deps.escapeHTML)(state.title)}</strong>${description ? `<p>${(0, runtime.deps.escapeHTML)(description)}</p>` : ''}${blocked}${runtime.state.api.rewardNamesHtml(state.route)}${runtime.state.api.trackedRewardHtml(state.route)}</div>
@@ -179,7 +179,10 @@ export function pick(runtime, id, clicks = 0) {
     const enter = clicks === 2 && runtime.state.picked === id;
     runtime.state.picked = id;
     const picker = runtime.deps.document.querySelector('#ui-exploration-atlas .wm-place-select');
-    if (picker) picker.value = id;
+    if (picker) {
+        picker.value = id;
+        updateFavoriteState(runtime, picker, id);
+    }
     runtime.deps.document.querySelectorAll('#ui-exploration-atlas .is-picked').forEach(piece => piece.classList.remove('is-picked'));
     runtime.deps.document.querySelectorAll(`#ui-exploration-atlas [data-wm="${id}"]`).forEach(piece => piece.classList.add('is-picked'));
     peek(runtime, id);
@@ -246,14 +249,14 @@ export function atlasIcon(runtime, name, tint = runtime.state.ATLAS_ICON_TINT, l
 /** 전체 탐험 몸통: 왼쪽 설명 칸, 오른쪽 지도, 지도 아래 그 밖의 곳(있을 때만, has-others가 설명 칸을 그 줄까지 늘인다). reader: explorationAtlasUi의 읽기 함수 묶음. */
 export function overviewHtml(runtime, reader) {
     runtime.state.api = reader;
-    const all = entries(runtime).filter(e => e.region.id !== runtime.deps.WORLD_MAP.atlas.entrance);
+    const all = entries(runtime);
     const open = all.filter(e => e.state.open), others = othersHtml(runtime);
     if (!open.some(e => e.region.id === runtime.state.picked)) runtime.state.picked = null;
     const selected = resting(runtime, open);
     const side = selected ? `<div class="wm-side-wrap">${placeSelectHtml(runtime, open, selected)}${sideFor(runtime, selected)}</div>` : '';
     if (runtime.api.compactWorldMap) return compactOverviewHtml(runtime, side, others);
     // 잠긴 곳은 바로 다음 액트만 보인다(2026-11-09 사용자: 아직 닿지 않은 곳이 너무 많으니 차근차근 생기게): 나머지는 열릴 때 나타난다.
-    const shown = all.filter(e => e.state.open || e.state.next);
+    const shown = all.filter(e => e.region.id !== runtime.deps.WORLD_MAP.atlas.entrance && (e.state.open || e.state.next));
     const layers = `<svg class="wm-lines" viewBox="0 0 ${runtime.deps.WORLD_MAP.width} ${runtime.deps.WORLD_MAP.height}" aria-hidden="true">${shown.map(runtime.handlers.linesHtml).join('')}${nextLinkHtml(runtime, all)}</svg>`
         + shown.map(runtime.handlers.zoneHtml).join('') + shown.map(runtime.handlers.markHtml).join('') + shown.map(runtime.handlers.tagHtml).join('');
     return `<div class="world-map${others ? ' has-others' : ''}">${side}<div class="wm-view"><div class="wm-map" role="group" aria-label="${(0, runtime.deps._t)('세계 지도')}">`
@@ -266,9 +269,77 @@ function compactOverviewHtml(runtime, side, others) {
     return `<div class="world-map is-compact">${side}${atlas}${others}</div>`;
 }
 
+function destinationLabel(runtime, region, state) {
+    const t = runtime.deps._t;
+    const name = region.type === 'act' ? state.kind + '  ' + state.title : state.title;
+    const status = [];
+    if (state.current) status.push(t('현재 위치'));
+    if (state.reward) status.push(t('보상'));
+    if (state.entryBlock) status.push(t('입장 조건'));
+    return status.length ? name + ' (' + status.join(', ') + ')' : name;
+}
+
+// Device preference only. Only ids present in this character's visible destinations reach the DOM.
+const FAVORITE_KEY = 'rignin-world-map-favorites';
+const FAVORITE_LIMIT = 3;
+
+function favorites(runtime) {
+    if (runtime.state.favorites) return runtime.state.favorites;
+    let stored = [];
+    try {
+        const raw = JSON.parse(runtime.deps.localStorage?.getItem(FAVORITE_KEY) || '[]');
+        if (Array.isArray(raw)) stored = raw;
+    } catch (error) {
+        runtime.deps.console.warn('World map favorites unavailable', error);
+    }
+    const ids = new Set(runtime.deps.WORLD_MAP.regions.map(row => row.id));
+    runtime.state.favorites = [...new Set(stored)].filter(id => ids.has(id)).slice(0, FAVORITE_LIMIT);
+    return runtime.state.favorites;
+}
+
+function favoriteButtons(runtime, open, selectedId) {
+    return favorites(runtime).map(id => open.find(row => row.region.id === id)).filter(Boolean).map(({region,state}) =>
+        `<button type="button" class="wm-chip" aria-pressed="${region.id === selectedId}" data-place="${region.id}" onclick="worldMapUi.pick(this.dataset.place)">${runtime.deps.escapeHTML(state.title)}</button>`).join('');
+}
+
+function updateFavoriteState(runtime, picker, id) {
+    const panel = picker.closest('.wm-side-wrap');
+    panel.querySelector('.wm-star').setAttribute('aria-pressed', String(favorites(runtime).includes(id)));
+    panel.querySelectorAll('[data-place]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.place === id)));
+}
+
+export function toggleFavorite(runtime) {
+    const d = runtime.deps, picker = d.document.querySelector('#ui-exploration-atlas .wm-place-select');
+    const id = picker?.value, open = entries(runtime).filter(row => row.state.open);
+    if (!open.some(row => row.region.id === id)) return;
+    const list = favorites(runtime), pinned = list.includes(id);
+    const visible = list.filter(key => open.some(row => row.region.id === key));
+    if (!pinned && visible.length >= FAVORITE_LIMIT) {
+        return d.showGameToast(d._t('즐겨찾기는 3곳까지 지정할 수 있습니다. 별을 다시 눌러 해제하세요.'));
+    }
+    runtime.state.favorites = pinned ? list.filter(key => key !== id) : (list.length < FAVORITE_LIMIT ? list : visible).concat(id);
+    try {
+        d.localStorage.setItem(FAVORITE_KEY, JSON.stringify(runtime.state.favorites));
+    } catch (error) {
+        d.console.warn('World map favorites were not saved', error);
+        d.showGameToast(d._t('이번 접속 동안만 즐겨찾기가 유지됩니다.'));
+    }
+    picker.closest('.wm-side-wrap').querySelector('.wm-favorites').innerHTML = favoriteButtons(runtime, open, id);
+    updateFavoriteState(runtime, picker, id);
+}
+
 function placeSelectHtml(runtime, open, selected) {
-    const options = open.map(({region, state}) => `<option value="${region.id}" ${region.id === selected.region.id ? 'selected' : ''}>${(0, runtime.deps.escapeHTML)(state.title)}</option>`);
-    return `<label class="wm-place-picker"><span>${(0, runtime.deps._t)('목적지')}</span><select class="wm-place-select" onchange="worldMapUi.pick(this.value)">${options.join('')}</select></label>`;
+    if (open.length < 2) return '';
+    const { _t: t, escapeHTML: escape } = runtime.deps;
+    const group = (type, label) => {
+        const options = open.filter(({region}) => region.type === type).map(({region, state}) =>
+            `<option value="${region.id}" ${region.id === selected.region.id ? 'selected' : ''}>${escape(destinationLabel(runtime, region, state))}</option>`);
+        return options.length ? `<optgroup label="${escape(t(label))}">${options.join('')}</optgroup>` : '';
+    };
+    const label = escape(t('목적지 즐겨찾기'));
+    return `<div class="wm-place-picker"><label for="wm-place">${t('목적지')}</label><select id="wm-place" class="wm-place-select" onchange="worldMapUi.pick(this.value)">${group('act', '탐험')}${group('content', '콘텐츠')}</select>
+        <button type="button" class="wm-chip wm-star" aria-label="${label}" data-tip="${label}" aria-pressed="${favorites(runtime).includes(selected.region.id)}" onclick="worldMapUi.toggleFavorite()"><span aria-hidden="true">★</span></button></div>
+        <div class="wm-favorites">${favoriteButtons(runtime, open, selected.region.id)}</div>`;
 }
 
 /** 세부 화면 위 길잡이의 자리 탭(explorationAtlasUi locationHtml): 지도의 열린 자리마다 표식 하나. 액트는 '나무' 하나에 현재 액트 번호. 눌린 자리만 이름이 펼쳐진다. */

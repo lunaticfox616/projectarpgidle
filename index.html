@@ -974,10 +974,15 @@
                 <section class="equipment-inventory-panel eqw-card eqw-bag-card">
                     <div class="eqw-bag-head">
                         <div id="ui-equipment-bag-capacity" class="eqw-cap"></div>
-                        <span id="ui-equipment-tag-summary" class="eqw-filter-summary" role="status" hidden></span>
                     </div>
                     <section id="ui-equipment-temporary-storage" class="equipment-temporary-storage" aria-live="polite" hidden></section>
-                    <p id="ui-inventory-page-label" class="inventory-search-status" aria-live="polite" hidden></p>
+                    <div class="inventory-search-status">
+                        <div role="status">
+                            <span id="ui-equipment-tag-summary" class="eqw-filter-summary" hidden></span>
+                            <span id="ui-inventory-page-label" hidden></span>
+                        </div>
+                        <button id="ui-equipment-tag-quick-reset" type="button" hidden onclick="setEquipmentInventoryView('reset');document.querySelector('#eqw-filter-menu > summary').focus()" data-i18n>필터 초기화</button>
+                    </div>
                     <!-- 2026-10-19 사용자: 쪽 단추는 가방 위, 가방 오른쪽은 도구 줄(정리, 분석, 필터, 해체, 복구). 단추와 창은 js/equipment-window-ui.js. 2026-10-24 사용자: 판단을 분석으로. -->
                     <nav id="ui-equipment-inventory-pages" class="equipment-inventory-pages" aria-label="장비 인벤토리 페이지" data-i18n-attr="aria-label"></nav>
                     <button type="button" id="eqw-bag-tools" aria-expanded="false" aria-controls="eqw-bag-toolbar" onclick="this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'))" data-i18n>가방 도구</button>

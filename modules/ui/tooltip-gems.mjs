@@ -1,3 +1,4 @@
+import { runeName } from './rune-name.mjs';
 import { reuseInfoTooltip } from './tooltip-core.mjs';
 import { ailmentRuleText } from './ailment-description.mjs';
 import { keepKoreanUnitParticles } from '../common/text.mjs';
@@ -44,7 +45,7 @@ export function showGemTooltip(runtime, event, type, name, target = null) {
     let stats = runtime.deps.cachedTooltipStats || (0, runtime.deps.getUiPlayerStats)();
     if (reuseGemTooltipCache(runtime, event, target, { key: cacheKey, stats })) return;
     let info = (0, runtime.deps.getUiGemPresentation)(name, type === 'support', stats);
-    let html = `<div class="tooltip-title">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}</div>${getRuneLevelTooltipLine(runtime, name, type === 'support')}`;
+    let html = `<div class="tooltip-title">${runeName(runtime.deps, name, type === 'support')}</div>${getRuneLevelTooltipLine(runtime, name, type === 'support')}`;
     if (type === 'support') {
         html = appendSupportRuneDetails(runtime, html, { info, name, stats });
     } else {
