@@ -6,7 +6,8 @@ const crypto = require('node:crypto');
 const postcss = require('postcss');
 const imports = require('postcss-import');
 const autoprefixer = require('autoprefixer');
-const cssnano = require('cssnano');
+const discardComments = require('postcss-discard-comments');
+const normalizeWhitespace = require('postcss-normalize-whitespace');
 const root = path.resolve(__dirname, '..');
 
 // Resolve each source-relative URL before emitting the bundle in dist/css or www/css.
@@ -30,10 +31,8 @@ async function buildCss(destination, html) {
     const from = path.join(root, 'css/main.css');
     const to = path.join(destination, 'css/game.css');
     const result = await postcss([
-        imports(), assetUrls, autoprefixer(), cssnano({ preset: ['default', {
-            // Cross-rule merging can alter fallback declarations and layer order.
-            mergeRules: false, discardUnused: false, reduceIdents: false
-        }] })
+        // Keep rule order, fallback declarations, animation names and SVG contents intact.
+        imports(), assetUrls, autoprefixer(), discardComments(), normalizeWhitespace()
     ]).process(await fs.readFile(from, 'utf8'), { from, to, map: false });
     for (const warning of result.warnings()) throw new Error(warning.toString());
     const hash = crypto.createHash('sha256').update(result.css).digest('hex').slice(0, 16);
