@@ -1,4 +1,5 @@
 import { isEncounterBoss } from '../common/boss-role.mjs';
+import { HakenAscent } from './haken-ascent.mjs';
 /** 장면 상태 그림(GPT가 만든 묶음, data/stage-story-art.js)을 옆에서 보는 무대에 그린다. 어디에 언제는 data/stage-view.js STAGE_STORY
  * (2026-10-18 사용자: GPT가 새로 뽑은 그림을 "일단 넣고 어느 장면에 넣었는지 보여줘").
  * - 구조물: 이야기 액트 보스 방의 바닥 뒤쪽 끝 가운데에 하나(액트 5 하켄의 뿌리 다리). 정한 보스가
@@ -18,16 +19,16 @@ class StageStory {
         this.sheets = new Map();
         this.rims = new Map();
         this.fallen = new WeakMap();
+        this.ascent = new HakenAscent(deps);
     }
 
     // 탐험 판 → Map(액트 → 정한 보스가 쓰러진 것을 본 때, 처음부터 쓰러져 있었으면 -Infinity)
     clipOf(id) { return Object.hasOwn(this.deps.STAGE_STORY_ART.clips, id) ? this.deps.STAGE_STORY_ART.clips[id] : null; }
 
     /** 그 묶음의 시트가 풀렸으면 Image, 아니면 null(처음 부를 때 불러 둔다). */
-    sheet(id) {
-        const file = this.deps.mobileActArt && id === 'haken-bridge' ? `${id}-16` : id;
+    sheet(file) {
         if (!this.sheets.has(file)) {
-            const version = this.deps.STAGE_STORY_ART.version + (file.endsWith('-16') ? '-pro4' : '');
+            const version = this.deps.STAGE_STORY_ART.version;
             this.sheets.set(file, this.deps.stageAssetRetry.image(`${this.deps.STAGE_STORY_ART.path}${file}.png?v=${version}`));
         }
         const image = this.sheets.get(file);
@@ -74,6 +75,7 @@ class StageStory {
     append(owner, actors, state) {
         const run = this.deps.actExplorationState.current(owner), map = run ? this.deps.actExplorationDoors.stageMap(run) : null;
         const room = map ? this.deps.actExplorationDoors.room(run) : null, rule = room && room.role === 'boss' ? this.deps.STAGE_STORY.pieces[run.act] : null;
+        if (rule?.ascent) return this.ascent.append(run, room, actors, state, this.fallenAt(run, run.act, rule.after));
         const clip = rule ? this.clipOf(rule.clip) : null;
         if (!clip) return;
         const shown = this.pieceFrame(run, run.act, rule, clip), p = state.gridProj;
@@ -82,10 +84,10 @@ class StageStory {
         actors.push({ kind: 'scenery', id: -3000 - run.act, y, storyPiece: { clip: rule.clip, scale: rule.scale, ...shown }, point: { x, y } });
     }
 
-    draw(ctx, actor, state) {
+    draw(owner, ctx, actor, state) {
+        if (actor.storyPiece.ascent) return this.ascent.draw(owner, ctx, actor.storyPiece, state);
         const piece = actor.storyPiece, sourceClip = this.clipOf(piece.clip), image = this.sheet(piece.clip);
         if (!sourceClip || !image) return;
-        // 하켄 다리 새 시트의 끝 줄은 4도트 배율에 맞춰 136px까지 둔다. 기존 발 자리에서 찍는다.
         const clip = image.naturalHeight === sourceClip.h ? sourceClip : { ...sourceClip, h: image.naturalHeight };
         ctx.save();
         ctx.globalAlpha *= piece.alpha;
@@ -158,5 +160,5 @@ class StageStory {
 
 export function createStageStory(deps) {
     const instance = new StageStory(deps);
-    return Object.freeze({ append: instance.append.bind(instance), draw: instance.draw.bind(instance), revive: instance.revive.bind(instance), drawRevive: instance.drawRevive.bind(instance), drawObject: instance.drawObject.bind(instance), outlineObject: instance.outlineObject.bind(instance), objectTop: instance.objectTop.bind(instance) });
+    return Object.freeze({ append: instance.append.bind(instance), draw: instance.draw.bind(instance), holdsFarewell: instance.ascent.holdsFarewell.bind(instance.ascent), revive: instance.revive.bind(instance), drawRevive: instance.drawRevive.bind(instance), drawObject: instance.drawObject.bind(instance), outlineObject: instance.outlineObject.bind(instance), objectTop: instance.objectTop.bind(instance) });
 }

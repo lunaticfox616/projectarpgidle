@@ -1,5 +1,6 @@
 import { tickGetSkillCombatDelivery, tickCopyCombatGridCell, tickGetPendingSkillTravelCellMs } from './skill-delivery-rules.mjs';
 import { CHAIN_HOP_MS } from './tick-values.mjs';
+import { lunarPath } from './atlas-reactions.mjs';
 
 /** Visual anchors are independent of integer collision cells and contact times. */
 export function tickGetSkillTravelVisualEndpoints(env, row) {
@@ -50,7 +51,7 @@ export function* tickAddPendingSkillTravelFx(env, row, attackContext, now) {
         patternKind: row.patternKind, stageKind: row.options.stageKind, stageIndex: row.options.stageIndex, stageDelayMs: row.options.stageDelayMs,
         sourceCell: visual.sourceCell,
         aimCell: tickTravelAimCell(env, row, visual.targetCells),
-        targetCells: visual.targetCells, travelPath: row.travelPath,
+        targetCells: visual.targetCells, travelPath: lunarPath(env.owner,row,visual),
         contactSchedule: row.contactSchedule,
         attackFootprint: row.options.attackFootprint,
         targetIds: visual.targetIds,

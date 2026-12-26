@@ -5,7 +5,6 @@ import * as part3 from './combat/woodsman-geometry.mjs';
 // Replace with direct owners when the remaining combat/view consumers and bootstrap are migrated.
 
 const deps = {
-    get OUTSIDE_CHAOS_ZONE_ID() { return OUTSIDE_CHAOS_ZONE_ID; },
     get getWoodsmanPhaseProgress() { return getWoodsmanPhaseProgress; },
     get WOODSMAN_BATTLE() { return WOODSMAN_BATTLE; },
     get STAGE_VIEW() { return STAGE_VIEW; },

@@ -536,14 +536,14 @@ const ATLAS_ENDGAME = Object.freeze({
     // 보스 대신 마름의 사도가 지키고, 사도는 자기 마름 조각을 준다.
     blight: Object.freeze({ max: 10, perMap: 1, chancePerLevel: 8, hpMul: 1.6, damageMul: 1.25 }),
     apostles: Object.freeze([
-        Object.freeze({ id: 'apostleRoot', name: '뿌리의 사도', item: 'rotRoot', bossAct: 0, regions: Object.freeze(['roots']) }),
-        Object.freeze({ id: 'apostleHusk', name: '껍질의 사도', item: 'rotHusk', bossAct: 6, regions: Object.freeze(['trunk', 'sanctum']) }),
-        Object.freeze({ id: 'apostleSeed', name: '씨앗의 사도', item: 'rotSeed', bossAct: 8, regions: Object.freeze(['canopy']) }),
-        Object.freeze({ id: 'apostleSap', name: '수액의 사도', item: 'rotSap', bossAct: 4, regions: Object.freeze(['garden']) })
+        Object.freeze({ id: 'apostleRoot', name: '뿌리의 사도', item: 'rotRoot', bossAct: 0, mechanic: 'rootSnare', regions: Object.freeze(['roots']) }),
+        Object.freeze({ id: 'apostleHusk', name: '껍질의 사도', item: 'rotHusk', bossAct: 6, mechanic: 'amberSeal', regions: Object.freeze(['trunk', 'sanctum']) }),
+        Object.freeze({ id: 'apostleSeed', name: '씨앗의 사도', item: 'rotSeed', bossAct: 8, mechanic: 'saplingRush', regions: Object.freeze(['canopy']) }),
+        Object.freeze({ id: 'apostleSap', name: '수액의 사도', item: 'rotSap', bossAct: 4, mechanic: 'sapBurst', regions: Object.freeze(['garden']) })
     ]),
     // 나이테를 엮는 자는 깨어난 뒤의 후반부 보스(수호자 · 정점 · 사도 · 최종 보스 · 리그 우두머리) 처치를 목격한다.
-    // per번마다 초대장 하나(재료 한도까지). 싸움의 메아리는 가장 최근에 목격한 보스들이다(keep개를 기억, 생명력 × echoHpMul).
-    witness: Object.freeze({ per: 5, keep: 6, echoHpMul: 0.6 }),
+    // per번마다 초대장 하나(재료 한도까지). 싸움의 메아리는 가장 최근에 목격한 보스들이다(keep개를 기억).
+    witness: Object.freeze({ per: 5, keep: 6 }),
     // 제단: 깨어난 뒤 지도마다 chance %로 붉은 제단(괴브니우)과 푸른 제단(혈맥의 케르눈노스) 방이 콘텐츠 방과 따로 altarLimit개까지 생긴다
     // (data/atlas.js encounters, js/atlas-encounters.js roll). 방을 비우면 그 재료.
     altars: Object.freeze({

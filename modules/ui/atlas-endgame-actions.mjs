@@ -1,3 +1,8 @@
+import { bossLifeRule } from '../data/boss-life.mjs';
+import { pendingChartBosses } from '../common/atlas-journal.mjs';
+import { wellTrail } from './atlas-well-trail.mjs';
+import { tacticHint } from './boss-tactics.mjs';
+
 export function setFilter(runtime, value) {
     if (!['all', 'ready', 'undefeated'].includes(value)) return;
     runtime.state.filter = value;
@@ -27,6 +32,36 @@ export function showFight(runtime, id) {
     const card = runtime.deps.document.querySelector(`[data-atlas-fight="${id}"]`);
     card?.scrollIntoView({ block: 'start' });
     card?.focus({ preventScroll: true });
+}
+
+// Story chapters outlast an era. Availability and offerings belong to the current chart.
+function questHint(_t, boss) {
+    if (boss.path === 'sun') return _t('태양의 길에서 검은 불꽃이 태어난 곳을 찾으세요.');
+    if (boss.path === 'moon') return _t('달의 길에서 시간이 돌아가도 기억이 남는 이유를 알아내세요.');
+    if (boss.id === 'woodsman') return _t('규율의 수확지에서 시간을 돌린 나무꾼을 만나세요.');
+    return _t('최초의 경계에서 베일라의 시험을 치르세요.');
+}
+
+function nextChapter(runtime, view, missing) {
+    const { _t, escapeHTML } = runtime.deps;
+    const fights = new Map(view.apexes.map(fight => [fight.row.id, fight]));
+    const boss = missing.find(row => !fights.get(row.id).reason) || missing.find(row => fights.get(row.id).unlocked) || missing[0];
+    const label = _t('{name} 준비 보기', { name: _t(boss.name) });
+    return `<span>${escapeHTML(questHint(_t, boss))}</span>
+        <button type="button" onclick="atlasEndgameUi.showFight('${boss.id}')">${escapeHTML(label)}</button>`;
+}
+
+function chapterGoal(runtime, view) {
+    const { game, ATLAS, _t, escapeHTML } = runtime.deps;
+    const bosses = ATLAS.lore.bosses;
+    const missing = pendingChartBosses(bosses, game);
+    const title = _t('천문도 전투 기록 {count}/{total}', { count: bosses.length - missing.length, total: bosses.length });
+    if (!missing.length) return `<div class="atlas-ancient-order"><strong>${escapeHTML(title)}</strong>
+        <button type="button" onclick="storyJournalUi.openEntry('atlas_chapter_ending')">${_t('최초의 경계')}</button>
+        <button type="button" onclick="atlasUi.setView('memory')">${_t('기억 전투 보기')}</button></div>`;
+    const goal = view.awakened ? nextChapter(runtime, view, missing)
+        : escapeHTML(_t('태양과 달의 고대 존재 여섯을 넘어 시간을 돌리는 나무꾼을 찾으세요.'));
+    return `<div class="atlas-ancient-order"><strong>${escapeHTML(title)}</strong>${goal}</div>`;
 }
 
 export function challenge(runtime, id) {
@@ -62,12 +97,20 @@ export function sourcesHtml(runtime, fight) {
 export function fightHtml(runtime, fight, block) {
     const row = fight.row, tier = runtime.deps.atlas.effectiveTier(runtime.deps.game, runtime.deps.atlas.node(row.id)), why = fight.reason || block, [who, where] = titleOf(runtime, row);
     const lockId = `atlas-late-lock-${row.id}`;
+    const { _t, escapeHTML } = runtime.deps;
+    const cuts = bossLifeRule(row.id)?.cuts.map(cut => Math.round(cut * 100) + '%').join(' / ');
     return `<div class="atlas-late-card${why ? '' : ' is-ready'}${fight.unlocked ? '' : ' is-locked'}" data-atlas-fight="${row.id}" tabindex="-1">
-            <strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(who))}</strong><small>${(0, runtime.deps.escapeHTML)(where)}, ${tier}등급, ${row.stages.length}단계${fight.kills ? (0, runtime.deps._t)(', 처치 {kills}회', { kills: fight.kills }) : ''}</small>
+            <strong>${escapeHTML(_t(who))}</strong><small>${escapeHTML(_t(where))}, ${_t('{tier}등급', { tier })}, ${_t('{n}단계', { n: row.stages.length })}${cuts ? ` (${cuts})` : ''}${fight.kills ? (0, runtime.deps._t)(', 처치 {kills}회', { kills: fight.kills }) : ''}</small>
+            ${tacticHtml(runtime.deps,row.id)}
             ${powerHtml(runtime, row, tier)}<div class="atlas-late-entry">${entryHtml(runtime, fight.entry)}</div>
             ${sourcesHtml(runtime, fight)}${fight.lock ? `<p class="atlas-lock" id="${lockId}">${(0, runtime.deps.escapeHTML)(fight.lock)}</p>` : ''}
-            <button class="atlas-primary" data-exploration-departure onclick="atlasEndgameUi.challenge('${row.id}')" aria-label="${(0, runtime.deps._t)('{who} 도전', { who: (0, runtime.deps.escapeHTML)(who) })}"
+            <button class="atlas-primary" data-exploration-departure onclick="atlasEndgameUi.challenge('${row.id}')" aria-label="${(0, runtime.deps._t)('{who} 도전', { who: escapeHTML(_t(who)) })}"
                 ${fight.lock ? `aria-describedby="${lockId}"` : ''} ${why ? `disabled data-tip="${(0, runtime.deps.escapeHTML)(why)}"` : ''}>${(0, runtime.deps._t)('도전')}</button></div>`;
+}
+
+function tacticHtml({ _t, escapeHTML },id) {
+    const hint=tacticHint(id,_t);
+    return hint ? `<small>${escapeHTML(hint)}</small>` : '';
 }
 
 /** Why no late fight can depart right now (said once): the atlas's own lock, an open map, or another content's run. */
@@ -83,7 +126,7 @@ export function headHtml(runtime, view, block) {
     const filters = [['all', '전체', fights.length], ['ready', '도전 가능', fights.filter(fight => ready(runtime, fight, block)).length],
         ['undefeated', '미처치', fights.filter(fight => !fight.kills).length]];
     return `<section class="atlas-late-head"><h3>${(0, runtime.deps._t)('깨어난 아틀라스')}</h3>
-            <p class="atlas-muted">최종 보스 ${view.apexes.filter(fight => fight.kills > 0).length}/${view.apexes.length}종 격파</p>
+            <p class="atlas-muted">${runtime.deps._t('이번 시대의 최종 보스 {count}/{total}종 격파', { count: view.apexes.filter(fight => fight.kills > 0).length, total: view.apexes.length })}</p>
             <p class="atlas-muted">나이테가 목격한 처치 ${view.witness}회, ${runtime.deps.atlasEndgame.count(runtime.deps.game, 'ringInvite') >= runtime.state.E.itemCap
         ? (0, runtime.deps._t)('초대장이 보관 한도({itemCap}개)라 더 받지 못합니다', { itemCap: runtime.state.E.itemCap }) : (0, runtime.deps._t)('다음 초대장까지 {value}/{witnessPer}', { value: view.witness % view.witnessPer, witnessPer: view.witnessPer })}</p>
             ${block ? `<p class="atlas-lock">${(0, runtime.deps.escapeHTML)(block)}</p>` : ''}
@@ -95,11 +138,14 @@ export function headHtml(runtime, view, block) {
 export function blightHtml(runtime, view) {
     if (!view.gardenerDown) return '';
     // 지역마다 그 사도가 주는 조각을 함께 적는다(밑거름의 장로는 네 조각을 다 모아야 하는데 이름으로는 지역을 알 수 없었다).
-    const shard = region => { const apostle = runtime.state.E.apostles.find(row => row.regions.includes(region.id)); return apostle ? runtime.state.E.items[apostle.item].name : ''; };
+    const shard = region => { const apostle = runtime.state.E.apostles.find(row => row.regions.includes(region.id)); return apostle ? (0, runtime.deps._t)(runtime.state.E.items[apostle.item].name) : ''; };
     const chips = view.blight.map(({ region, level }) => `<span style="--tint:${region.tint}"><i></i>${(0, runtime.deps._t)(region.name)} ${level}/${runtime.state.E.blight.max}`
             + `${shard(region) ? `, ${shard(region)}` : ''}</span>`).join('');
+    const goal = wellTrail(runtime, view), { escapeHTML } = runtime.deps;
     return `<section class="atlas-late-group"><h3>${(0, runtime.deps._t)('마름')}</h3>
-            <div class="atlas-late-blight">${chips}</div></section>`;
+            <div class="atlas-late-blight">${chips}</div>
+            <div class="atlas-ancient-order"><strong>${escapeHTML(goal.title)}</strong><span>${escapeHTML(goal.text)}</span>
+            <button type="button" onclick="${goal.action}">${escapeHTML(goal.label)}</button></div></section>`;
 }
 
 export function groupHtml(runtime, title, fights, block, awakened) {
@@ -116,7 +162,7 @@ export function html(runtime) {
         return groupHtml(runtime, (0, runtime.deps._t)(title), fights, block, view.awakened);
     }).join('') + groupHtml(runtime, (0, runtime.deps._t)('남겨진 시련'), view.apexes.filter(fight => !ancientIds.has(fight.row.id)), block, view.awakened)
         + groupHtml(runtime, (0, runtime.deps._t)('리그 우두머리'), view.leagues, block, view.awakened);
-    return `<div class="atlas-late">${headHtml(runtime, view, block)}<p class="atlas-ancient-order">${(0, runtime.deps._t)('괴브니우와 케르눈노스 → 벨라-루 / 비포르네우스와 엘라하 → 아리안로드 / 두 계열 → 나무꾼 → 베일라')}</p>${followupHtml(runtime, view)}
+    return `<div class="atlas-late">${headHtml(runtime, view, block)}${chapterGoal(runtime, view)}${followupHtml(runtime, view)}
             ${groups || `<div class="atlas-fight-empty"><p class="atlas-muted">${(0, runtime.deps._t)('조건에 맞는 보스가 없습니다.')}</p><button onclick="atlasEndgameUi.setFilter('all')">${(0, runtime.deps._t)('전체 목록 보기')}</button></div>`}
             ${blightHtml(runtime, view)}</div>`;
 }

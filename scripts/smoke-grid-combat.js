@@ -3143,13 +3143,25 @@ for (const [kind, legacy, waves] of [
   assert.deepStrictEqual(result,{mixed:true,owner:true,held:true,opened:true,unpaid:true},
     'mixed meteor rooms preserve ownership, gate progress and the boss-only encounter settlement across a save');
 }
+// Open the real chart gate and fight its single body on the replay fixture's 9x8 grid.
+const woodArenaSetup = `
+    game=mergeDefaults({season:57,level:110,currentZoneId:OUTSIDE_CHAOS_ZONE_ID});window.game=game;
+    const duel=createEnemy(getZone(OUTSIDE_CHAOS_ZONE_ID),{boss:true,at:0},0);
+    duel.hp=duel.maxHp/2;woodsmanBattle.prepare(duel);
+    if(woodsmanBattle.owns(duel)||duel.woodsmanStumpsDue||duel.patternMode==='woodsman')throw Error('giant outside the chart');
+    game.maxZoneId=29;game.currentZoneId=29;game.loopProgressCurrent.chaos20Cleared=true;
+    atlas.sync(game);game.atlas.completed=['sunBoss','moonBoss'];
+    for(const {id} of ATLAS.lore.bosses)if(id!=='woodsman'&&id!=='pinnacle_observer')game.atlas.endgame.kills[id]=1;
+    const entry=atlasRun.openEndgame('woodsman');if(entry)throw Error(entry);
+    const bodies=game.actExploration.packs.filter(p=>p.stage!==null);
+    if(bodies.length!==1 || bodies[0].waiting.length!==1)throw Error('Expected a single Woodsman');
+    const enemy=bodies[0].waiting[0];
+    game.actExploration=null;game.playerHp=1000;game.gridPlayer={gx:4,gy:5};game.enemies=[enemy];`;
 // Giant Woodsman: element locks at warning; authored waves hit each occupant once, and reload never skips the warning.
 {
   const runtime=buildGameRuntime();
   const result=JSON.parse(JSON.stringify(vm.runInContext(`(()=>{
-    game=mergeDefaults({season:10,level:100,currentZoneId:OUTSIDE_CHAOS_ZONE_ID});window.game=game;
-    const enemy=createEnemy(getZone(OUTSIDE_CHAOS_ZONE_ID),{boss:true,count:1,at:0},0);
-    game.enemies=[enemy];game.gridPlayer={gx:4,gy:5};woodsmanBattle.prepare(enemy);
+    ${woodArenaSetup}
     const elements=[98,90,84,78,72].map(hp=>{enemy.hp=enemy.maxHp*hp/100;woodsmanBattle.prepare(enemy);return enemy.ele;});
     enemy.hp=enemy.maxHp;woodsmanBattle.prepare(enemy);
     const results=[];
@@ -3165,7 +3177,7 @@ for (const [kind, legacy, waves] of [
     }
     enemy.patternAttackCount=0;
     const state=woodsmanBattle.preview(enemy);enemy.patternArea=woodsmanBattle.warning(enemy,state,game.gridPlayer,getCombatTime());
-    enemy.hp=enemy.maxHp*.72;woodsmanBattle.prepare(enemy);
+    enemy.hp=enemy.maxHp*.16;woodsmanBattle.prepare(enemy);
     const held=woodsmanBattle.preview(enemy).attackElement;
     const restored=mergeDefaults(JSON.parse(serializeSaveState(game))).enemies[0];
     const release=Object.entries(WOODSMAN_BATTLE.motions).every(([motion,spec])=>woodsmanView.poseAt({motion,startedAt:1000,releasedAt:1000+spec.release},1000+spec.release)===spec.releaseFrame);
@@ -3178,9 +3190,9 @@ for (const [kind, legacy, waves] of [
 {
   const runtime=buildGameRuntime();
   const result=JSON.parse(JSON.stringify(vm.runInContext(`(()=>{
-    game=mergeDefaults({season:10,level:100,currentZoneId:OUTSIDE_CHAOS_ZONE_ID});window.game=game;
-    game.playerHp=1000;game.gridPlayer={gx:4,gy:5};
-    const enemy=createEnemy(getZone(OUTSIDE_CHAOS_ZONE_ID),{boss:true,at:0},0);game.enemies=[enemy];
+    ${woodArenaSetup}
+    enemy.hp=enemy.maxHp*.61;woodsmanBattle.prepare(enemy);
+    if(woodsmanBattle.preview(enemy).woodsmanType==='stump')throw Error('chest above 60%');
     enemy.hp=enemy.maxHp*.6;woodsmanBattle.prepare(enemy);enemy.hp=enemy.maxHp*.7;
     const pattern=woodsmanBattle.preview(enemy);pattern.area=woodsmanBattle.warning(enemy,pattern,game.gridPlayer,getCombatTime());
     const cast=pattern.area.woodsman;
@@ -3198,10 +3210,10 @@ for (const [kind, legacy, waves] of [
     game.combatTimeMs+=WOODSMAN_BATTLE.stumps.riseMs;woodsmanStumps.tick(enemy);
     const absorbed=game.enemies.filter(e=>e.woodsmanAdd===enemy.id).length===0&&cube.absorbedCount===6;
     game=mergeDefaults(JSON.parse(serializeSaveState(game)));window.game=game;
-    const resumed=game.enemies.find(e=>e.isWoodsman);cube=resumed.woodsmanStumps[0];
+    const resumed=game.enemies.find(e=>woodsmanBattle.owns(e));cube=resumed.woodsmanStumps[0];
     const hp=resumed.hp;
     game.combatTimeMs=cube.phaseAt+WOODSMAN_BATTLE.stumps.absorbMs;woodsmanStumps.tick(resumed);
-    const healed=resumed.hp===Math.min(resumed.maxHp,hp+Math.round(resumed.maxHp*.02));
+    const healed=resumed.hp===Math.min(resumed.maxHp,hp+Math.round(resumed.maxHp*.009));
     const finalHp=resumed.hp;woodsmanStumps.tick(resumed);
     result.absorbReload=absorbed&&healed&&resumed.hp===finalHp&&cube.absorbedCount===0;
     return result;

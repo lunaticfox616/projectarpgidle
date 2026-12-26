@@ -73,7 +73,7 @@ export class PortraitHudLayout {
             rowsStyle.removeProperty('--battle-layout-tracks');
         } else {
             rowsStyle.setProperty('--battle-layout-areas', ['field', ...rows].map(id => '"' + id + '"').join(' '));
-            rowsStyle.setProperty('--battle-layout-tracks', ['minmax(0, 40%)', ...rows.map(id => id === 'feed' ? 'var(--battle-feed-track)' : 'max-content')].join(' '));
+            rowsStyle.setProperty('--battle-layout-tracks', ['minmax(0, var(--battle-field-share, 40%))', ...rows.map(id => id === 'feed' ? 'var(--battle-feed-track)' : 'max-content')].join(' '));
         }
         const customHud = !isDefault('hud', hud);
         this.hud.toggleAttribute('data-custom-hud-layout', customHud);

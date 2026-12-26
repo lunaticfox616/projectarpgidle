@@ -1,7 +1,24 @@
+import { advanceBossLife } from './boss-life.mjs';
+
+function prepareBoss(c, enemy) {
+    if (enemy.patternArea?.response) crossMark(enemy.patternArea.response,c.owner.gridPlayer);
+    if (enemy.bossLifeId) advanceBossLife(c, enemy);
+    c.deps.woodsmanBattle.prepare(enemy);
+}
+
+// A crossing counts even if the player has moved on before the spell is released.
+function crossMark(mark,player) {
+    if (mark.kind!=='kiln' && mark.kind!=='blood') return;
+    const cell=mark.cells.find(p=>p.gx===player.gx && p.gy===player.gy);
+    if (!cell) return;
+    if (mark.kind==='blood') cell.cut=true;
+    else { mark.cooled=true; mark.heat=0; }
+}
+
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
 function openEnemySource(c, e) {
     if (c.deps.engagement.colonyRunEndedDuringAttacks(c.owner, c.zone)) return 'stop';
-    c.deps.woodsmanBattle.prepare(e.enemy);
+    prepareBoss(c, e.enemy);
     if (c.owner.currentZoneId !== c.zone.id || c.owner.playerHp <= 0) return 'stop';
     e.pendingAttack = c.deps.flights.take(c.owner, e.enemy.id, c.deps.getCombatTime());
     if (c.deps.engagement.resolveObserverFatal(c.owner, e.pendingAttack, c.zone, c.pStats)) return 'stop';

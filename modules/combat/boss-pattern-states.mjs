@@ -16,7 +16,7 @@ import { bossGetBossPatternPeakDamageMultiplier, bossGetRampStage } from './boss
 /** The name, damage and warning shape of a 파쇄 강타 or first-loop attack: a plain heavy blow, or the special (the boss's own shape for intro). */
     export function bossSlamLook(env, mode, special, intro, cosmosPattern) {
         if (!special) return { label: env.deps._t('무거운 일격'), damageMul: 1, telegraphKind: 'ring' };
-        return { label: intro ? intro.label : BOSS_PATTERN_NAMES[mode], damageMul: bossGetBossPatternPeakDamageMultiplier(cosmosPattern ? 'cosmos' : mode),
+        return { label: intro ? intro.label : BOSS_PATTERN_NAMES[mode], actBeat: intro?.actBeat, damageMul: bossGetBossPatternPeakDamageMultiplier(cosmosPattern ? 'cosmos' : mode),
             telegraphKind: intro ? intro.telegraphKind : 'ring' };
     }
 
@@ -32,6 +32,7 @@ import { bossGetBossPatternPeakDamageMultiplier, bossGetRampStage } from './boss
             damageMul: cosmosPattern ? 1.12 : (1 + stage * 0.07),
             isSpecial: cosmosPattern || plan.special,
             telegraphKind: cosmosPattern ? 'pulse' : (plan.telegraphKind || 'pulse'),
+            actBeat: cosmosPattern ? undefined : plan.actBeat,
             shapeIndex: cosmosPattern ? -1 : plan.shape,
             stage,
             attackNumber

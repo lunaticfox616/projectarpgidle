@@ -28,6 +28,11 @@ function shieldPrefix(runtime, enemy) {
     });
 }
 
+function mobileEnemyHp(runtime, enemy, echo, value) {
+    if (echo) return compactHudValue(runtime, value) + ' / ?';
+    return remainingPercent(value, enemy.maxHp);
+}
+
 export function paintEnemyHpText(runtime, label, enemy, zone, tier) {
     if (!label) return;
     // The echo measures damage dealt and conceals its life total in every view.
@@ -39,8 +44,9 @@ export function paintEnemyHpText(runtime, label, enemy, zone, tier) {
     const shield = shieldPrefix(runtime, enemy);
     if (tier === 'boss' && runtime.deps.document.body.classList.contains('mobile-battle-tab')) {
         setTextById(runtime, 'boss-life-exact', shield + current + ' / ' + maximum);
-        setElementText(runtime, label, echo ? compactHudValue(runtime, value) + ' / ?' : remainingPercent(hp, enemy.maxHp));
+        setElementText(runtime, label, mobileEnemyHp(runtime, enemy, echo, value));
         return;
     }
-    setElementText(runtime, label, shield + current + (echo ? ' / ' : '/') + maximum);
+    const prefix = runtime.deps.woodsmanBattle.owns(enemy) ? remainingPercent(hp, enemy.maxHp) + '  ' : '';
+    setElementText(runtime, label, prefix + shield + current + (echo ? ' / ' : '/') + maximum);
 }

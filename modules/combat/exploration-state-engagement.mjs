@@ -1,3 +1,4 @@
+import { isProgressionBoss } from '../common/boss-role.mjs';
 import { encounterRoll } from '../common/encounter-roll.mjs';
 import { encounterLoss } from '../common/encounter-traits.mjs';
 import { inheritWave, waveElement } from '../common/last-echo.mjs';
@@ -6,12 +7,12 @@ import { atlasExpeditions } from '../data/atlas-expeditions.mjs';
 import { stateAtBossRoom, releaseReserve, stateCurrent, stateBossReady } from './exploration-state-rules.mjs';
 import { stateRevealRoom, stateNoticer } from './exploration-state-vision.mjs';
 import { BOSS_ENTRANCE_MS } from './exploration-state-values.mjs';
-import { activeAtlasRun, advanceAtlasCooldown } from '../common/atlas-hunt.mjs';
+import { activeAtlasRun, triggerAtlasBreak, woodsmanArena, chartWoodsman } from '../common/atlas-hunt.mjs';
 
 /** False until the player has stood at the boss room for BOSS_ENTRANCE_MS; the first such step opens the entrance. */
 function stateEntranceHoldMs(env, state,run,pack) {
     if(pack.waiting.some(enemy=>enemy.atlasPhase>0))return 1050;
-    if(run.zoneId===env.deps.OUTSIDE_CHAOS_ZONE_ID && pack.waiting.some(enemy=>enemy.isWoodsman && !enemy.noAttack))
+    if(woodsmanArena(state) && pack.waiting.some(chartWoodsman))
         return env.deps.WOODSMAN_BATTLE.intro.revealMs+env.deps.WOODSMAN_BATTLE.intro.speechMs;
     const seen=!run.source && Object.hasOwn(state.records?.actBest||{},run.zoneId);
     return seen?1200:BOSS_ENTRANCE_MS;
@@ -81,14 +82,8 @@ function stateNoteJoins(env, added) {for(const enemy of added)if(enemy.isBoss)en
 function beginAtlasPhase(owner,added,now) {
     const run=activeAtlasRun(owner);
     if (!run) return;
-    const boss=added.find(enemy=>enemy.isBoss && enemy.atlasPhase>(run.brokenPhase || 0));
-    if (!boss) return;
-    run.brokenPhase=boss.atlasPhase;
-    run.fruitionUntil=now+3000;
-    advanceAtlasCooldown(run,now,Number.MAX_SAFE_INTEGER);
-    if (!owner.isBackgroundCalculation) Object.defineProperty(run,'phaseBreak',{
-        configurable:true,value:{enemyId:boss.id,gx:boss.gx,gy:boss.gy}
-    });
+    const boss=added.find(enemy=>isProgressionBoss(enemy) && enemy.atlasPhase>(run.brokenPhase || 0));
+    if (boss) triggerAtlasBreak(owner,boss,now);
 }
 
 /** Combat ms when a boss joined the fight this session (null when it was not seen joining: a restored save, another mode). */
@@ -166,9 +161,10 @@ function answerExpeditionKill(state,run,pack,enemy) {
     const effect = atlasExpeditions[run.source.pocket][Number(pack.roomId.slice(1))-1]?.[2];
     if (!effect) return;
     const burst = pack.reserve && pack.aliveIds.length === 0;
-    if (!state.isBackgroundCalculation) rememberPulse(run,pack,enemy,effect,burst);
+    const marks = state.isBackgroundCalculation ? null : rememberPulse(run,pack,enemy,effect,burst);
+    crackComb(pack,enemy,marks);
     if (burst) releaseReserve(pack);
-    applyKillResponse(state.enemies,pack,enemy,effect);
+    applyKillResponse(state.enemies,pack,enemy,effect,marks);
     if (!pack.aliveIds.length) passRootEcho(state,run,pack,enemy);
 }
 
@@ -184,22 +180,62 @@ function rememberPulse(run,pack,enemy,effect,burst) {
     const shells = burst && pack.encounter === 'hive' ? pack.reserve.map(row => ({
         gx:row.gx, gy:row.gy, guard:row.isElite || row.monsterVisualId === 'hive-guard'
     })) : [];
+    const marks = [];
     Object.defineProperty(pack,'echoFx',{configurable:true,
-        value:{gx:enemy.gx,gy:enemy.gy,at:run.motionTimeMs,effect,burst:!!burst,shells}});
+        value:{gx:enemy.gx,gy:enemy.gy,at:run.motionTimeMs,effect,burst:!!burst,shells,marks}});
+    return marks;
 }
 
-function applyKillResponse(enemies,pack,enemy,effect) {
-    for (const target of enemies) {
-        if (target.hp > 0 && target.explorationPack === pack.key) respondToKill(target,enemy,effect);
+function weaken(target, share) {
+    target.hp = Math.max(1, target.hp - Math.ceil(target.maxHp * share));
+}
+
+function crackComb(pack,enemy,marks) {
+    if (pack.encounter !== 'hive' || !pack.reserve) return;
+    for (const larva of pack.reserve) {
+        if (larva.hp !== larva.maxHp || Math.max(Math.abs(larva.gx-enemy.gx),Math.abs(larva.gy-enemy.gy))>2) continue;
+        weaken(larva,.2);
+        marks?.push({gx:larva.gx,gy:larva.gy});
     }
 }
 
-function respondToKill(target,enemy,effect) {
+function applyKillResponse(enemies,pack,enemy,effect,marks) {
+    let nearest, distance = Infinity;
+    for (const target of enemies) {
+        if (target.hp <= 0 || target.explorationPack !== pack.key) continue;
+        if (effect === 'siphon') {
+            const d = (target.gx-enemy.gx)**2 + (target.gy-enemy.gy)**2;
+            if (d < distance) { nearest = target; distance = d; }
+        } else respondToKill(target,enemy,effect,marks);
+    }
+    if (nearest) {
+        nearest.hp = Math.min(nearest.maxHp, nearest.hp + Math.ceil(nearest.maxHp*.12));
+        marks?.push({gx:nearest.gx,gy:nearest.gy});
+    }
+}
+
+function respondToKill(target,enemy,effect,marks) {
     const near = Math.max(Math.abs(target.gx-enemy.gx),Math.abs(target.gy-enemy.gy)) <= 3;
     if (effect === 'ebb' && near) target.attackTimer = 0;
-    if (effect === 'fracture' && near) target.hp = Math.max(1,target.hp-Math.ceil(target.maxHp*.12));
+    if (effect === 'fracture' && near) weaken(target,.12);
     if (effect === 'flare' && near) target.damageMul *= 1.09;
+    if (effect === 'vein' || effect === 'reverse') return terrainResponse(target,enemy,effect,near,marks);
     respondToPackKill(target,enemy,effect);
+}
+
+function terrainResponse(target,enemy,effect,near,marks) {
+    if (effect === 'vein' && (target.gx===enemy.gx || target.gy===enemy.gy)) {
+        weaken(target,.18);
+        marks?.push({gx:target.gx,gy:target.gy});
+    }
+    if (effect === 'reverse' && near && isCharging(target)) {
+        target.attackTimer = 1 - target.attackTimer;
+        marks?.push({gx:target.gx,gy:target.gy});
+    }
+}
+
+function isCharging(target) {
+    return !target.attackCast && target.attackTimer>=0 && target.attackTimer<1;
 }
 
 function respondToPackKill(target,enemy,effect) {
@@ -211,7 +247,7 @@ function respondToPackKill(target,enemy,effect) {
 }
 
 function stageSuccessor(env,state,run,enemy) {
-    if (!(enemy.atlasPhase+1<enemy.atlasPhaseCount)) return;
+    if (enemy.bossLifeId || !(enemy.atlasPhase+1<enemy.atlasPhaseCount)) return;
     const next=run.packs.find(pack=>pack.stage===enemy.atlasPhase+1)?.waiting[0];
     if (!next) return;
     const map=env.deps.actExplorationMap.forRun(run);

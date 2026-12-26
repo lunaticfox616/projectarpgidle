@@ -294,7 +294,7 @@ img[src*="assets/items/pixel-32/"] {
     background: transparent;
     backdrop-filter: none;
 }
-:root body :is(#tutorial-overlay.is-story-scene, #reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay, #death-overlay).tutorial-overlay {
+:root body :is(#tutorial-overlay.is-story-scene:where(:not(.is-epilogue)), #reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay, #death-overlay).tutorial-overlay {
     background: rgba(5, 7, 11, 0.56);
     backdrop-filter: none;
     padding: 16px 12px;
@@ -313,7 +313,7 @@ img[src*="assets/items/pixel-32/"] {
     box-sizing: border-box;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
 }
-:root body #tutorial-overlay.is-story-scene .tutorial-card,
+:root body #tutorial-overlay.is-story-scene:where(:not(.is-epilogue)) .tutorial-card,
 :root body :is(#reward-overlay, #patch-notes-overlay, #loop-ready-overlay, #loop-decision-overlay, #death-overlay) .tutorial-card {
     background: linear-gradient(155deg, rgba(24, 21, 18, 0.96), rgba(12, 11, 10, 0.97));
     border: 1px solid rgba(215, 173, 105, 0.62);
@@ -2779,7 +2779,16 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
     --health-track-top: 17.14%;
     --health-track-height: 12.6%;
 
-    &.enemy-woodsman { --health-frame-width: clamp(224px, 60vw, 288px); }
+    &.enemy-woodsman {
+        --boss-effects-end: 0px;
+        --health-frame-width: clamp(224px, 60vw, 288px);
+        /* Keep the centre clear for the giant's face and casting pose. */
+        & > .enemy-combat-effect-strip {
+            max-width: calc(50% - 44px);
+            margin: 2px 0 0 auto;
+            justify-content: flex-end;
+        }
+    }
 
     & .enemy-health-frame {
         width: min(100%, var(--health-frame-width));
@@ -2872,7 +2881,7 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
         text-shadow: 0 1px 2px #000;
     }
     &.has-trait-line .enemy-health-frame { margin-bottom: 0; }
-    &.has-trait-line > .enemy-combat-effect-strip { position: relative; inset: auto; margin: 2px auto 0; }
+    &.has-trait-line > .enemy-combat-effect-strip { position: relative; inset: auto; margin: 2px var(--boss-effects-end, auto) 0 auto; }
 }
 @media (max-width: 1080px) {
     :root body[data-ui-skin].mobile-battle-tab #tab-battle #enemy-area .enemy-card.targeted.enemy-boss,
@@ -2881,7 +2890,7 @@ body.reduced-effects #polish-tutorial-spotlight .spotlight-glow {
         margin-top: 28px;
         width: min(calc(100% - 24px), 480px);
         padding-top: 2px;
-        & > .enemy-combat-effect-strip { position: relative; inset: auto; margin: 2px auto 0; }
+        & > .enemy-combat-effect-strip { position: relative; inset: auto; margin: 2px var(--boss-effects-end, auto) 0 auto; }
     }
     :root body[data-ui-skin].mobile-battle-tab #tab-battle #enemy-area .enemy-card.targeted.enemy-boss,
     :root body[data-ui-skin].mobile-battle-tab #enemy-area .enemy-card.targeted.enemy-boss { margin-top: 4px; }

@@ -1,4 +1,5 @@
 import { setElementAttribute } from './combat-hud-values.mjs';
+import { tacticCall, tacticHint } from './boss-tactics.mjs';
 import { ownCombatHudTrait, releaseCombatHudTrait } from './combat-hud-lifetime.mjs';
 
 export function getUiEnemyTraitLabels(runtime, tags) {
@@ -149,14 +150,16 @@ function rotateTraitLabels(runtime, traitEl, track, labels) {
 export function updateFocusedEnemyTraitPanel(runtime, traitEl, enemy, tags) {
     const isBoss = !!(enemy.isBoss || enemy.bossPhase);
     const pending = runtime.deps.window.GameModules.state.combat.pendingEnemyCombatAttacks.find(attack => attack.enemyId === enemy.id);
-    const cast = isBoss ? runtime.deps.enemyAttackRules.castBar(enemy, (0, runtime.deps.getCombatTime)(), pending) : null;
+    const now = runtime.deps.getCombatTime();
+    const cast = isBoss ? runtime.deps.enemyAttackRules.castBar(enemy, now, pending) : null;
     const traits = getUiEnemyTraitLabels(runtime, tags);
-    const labels = cast?.label ? [cast.label] : traits;
+    const cue = tacticCall(enemy,pending,cast,now,runtime.deps._t);
+    const labels = cue ? [cue] : traits;
     const display = getUiEnemyTraitDisplayText(runtime, labels);
     const pattern = enemy.noAttack ? '' : (0, runtime.deps.getBossPatternDescription)(enemy.patternMode);
-    const tooltip = [cast?.label, traits.join(', '), pattern].filter(Boolean).join('\n');
-    traitEl.classList.toggle('is-casting', !!cast?.label);
+    const tooltip = [cast?.label, tacticHint(enemy.bossLifeId,runtime.deps._t), traits.join(', '), pattern].filter(Boolean).join('\n');
+    traitEl.classList.toggle('is-casting', !!cue);
     runtime.handlers.updateUiEnemyTraitPanel(traitEl, labels, display, tooltip, isBoss);
-    if (cast?.label) setElementAttribute(runtime, traitEl, 'data-enemy-trait-kind', '보스 행동');
+    if (cue) setElementAttribute(runtime, traitEl, 'data-enemy-trait-kind', '보스 행동');
     traitEl.closest('.enemy-card').classList.toggle('has-trait-line', labels.length > 0);
 }

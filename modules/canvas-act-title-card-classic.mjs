@@ -47,7 +47,6 @@ const native = createActTitleCard({
     get getEnemyFieldBarLift() { return getEnemyFieldBarLift; },
     get bossRevive() { return bossRevive; },
     get WOODSMAN_BATTLE() { return WOODSMAN_BATTLE; },
-    get OUTSIDE_CHAOS_ZONE_ID() { return OUTSIDE_CHAOS_ZONE_ID; },
     get uiDisplay() { return uiDisplay; },
     get stageDirector() { return stageDirector; }
 });
@@ -56,6 +55,8 @@ const actTitleCard = Object.freeze({
     busy: native.busy,
     greeting: native.greeting,
     speaking: native.speaking,
+    ascentCue: native.ascentCue,
+    endingPending: native.endingPending,
     appendNpc: (actors, state) => native.appendNpc(game, actors, state),
     drawNpc: native.drawNpc,
     npcAt: native.npcAt,

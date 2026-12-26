@@ -1,6 +1,6 @@
 import { moveSteps, movePlain } from './boss-move-geometry.mjs';
 import { BOSS_MOVE_RULES } from './boss-move-values.mjs';
-import { moveMoveKind } from './boss-move-style.mjs';
+import { moveBlastMove, moveMoveKind } from './boss-move-style.mjs';
 
 /** The area's lanes from the boss outward: a fan's rays, or a line's cells; only cells the warning covered. */
     export function moveLanesOf(env, area, source) {
@@ -39,6 +39,37 @@ function firstCross(area, cell) { return cell.gx === area.center.gx && cell.gy =
 export function ringFirstCells(area) { return area.cells.filter(cell => firstRing(area, cell)); }
 export function crossFirstCells(area) { return area.cells.filter(cell => firstCross(area, cell)); }
 
+// Split only cells already admitted by the terrain and range rules. Equal beats land together.
+const actBeats = {
+    out: (x,y) => Number(Math.abs(x)+Math.abs(y)>1),
+    in: (x,y) => Number(Math.abs(x)+Math.abs(y)<=1),
+    wings: x => Math.abs(x) ? 0 : 1,
+    road: (x,y) => Number(y!==0),
+    shears: (x,y) => Number(Math.abs(y)>=Math.abs(x)),
+    veil: (x,y,side) => 1 + Math.sign(x)*side,
+    hands: (x,y,side) => Number((x-y)*side>=0)
+};
+
+export function actBlastStages(area, state) {
+    const beat = actBeats[state.actBeat];
+    if (!beat || area.kind !== 'blast' || !area.radius || !area.center) return;
+    const { gx,gy } = area.center, side = area.source.gx > gx ? -1 : 1;
+    const groups = [[],[],[]];
+    for (const cell of area.cells) {
+        const x=cell.gx-gx, y=cell.gy-gy;
+        const order = radialCrossOrder(state.actBeat, area.shape, x, y);
+        groups[order ?? beat(x,y,side)].push(movePlain(cell));
+    }
+    const rule = BOSS_MOVE_RULES[moveBlastMove(area,null)];
+    return groups.filter(group => group.length).map((cells,index) => ({ cells, ms:rule.firstMs+index*rule.gapMs }));
+}
+
+function radialCrossOrder(beat, shape, x, y) {
+    if (shape !== 'cross') return;
+    if (beat === 'in') return Number(x===0 && y===0);
+    if (beat === 'out') return Number(x!==0 || y!==0);
+}
+
 /** Ordinary staged patterns can recover the first wave from a legacy locked warning. */
 export function bossWarningFirstWaveCells(area, telegraphKind = null) {
     const wave = moveMoveKind(area, telegraphKind, null);
@@ -71,6 +102,7 @@ export function moveScatterStages(area) {
     }
 
 export function moveStagesOf(env, kind, area, source) {
+        if (area.actStages?.length) return area.actStages;
         if (kind === 'volley' || kind === 'chain') return moveLaneStages(moveLanesOf(env, area, source), BOSS_MOVE_RULES[kind]);
         if (kind === 'beam') return moveBeamStages(env, area, source);
         if (kind === 'grind') return moveGrindStages(area);

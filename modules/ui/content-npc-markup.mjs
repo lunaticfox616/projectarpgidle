@@ -44,6 +44,8 @@ export function npcReachedAct(runtime) {
 
 export function npcGreeting(runtime, npc) {
     if (npc.line) return npc.line;
+    const greeting = runtime.deps.STORY_NPCS[npc.id]?.returnGreeting;
+    if (runtime.deps.game.season > 1 && greeting) return greeting;
     const me = view_personal(runtime, npc.name), act = npcReachedAct(runtime);
     const met = runtime.deps.STORY_ACTS.filter(row => row.order <= act).map(row => (runtime.deps.STORY_ACT_ENCOUNTERS[row.order] || {}).npc)
         .filter(said => said && view_personal(runtime, said.name) === me).pop();

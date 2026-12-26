@@ -27,6 +27,10 @@ function drawPod(ctx,p,cell,time,broken) {
     if (broken) drawShellPieces(ctx,cell.guard);
     else if (cell.monsterVisualId==='hive-guard' || cell.isElite) drawGuardCase(ctx,style);
     else drawWaxCluster(ctx,style);
+    if (!broken && cell.hp<cell.maxHp) {
+        ctx.strokeStyle='#54302b';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(1,-11);ctx.lineTo(-2,-7);ctx.lineTo(1,-6);ctx.lineTo(-2,-2);ctx.stroke();
+    }
     ctx.restore();
 }
 
@@ -196,11 +200,39 @@ export function drawConstellation(ctx,at,sign,r,time) {
 }
 
 const waveColors = {ebb:'#85e4ff',swarm:'#ffd35b',drain:'#cf8dff',fracture:'#ffdfa0',regrow:'#82e0a2',
-    flare:'#ff8c48',rally:'#f3a877',rush:'#9edbff'};
+    flare:'#ff8c48',rally:'#f3a877',rush:'#9edbff',vein:'#ffdfa0',siphon:'#cf8dff',reverse:'#85e4ff'};
+
+function drawResponseMarks(ctx,p,fx,age) {
+    const from=p.cellToScreen(fx.gx,fx.gy), dot=p.tileW/20;
+    ctx.save();
+    ctx.translate(0,p.actorGroundOffsetY);
+    ctx.globalAlpha*=Math.min(1,(1-age)*2);
+    ctx.strokeStyle=ctx.fillStyle=waveColors[fx.effect];
+    ctx.lineWidth=Math.max(1,dot*.8);
+    for(const cell of fx.marks) {
+        const {x,y}=p.cellToScreen(cell.gx,cell.gy);
+        if(fx.effect==='siphon') {
+            const t=Math.min(1,age*1.35);
+            lozenge(ctx,from.x+(x-from.x)*t,from.y+(y-from.y)*t-p.tileW*Math.sin(t*Math.PI)*.55,2*dot);
+        } else if(fx.effect==='reverse') {
+            const a=-age*Math.PI*2;
+            ctx.beginPath();ctx.arc(x,y,dot*4,0,a,true);ctx.lineTo(x,y);ctx.stroke();
+        } else if(fx.effect==='vein') {
+            ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo((from.x+x)/2+dot,(from.y+y)/2-dot);
+            ctx.lineTo(x,y);ctx.stroke();
+            star(ctx,x,y,Math.round(2*dot));
+        } else {
+            star(ctx,x,y-6*dot,Math.round(3*dot*(1-age)));
+        }
+    }
+    ctx.restore();
+}
 
 export function drawEncounterPulse(ctx,p,fx,time) {
     const age = (time-fx.at)/640;
     if (age<0 || age>=1) return;
+    if (fx.marks?.length) return drawResponseMarks(ctx,p,fx,age);
+    if (['siphon','vein','reverse'].includes(fx.effect)) return;
     const at=p.cellToScreen(fx.gx,fx.gy),r=p.tileW*(.2+age*(fx.burst?2.4:1.55));
     ctx.save();
     ctx.translate(at.x,at.y);

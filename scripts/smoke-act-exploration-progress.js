@@ -74,7 +74,7 @@ run('clearDefeatedEncounter();game=mergeDefaults(JSON.parse(serializeSaveState(g
 // keeping damage already dealt and unpaid rewards; the extra records never enter the target list.
 start(1,'direct');
 run(`game.currentZoneId='s6_beast_cerberus';game.season=6;game.loopCount=5;startEncounterRun(true);`);
-assert.deepEqual(copy('game.actExploration.packs.filter(p=>p.stage!==null).map(p=>p.aliveIds.length)'),[1,1,1]);
+assert.deepEqual(copy('game.actExploration.packs.filter(p=>p.stage!==null).map(p=>p.aliveIds.length)'),[1]);
 run(`{
     const pack=game.actExploration.packs.find(p=>p.stage===0),body=pack.waiting[0],parts=body.cerberusRewards;
     body.hp-=7;
@@ -87,7 +87,7 @@ const cerberusHp=run('game.actExploration.packs[0].waiting.reduce((sum,e)=>sum+e
 run('game=mergeDefaults(JSON.parse(serializeSaveState(game)));');
 assert.equal(run('game.actExploration.packs[0].waiting.length'),1);
 assert.equal(run('game.actExploration.packs[0].waiting[0].hp'),cerberusHp);
-assert.equal(run('game.actExploration.packs[0].waiting[0].cerberusRewards.length'),2);
+assert.equal(run('game.actExploration.packs[0].waiting[0].cerberusRewards.length'),3);
 assert.equal(run('game.actExploration.packs[0].waiting[0].cerberusHeadIndex'),2,'reload preserves the next attached head');
 const cerberusSaved=copy('game.actExploration');
 run('game=mergeDefaults(JSON.parse(serializeSaveState(game)));');

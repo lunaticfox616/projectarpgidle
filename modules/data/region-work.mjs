@@ -9,6 +9,12 @@ export const ringGrains=/* @__PURE__ */ Object.freeze([
     {name:'탄생',key:'palmTrace2',icon:'palm-overheat',move:'rootSnare',attack:'뿌리 올가미'},
     {name:'하늘',key:'skyDew',icon:'sky-dew',move:'starfall',attack:'별똥 비'}
 ]);
+// The keeper opens with the most collected grain. Duplicate grains reveal its timing.
+export function ringGuardSteps(grains) {
+    return ringGrains.map((grain, i) => ({ ...grain, count: grains[i] }))
+        .filter(grain => grain.count > 0).sort((a,b) => b.count - a.count);
+}
+
 // The board preview and the gatekeeper payout use the same one-per-kind bonus.
 export const ringCompletionBonus = grains => ringGrains.every((_,i)=>grains[i]>0)
     ? [['reversedRing',1],['interlockedRings',1]] : [];

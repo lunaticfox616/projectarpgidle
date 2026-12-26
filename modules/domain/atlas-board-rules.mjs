@@ -138,7 +138,7 @@ export function atlasBoardRulePlan(env, state) {
     if (!atlasBoardRuleUnlocked(env, state) || !p) return null;
     const t = atlasBoardRuleTile(env, p.position), boss = t.kind === 'boss';
     return { id: p.id, node: atlasBoardRuleNodeOf(env, t), boss, name: t.name, tier: atlasBoardRuleTierFor(b),
-        moves:boss?ringGrains.filter((_,i)=>b.grains[i]>0).map(g=>g.move):[],
+        moves:boss ? ringGuardSteps(b.grains).map(g => g.move) : [],
         risk: b.risk, boost: b.boost, diceFound: boss && p.diceFound === true };
 }
 
@@ -201,4 +201,4 @@ export function atlasBoardRuleOnKill(env, state, enemy, zone, random = Math.rand
     b.dice += n;
     return n;
 }
-import { ringGrains, ringGrainIndex, ringCompletionBonus } from '../data/region-work.mjs';
+import { ringGrains, ringGrainIndex, ringCompletionBonus, ringGuardSteps } from '../data/region-work.mjs';

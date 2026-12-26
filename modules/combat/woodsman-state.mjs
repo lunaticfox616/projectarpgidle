@@ -1,6 +1,8 @@
-import { woodsmanPhaseElement } from './woodsman-phases.mjs';
+import { chartWoodsman, woodsmanArena } from '../common/atlas-hunt.mjs';
+import { woodsmanPhaseElement, woodsmanLifeLeft } from './woodsman-phases.mjs';
+import { phaseTurn } from './boss-strikes.mjs';
 
-export function woodOwns(env, enemy) { return !!enemy?.isWoodsman && !enemy.noAttack && env.owner.currentZoneId === env.deps.OUTSIDE_CHAOS_ZONE_ID; }
+export function woodOwns(env, enemy) { return !!chartWoodsman(enemy) && woodsmanArena(env.owner); }
 
 export function woodPhase(env, enemy) { return env.deps.getWoodsmanPhaseProgress(enemy); }
 
@@ -9,12 +11,17 @@ export function woodElement(env, enemy) { return woodsmanPhaseElement(env.deps.W
 /** The boss remains owned by pack.waiting until this combat-clock introduction ends.
      * Views may show the body and its existing story line; target selection/HP HUD only see active enemies. */
     export function woodIntroduction(env) {
-        if (env.owner.currentZoneId !== env.deps.OUTSIDE_CHAOS_ZONE_ID) return null;
+        if (!woodsmanArena(env.owner)) return null;
         const run = env.deps.actExplorationState.current(env.owner), entrance = env.deps.actExplorationState.entrance(run);
         if (!entrance) return null;
-        const enemy = run.packs.find(pack => pack.key === entrance.key)?.waiting.find((arg0) => woodOwns(env, arg0));
+        const enemy = run.packs.find(pack => pack.key === entrance.key)?.waiting.find(row => row.atlasPhase === 0 && chartWoodsman(row));
         return enemy ? { enemy, elapsedMs: Math.max(0, run.motionTimeMs - entrance.at) } : null;
     }
+
+function woodPatternTurn(enemy, row) {
+    if (!enemy.atlasPhase || row.id === 'stump' || row.id.startsWith('cover-')) return;
+    return phaseTurn(enemy);
+}
 
 export function woodPreview(env, enemy) {
         const n = Math.max(0, Math.floor(enemy.patternAttackCount || 0));
@@ -22,6 +29,7 @@ export function woodPreview(env, enemy) {
         const row = woodInstallationDue(enemy, kept) ? env.deps.WOODSMAN_BATTLE.stumpPattern : woodChoosePattern(env, enemy, n, kept);
         const cover = row.id.startsWith('cover-');
         return { mode: 'woodsman', patternMode: 'woodsman', attackNumber: n + 1,
+            phaseTurn: woodPatternTurn(enemy, row),
             label: env.deps._t(row.name), isSpecial: true, damageMul: cover ? 1.7 : 1.15, telegraphKind: 'woodsman',
             warningMs: cover ? 2600 : env.deps.WOODSMAN_BATTLE.motions[row.motion].release,
             attackElement: kept?.element || woodElement(env, enemy), woodsmanType: row.id, motion: row.motion, recoveryMs: 900 };
@@ -29,14 +37,21 @@ export function woodPreview(env, enemy) {
 
 export function woodInstallationDue(enemy, kept) {
         if (kept) return kept.type === 'stump';
-        return !enemy.woodsmanStumpsPlaced && (enemy.woodsmanStumpsDue || enemy.hp <= enemy.maxHp * .6);
+        return !enemy.woodsmanStumpsPlaced && (enemy.woodsmanStumpsDue || woodsmanLifeLeft(enemy) <= .6);
     }
 
+// Keep all six casts, interleaving cover when the box has landed.
+const woodOrders = [null, [6, 2, 4, 0, 5, 7, 1, 3], [7, 5, 1, 6, 4, 2, 3, 0]];
+
 export function woodChoosePattern(env, enemy, n, kept) {
-        if (kept) return [...env.deps.WOODSMAN_BATTLE.patterns, ...env.deps.WOODSMAN_BATTLE.coverPatterns].find(row => row.id === kept.type);
+        const { patterns, combinations, coverPatterns } = env.deps.WOODSMAN_BATTLE;
+        if (kept) return [...patterns, ...combinations, ...coverPatterns].find(row => row.id === kept.type);
         const grounded = enemy.woodsmanStumps?.some(row => row.phase === 'idle');
-        if (grounded && n % 2) return env.deps.WOODSMAN_BATTLE.coverPatterns[Math.floor(n / 2) % 3];
-        return env.deps.WOODSMAN_BATTLE.patterns[(grounded ? Math.floor(n / 2) : n) % 6];
+        if (grounded && n % 2) return coverPatterns[Math.floor(n / 2) % 3];
+        const order = woodOrders[enemy.atlasPhase];
+        if (!order) return patterns[n % patterns.length];
+        const index = order[phaseTurn(enemy)];
+        return patterns[index] || combinations[index - patterns.length];
     }
 
 export function woodCurrent(env, enemy) {

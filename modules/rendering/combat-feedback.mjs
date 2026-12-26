@@ -179,7 +179,7 @@ class CombatFeedbackRenderer {
     }
 
     deathNotice(fx, now) {
-        if (!fx.boss || fx.encounterBoss) return;
+        if (!fx.boss || fx.encounterBoss || fx.revives) return;
         const name = this.deps._t(this.deps.stripDecorativeEmoji(fx.name || ''));
         this.notice = { text: name ? this.deps._t('{name} 처치', { name }) : this.deps._t('보스 처치'), start: now, duration: 1850 };
     }

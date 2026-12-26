@@ -147,8 +147,8 @@ class GroundLootView {
 
     /** The floor item name switch (settings.showFloorLootNames, its hotkey Z): off hides every name and keeps the piles, which a walk
      * or a tap on the picture still picks up. Shown again, the names are measured anew (a hidden name measured zero). */
-    syncNames() {
-        const shown = this.deps.viewSettings().showFloorLootNames !== false;
+    syncNames(quiet) {
+        const shown = !quiet && this.deps.viewSettings().showFloorLootNames !== false;
         if (this.namesShown === shown) return;
         this.namesShown = shown;
         this.ground.classList.toggle('hides-names', !shown);
@@ -435,8 +435,8 @@ class GroundLootView {
         return this.hasPresentation();
     }
 
-    projectLoot({ now, projection, transform }) {
-        this.resize(); this.syncNames();
+    projectLoot({ now, projection, transform, quiet }) {
+        this.resize(); this.syncNames(quiet);
         const view = this.canvasBox(this.canvas);
         // The actor canvas already includes shake, the observer close-up and the director shot.
         // Convert that same frame from backing pixels to CSS pixels. Only the names' anchors move.
@@ -476,8 +476,8 @@ class GroundLootView {
         }
     }
 
-    actorContext(source, ctx, now, projection) {
-        const frame = { ctx, now, projection, transform: null };
+    actorContext(source, ctx, now, projection, quiet = false) {
+        const frame = { ctx, now, projection, quiet, transform: null };
         if (!this.prepared(source, frame)) return ctx;
         this.foreground.hidden = false;
         if (this.foreground.width !== this.canvas.width || this.foreground.height !== this.canvas.height) {

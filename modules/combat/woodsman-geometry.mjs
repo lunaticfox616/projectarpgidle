@@ -2,9 +2,13 @@ import { woodGroundRegions } from '../common/woodsman-effect-layout.mjs';
 export { woodGeometry } from '../common/woodsman-effect-layout.mjs';
 
 export function woodBounds(env, enemy) {
-        const map = env.deps.getCombatGridSize(), room = map.rooms && env.deps.actExplorationRooms.roomAt(map, enemy);
-        return room ? { x0: room.x0, y0: room.y0, x1: room.x1, y1: room.y1 }
-            : { x0: 0, y0: 0, x1: map.columns - 1, y1: map.rows - 1 };
+        const map = env.deps.getCombatGridSize(), room = map.owner && env.deps.actExplorationRooms.roomAt(map, enemy);
+        if (room) return { x0: room.x0, y0: room.y0, x1: room.x1, y1: room.y1 };
+        // The legacy exploration layout has room centres and radii, but no tile-owner lookup.
+        const arena = map.rooms?.find(row => row.role === 'boss');
+        if (arena) return { x0: arena.gx-arena.radiusX, y0: arena.gy-arena.radiusY,
+            x1: arena.gx+arena.radiusX, y1: arena.gy+arena.radiusY };
+        return { x0: 0, y0: 0, x1: map.columns - 1, y1: map.rows - 1 };
     }
 
 // Reference artwork coordinate <-> grid cell centre; camera and viewport never affect the simulation.

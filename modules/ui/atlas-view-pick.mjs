@@ -78,6 +78,7 @@ function triadHtml(runtime, node) {
     if (marks.length === 3) return `<p class="as-line as-triad"><b>${esc(runtime,_t('세 별의 심판'))}</b>
         <span>${marks.map(side=>esc(runtime,_t(triadTrials[side].name))).join(' → ')}</span>
         <span>${esc(runtime,_t('T8 이상 사냥 중 입구 발견 / 실패해도 별 유지'))}</span></p>
+        <p class="as-line as-triad"><small>${esc(runtime,_t('일반 심판에서는 뒤의 수호자가 앞선 수호자의 기술을 이어받습니다.'))}</small></p>
         <p class="as-line as-triad"><small>${esc(runtime,_t('검은 대관식 / T10 희귀 지침과 서로 다른 원정 각인 2개'))}</small></p>`;
     const condition = marks.includes(node.side) ? _t('이 권역은 완료했습니다') : _t(goal.rule);
     const progress = Object.entries(triadTrials).map(([side, trial]) =>
@@ -99,6 +100,8 @@ export function mapCardHtml(runtime, node) {
     const chances = starChances(runtime, node, dew.on, terms.stars), list = (0, runtime.deps.escapeHTML)(chances.join(', '));
     const stars = chances.length ? `<p class="as-line as-stars" data-tip="${list}"><small>${esc(runtime, runtime.deps._t('별 효과'))}</small><span>${list}</span></p>` : '';
     const head = { lead: tierPlateHtml(runtime, node), name: node.name, plate: plateHtml(runtime, runtime.deps.atlas.status(game, node.id)), sub: [whereOf(runtime, node), (0, runtime.deps._t)('보스 {name}', { name: (0, runtime.deps._t)(node.boss) })] };
+    const chance = runtime.deps.atlasEndgame.apostleChance(game, node);
+    if (chance && !game.atlas.run) head.sub.push(runtime.deps._t('마름의 사도 {chance}%', { chance }));
     return `<section class="as-card as-pick pick-map side-${node.side}" aria-label="${esc(runtime, runtime.deps._t(node.name))}">${headHtml(runtime, head)}
             <div class="as-card-body">${triadHtml(runtime, node)}${trackedThreadHtml(runtime, node)}${dewToggleHtml(runtime, dew)}<div class="as-stats">${statHtml(runtime, 'rift', '포털', terms.portals)}${statHtml(runtime, 'shield', '장비 상자', terms.boxes)}</div>
             ${costHtml(runtime, node, dew, terms.stars)}${fragmentsHtml(runtime)}${stars}</div></section>`;

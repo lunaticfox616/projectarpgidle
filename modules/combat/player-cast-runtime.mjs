@@ -1,3 +1,4 @@
+import { witnessAttack } from './atlas-reactions.mjs';
 import { castNoteNativeGemSwing } from './player-cast-effects.mjs';
 import { castApplySkillGemCommand } from './player-cast-commands.mjs';
 
@@ -13,6 +14,7 @@ export function* castStartSkillGemCombat(env, stats, options) {
             attackDamageMultiplier:options.attackDamageMultiplier,talentAttackMultiplier:options.talentAttackMultiplier,
             passiveKarmaContext:options.passiveKarmaContext}});
     if (!started) return;
+    witnessAttack(env.owner, stats, options, null);
     yield* castNoteNativeGemSwing(env, name, stats);
     env.deps.noteCombatTacticAttack(300);
 }

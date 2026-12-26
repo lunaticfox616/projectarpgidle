@@ -1,3 +1,4 @@
+import { bossLifeIdFor, bossLifeRule } from '../data/boss-life.mjs';
 import { buildGetCosmosExclusiveEnemyTrait } from '../combat/cosmos-enemy-traits.mjs';
 import { buildGetCosmosEnemyModifiers } from '../combat/cosmos-enemy-modifiers.mjs';
 import { buildGetSoftenedLoopDepth, buildGetLoopDifficultyInputs, buildGetMonsterLoopHpMultiplier, buildGetBossHpEase, buildGetMonsterLoopGrowthScale, buildGetMonsterLoopPowerScale } from '../domain/enemy-loop-difficulty.mjs';
@@ -74,7 +75,8 @@ export function effectGetMapEstimateBossHp(env, zone, p) {
     if (estimateEnergyShieldPct > 0) bossHp *= 1 + estimateEnergyShieldPct / 100;
     bossHp *= p.entryTuning.hp;
     if (zone.type === 'trial' && zone.id === 'trial_3') bossHp *= 0.85;
-    return bossHp;
+    const life = bossLifeRule(bossLifeIdFor(zone));
+    return life ? bossHp * life.hp : bossHp;
 }
 
 /** The boss's hit: tier and loop growth, the abyss, content, modifier and map scales, the early-act ease from loop 3, the underworld

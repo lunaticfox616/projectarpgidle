@@ -1,3 +1,4 @@
+import { chartChapters } from '../common/atlas-journal.mjs';
 import { patrons } from '../data/offerings.mjs';
 import { atlasLateKills, atlasLateCountKill, atlasLateAwakened } from './atlas-endgame-ledger.mjs';
 import { atlasLateKeepHeld, atlasLateBossMaterial, atlasLateFightSpoils, atlasLateWitnessKill } from './atlas-endgame-spoils.mjs';
@@ -11,6 +12,7 @@ export function* atlasLateOnComplete(env, state, node, run) {
     const out = { items: [], rewards: [], unique: null, awakened: false, invite: 0, blight: null };
     const apostle = env.APOSTLES.get(run.endgame && run.endgame.apostle) || null, first = atlasLateKills(state, node.id) < 1;
     out.awakened = atlasLateCountKill(env, state, node, apostle);
+    recordChartChapter(env, state, node);
     const awake = atlasLateAwakened(state);
     if (!awake && !env.deps.atlas.gateOf(node.id)) return out;
     atlasLateFightSpoils(env, state, node, out, first);
@@ -18,6 +20,14 @@ export function* atlasLateOnComplete(env, state, node, run) {
     if (node.kind === 'apex') yield* atlasLateApexStumpDrops(state); // 그루터기 함 불씨의 흉터(포식이 열린 뒤)와 고대 씨앗(루프 42)
     if (awake) atlasLateAwakeSpoils(env, state, { node, run, apostle }, out);
     return out;
+}
+
+// Chart testimony is permanent reading material. Region journals own their rewards and unlocks.
+function recordChartChapter(env, state, node) {
+    if (node.kind !== 'apex' || !env.deps.ATLAS.lore.bosses.some(row => row.id === node.id)) return;
+    for (const id of chartChapters(env.deps.ATLAS.lore.bosses, state.atlas.endgame.kills, state.journalEntries)) {
+        if (!state.journalEntries.includes(id)) state.journalEntries.push(id);
+    }
 }
 
 /** What only an awakened atlas adds to a kill: the late materials the run held, the boss's own material, blight and the weaver's witness. */
