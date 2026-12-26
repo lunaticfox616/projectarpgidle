@@ -29,7 +29,7 @@ export function storyIntroWaiting(owner, key) {
 }
 
 export function storySceneAllowsNotice(owner, key) {
-    return !key.startsWith('story_act_') || owner.settings.showActJournal !== false;
+    return key !== 'story_atlas_epilogue' && (owner.settings.showActJournal !== false || !key.startsWith('story_act_'));
 }
 
 function markIllustratedScenes(defs, owner) {

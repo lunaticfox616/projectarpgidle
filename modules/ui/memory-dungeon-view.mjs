@@ -126,6 +126,7 @@ class MemoryDungeonView {
         const why = model.reason || this.departBlock();
         return `<section class="memory-preparation" tabindex="-1" aria-labelledby="memory-preparation-title"><h3 id="memory-preparation-title">${this.deps._t('{boss}의 기억 {tier}단계', { boss: this.esc(model.node.boss), tier: model.tier })}</h3>
             <p class="memory-preparation-meta">${model.map.tier}등급, 보유 ${model.have}개${model.best ? this.deps._t(', 최고 승리 {best}단계', { best: model.best }) : ''}</p>
+            ${model.tier >= 2 ? `<p class="memory-preparation-meta">${this.deps._t('짝수 번째 특수기는 타격 순서가 뒤집힙니다.')}</p>` : ''}
             ${this.deps.buildMapPowerEstimateHtml(this.deps.atlas.preview(this.deps.game, model.map), { hideReward: true })}${this.rewardsHtml(model)}
             <p class="memory-entry-cost">${this.deps._t('입장 비용: 이 기억 1개와 장착 각인')}</p>
             ${why ? `<p class="atlas-lock" id="memory-entry-reason">${this.esc(why)}</p>` : ''}

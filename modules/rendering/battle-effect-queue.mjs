@@ -1,4 +1,5 @@
 import { BATTLE_FX_QUEUE_CAP } from '../data/battle-feedback.mjs';
+import { storyRevival } from '../common/boss-role.mjs';
 import { getBattleHitFeedback } from './battle-hit-feedback.mjs';
 
 /** 휘두름, 적의 시전 모션, 투사체처럼 공격 그림을 이끄는 기록. */
@@ -22,7 +23,7 @@ export class BattleEffectQueue {
     enemyGhostKeepMs(ghost) {
         const enemy = ghost?.enemy;
         if (!enemy?.isBoss) return 1200;
-        const storyRevive = enemy.chaosActRuler ? null : this.deps.STAGE_STORY_ART.revives[enemy.bossAssetKey];
+        const storyRevive = storyRevival(this.deps.game, enemy, this.deps.STAGE_STORY_ART.revives);
         return (storyRevive?.total || 1600) + 400;
     }
 

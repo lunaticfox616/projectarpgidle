@@ -184,8 +184,8 @@ const STAGE_OBJECTS = Object.freeze({
 const STAGE_STORY = Object.freeze({
     pieces: Object.freeze({
         // 2026-11-06: 보스방 뒤쪽에서 떠 있는 막대처럼 보이던 액트 2·4 수액관 배치를 제거했다. 전투·이야기 진행은 그대로다.
-        // 액트 5: "거대한 받침뿌리들을 맞물렸고, 무너진 중정으로 직행하는 보랏빛 다리를 놓아주었습니다". 보스가 쓰러지면 뿌리가 뻗어 다리가 된다.
-        5: Object.freeze({ clip: 'haken-bridge', after: 0, hidden: true, scale: 1, depth: 4 }),
+        // 하켄이 처음 뻗은 뿌리가 전투를 거쳐 위쪽 중정으로 이어진다.
+        5: Object.freeze({ ascent: true, after: 0 }),
         // 액트 9: "고치를 지키던 비탄의 어머니가 쓰러지자, 고치의 외피에 금이 가며". 갈라지고 빈 고치가 된다.
         9: Object.freeze({ clip: 'mother-cocoon', after: 0, scale: 1, depth: 2 })
     }),

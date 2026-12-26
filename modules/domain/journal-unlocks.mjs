@@ -38,4 +38,5 @@ export function* journalEnsureActCompletionForLoop(env, owner, options, live) {
     if (!silent && owner.journalEntries.length > before) {
         yield { kind: 'journalLog', args: [env.deps._t('📓 루프 2 이상 보정: 액트 저널이 모두 복구되었습니다.'), 'season-up'] };
     }
+    yield* journalUnlockEntry(env, owner, 'first_return', live);
 }

@@ -1,9 +1,11 @@
-
+import { woodsmanArena, chartWoodsman } from '../common/atlas-hunt.mjs';
 
 export function stumpStumpCellKey(env, c) { return env.deps.gridCellKey(c.gx, c.gy); }
 
-export function stumpOwner(env) { return env.owner.currentZoneId === env.deps.OUTSIDE_CHAOS_ZONE_ID && env.owner.playerHp > 0
-        ? env.owner.enemies.find(e => e.hp > 0 && e.isWoodsman && !e.noAttack) : null; }
+export function stumpOwner(env) {
+    if (!woodsmanArena(env.owner) || !(env.owner.playerHp > 0)) return null;
+    return env.owner.enemies.find(e => e.hp > 0 && chartWoodsman(e)) || null;
+}
 
 export function stumpRows(env) { return stumpOwner(env)?.woodsmanStumps || []; }
 

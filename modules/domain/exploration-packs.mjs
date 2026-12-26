@@ -117,10 +117,16 @@ function expeditionBoss(c,zone,map,room,stage) {
     expeditionMechanics(enemy,zone,signature,stage);
     Object.assign(enemy,{name:form ? form[0] : zone.bossName,bossAssetKey:null,spriteVariantId:null,
         monsterVisualId:form ? form[1] : zone.bossVisualId,patternMode:'apex',apexMechanic:signature});
-    if (form) Object.assign(enemy,{atlasPhase:stage,atlasPhaseCount:3});
+    if (form) dressStarGuardian(c.owner.atlas.triad, enemy, stage);
     c.deps.assignEnemyGridCombatProfile(enemy);
     packPlaceExplorationBoss(c,map,room,pack);
     return pack;
+}
+
+function dressStarGuardian(marks, enemy, stage) {
+    Object.assign(enemy,{atlasPhase:stage,atlasPhaseCount:3});
+    // A graft or a coronation already supplies guest attacks. Never overwrite that course.
+    if (stage && !enemy.graftMechanic) enemy.graftMechanic = marks.slice(0, stage).map(side => triadBodies[side][2]);
 }
 
 export function packCreateStarterRescuePack(c, zone, map, room) {

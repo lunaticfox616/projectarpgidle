@@ -1,7 +1,14 @@
+import { advanceBossLife } from './boss-life.mjs';
+
+function prepareBoss(c, enemy) {
+    if (enemy.bossLifeId) advanceBossLife(c, enemy);
+    c.deps.woodsmanBattle.prepare(enemy);
+}
+
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
 function openEnemySource(c, e) {
     if (c.deps.engagement.colonyRunEndedDuringAttacks(c.owner, c.zone)) return 'stop';
-    c.deps.woodsmanBattle.prepare(e.enemy);
+    prepareBoss(c, e.enemy);
     if (c.owner.currentZoneId !== c.zone.id || c.owner.playerHp <= 0) return 'stop';
     e.pendingAttack = c.deps.flights.take(c.owner, e.enemy.id, c.deps.getCombatTime());
     if (c.deps.engagement.resolveObserverFatal(c.owner, e.pendingAttack, c.zone, c.pStats)) return 'stop';

@@ -115,7 +115,8 @@ export class BattlefieldRenderer {
     }
 
     actors(view, player) {
-        view.ctx = this.deps.loot.actorContext(view.canvas, view.ctx, view.now, view.gridProj);
+        view.ascent = this.deps.titleCard.ascentCue();
+        view.ctx = this.deps.loot.actorContext(view.canvas, view.ctx, view.now, view.gridProj, this.deps.titleCard.endingPending());
         const { ctx, gridProj, now, playerPos, enemyPosMap } = view;
         (this.deps.visual().projectiles || []).forEach(projectile => this.deps.projectile(ctx, projectile, now));
         this.parts.telegraphs.draw(ctx, view.layout, view.gridUnitScale, gridProj, this.deps.pending());
@@ -127,6 +128,7 @@ export class BattlefieldRenderer {
             now, width: view.width, height: view.height, gridProj, gridUnitScale: view.gridUnitScale,
             enemyHitFlashes: view.enemyHitFlashes, enemyCount: view.layout.length,
             playerPos, currentTargets: player.targets, enemyPosMap, playerFlash: player.flash,
+            ascent: view.ascent,
             swingPower: view.swingPower, currentSkillVisual: view.currentSkillVisual, motionState: view.motionState,
             enemyAttackMotions, returnWarp, returnDeparture: returnDepartureEffect
         });
@@ -167,7 +169,7 @@ export class BattlefieldRenderer {
         const banner = this.parts.banner.update(view.enemies, now);
         if (!impact) this.parts.screen.hurtEdge(ctx, width, height, now);
         if (!storyVictory) this.deps.tree.feedback.screen(ctx, { width, height, now });
-        if (!impact) this.parts.banner.draw(ctx, { width, height, now, project: this.deps.director.project }, banner);
+        if (!impact && !view.ascent) this.parts.banner.draw(ctx, { width, height, now, project: this.deps.director.project }, banner);
         if (typeof this.deps.rooms === 'object') this.deps.rooms.drawOverlay(ctx, view.box, this.deps.director.projection(gridProj));
         this.deps.bossMoves.drawObserverTransition(ctx, view.observerScene, width, height);
     }

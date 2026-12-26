@@ -1,4 +1,4 @@
-import { ringGrains, ringGrainIndex, ringCompletionBonus } from '../data/region-work.mjs';
+import { ringGrains, ringGrainIndex, ringCompletionBonus, ringGuardSteps } from '../data/region-work.mjs';
 /** 아래에서 위로 굽이쳐 오르는 길. 짝수 줄은 왼쪽에서 오른쪽, 홀수 줄은 반대로. */
 export function cell(runtime, i, cols, rows) {
     const r = Math.floor(i / cols), k = i % cols;
@@ -90,13 +90,13 @@ function grainDetail(runtime,t,i,b) {
         return d._t('완주 시 {item} +1 / 문지기 기술  {attack}',{item:d.getCurrencyInfo(grain.key).name,attack:d._t(grain.attack)});
     }
     if(t.kind!=='boss')return effectText(runtime,t.kind);
-    const moves=ringGrains.filter((_,i)=>b.grains[i]).map(g=>d._t(g.attack));
-    return moves.length?moves.join(' / '):effectText(runtime,'boss');
+    const moves=ringGuardSteps(b.grains).map(g=>d._t(g.attack));
+    return moves.length?moves.join(' → '):effectText(runtime,'boss');
 }
 function grainBank(runtime,b) {
     const {deps:d}=runtime;
     const list=ringGrains.map((g,i)=>'<span>'+grainIcon(g)+esc(runtime,d._t(g.name))+' <b>'+b.grains[i]+'</b></span>');
-    const grains='<div class="ab-grains">'+list.join('')+'</div>';
+    const grains='<div class="ab-grains">'+list.join('')+'</div><p class="ab-hint">'+esc(runtime,d._t('문지기는 가장 많은 결부터 사용합니다. 같은 결을 두 번 모으면 해당 기술의 예고와 빈틈이 길어집니다.'))+'</p>';
     const bonus=ringCompletionBonus(b.grains);
     if(!bonus.length)return grains+'<p class="ab-hint">'+esc(runtime,d._t('세 결을 모아 완주하면 맞물린 나이테와 뒤집힌 나이테 각 1개'))+'</p>';
     const items=bonus.map(([key,count])=>{

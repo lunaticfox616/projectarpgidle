@@ -1,14 +1,12 @@
+import { startBossLife } from './boss-life.mjs';
+import { beastForms, bossLifeIdFor } from '../data/boss-life.mjs';
+import { ringGuardSteps } from '../data/region-work.mjs';
 import { packChainRoomsOf, packEmptiedExplorationPack } from './exploration-pack-rules.mjs';
 import { packCreateRoomPackOf, packPlaceExplorationBoss } from './exploration-pack-placement.mjs';
 import { packCreateActExplorationPack } from './exploration-pack-create.mjs';
 
 // c.owner is the current game state, supplied for each call; deps are legacy domain services.
-/** 케르베로스의 세 단계. 머리의 기존 생명력·경험치·드랍 몫을 먼저 굴린 뒤 한 몸에 합친다. */
-export const CERBERUS_STAGES=Object.freeze([
-    Object.freeze({heads:['cold','fire'],boss:'fire',atk:1.7,crit:0}),
-    Object.freeze({heads:['phys'],boss:'phys',atk:1.7,crit:14,headCrit:10}),
-    Object.freeze({heads:[],boss:'phys',atk:2.1,crit:14,hybrid:'chaos'})
-]);
+// All three head records remain separate for experience and loot, but never take turns as bodies.
 
 /** 판의 표식 하나가 부르던 적들(spawnEncounterMarker와 같은 표식, 같은 차례로 만든다): 보스 표식은 곁의 정예들과 보스. */
 export function packCreateMarkerEnemies(c, zone, marker) {
@@ -104,44 +102,47 @@ export function packCreateGrandBreachRoomPacks(c, zone, map) {
 }
 
 /** 머리의 수치·보상 기록과 본체를 만든다. 정예 기록은 전투에 올리지 않고 joinCerberus가 합친다. */
-export function packCerberusStageCast(c, stage) {
-    const dressCerberus=(enemy,ele,body=false)=>{
-        const visual=body?'s6_beast_cerberus':ele==='phys'?'cerberus-fang':'cerberus-head';
-        Object.assign(enemy,{monsterVisualId:visual,spriteVariantId:null,bossAssetKey:null,monsterVisualSetId:null,ele});
-        c.deps.assignEnemyGridCombatProfile(enemy);
-        // 근접 보스는 기존 투사체 대기 시간이 없어져 빨라지는 충전 속도를 보정한다.
-        if(enemy.isBoss && enemy.attackKind==='melee')enemy.attackSpeedVar*=0.8;
-    };
-    const rule=CERBERUS_STAGES[stage];
-    const heads=rule.heads.map((ele,i)=>({marker:{boss:false,elite:true,storyStage:null},dress:enemy=>{
-        Object.assign(enemy,{name:c.deps._t('👿 케르베로스 머리 {value}', { value: rule.heads.length+1-i }),ele});
-        enemy.atkMul*=1.55;enemy.penetration+=12;enemy.critChance+=rule.headCrit||0;
+function cerberusCast(c) {
+    const heads=['cold','fire','phys'].map((ele,i)=>({marker:{boss:false,elite:true,storyStage:null},dress:enemy=>{
+        Object.assign(enemy,{name:c.deps._t('👿 케르베로스 머리 {value}', { value: 3-i }),ele});
+        enemy.atkMul*=1.55;enemy.penetration+=12;
+        if (ele==='phys') enemy.critChance+=10;
     }}));
     return heads.concat({marker:{boss:true},dress:enemy=>{
-        Object.assign(enemy,{name:'👿 야수왕 케르베로스',ele:rule.boss,hybridElement:rule.hybrid||enemy.hybridElement});
-        dressCerberus(enemy,rule.boss,stage===2);
-        enemy.atkMul*=rule.atk;enemy.penetration+=18;enemy.critChance+=rule.crit;
+        Object.assign(enemy,{name:'👿 야수왕 케르베로스',ele:'fire',monsterVisualId:beastForms[0],
+            spriteVariantId:null,bossAssetKey:null,monsterVisualSetId:null});
+        c.deps.assignEnemyGridCombatProfile(enemy);
+        if(enemy.attackKind==='melee')enemy.attackSpeedVar*=0.8;
+        enemy.atkMul*=1.7;enemy.penetration+=18;
     }});
 }
 
 /** 보스 방의 한 단계. 케르베로스도 몸·이동·타격 판정이 하나인 보스다. */
 function ringBoss(c,zone,map,room,stage) {
     const pack=packCreateActExplorationPack(c,zone,room,stage,{});
+    const familiar = ringGuardSteps(c.owner.atlas.board.grains).filter(g => g.count > 1).map(g => g.move);
     for(const enemy of pack.waiting.filter(e=>e.isBoss)){
         enemy.patternMode='apex';
         enemy.apexMechanic=zone.boardMoves[0];
         enemy.graftMechanic=zone.boardMoves.slice(1);
+        enemy.familiarMoves=familiar;
         c.deps.assignEnemyGridCombatProfile(enemy);
     }
     return packPlaceExplorationBoss(c,map,room,pack);
 }
 export function packCreateExplorationBossStage(c, zone, map, room, stage) {
+    const pack=createStage(c, zone, map, room, stage);
+    if (stage===0) startBossLife(pack.waiting.find(e=>e.isBoss), bossLifeIdFor(zone));
+    return pack;
+}
+
+function createStage(c, zone, map, room, stage) {
     if(zone.boardBoss && zone.boardMoves?.length)return ringBoss(c,zone,map,room,stage);
     // 나무꾼의 잔상: 보스 방에 서는 것은 혼돈 밖의 나무꾼으로 만든 허수아비다(판에서와 같다)
     if(zone.type==='woodsmanEcho')return packPlaceExplorationBoss(c, map,room,packCreateActExplorationPack(c, zone,room,stage,{encounter: null,
         formation: {cells:[{gx:room.gx,gy:room.gy}],cast:[{zone:c.deps.getZone(c.deps.OUTSIDE_CHAOS_ZONE_ID),marker:{at:0,boss:true},dress:c.deps.dressWoodsmanEchoDummy}]}}));
     if(zone.id!=='s6_beast_cerberus')return packPlaceExplorationBoss(c, map,room,packCreateActExplorationPack(c, zone,room,stage, {}));
-    const cast=packCerberusStageCast(c, stage),cells=cast.map(()=>({gx:room.gx,gy:room.gy}));
+    const cast=cerberusCast(c),cells=cast.map(()=>({gx:room.gx,gy:room.gy}));
     const pack=packCreateActExplorationPack(c, zone,room,stage,{encounter: null,formation: {cells,cast}});
     c.deps.actExplorationState.joinCerberus(pack,[],map);
     return packPlaceExplorationBoss(c, map,room,pack);

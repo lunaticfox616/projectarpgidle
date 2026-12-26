@@ -1,3 +1,4 @@
+import { chartWoodsman, woodsmanArena } from '../common/atlas-hunt.mjs';
 import { stageCache } from './stage-cache.mjs';
 import { getEnemyOutlineStyle } from './enemy-outline.mjs';
 import { stageActorCastActing, drawActorCastAccent, chorusBloomOrigin, castRimOf, drawCastGround } from './actor-cast-acting.mjs';
@@ -70,6 +71,7 @@ class StageRoster {
         this.objectLooks = new Map();
         this.mobileLooks = new WeakMap();
         this.mobileBossLooks = new WeakMap();
+        this.haken = null;
         this.mapLooks = new Set();
         this.sweepAt = 0;
         this.scales = new Map();
@@ -121,11 +123,21 @@ class StageRoster {
 
     activeLook(owner, enemy, actor, look) {
         if (!actor) return null;
+        if (actor.id === 'bossAct5') return this.haken ??= this.hakenLook(actor);
         if (enemy.isBoss) {
             return this.useMobileBossArt(owner, enemy, actor.id) ? this.mobileBossActor(actor) : actor;
         }
         if (this.hasObjectArt(enemy,look)) return this.objectActor(actor, look, enemy);
         return this.deps.useStoryMonsterArt?.(owner, enemy) ? this.mobileActor(actor) : actor;
+    }
+
+    // Both stage styles share the druid from the opening. Keep the combat clock and reach
+    // from the generated roster, with new anchors for the staff and the fallen body.
+    hakenLook(actor) {
+        const frame = { w: 200, h: 156, feet: [96, 150] };
+        return { ...actor, ...frame, sheetPath: 'assets/stage-story/', version: 'haken-1',
+            height: 137, width: 85, gait: 'legs', still: true, walkMs: [880], walkCols: 1,
+            death: { ...frame, cols: 4, ms: [120, 370, 440, 520] } };
     }
 
     hasObjectArt(enemy,look) {
@@ -235,7 +247,7 @@ class StageRoster {
             const actor = this.actorFor(owner, enemy);
             if (actor) looks.set(actor.id, actor);
         }
-        if (owner.currentZoneId === this.deps.OUTSIDE_CHAOS_ZONE_ID && enemies.some(e => e.isWoodsman)) {
+        if (woodsmanArena(owner) && enemies.some(chartWoodsman)) {
             for (const { look } of this.deps.WOODSMAN_BATTLE.stumps.summons) looks.set(look, data.actors[look]);
         }
         this.mapLooks = new Set(looks.keys());

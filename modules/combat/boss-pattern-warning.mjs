@@ -1,6 +1,7 @@
 import { bossKeepsOldClock, bossWarningDuration } from './boss-pattern-rules.mjs';
 import { bossGetBossPatternPreview } from './boss-pattern-lifecycle.mjs';
-import { bossWarningFirstWaveCells } from './boss-move-stages.mjs';
+import { actBlastStages, bossWarningFirstWaveCells } from './boss-move-stages.mjs';
+import { signatureStages } from './atlas-signature.mjs';
 
 export function bossClearBossTelegraph(env, enemy) {
         env.deps.bossMoves.cancelShift(enemy);
@@ -76,10 +77,14 @@ export function bossBossWarningArea(env, enemy, state, target, now) {
         const shift = env.deps.bossMoves.prepareShift(enemy, state, target, now);
         if (shift) return shift;
         const profile = env.deps.COMBAT_GRID_CONFIG.bossPatternProfiles[state.telegraphKind], from = env.deps.getClosestGridUnitCell(target, enemy);
-        const area = env.deps.getSkillStageFootprint('', {}, { aimCell: target, gridProfile: profile }, from);
+        const area = state.strikeId ? env.deps.bossMoves.phaseArea(target, from, state)
+            : env.deps.getSkillStageFootprint('', {}, { aimCell: target, gridProfile: profile }, from);
         if (!area) return null;
-        const firstWaveCells = bossWarningFirstWaveCells(area, state.telegraphKind);
-        return { ...area, source: from, firstWaveCells };
+        const locked = { ...area, source: from };
+        if (state.actBeat) locked.actStages = actBlastStages(locked,state);
+        const stages = state.signature ? signatureStages(locked,state,enemy) : locked.actStages;
+        locked.firstWaveCells = stages?.[0]?.cells ?? bossWarningFirstWaveCells(area,state.telegraphKind);
+        return locked;
     }
 
 export function bossFinishBossWarning(env, enemy, state, now, charge) {

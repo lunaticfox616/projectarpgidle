@@ -1,4 +1,5 @@
 import { momentClass, nodeName } from './atlas-view-model.mjs';
+import { pendingChartBosses } from '../common/atlas-journal.mjs';
 
 export function itemFind(runtime, row) {
     const name = row.rarity === 'unique' ? `「${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(row.name))}」` : (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(row.name));
@@ -26,11 +27,20 @@ export function findsHtml(runtime, receipt) {
     return finds.sort((a, b) => b.rank - a.rank).slice(0, 8).map(find => find.html).join('');
 }
 
+function resultChapter(deps, result) {
+    if (result.outcome !== 'complete' || !result.endgame || result.memory?.foughtTier) return '';
+    const { _t, ATLAS, game } = deps;
+    const bosses = ATLAS.lore.bosses;
+    if (!bosses.some(row => row.id === result.nodeId)) return '';
+    const count = bosses.length - pendingChartBosses(bosses, game).length;
+    return _t('천문도 전투 기록 {count}/{total}', { count, total: bosses.length });
+}
+
 export function resultNotes(runtime, result) {
     const risk = result.overdrive;
     return [risk && runtime.deps._t('위험 강행 +{gap} 완료 / T{tier} 지침 / 실타래 {n}개',{gap:risk.gap,tier:risk.tier,n:risk.yarns.length}),result.first && (0, runtime.deps._t)('첫 완료'), result.drops && (0, runtime.deps._t)('지침 {count}개', { count: result.drops }),
         result.fragments && (0, runtime.deps._t)('각인 {fragments}개', { fragments: result.fragments }), result.seed && (0, runtime.deps._t)('세계수 씨앗 +1 ({seeds}/{max})', { seeds: result.seeds, max: runtime.deps.ATLAS.seeds.max }),
-        result.endgame?.awakened && (0, runtime.deps._t)('아틀라스 후반부 개방')].filter(Boolean).join(', ');
+        result.endgame?.awakened && (0, runtime.deps._t)('아틀라스 후반부 개방'), resultChapter(runtime.deps, result)].filter(Boolean).join(', ');
 }
 
 /** The atlas's own materials are outside the wallet receipt. Show the amounts actually kept at completion. */

@@ -39,6 +39,7 @@ function nextReadyIndex({ deps }) {
 
 /** A guide card waits while the act title card is on screen (a story scene does not: the title card waits for it). */
 export function tutorialWaitsForTitleCard(runtime) {
+    if (runtime.deps.actTitleCard?.endingPending()) return true;
     const next = runtime.deps.tutorialQueue[nextReadyIndex(runtime)];
     if (!next || String(next.key).startsWith('story_')) return false;
     return typeof runtime.deps.actTitleCard === 'object' && typeof runtime.deps.actTitleCard.busy === 'function' && runtime.deps.actTitleCard.busy();
@@ -170,7 +171,15 @@ export function discardQueuedNotices(runtime) {
     runtime.deps.window.GameModules.state.tutorials.reset();
     coachFinish(runtime, false, true);
     if (!runtime.deps.activeTutorial) return;
-    runtime.deps.document.getElementById('tutorial-overlay').classList.remove('active');
+    hideNotice(runtime);
+}
+
+function hideNotice(runtime) {
+    const overlay = runtime.deps.document.getElementById('tutorial-overlay');
+    overlay.classList.remove('active', 'is-epilogue');
+    if (runtime.deps.activeTutorial.key === 'story_act_10_end') {
+        runtime.deps.document.getElementById('tutorial-body').replaceChildren();
+    }
     runtime.deps.activeTutorial = null;
     runtime.deps.activeTutorialStep = 0;
 }
@@ -179,9 +188,7 @@ export function dismissTutorial(runtime, openTarget, status = 'read') {
     if (!runtime.deps.activeTutorial) return;
     const notice = runtime.deps.activeTutorial, tabId = notice.tabId;
     runtime.deps.window.GameModules.state.tutorials.transition(runtime.deps.game, notice.key, status);
-    runtime.deps.document.getElementById('tutorial-overlay').classList.remove('active');
-    runtime.deps.activeTutorial = null;
-    runtime.deps.activeTutorialStep = 0;
+    hideNotice(runtime);
     runtime.deps.window.GameModules.state.session.lastTime = runtime.deps.Date.now();
     setTutorialCallout(runtime, openTarget ? null : tabId, 6000);
     // Phone notices held while the card was up: after the next card (if any) has had its turn.

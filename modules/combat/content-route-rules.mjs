@@ -70,8 +70,7 @@ function contentBossBiome(zone) {
     return zone.rivalBlade ? 'ruins' : (zone.cosmosCapstone ? 'sanctum' : 'trunk');
 }
 
-/** A data-defined boss zone with its arena attached (a copy — the data row stays untouched). A row with bossStages (Cerberus's
-     * three phases of heads and body) has its boss rise that many times in the arena. */
+/** bossStages counts separate opponents. Transformations keep the same arena pack. */
 const contentWithArena = (zone, biome) => (zone ? { ...zone, exploration: zone.bossStages ? { ...contentArena(zone.id, biome), bossStages: zone.bossStages } : contentArena(zone.id, biome) } : zone);
 
 // 전직 시련: 함정이 번지는 방들을 지나 시련의 수호자에게. 2026-10-06(사용자 요청 "아직 없는 맵 디자인(시련 등)"): 액트 지도를

@@ -1,4 +1,5 @@
 import { journalReaderHtml } from './story-journal-markup.mjs';
+import { playEpilogue } from './story-epilogue.mjs';
 import { listenView, releaseViewTarget } from './view-events.mjs';
 
 /** Reading an unlocked entry does not queue notices, change progression or grant rewards. */
@@ -10,9 +11,12 @@ export function openEntry(runtime, id) {
     const reader = deps.document.createElement('dialog');
     runtime.reader = reader;
     reader.id = 'journal-reader';
-    reader.classList.toggle('is-text-only', pages.every(page => !page.image));
+    const ending = scenes.find(scene => scene.id === 'act_10_end');
+    reader.classList.toggle('is-epilogue', !!ending);
+    reader.classList.toggle('is-text-only', !ending && pages.every(page => !page.image));
     reader.setAttribute('aria-labelledby', 'journal-reader-title');
-    reader.innerHTML = journalReaderHtml(runtime, entry, pages);
+    reader.innerHTML = journalReaderHtml(runtime, entry, ending ? [] : pages);
+    if (ending) playEpilogue(deps, reader.querySelector('.journal-reader-pages'), ending);
     listenView(runtime, reader, 'close', () => closeJournalReader(runtime, reader));
     listenView(runtime, reader, 'click', event => { if (event.target.closest('[data-journal-close]')) reader.close(); });
     listenView(runtime, reader, 'keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });

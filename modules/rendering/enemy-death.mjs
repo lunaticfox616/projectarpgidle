@@ -74,6 +74,7 @@ export class EnemyDeathRenderer {
         const enemy = at.enemy;
         if (!enemy) return;
         const dead = enemy.enemy || {}, boss = !!(fx.boss || dead.isBoss), elite = !!fx.elite;
+        if (boss && this.deps.story.holdsFarewell(fx.enemyId, at.now)) return;
         const legacyT = boss ? Math.min(1, t * fx.duration / LEGACY_BOSS_DEATH_MS) : t;
         const motion = deathMotion(enemy, at.playerPos, legacyT, boss, elite);
         if (this.deps.reducedEffects()) Object.assign(motion, { x: enemy.x, y: enemy.y, scaleX: 1, scaleY: 1, impactAlpha: 0 });
@@ -128,7 +129,7 @@ export class EnemyDeathRenderer {
 
     authoredDeath(ctx, fx, t, at, boss) {
         const enemy = at.enemy, dead = enemy.enemy || {};
-        const rise = boss ? this.deps.story.revive(dead) : null;
+        const rise = fx.revives ? this.deps.story.revive(dead) : null;
         const fadeFrom = rise ? rise.fadeFrom / rise.total : BOSS_FADE_FROM;
         const pose = { x: enemy.x, y: enemy.y, tile: at.gridProj && at.gridProj.tileW, now: at.now,
             facing: this.deps.facing(enemy, at.playerPos), deathMs: t * fx.duration, deathProgress: t,

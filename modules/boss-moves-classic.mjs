@@ -9,6 +9,7 @@ import * as part7 from './combat/boss-move-plan.mjs';
 import * as part8 from './combat/boss-move-runtime.mjs';
 import * as part9 from './combat/boss-shift-state.mjs';
 import { createBossMoveMemory } from './combat/boss-move-memory.mjs';
+import { lockPhaseStrike } from './combat/boss-strikes.mjs';
 import { BOSS_MOVE_RULES, BOSS_MOVE_INTRO, BOSS_MOVE_STYLE_BY_VISUAL, BOSS_MOVE_NAMES, OPEN_MS, divisionCue } from './combat/boss-move-values.mjs';
 // Remove this late-bound bridge when the remaining combat/view callers and bootstrap use native owners.
 const deps = {
@@ -83,6 +84,7 @@ const bossMoves = Object.freeze({
     intro(enemy, n) { return part6.moveIntroSpecial(env, enemy, n); },
     introCount(enemy) { return part6.moveIntroCount(env, enemy); },
     plan(state, enemy) { return part7.movePlanBossMove(env, state, enemy); },
+    phaseArea(target, source, state) { return lockPhaseStrike(env, target, source, state); },
     begin(attack, now) { return part8.moveBeginBossMove(env, attack, now); },
     takeStage(attack, queue, now) { return runCommands(part8.moveTakeBossMoveStage(env, attack, queue, now)); },
     nextStrikeHits: part8.moveNextStrikeHits,

@@ -4,7 +4,7 @@ const WOODSMAN_BATTLE = /* @__PURE__ */ Object.freeze({
     intro: { revealMs: 1200, speechMs: 6500 },
     stumpPattern: { id: 'stump', name: '묘목의 함', motion: 'command' },
     stumps: { count: 1, footprint: { columns: 3, rows: 2 }, maxAdds: 6, firstSpawnMs: 6000, spawnMs: 12000,
-        riseMs: 900, absorbMs: 1400, moveMs: 1400, travelShare: .65, healFraction: .02, landingDamageMul: 1.4,
+        riseMs: 900, absorbMs: 1400, moveMs: 1400, travelShare: .65, healFraction: .009, landingDamageMul: 1.4,
         summons: [
             { look: 'root-scimitar', name: '한손검 뿌리촉수' },
             { look: 'underworld-hound', name: '균사 사냥개' },
@@ -30,6 +30,11 @@ const WOODSMAN_BATTLE = /* @__PURE__ */ Object.freeze({
         { id: 'nova', name: '붕괴의 낙인', motion: 'command' },
         { id: 'wave', name: '밀려오는 규율', motion: 'command' },
         { id: 'cleave', name: '수확의 일격', motion: 'weapon' }
+    ],
+    // These casts reuse the original six effect sheets.
+    combinations: [
+        { id: 'crosscut', name: '엇베기', motion: 'weapon' },
+        { id: 'pincer', name: '몰이사냥', motion: 'command' }
     ],
     coverPatterns: [
         { id: 'cover-tide', name: '규율의 해일', motion: 'cast' },

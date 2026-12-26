@@ -73,7 +73,8 @@ export class BattlefieldActors {
     drawActor(ctx, actor, state, dim) {
         // The director's impact frame (2026-11-19) draws the hero and the boss again as flat silhouettes.
         if (actor.kind === 'player') return this.deps.director.silhouette(ctx, 'hero', target => this.deps.drawPlayer(target, state));
-        if (actor.kind === 'trapRise' || actor.kind === 'woodsmanStump') return actor.draw(ctx);
+        if (actor.kind === 'trapRise') return actor.draw(ctx);
+        if (actor.kind === 'woodsmanStump') return actor.draw(ctx, state.playerPos, this.body.heroHeight(state.playerPos, state.now));
         if (actor.kind !== 'gate' && actor.kind !== 'scenery' && actor.kind !== 'object')
             return this.deps.director.silhouette(ctx, actor.entry.enemy.id, target => this.deps.drawEnemy(target, actor.entry, state));
         ctx.save();

@@ -1,3 +1,5 @@
+import { beastForms } from '../data/boss-life.mjs';
+import { mergeBossLives } from './exploration-boss-life.mjs';
 import { resumeStoryHunt } from './story-hunt-restore.mjs';
 import { stateValidate, stateValidSource, stateValidateDeparture } from './exploration-state-validation.mjs';
 import { releaseReserve, stateArrive, stateValidCell } from './exploration-state-rules.mjs';
@@ -61,12 +63,12 @@ export function stateUpgradeRotation(env, state) {
 }
 
 /** 케르베로스 한 단계의 기록을 한 몸으로 합친다. cerberusRewards는 아직 처치하지 않은 정예의
- * 경험치·드랍 기록(최대 둘)이며 AI나 점유 칸으로 쓰지 않는다. 남은 HP만 합쳐 저장 복원 시 회복하지 않는다. */
+ * 경험치·드랍 기록(최대 셋)이며 AI나 점유 칸으로 쓰지 않는다. 남은 HP만 합쳐 저장 복원 시 회복하지 않는다. */
 export function stateJoinCerberus(env, pack,enemies,map) {
     const members=pack.waiting.concat(enemies.filter(enemy=>enemy.explorationPack===pack.key));
     if(!members.length)return;
     const body=members.find(enemy=>enemy.isBoss)||members[0],parts=members.filter(enemy=>enemy!==body);
-    if(parts.some(enemy=>enemy.isBoss)||parts.length>2)throw Error('케르베로스 단계의 배역이 잘못되었습니다.');
+    if(parts.some(enemy=>enemy.isBoss)||parts.length>3)throw Error('케르베로스 단계의 배역이 잘못되었습니다.');
     const removed=new Set(parts.map(enemy=>enemy.id));
     body.hp+=parts.reduce((sum,enemy)=>sum+enemy.hp,0);
     body.maxHp+=parts.reduce((sum,enemy)=>sum+enemy.maxHp,0);
@@ -81,8 +83,9 @@ export function stateJoinCerberus(env, pack,enemies,map) {
 function stateFitCerberusBody(env, body,stage,map) {
     // Old or malformed saves restart only the head order, never HP, attack charge or rewards.
     if(!Number.isInteger(body.cerberusHeadIndex)||body.cerberusHeadIndex<0||body.cerberusHeadIndex>2)body.cerberusHeadIndex=0;
+    if (body.bossLifeId === 's6_beast_cerberus' && beastForms.includes(body.monsterVisualId)) return;
     Object.assign(body,{name:'👿 야수왕 케르베로스',spriteVariantId:null,bossAssetKey:null,bossVisualTint:null,
-        monsterVisualSetId:null,monsterVisualId:['cerberus-head','cerberus-fang','s6_beast_cerberus'][stage]});
+        monsterVisualSetId:null,monsterVisualId:beastForms[stage]});
     const footprint={columns:3,rows:2};
     const cells=env.deps.getGridFootprintCells(body.gx,body.gy,footprint,map);
     if(body.isBoss&&cells.length===6&&cells.every(cell=>env.deps.actExplorationMap.walkable(map,cell)))body.footprint=footprint;
@@ -116,6 +119,7 @@ export function stateRestore(env, state) {
         run.packs.filter(pack=>pack.stage!==null).forEach(pack=>stateJoinCerberus(env, pack,state.enemies,map));
         stateValidate(env, run,state.enemies);
     }
+    mergeBossLives(state,run);
     resumeStoryHunt(env,run);
     env.deps.groundLoot.validate(run,state.combatTimeMs);
     resumeBossLoot(env,state,run);

@@ -136,12 +136,16 @@ class StoryText {
 
     drawStoryBand(speech, ctx, view) {
         const rows = this.storyLineLayout(speech, ctx, Math.min(view.width - view.size * 3, view.size * 34)).rows.slice(0, this.LINE.maxRows);
+        if (view.battle) {
+            const bottom = view.width < 600 || view.height < 420 ? view.height - 19 : view.height * 0.69;
+            view.top = Math.round(bottom - rows.length * 1.5 * view.size);
+        }
         const top = view.top - view.size * 2, height = view.size * (rows.length * 1.5 + 3);
         const shade = ctx.createLinearGradient(0, top, 0, top + height);
         [[0, 0], [0.25, 0.66], [0.75, 0.66], [1, 0]].forEach(([at, alpha]) => shade.addColorStop(at, `rgba(6,8,10,${alpha})`));
         ctx.fillStyle = shade;
         ctx.fillRect(0, top, view.width, height);
-        if (speech.line.who !== 'narration') this.storyBandSpeaker(speech, ctx, view);
+        if (!view.battle && speech.line.who !== 'narration') this.storyBandSpeaker(speech, ctx, view);
         ctx.font = `${this.deps.pixelFontSize(view.size, 15)}px ${this.storyFont()}`;
         ctx.lineWidth = 2 * Math.max(2, Math.round(view.size * 0.1));
         ctx.strokeStyle = 'rgba(8,6,4,0.9)';
@@ -186,10 +190,11 @@ class StoryText {
         if (speech.line.key === 'defeat') {
             const font = this.storyFont();
             ctx.font = `15px ${font}`;
-            const caption = this.deps._t('{name} 처치', { name: speech.line.speaker });
+            const caption = speech.line.caption ? this.deps._t(speech.line.caption) : this.deps._t('{name} 처치', { name: speech.line.speaker });
             const layout = this.storyLineLayout(speech, ctx, Math.min(520, scene.width - 20) - 24);
             drawBossVictoryCaption(ctx, scene, caption, layout.rows, font);
-        } else if (anchor) this.drawStoryBubble(speech, ctx, view, anchor);
+        } else if (speech.line.bossId != null) this.drawStoryBand(speech, ctx, { ...view, battle:true, height:scene.height });
+        else if (anchor) this.drawStoryBubble(speech, ctx, view, anchor);
         else this.drawStoryBand(speech, ctx, view);
         ctx.restore();
     }

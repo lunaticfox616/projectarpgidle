@@ -38,12 +38,12 @@ export function journalRewardText({ deps }, def, shown) {
 
 export function getJournalCategory({ deps }, id) {
     if (id.startsWith('memory_leaf_')) return '기억의 잎';
-    if (/^(prologue|act_\d+)$/.test(id)) return '스토리';
+    if (/^(prologue|act_\d+|first_return)$/.test(id)) return '스토리';
     if (id.startsWith('inscription_')) return '세계의 흔적';
+    if (/^(atlas_chapter_|pinnacle_)/.test(id)) return '최종 관문';
     if (deps.JOURNAL_DB[id]?.hidden) return '숨겨진 기록';
     if (/^rival_/.test(id)) return '버려진 낙과';
     if (id === 'cosmos_astra') return '우주계 기록';
-    if (/^pinnacle_/.test(id)) return '최종 관문';
     if (['labyrinth_10', 'ocean_500', 'sky_tower_10', 'time_rift_fusion', 'colony_wave_10'].includes(id)) return '탐험 기록';
     return '세계의 흔적';
 }

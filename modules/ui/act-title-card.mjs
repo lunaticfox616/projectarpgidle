@@ -1,4 +1,5 @@
 import { isProgressionBoss } from '../common/boss-role.mjs';
+import { chartBossRecorded } from '../common/atlas-journal.mjs';
 import { createStageNpcs } from '../rendering/stage-npcs.mjs';
 import { createStoryText } from '../rendering/story-text.mjs';
 import { LIVE_MS, LINE, TONES } from '../rendering/story-presentation-values.mjs';
@@ -29,7 +30,7 @@ class ActTitleCard {
 
         this.LIVE_MS = LIVE_MS;
         this.LINE = LINE;
-        this.CARRY = new Set(['defeat', 'class', 'epilogue']);
+        this.CARRY = new Set(['defeat', 'farewell', 'class', 'epilogue']);
         this.GREET = Object.freeze({ keys: new Set(['wake', 'spot', 'npc', 'reply']), maxMs: 32000 });
         this.TONES = TONES;
 
@@ -60,6 +61,7 @@ class ActTitleCard {
         this.inGuideRoom = run => { const map = this.deps.actExplorationDoors.stageMap(run), room = this.deps.actExplorationDoors.room(run); return !!map && !!room && room === this.deps.actExplorationDoors.guideRoom(run, map); };
         this.greets = row => !!row && this.GREET.keys.has(row.key) && row.zone === this.zone;
         this.ends = row => !!row && this.CARRY.has(row.key) && row.zone === this.zone;
+        this.beforeFight = row => !!row?.prelude && row.zone === this.zone;
         this.NPC_MARK_MS = 1000;
 
         this.npcMark = { at: -Infinity, id: null, on: false };
@@ -115,15 +117,28 @@ class ActTitleCard {
         }
     }
 
+    releaseSilence(owner, now) {
+        if (this.line?.silent && now >= this.line.startAt) {
+            this.line.silent = false;
+            this.logStoryLine(owner, this.line);
+        }
+    }
+
     trackStoryLine(owner, now) {
         this.trackReadingTime(now);
         if (this.covered) return;
+        this.releaseSilence(owner, now);
         if (this.line && now - this.line.startAt >= this.line.showMs) this.line = null;
         // Greetings and endings keep their place in the reading queue: the hero stands for them.
         this.dropStoryLines(entry => !this.CARRY.has(entry.key) && (entry.zone !== this.zone || (now - entry.at > this.LINE.staleMs && !this.GREET.keys.has(entry.key))));
         if (this.line || this.card || this.pending || !this.queue.length) return;
-        this.line = { ...this.queue.shift(), startAt: now };
-        this.logStoryLine(owner, this.line);
+        this.beginLine(owner, now, this.queue.shift());
+    }
+
+    beginLine(owner, now, row) {
+        const silent = row.key === 'farewell';
+        this.line = { ...row, silent, startAt: now + (silent ? 620 : 0) };
+        if (!silent) this.logStoryLine(owner, this.line);
     }
 
     /** The line now on screen also goes to the combat log, short (2026-10-15 사용자: "전투로그에 캐릭터, 등장인물, 보스 대사 (마법사 :
@@ -146,26 +161,33 @@ class ActTitleCard {
     }
 
     /** A boss line in “…” is the boss speaking; in 「…」 it is narration of the fight. */
-    queueBossLine(owner, key, seen, text, { now, revive = null }) {
+    queueBossLine(owner, key, seen, text, { now, revive = null, caption = null, prelude = false }) {
         const who = text && text.startsWith('“') ? 'boss' : 'narration';
-        this.queueStoryLine(owner, { key, who, speaker: seen.name, text, tone: 'crimson', bossId: seen.id, revive }, now);
+        this.queueStoryLine(owner, { key, who, speaker: seen.name, text, tone: 'crimson', bossId: seen.id, revive, caption, prelude }, now);
     }
 
     /** The map's story and the place its lines count under: an act's or a trial's by zone, an endgame boss fight's by zone id
      * (atlas maps share one zone: an apex boss's map names it in atlasStages, js/atlas-endgame.js zoneExtras). */
-    storyEncounter(zoneId) {
+    storyEncounter(zoneId, owner) {
         const act = this.actOf(zoneId);
         if (act) return this.storyAt(zoneId, this.deps.STORY_ACT_ENCOUNTERS[act.order]);
         if (typeof zoneId !== 'string') return null;
         if (this.deps.STORY_TRIAL_ENCOUNTERS[zoneId]) return this.storyAt(zoneId, this.deps.STORY_TRIAL_ENCOUNTERS[zoneId]);
-        const here = zoneId === this.deps.ATLAS.zoneId ? this.deps.getZone(zoneId) : null, key = here ? here.atlasStages : zoneId;
+        const here = zoneId === this.deps.ATLAS.zoneId ? this.deps.getZone(zoneId) : null;
         if (here?.boardBoss) return this.storyAt('atlas-board-gate', { boss: this.deps.ATLAS_BOARD.text.boss, oneBoss: true });
+        const key = here ? this.chartStoryKey(here.atlasStages, owner) : zoneId;
         // oneBoss: the stages of an endgame fight are bodies of one boss, so its intro greets the first body.
         return key && this.deps.STORY_ENDGAME_ENCOUNTERS[key] ? this.storyAt(key, { boss: this.deps.STORY_ENDGAME_ENCOUNTERS[key], oneBoss: true }) : null;
     }
 
-    runWatch(run) {
-        if (!this.runs.has(run)) this.runs.set(run, { story: this.storyEncounter(this.zone), act: this.actOf(this.zone), seen: new Map(), left: undefined });
+    chartStoryKey(key, owner) {
+        if (key !== 'pinnacle_observer') return key;
+        const missing = this.deps.ATLAS.lore.bosses.some(row => row.id !== key && !chartBossRecorded(row.id, owner.atlas.endgame.kills, owner.journalEntries));
+        return missing ? 'observer_unfinished' : key;
+    }
+
+    runWatch(run, owner) {
+        if (!this.runs.has(run)) this.runs.set(run, { story: this.storyEncounter(this.zone, owner), act: this.actOf(this.zone), seen: new Map(), left: undefined });
         return this.runs.get(run);
     }
 
@@ -181,20 +203,34 @@ class ActTitleCard {
         return this.deps.STORY_CLASS_ORIGINS[owner.selectedClassId] || null;
     }
 
+    ascentWatch() {
+        const watch = this.watchedRun && this.runs.get(this.watchedRun);
+        return watch?.story?.boss?.ascent ? watch : null;
+    }
+
+    watchDue(owner, run, now) {
+        if (run !== this.watchedRun || now - this.watchedAt >= this.LINE.watchMs) return true;
+        const watch = this.ascentWatch();
+        if (watch && run.status === 'cleared') return !watch.endingSeen;
+        return watch && !watch.seen.size && owner.enemies.some(isProgressionBoss);
+    }
+
     /** The room-stage story of the map, looked at a few times a second. Not while the class is being chosen (the game waits
      * then): the hero's lines would be taken in the default class's words. */
     watchStory(owner, now) {
         const run = this.deps.actExplorationState.current(owner);
         // A new map is looked at at once: its greeting holds the hero before the first step.
-        if (now - this.watchedAt < this.LINE.watchMs && run === this.watchedRun) return;
+        if (!this.watchDue(owner, run, now)) return;
         this.watchedAt = now;
         if (!owner.heroSelectionInitialized || this.deps.isLoopHeroSelectOpen()) return;
         this.watchPassedRun(owner, run, now);
-        const watch = run ? this.runWatch(run) : null;
-        if (!watch || !watch.story || !this.deps.actExplorationDoors.stageMap(run)) return;
+        const watch = run ? this.runWatch(run, owner) : null;
+        if (!watch?.story) return;
         this.place = watch.story.place;
-        this.watchStoryRooms(owner, run, watch.story, now);
-        this.watchStoryGate(owner, run, watch, now);
+        if (this.deps.actExplorationDoors.stageMap(run)) {
+            this.watchStoryRooms(owner, run, watch.story, now);
+            this.watchStoryGate(owner, run, watch, now);
+        }
         this.watchStoryBoss(owner, run, watch, now);
     }
 
@@ -205,18 +241,22 @@ class ActTitleCard {
         if (room && room.role === 'optional' && stele && !stele.afterClear) this.queueStoryLine(owner, { key: 'stele', who: 'stele', speaker: stele.title, text: stele.bark, tone: 'cyan' }, now);
     }
 
-    /** The guide's line for this loop (docs/story-bible.md section 9): the first meeting in loop 1, the line for the hero's class
-     * in even loops, the line that remembers the hero (loopBark) in odd loops from 3 on. */
+    /** The first return has its own conversation. Later trips alternate class and place lines. */
     npcLine(owner, npc) {
-        const loop = owner.season || 1, byClass = (npc.classBarks || {})[owner.selectedClassId];
-        if (loop === 1) return npc.bark;
-        return loop % 2 === 0 ? byClass || npc.loopBark || npc.bark : npc.loopBark || byClass || npc.bark;
+        const loop = owner.season;
+        if (!loop || loop === 1) return npc.bark;
+        if (loop === 2 && npc.firstReturn) return npc.firstReturn;
+        const byClass = npc.classBarks?.[owner.selectedClassId];
+        if (byClass && loop % 2 === 0) return byClass;
+        return npc.loopBark || byClass || npc.bark;
     }
 
     /** ...so from loop 2 act 1's entry lines (loopBark, classBarks) are the hero's own, said on getting up in the empty first room
      * (docs/story-bible.md 5.2 and 5.3): the lines name a guide who does not stand there this loop. */
     queueHeroMuse(owner, story, lore, now) {
-        if (lore && story.npc && !this.guideHere()) this.queueStoryLine(owner, { key: 'npc', who: 'hero', speaker: lore.label, text: this.npcLine(owner, story.npc), tone: 'gold' }, now);
+        if (!lore || !story.npc || this.guideHere()) return;
+        const text = this.npcLine(owner, story.npc);
+        this.queueStoryLine(owner, { key: 'npc', who: 'hero', speaker: lore.label, text, tone: 'gold' }, now);
     }
 
     firstAct(owner) { return this.actOf(this.zone)?.order === 1 && (owner.season || 1) === 1; }
@@ -227,9 +267,12 @@ class ActTitleCard {
         if (!this.hushed() && this.firstAct(owner) && lore) this.queueStoryLine(owner, { key: 'wake', who: 'hero', speaker: lore.label, text: lore.wakeLine, tone: 'gold' }, now);
     }
 
-    /** ...and its words on seeing the guide struck (spotLine), in the room where that happens (js/combat-encounters.js starterRescueRoom). */
-    queueSpotLine(owner, lore, run, now) {
-        if (this.firstAct(owner) && lore && this.rescuing(run)) this.queueStoryLine(owner, { key: 'spot', who: 'hero', speaker: lore.label, text: lore.spotLine, tone: 'gold' }, now);
+    /** The hero speaks first at the rescue, then again on recognizing Haken in the forest. */
+    queueSpotLine(owner, lore, run, now, npc) {
+        if (!lore) return;
+        const text = owner.season === 2 ? npc?.firstReturnCall
+            : this.firstAct(owner) && this.rescuing(run) && lore.spotLine;
+        if (text) this.queueStoryLine(owner, { key: 'spot', who: 'hero', speaker: lore.label, text, tone: 'gold' }, now);
     }
 
     /** The guide's room (guideRoom): the guide speaks and, after its first-meeting line (loop 1), the hero answers in its class's
@@ -238,7 +281,7 @@ class ActTitleCard {
     watchEntryRoom(owner, story, now, run) {
         if (this.hushed()) return;
         const lore = this.storyClassLore(owner), npc = this.guideHere();
-        this.queueSpotLine(owner, lore, run, now);
+        this.queueSpotLine(owner, lore, run, now, npc);
         this.queueHeroMuse(owner, story, lore, now);
         if (!npc || this.rescuing(run)) return;
         this.countNpcMeeting(owner, run);
@@ -283,10 +326,18 @@ class ActTitleCard {
      * waits or plays, and the hold has lasted less than GREET.maxMs of battlefield time. Behind a window (time not counted) it holds
      * only when windows pause the game: a game set to run behind windows walks on, and the lines play where the hero is once the
      * window closes. waited: ms since the last frame. */
-    holdsGreeting(owner, waited) {
+    hasEndingLine() {
+        return this.ends(this.line) || this.queue.some(this.ends);
+    }
+
+    waitsForLine(owner) {
         const greeting = (this.greets(this.line) || this.queue.some(this.greets)) && !!this.greetingRun(owner);
-        const waits = greeting || ((this.ends(this.line) || this.queue.some(this.ends)) && !!this.endingRun(owner));
-        if (!waits) { this.greetSpent = 0; return false; }
+        return greeting || this.beforeFight(this.line) || this.queue.some(this.beforeFight)
+            || (this.hasEndingLine() && !!this.endingRun(owner));
+    }
+
+    holdsGreeting(owner, waited) {
+        if (!this.waitsForLine(owner)) { this.greetSpent = 0; return false; }
         if (this.covered) return !!owner.settings.pauseGameOnOverlay && this.greetSpent < this.GREET.maxMs;
         this.greetSpent += waited;
         return this.greetSpent < this.GREET.maxMs;
@@ -354,10 +405,22 @@ class ActTitleCard {
     }
 
     /** The boss of the last stage (act 4 fights two): the one the half and fall lines speak of, and an act's intro. */
+    finalStoryPack(run) {
+        return run.packs.reduce((last, pack) => pack.stage !== null && (!last || pack.stage > last.stage) ? pack : last, null);
+    }
+
     finalStoryBoss(owner, run) {
-        const stages = run.packs.filter(pack => pack.stage !== null);
-        const last = stages.reduce((top, pack) => (top && top.stage > pack.stage ? top : pack), null);
+        const last = this.finalStoryPack(run);
         return last ? owner.enemies.find(enemy => isProgressionBoss(enemy) && last.aliveIds.includes(enemy.id)) || null : null;
+    }
+
+    // A high-damage hit can resolve between two frames. Remember only the final
+    // entrance the player saw, without starting the intro or pausing combat early.
+    watchEntrance(run, watch) {
+        const entrance = this.deps.actExplorationState.entrance(run);
+        if (!entrance || watch.entrant) return;
+        const last = this.finalStoryPack(run);
+        if (last?.key === entrance.key) watch.entrant = last.waiting.find(isProgressionBoss);
     }
 
     /** ...and where it stands now (its middle cell, where a revival is drawn when it falls). */
@@ -371,31 +434,67 @@ class ActTitleCard {
         const lines = watch.story.boss;
         if (!lines) return;
         if (run.status === 'cleared') { this.storyBossDown(owner, watch, now); return; }
-        const last = this.finalStoryBoss(owner, run), first = watch.story.oneBoss ? owner.enemies.find(isProgressionBoss) : last;
-        if (!first) return;
-        const seen = this.sighted(watch, first, now), lastSeen = last ? this.sighted(watch, last, now) : null;
-        if (now - seen.at < this.LINE.introDelayMs) return;
-        if (!this.deps.woodsmanBattle.owns(first)) this.queueBossLine(owner, 'intro', seen, lines.intro, { now });
-        if (last && last.hp <= last.maxHp * this.LINE.halfAt) this.queueBossLine(owner, 'half', lastSeen, lines.half, { now });
+        const boss = watch.story.oneBoss ? owner.enemies.find(isProgressionBoss) : this.finalStoryBoss(owner, run);
+        if (!boss) return this.watchEntrance(run, watch);
+        const seen = this.sighted(watch, boss, now);
+        if (lines.ascent) return this.watchAscent(owner, boss, seen, lines, now);
+        watch.enteredAt ??= seen.at;
+        if (now - watch.enteredAt < this.LINE.introDelayMs) return;
+        if (!this.deps.woodsmanBattle.owns(boss)) this.queueBossLine(owner, 'intro', seen, lines.intro, { now });
+        if (this.pastMidpoint(owner, run, watch.story, boss)) this.queueBossLine(owner, 'half', seen, lines.half, { now });
+    }
+
+    // Only the first sight of a fresh fight holds combat. A save in mid-fight resumes at the thorns.
+    watchAscent(owner, boss, seen, lines, now) {
+        if (seen.at === now && boss.hp === boss.maxHp) {
+            this.card = null;
+            this.queueBossLine(owner, 'ascent', seen, lines.ascent, { now, prelude: true });
+            this.queueBossLine(owner, 'intro', seen, lines.intro, { now, prelude: true });
+        }
+        if (boss.hp <= boss.maxHp * this.LINE.halfAt) this.queueBossLine(owner, 'half', seen, lines.half, { now });
+    }
+
+    // The chart counts its forms from zero. Act 4 instead has two different characters.
+    pastMidpoint(owner, run, story, boss) {
+        if (story.oneBoss && !boss.bossLifeId && boss.atlasPhaseCount > 1) {
+            return boss.atlasPhase + 1 - boss.hp / boss.maxHp >= boss.atlasPhaseCount / 2;
+        }
+        if (story.oneBoss && boss !== this.finalStoryBoss(owner, run)) return false;
+        return boss.hp <= boss.maxHp * this.LINE.halfAt;
     }
 
     /** The fall, then the hero's words for the act; an intro or half line not yet shown is past. Nothing when this view never
      * saw the boss (loaded into a cleared map). */
     storyBossDown(owner, watch, now) {
-        const seen = [...watch.seen.values()].pop(), lore = this.storyClassLore(owner), act = watch.act;
-        if (!seen) return;
+        if (watch.entrant && !watch.seen.has(watch.entrant.id)) this.sighted(watch, watch.entrant, now);
+        const seen = [...watch.seen.values()].pop(), act = watch.act;
+        if (!seen || watch.endingSeen) return;
+        watch.endingSeen = true;
         this.place = watch.story.place;
         this.endBattleLines(watch);
-        const revive = act && this.deps.STAGE_BOSS_REVIVAL.bosses.includes(act.bossId) && Number.isFinite(seen.gx) ? { gx: seen.gx, gy: seen.gy, name: seen.name } : null;
-        this.queueBossLine(owner, 'defeat', seen, watch.story.boss.defeat, { now, revive });
-        if (lore && act) this.queueStoryLine(owner, { key: 'class', who: 'hero', speaker: lore.label, text: lore.bossLines[act.order], tone: 'violet' }, now);
+        const revive = this.revivalSpot(act, seen);
+        this.queueBossLine(owner, 'defeat', seen, watch.story.boss.defeat, { now, revive, caption: watch.story.boss.caption });
+        if (watch.story.boss.farewell) this.queueBossLine(owner, 'farewell', seen, watch.story.boss.farewell, { now });
+        if (act) this.queueActReply(owner, watch, now);
         // An account of the completed fight must follow its last words, never precede it in an optional room.
         const stele = watch.story.stele;
         if (stele && stele.afterClear) this.queueStoryLine(owner, { key: 'epilogue', who: 'stele', speaker: stele.title, text: stele.bark, tone: 'cyan' }, now);
     }
 
+    queueActReply(owner, watch, now) {
+        const lore = this.storyClassLore(owner);
+        if (!lore) return;
+        const text = (owner.season === 2 && watch.story.boss.returnReply) || lore.bossLines[watch.act.order];
+        if (text) this.queueStoryLine(owner, { key: 'class', who: 'hero', speaker: lore.label, text, tone: 'violet' }, now);
+    }
+
+    revivalSpot(act, seen) {
+        if (!act || !this.deps.STAGE_BOSS_REVIVAL.bosses.includes(act.bossId) || !Number.isFinite(seen.gx)) return null;
+        return { gx: seen.gx, gy: seen.gy, name: seen.name };
+    }
+
     endBattleLines(watch) {
-        const past = entry => entry && watch.seen.has(entry.bossId) && ['intro', 'half'].includes(entry.key);
+        const past = entry => entry && watch.seen.has(entry.bossId) && ['ascent', 'intro', 'half'].includes(entry.key);
         this.dropStoryLines(past);
         if (past(this.line)) this.line = null;
     }
@@ -409,7 +508,7 @@ class ActTitleCard {
         if (age < 0 || this.storyCovered()) return true;
         if (this.woodsmanLine?.woodsman !== intro.enemy || this.woodsmanLine.locale !== this.deps.i18n.locale) {
             this.woodsmanLine = { woodsman: intro.enemy, locale: this.deps.i18n.locale, who: 'boss', colour: this.TONES.crimson,
-                speaker: this.deps.getEnemyDisplayName(intro.enemy), text: this.deps._t(this.deps.STORY_ENDGAME_ENCOUNTERS[this.deps.OUTSIDE_CHAOS_ZONE_ID].intro),
+                speaker: this.deps.getEnemyDisplayName(intro.enemy), text: this.deps._t(this.deps.STORY_ENDGAME_ENCOUNTERS.woodsman.intro),
                 showMs: this.deps.WOODSMAN_BATTLE.intro.speechMs };
             this.logStoryLine(owner, this.woodsmanLine);
         }
@@ -432,7 +531,11 @@ class ActTitleCard {
         this.directStory(scene);
         if (!scene.observerScene && !this.drawWoodsmanIntroduction(owner, ctx, scene)) this.drawQueuedStory(ctx, scene);
         this.npcHead = null; // the guide's head is placed again by the next frame's actor layer, if it stands there
-        return this.line?.key === 'defeat' || this.queue.some(row => row.key === 'defeat');
+        return this.storyVictory();
+    }
+
+    storyVictory() {
+        return this.endingPending() || this.line?.key === 'defeat' || this.queue.some(row => row.key === 'defeat');
     }
 
     /** The stage camera frames whoever speaks a line the hero stands for (2026-11-19); a line said during a fight gets nothing. */
@@ -473,6 +576,23 @@ class ActTitleCard {
         else if (this.line) this.text.drawStoryLine({ line:this.line, npcHead:this.npcHead }, ctx, scene);
     }
 
+    ascentCue() {
+        const watch = this.ascentWatch();
+        if (!watch?.seen.size) return null;
+        const row = this.line || this.queue[0];
+        return { run: this.watchedRun, key: row?.key, age: this.trackedAt - (row?.startAt ?? this.trackedAt),
+            ended: watch.endingSeen, duration: row?.showMs, reduced: this.deps.uiDisplay.reducedEffects() };
+    }
+
+    // Cover the tick between the kill and the next story poll as well. A hidden tab never blocks a reward.
+    endingPending() {
+        const run = this.watchedRun;
+        if (run?.status !== 'cleared' || this.deps.Date.now() - this.frameAt >= this.LIVE_MS) return false;
+        const watch = this.runs.get(run);
+        if (!watch?.act || !(watch.seen.size || watch.entrant)) return false;
+        return !watch.endingSeen || (this.holding && this.hasEndingLine());
+    }
+
     /** True while a title card is on screen or about to start — guide cards wait for it (js/tutorial-ui.js). It runs on
      * the battlefield's clock, so this asks the battlefield: a hidden or stalled view never holds the cards back. */
     busy() { return !!(this.card || this.pending) && this.deps.Date.now() - this.frameAt < this.LIVE_MS; }
@@ -490,5 +610,5 @@ class ActTitleCard {
 
 export function createActTitleCard(deps) {
     const instance = new ActTitleCard(deps);
-    return Object.freeze({ draw: instance.draw.bind(instance), busy: instance.busy.bind(instance), greeting: instance.greeting.bind(instance), speaking: instance.speaking.bind(instance), appendNpc: instance.appendNpc.bind(instance), drawNpc: instance.drawNpc.bind(instance), npcAt: instance.npcs.npcAt, hover: instance.npcs.hover });
+    return Object.freeze({ draw: instance.draw.bind(instance), busy: instance.busy.bind(instance), greeting: instance.greeting.bind(instance), speaking: instance.speaking.bind(instance), ascentCue: instance.ascentCue.bind(instance), endingPending: instance.endingPending.bind(instance), appendNpc: instance.appendNpc.bind(instance), drawNpc: instance.drawNpc.bind(instance), npcAt: instance.npcs.npcAt, hover: instance.npcs.hover });
 }

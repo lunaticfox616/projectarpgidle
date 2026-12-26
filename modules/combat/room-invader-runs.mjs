@@ -61,13 +61,22 @@ export function invaderChooseSurprise(env, run) {
         (yield { kind: 'dispatchRuntimeEvent', args: ['room-invader', { kind: 'twin' }] });
     }
 
+function entranceSurprise(env, run, pack) {
+    const boss = pack.waiting[0];
+    if (pack.waiting.length !== 1 || !boss.isBoss) return null;
+    const kind = invaderChooseSurprise(env, run);
+    // A second copy of a transforming boss would still have its own life bar.
+    return boss.bossLifeId && kind === 'twin' ? null : kind;
+}
+
 /** 보스 방의 입장이 열리는 순간(js/act-exploration-progress.js watchEntrance): 탐험에 한 번 굴린다. */
     export function* invaderOnBossEntrance(env, run, pack) {
         if (run.bossSurprise !== undefined || pack.stage === null || pack.invader) return;
-        const kind = pack.waiting.length === 1 && pack.waiting[0].isBoss ? invaderChooseSurprise(env, run) : null;
+        const map = env.deps.actExplorationDoors.stageMap(run);
+        const kind = map ? entranceSurprise(env, run, pack) : null;
         delete run.bossSurpriseForce;
         run.bossSurprise = kind ? invaderSurpriseRecord(kind, pack.key) : null;
-        if (kind === 'twin') yield* invaderAddTwin(env, run, env.deps.actExplorationDoors.stageMap(run), pack);
+        if (kind === 'twin') yield* invaderAddTwin(env, run, map, pack);
     }
 
 /** 보스가 맞아 정해진 몫 아래로 내려가면 다른 보스가 그 방에 들이닥친다. 입장 연출이 끝나면 함께 덤빈다. */

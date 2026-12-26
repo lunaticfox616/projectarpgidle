@@ -1,11 +1,16 @@
 import { atlasLateKills, atlasLateLedger } from './atlas-endgame-ledger.mjs';
 
 // ---------------------------------------------------------------- the run's share
-/** A blighted region's map is sometimes held by one of the apostles of 밑거름의 장로 instead of its own boss (after the gardener falls). */
-export function atlasLateRollApostle(env, state, node, random) {
+export function atlasLateApostleChance(env, state, node) {
     if (!node || node.kind !== 'map' || atlasLateKills(state, 'apex_gardener') < 1) return null;
     const level = atlasLateLedger(state).blight[node.region] || 0;
-    if (random() * 100 >= level * env.E.blight.chancePerLevel) return null;
+    return level * env.E.blight.chancePerLevel;
+}
+
+/** The map preview and the encounter roll read the same regional chance. */
+export function atlasLateRollApostle(env, state, node, random) {
+    const chance = atlasLateApostleChance(env, state, node);
+    if (chance === null || random() * 100 >= chance) return null;
     const pool = env.E.apostles.filter(row => row.regions.includes(node.region));
     return pool.length ? pool[Math.floor(random() * pool.length)].id : null;
 }

@@ -25,14 +25,25 @@ export function signatureRange(enemy,live,timing) {
 export function nextSignatureStages(enemies,live,timing) {
     const upcoming=[];
     for (const {move,source} of live) {
-        if (move.kind==='signature' && enemies.some(enemy => enemy.id === source.id && enemy.hp > 0) && move.stages[move.next])
-            upcoming.push(move.stages[move.next]);
+        if (move.kind==='signature' && enemies.some(enemy => enemy.id === source.id && enemy.hp > 0))
+            upcomingStrikes(upcoming, move.stages, move.next);
     }
     for (const enemy of enemies) {
-        const first=warningStages(enemy,timing)?.[0];
-        if (first) upcoming.push(first);
+        upcomingStrikes(upcoming, warningStages(enemy,timing), 0);
     }
     return upcoming;
+}
+
+// Phase strikes hit disjoint tiles. Keep the later beats visible after release, under actors.
+function upcomingStrikes(out, stages, next) {
+    const first = stages?.[next];
+    if (!first) return;
+    if (first.cells[0]?.beat) {
+        for (let i = stages.length - 1; i > next; i--) {
+            out.push({ cells: stages[i].cells, delay: i - next });
+        }
+    }
+    out.push(first);
 }
 
 // Prepaint two orientations of a fissure so even a large strike costs one small blit per cell.
@@ -68,16 +79,21 @@ function strikeStamp(canvas,side) {
     return stamp;
 }
 
-/** Paint the exact next damaging cells into the floor beneath the feet and shadows of all actors. */
+/** The next strike is fully lit. Later cracks stay narrow until their turn. */
 export function drawNextStrike(ctx,p,stages) {
     if (!stages?.length) return;
     const w=p.tileW,h=p.tileH;
     ctx.save();
     ctx.imageSmoothingEnabled=false;
-    for (const stage of stages) for (const cell of stage.cells) {
-        const at=p.cellToScreen(cell.gx,cell.gy);
-        const stamp=strikeStamp(ctx.canvas,(cell.gx+cell.gy)&1);
-        ctx.drawImage(stamp,Math.round(at.x-w/2),Math.round(at.y-h/2),Math.round(w),Math.round(h));
+    const alpha = ctx.globalAlpha;
+    for (const stage of stages) {
+        const width = stage.delay ? .78*w : w, height = stage.delay ? .76*h : h;
+        ctx.globalAlpha = alpha * (stage.delay ? (stage.delay === 1 ? .62 : .42) : 1);
+        for (const cell of stage.cells) {
+            const at=p.cellToScreen(cell.gx,cell.gy);
+            const stamp=strikeStamp(ctx.canvas,(cell.gx+cell.gy)&1);
+            ctx.drawImage(stamp,Math.round(at.x-width/2),Math.round(at.y-height/2),Math.round(width),Math.round(height));
+        }
     }
     ctx.restore();
 }

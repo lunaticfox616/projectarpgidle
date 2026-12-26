@@ -16,7 +16,6 @@ const deps={
     get hasGridCell(){return hasGridCell;},
     get getGridUnitCells(){return getGridUnitCells;},
     get actExplorationRooms(){return actExplorationRooms;},
-    get OUTSIDE_CHAOS_ZONE_ID(){return OUTSIDE_CHAOS_ZONE_ID;},
     get WOODSMAN_BATTLE(){return WOODSMAN_BATTLE;},
     get getCombatTime(){return getCombatTime;},
     get ACT_EXPLORATION_ALERT(){return ACT_EXPLORATION_ALERT;},

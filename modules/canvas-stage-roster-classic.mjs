@@ -16,7 +16,6 @@ const native = createStageRoster({
     get MONSTER_STAGE_ROSTER() { return roster; },
     get stagePictures() { return stagePictures; },
     get performance() { return performance; },
-    get OUTSIDE_CHAOS_ZONE_ID() { return OUTSIDE_CHAOS_ZONE_ID; },
     get WOODSMAN_BATTLE() { return WOODSMAN_BATTLE; },
     get monsterMotion() { return monsterActors.motion; },
     get getCombatTime() { return getCombatTime; },
@@ -52,7 +51,7 @@ const stageRoster = Object.freeze({
     chorusMouth: native.chorusMouth,
     bodySize: (enemy, tile) => native.bodySize((typeof game === 'undefined' ? undefined : game), enemy, tile),
     actorFor: enemy => native.actorFor((typeof game === 'undefined' ? undefined : game), enemy),
-    renderer: Object.freeze({ draw: native.draw, drawClip: native.drawClip }),
+    renderer: Object.freeze({ draw: native.draw, drawClip: native.drawClip, drawDeath: native.drawDeath, bodySize: native.bodySize }),
     preparation: Object.freeze({ keepFor: native.keepFor })
 });
 safeExposeGlobals({ stageRoster });

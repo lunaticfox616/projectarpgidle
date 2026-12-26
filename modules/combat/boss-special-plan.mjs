@@ -35,5 +35,7 @@ export function bossPickSpecialShape(enemy, attackNumber, count) {
 
 export function bossStyleSpecialPlan(env, enemy, attackNumber, family) {
         const shapes = env.deps.bossMoves.familyShapes(enemy, family), plan = bossPlanBossSpecial(enemy, attackNumber, shapes.length);
-        return plan.special ? { ...plan, ...env.deps.bossMoves.shapeLook(enemy, shapes[plan.shape]) } : plan;
+        // A pending roll in an old save can belong to a longer shape list.
+        const shape = shapes[plan.shape] || shapes[0];
+        return plan.special ? { ...plan, ...env.deps.bossMoves.shapeLook(enemy, shape) } : plan;
     }

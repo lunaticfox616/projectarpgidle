@@ -167,11 +167,23 @@ function fieldMarkup(runtime,zone,field) {
         '<button type="button" class="combat-action-btn" data-atlas-passage data-tip="'+tip+'">'+label+'</button>';
 }
 
+function expeditionTip(_t, source) {
+    switch (source?.pocket || source?.type) {
+        case 'hive': return _t('고치에서 두 칸 이내에 벌을 처치하면 부화할 벌의 생명력이 한 번만 20% 줄어듭니다.');
+        case 'underworld': return _t('적을 처치하면 같은 가로줄과 세로줄의 적도 최대 생명력의 18%를 잃습니다.');
+        case 'timerift': return _t('첫 방과 마지막 무리에서는 적을 처치하면 가까운 적의 공격 준비도가 반전됩니다.');
+        case 'breach': return _t('첫 무리에서 쓰러진 적의 생명은 가장 가까운 한 마리에게만 흘러갑니다.');
+        case 'colony': return _t('병사를 잃으면 무리가 강해지지만 정예를 잃으면 약해집니다.');
+        case 'fossil': return _t('서로 붙어 있는 적을 처치하면 주변의 껍질도 갈라집니다.');
+        default: return '';
+    }
+}
+
 function passageTip(runtime,roll,source,stars) {
     const {graft,crown}=source || {}, {_t,ATLAS}=runtime.deps;
     const label=id=>_t(ATLAS.encounters[id].name);
     const bloom=source?.bloom ?? doubleBloom(runtime.deps.game.atlas.run,source);
-    const lines=[spoilsTip(runtime,roll,crown || bloom)];
+    const lines=[expeditionTip(_t,source),spoilsTip(runtime,roll,crown || bloom)];
     if (bloom) lines.push(_t('겹꽃이 핀 밤 / 두 고유 사건이 만났습니다. 보스는 다른 원정의 기술까지 이어 씁니다.'));
     if (crown) lines.push(crown.map(label).join(' × '),_t('마지막 수호자가 두 원정의 기술을 모두 씁니다. 각 원정 재료 2개 추가. 고유 대관식 확률 12%.'));
     if (graft) lines.push(_t('겹뿌리 원정 / {name}\n다음 방 선봉이 마지막 처치 속성을 이어받습니다. 보스는 두 지역의 기술을 번갈아 쓰며 해금된 곳의 기본 재료 {count}개를 추가로 줍니다.',{name:label(graft),count:stars?.twinRoots?2:1}));

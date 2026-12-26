@@ -1,3 +1,4 @@
+import { chartWoodsman } from '../common/atlas-hunt.mjs';
 import { stumpOwner, stumpLivingAdds, stumpFootprintCells, stumpStumpCellKey, stumpDistance } from './stump-occupancy.mjs';
 import { woodCurrent } from './woodsman-state.mjs';
 import { stumpPositions, stumpEscapeCell } from './stump-placement.mjs';
@@ -111,7 +112,7 @@ export function stumpSpawn(env, enemy, row) {
     }
 
 export function stumpClear(env, enemy) {
-        if (!enemy.isWoodsman) return;
+        if (!chartWoodsman(enemy)) return;
         enemy.woodsmanStumps = [];
         for (const add of env.owner.enemies.filter(e => e.woodsmanAdd === enemy.id)) {
             add.hp = 0; env.deps.retireDeadEnemyAttacks(add);

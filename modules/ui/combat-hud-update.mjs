@@ -1,3 +1,4 @@
+import { bossLifeRule } from '../data/boss-life.mjs';
 import { setTextById, formatSettingNumber, setUiImageGaugePercent, renderEnergyShieldInline, setElementText, renderHudIdentity } from './combat-hud-values.mjs';
 import { renderCombatSkillHud } from './combat-hud-skills.mjs';
 import { markPlayerEnergyShieldRow, showHudLevel } from './combat-hud-level.mjs';
@@ -165,10 +166,10 @@ function updatePlayerLifeGauge(runtime, pStats) {
 }
 
 function updateFocusedCombatEnemy(runtime, pStats, zone, focusedEnemy, enemyListEl) {
-    let pct = Math.max(0, focusedEnemy.hp / focusedEnemy.maxHp * 100);
     const tags = combatEnemyTags(runtime, focusedEnemy);
     const { effectMarkup, projectedAilmentDamage } = combatEnemyEffects(runtime, focusedEnemy, pStats);
-    const { pendingPct, pendingStartPct, ghostTrailPct, ghostDisplay } = combatEnemyHealthTrail(runtime, focusedEnemy, pct, projectedAilmentDamage);
+    const pct = Math.max(0, focusedEnemy.hp / focusedEnemy.maxHp * 100), pending = projectedAilmentDamage;
+    const { pendingPct, pendingStartPct, ghostTrailPct, ghostDisplay } = combatEnemyHealthTrail(runtime, focusedEnemy, pct, pending);
     const enemyHudTier = ensureCombatEnemyCard(runtime, enemyListEl, focusedEnemy);
     let nameEl = enemyListEl.querySelector('.enemy-name');
     let ghostEl = enemyListEl.querySelector('.enemy-damage-ghost');
@@ -178,7 +179,7 @@ function updateFocusedCombatEnemy(runtime, pStats, zone, focusedEnemy, enemyList
     let hpTextEl = enemyListEl.querySelector('.hp-text');
     let ailmentEl = enemyListEl.querySelector('.enemy-ailments');
     let traitEl = enemyListEl.querySelector('.enemy-traits');
-    const phase = focusedEnemy.atlasPhaseCount > 1 ? ` [${focusedEnemy.atlasPhase + 1}/${focusedEnemy.atlasPhaseCount}]` : '';
+    const phase = !focusedEnemy.bossLifeId && focusedEnemy.atlasPhaseCount > 1 ? ` [${focusedEnemy.atlasPhase + 1}/${focusedEnemy.atlasPhaseCount}]` : '';
     setElementText(runtime, nameEl, `${(0, runtime.deps.getEnemyDisplayName)(focusedEnemy)}${phase}, Lv.${runtime.deps.levelProgression.monsterLevel(zone, focusedEnemy)}`);
     paintEnemyGhostBar(ghostEl, pct, ghostTrailPct, ghostDisplay);
     paintEnemyShieldBar(esEl, focusedEnemy);
@@ -206,9 +207,15 @@ function paintEnemyGhostBar(ghostEl, pct, ghostTrailPct, ghostDisplay) {
     }
 }
 
+function lifeMarks(enemy) {
+    const rule = bossLifeRule(enemy.bossLifeId);
+    if (!rule) return '';
+    return rule.cuts.map(left => `<i class="boss-life-cut" aria-hidden="true" style="left:${left*100}%"></i>`).join('');
+}
+
 function ensureCombatEnemyCard(runtime, enemyListEl, focusedEnemy) {
     let enemyHudTier = (focusedEnemy.isBoss || focusedEnemy.bossPhase) ? 'boss' : (focusedEnemy.isElite ? 'elite' : 'mob');
-    let focusedKey = [focusedEnemy.id, enemyHudTier, runtime.deps.i18n.locale].join('|');
+    let focusedKey = [focusedEnemy.id, enemyHudTier, focusedEnemy.bossLifeId, runtime.deps.i18n.locale].join('|');
     // 2026-10-04 visibility: an ordinary monster's HP already rides over its head on the field, so the big top card
     // (name · bar) only shows for elites and bosses — on phones it covered the ground ahead where packs come from.
     // 같은 값이면 쓰지 않는다: 쓸 때마다 body의 :has() 규칙까지 스타일을 다시 계산했다(2026-10-25 측정, 일반 몹을 겨눈 동안 틱마다).
@@ -230,6 +237,7 @@ function ensureCombatEnemyCard(runtime, enemyListEl, focusedEnemy) {
                                 <div class="hp-bar-fill enemy-es"></div>
                                 <div class="hp-bar-fill enemy"></div>
                                 <div class="hp-bar-fill enemy-pending"></div>
+                                ${lifeMarks(focusedEnemy)}
                                 <div class="hp-text" id="enemy-life-label"></div>
                             </div>
                             ${enemyHudTier === 'boss' ? `<button type="button" class="hp-detail-trigger" popovertarget="boss-life-detail" aria-label="${runtime.deps._t('보스 생명력')}" aria-describedby="enemy-life-label"></button>` : ''}

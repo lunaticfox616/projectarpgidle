@@ -1,3 +1,5 @@
+import { playEpilogue } from './story-epilogue.mjs';
+
 function narration(deps, scene) {
     return scene.lines.map(line => `<p>${deps.escapeHTML(deps._t(line))}</p>`).join('');
 }
@@ -26,6 +28,7 @@ export function renderStoryTutorial(runtime, notice) {
     const { deps } = runtime, doc = deps.document;
     const scene = deps.STORY_JOURNAL_SCENES.find(row => 'story_' + row.id === notice.key);
     const overlay = doc.getElementById('tutorial-overlay');
+    overlay.classList.toggle('is-epilogue', scene?.id === 'act_10_end');
     overlay.classList.toggle('is-story-scene', !!scene);
     overlay.classList.toggle('is-story-text', !!scene && !scene.image);
     doc.getElementById('tutorial-journal-preference').hidden = !scene || !scene.act;
@@ -34,9 +37,12 @@ export function renderStoryTutorial(runtime, notice) {
     const heading = sceneHeading(runtime, scene);
     doc.getElementById('tutorial-kicker').textContent = heading.kicker;
     doc.getElementById('tutorial-title').textContent = deps._t(heading.title);
-    const art = scene.image ? `<img class="story-scene-art" src="${scene.image}" alt="${deps.escapeHTML(deps._t(scene.title))}" decoding="async">` : '';
-    doc.getElementById('tutorial-body').innerHTML = `${art}
-            <div class="story-scene-copy">${scene.act ? narration(deps, scene) : sceneCopy(runtime, scene)}</div>`;
+    const body = doc.getElementById('tutorial-body');
+    if (scene.id === 'act_10_end') playEpilogue(deps, body, scene);
+    else {
+        const art = scene.image ? `<img class="story-scene-art" src="${scene.image}" alt="${deps.escapeHTML(deps._t(scene.title))}" decoding="async">` : '';
+        body.innerHTML = `${art}<div class="story-scene-copy">${scene.act ? narration(deps, scene) : sceneCopy(runtime, scene)}</div>`;
+    }
     doc.getElementById('tutorial-open-btn').style.display = 'none';
     doc.getElementById('tutorial-dismiss-btn').textContent = deps._t('계속');
     return true;

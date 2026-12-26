@@ -925,8 +925,51 @@ for(const mode of ['abandon','outside-abandon','last-portal-defeat']) {
     assert.deepEqual(late.slice(0, 4), [false, true, [], ''], 'asleep, 벨라-루 is open in the 최종 tab with its gate and costs nothing the first time');
     assert.match(late[4], /태양 권역 보스 완료 뒤에 열립니다/);
     assert.equal(boss("atlasRun.openEndgame('pinnacle_underking')"), '', 'the 최종 tab starts it through the gate');
+    assert.deepEqual(read(`(() => {
+        const packs=game.actExploration.packs.filter(p=>p.stage!==null);
+        const enemy=packs[0].waiting.shift(), hp=enemy.maxHp, initial=enemy.apexMechanic;
+        game.enemies=[enemy];enemy.hp=Math.floor(hp/2);enemy.attackTimer=0;
+        enemy.ailments=[{type:'poison',power:3,time:4}];
+        performMonsterAttacks(getPlayerStats());
+        const loaded=mergeDefaults(JSON.parse(serializeSaveState(game))).enemies[0];
+        return [packs.length, game.enemies[0]===enemy, enemy.maxHp===hp, enemy.hp<hp,
+            enemy.apexMechanic!==initial, loaded.id===enemy.id, loaded.hp===enemy.hp,
+            loaded.apexMechanic===enemy.apexMechanic, loaded.ailments[0].type];
+    })()`), [1,true,true,true,true,true,true,true,'poison'], 'half life changes attacks on the same boss and survives reload');
     assert.equal(read('game.atlas.run.free'), true);
     boss('atlasRun.finish(getZone(game.currentZoneId));');
+    assert.deepEqual(read("game.journalEntries.filter(id => id.startsWith('atlas_chapter_'))"),
+        ['atlas_chapter_pinnacle_underking'], 'the first chart victory leaves its own page without opening the ending');
+    const records = read(`(() => {
+        const old = JSON.parse(serializeSaveState(game));
+        old.journalEntries = old.journalEntries.filter(id => !id.startsWith('atlas_chapter_'));
+        old.atlas.endgame.kills.pinnacle_observer = 1;
+        const partial = mergeDefaults(old);
+        const early = partial.journalEntries.includes('atlas_chapter_ending');
+        for (const row of ATLAS.lore.bosses) partial.atlas.endgame.kills[row.id] = 1;
+        const restored = mergeDefaults(JSON.parse(serializeSaveState(partial)));
+        const again = mergeDefaults(JSON.parse(serializeSaveState(restored)));
+        return [early, again.journalEntries.filter(id => id.startsWith('atlas_chapter_')).length,
+            again.seenTutorials.filter(key => key === 'story_atlas_epilogue').length];
+    })()`);
+    assert.deepEqual(records, [false, 9, 1], 'a lunar-first clear waits for all eight chapters, and restoring the ending twice is silent');
+    const acrossEras = read(`(() => {
+        const saved = mergeDefaults(JSON.parse(serializeSaveState(game)));
+        saved.atlas.seeds = ATLAS.seeds.max;
+        const reset = atlasEpoch.rebirth(saved);
+        const restored = mergeDefaults(JSON.parse(serializeSaveState(saved)));
+        const already = restored.atlas.endgame.kills.pinnacle_underking || 0;
+        for (const row of ATLAS.lore.bosses) {
+            if (row.id !== 'pinnacle_underking' && row.id !== 'pinnacle_observer') restored.atlas.endgame.kills[row.id] = 1;
+        }
+        const seven = mergeDefaults(JSON.parse(serializeSaveState(restored)));
+        seven.atlas.endgame.kills.pinnacle_observer = 1;
+        const eight = mergeDefaults(JSON.parse(serializeSaveState(seven)));
+        return [reset, already, seven.journalEntries.includes('atlas_chapter_ending'),
+            eight.journalEntries.filter(key => key === 'atlas_chapter_ending').length,
+            eight.atlas.endgame.kills.pinnacle_underking || 0];
+    })()`);
+    assert.deepEqual(acrossEras, ['', 0, false, 1, 0], 'story chapters survive rebirth without restoring a paid fight or its kill count');
     assert.deepEqual(read("[game.atlas.completed.includes('sunBoss'), game.atlas.completed.includes('pinnacle_underking'), game.atlas.endgame.kills.pinnacle_underking, atlas.status(game, 'outerSun')]"),
         [true, true, 1, 'open'], 'the kill completes the gate and the fight; the outer pinnacle of its side opens');
     assert.match(boss("atlas.gateReason(game, 'sunBoss')"), /재료가 부족합니다/, 'after the first kill the offering is required');

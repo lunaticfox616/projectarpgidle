@@ -305,6 +305,7 @@ const oceanProgress = Object.freeze({ ...oceanProgressRules,
     applyOceanKill: (...args) => oceanProgressRules.applyOceanKill(game, ...args)
 });
 const journalRules = createJournalProgress({
+    get ATLAS() { return ATLAS; },
     get JOURNAL_DB() { return JOURNAL_DB; },
     get SEASON_BOSS_ZONES() { return typeof SEASON_BOSS_ZONES === 'undefined' ? undefined : SEASON_BOSS_ZONES; },
     get memoryLeaves() { return memoryLeaves; },
