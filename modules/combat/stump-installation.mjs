@@ -16,7 +16,7 @@ export function stumpInstallStumps(env, enemy, cast, now) {
         enemy.woodsmanStumps = cast.installCells.slice(0, 1)
             .filter(c => env.deps.canPlaceGridFootprint(occupied, c.gx, c.gy, c.footprint, terrain)).map(c => ({ ...c,
             plantedAt: now, phase: 'idle', phaseAt: now, spawnSerial: Math.floor(Math.random() * env.deps.WOODSMAN_BATTLE.stumps.summons.length),
-            lastSpawnAt: 0, echoes: [], absorbedCount: 0, target: null, nextSpawnAt: now + env.deps.WOODSMAN_BATTLE.stumps.firstSpawnMs }));
+            lastSpawnAt: 0, suppressedUntil: 0, echoes: [], absorbedCount: 0, target: null, nextSpawnAt: now + env.deps.WOODSMAN_BATTLE.stumps.firstSpawnMs }));
         // A player may enter the warning. Retry with a fresh warning instead of trapping them or losing the mechanic.
         enemy.woodsmanStumpsPlaced = enemy.woodsmanStumps.length === 1;
     }

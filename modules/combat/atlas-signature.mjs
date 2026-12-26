@@ -109,7 +109,12 @@ export function signatureStages(area,plan,enemy) {
     const cached=castStages.get(area);
     if (cached) return cached;
     if (!area.cells.length) return [];
-    const stages = area.strikeGapMs ? strikeStages(area, plan, firstHit[plan.signature]) : standardStages(area, plan, enemy);
+    const main = area.primaryCells ? {...area,cells:area.primaryCells} : area;
+    /** @type {{ms:number,cells:Array<{gx:number,gy:number}>,share?:number}[]} */
+    const stages = area.strikeGapMs ? strikeStages(area, plan, firstHit[plan.signature]) : standardStages(main, plan, enemy);
+    if (area.response?.kind==='ebb') area.response.cells=stages[0].cells;
+    if (area.response?.kind==='thread' && stages.length)
+        stages.push({ms:stages.at(-1).ms+680, cells:area.response.cells, share:.48});
     castStages.set(area,stages);
     return stages;
 }

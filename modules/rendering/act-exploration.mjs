@@ -1,3 +1,4 @@
+import { woodsmanArena } from '../common/atlas-hunt.mjs';
 import { isProgressionBoss } from '../common/boss-role.mjs';
 // Read-only large-map rendering. The player's saved fractional position also owns the camera.
 class ActExplorationView {
@@ -31,12 +32,16 @@ class ActExplorationView {
     projection(owner, width,height) {
         const run=this.deps.actExplorationState.current(owner),map=this.deps.actExplorationMap.forRun(run);
         const cell=this.deps.actExplorationMotion.position(run,owner.gridPlayer),natural=this.stageTile(owner,run,map,width,height);
-        const frame=this.objectiveFrame(run,owner,{cell,width,natural});
+        const room=woodsmanArena(owner) && this.deps.actExplorationState.bossRoomAt(run,owner.gridPlayer);
+        const frame=room ? {gx:(room.x0+room.x1+1)/2,tile:Math.min(natural,Math.max(1,Math.floor(width/(room.x1-room.x0+2))))}
+            : this.objectiveFrame(run,owner,{cell,width,natural});
         const tile=frame?.tile ?? natural;
         const deep=tile*this.deps.stageView.depth(),centre=this.cameraCentre(owner, run,cell,{columns:width/tile,rows:height/deep,width,height});
         if (frame) centre.gx=frame.gx;
         const mapX=this.snap(width/2-centre.gx*tile),mapY=this.snap(height*this.deps.stageView.anchorY()-centre.gy*deep);
-        const p={width,tileW:tile,tileH:deep,actorGroundOffsetY:deep/6,unitScaleCap:tile/46,mapX,mapY,
+        const stacked=this.deps.stageView.stacked();
+        const p={width,tileW:tile,tileH:deep,bossCloseup:stacked && !!this.focusBoss(owner,run),
+            giantFrame:stacked && !!room,actorGroundOffsetY:deep/6,unitScaleCap:tile/46,mapX,mapY,
             mapWidth:map.columns*tile,mapHeight:map.rows*deep,
             cellToScreen:(gx,gy)=>({x:mapX+(gx+.5)*tile,y:mapY+(gy+.5)*deep})};
         this.shiftActors(run,{x:mapX,y:mapY,tile,deep});

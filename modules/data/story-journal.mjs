@@ -488,7 +488,7 @@ const STORY_ACT_ENCOUNTERS = Object.freeze({
     10: Object.freeze({
         npc: Object.freeze({
             name: '관측자의 그림자, 베일라',
-            bark: '“베일라예요. 저 위에서 당신을 기다리는 이들이 있어요.”',
+            bark: '“베일라예요. 보이세요? 고치에서 뻗은 가지가 차륜을 휘감고 있어요.”',
             firstReturn: '“지난번에 손이 닿지 않았죠. 저도 기억해요.”',
             loopBark: '“또 여기까지 오셨군요. 시간을 돌린 이를 찾으러 가시죠.”',
             classBarks: Object.freeze({
@@ -504,8 +504,9 @@ const STORY_ACT_ENCOUNTERS = Object.freeze({
         stele: Object.freeze({ title: '합일의 차륜 비문', bark: '“어린 나무 아홉 그루가 서로를 감싸 비탄의 고치를 이루었다. (차륜 비문)”' }),
         boss: Object.freeze({
             caption: '닿지 못한 손',
-            intro: '“우리가 내려보낸 그 아이구나.”',
-            defeat: '「차륜 아래로 계단이 드러난다.」'
+            intro: '“우리 목소리가 들리니? 안에서는 이 가지를 풀 수가 없어.”',
+            half: '“거기, 서로 감긴 가지를 잘라 줘.”',
+            defeat: '「마지막 가지가 끊어졌다. 잎사귀 사이로 손 하나가 보인다.」'
         })
     })
 });

@@ -1,3 +1,4 @@
+import { releaseEncounter, counterBeat } from './atlas-reactions.mjs';
 import { LINGER_MS } from './boss-move-values.mjs';
 import { observerCollapse, observerSeal } from './observer-floor-impact.mjs';
 
@@ -6,6 +7,7 @@ import { observerCollapse, observerSeal } from './observer-floor-impact.mjs';
         const move = attack.bossPattern && attack.bossPattern.move;
         if (!move) return;
         move.releasedAt = now;
+        if (attack.bossPattern.strikeId || attack.bossPattern.area?.response) releaseEncounter(env, attack);
         attack.at = now + move.stages[0].ms;
         env.memory.live.push({ move, source: attack.source, center: attack.bossPattern.area?.center,
             element: env.deps.enemyAttackRules.element(attack.source, attack.bossPattern), endsAt: now + move.stages[move.stages.length - 1].ms + LINGER_MS });
@@ -50,6 +52,7 @@ export function moveNextStrikeHits(attack, target) {
         if (move.kind === 'volley') moveSpendHitLanes(env, move, cells, now, stage.ms);
         moveQueueRestOfMove(env, attack, move, queue);
         attack.bossPattern = impactPattern(pattern, stage, cells);
+        counterBeat(attack, env.owner.gridPlayer);
         if (move.observerMove === 'collapse') (yield* observerCollapse(env, attack, now));
         if (move.observerMove === 'seal') (yield* observerSeal(env, attack));
         return { cells, burst:stageBursts(move) };

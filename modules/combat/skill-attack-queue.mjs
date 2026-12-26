@@ -1,4 +1,5 @@
 import { tickGetAttackMotionMs, tickGetSkillCombatDelivery, tickCopyCombatGridCell, tickGetCombatTravelMs, tickGetStageIndexInShot } from './skill-delivery-rules.mjs';
+import { witnessAttack } from './atlas-reactions.mjs';
 import { PROJECTILE_RELEASE_SHARE } from './tick-values.mjs';
 import { tickAddPendingSkillTravelFxRows } from './skill-travel-shots.mjs';
 
@@ -38,9 +39,10 @@ export function* tickQueuePlayerAttackSequence(env, pStats, stages, context) {
         // 옆으로만 치는 룬이 대상을 고를 때 정한 쪽(js/combat-grid.js band): 대상이 바로 위나 아래여도 무대의 주인공이 그 쪽을 본다
         bandSide: env.deps.getSkillBandSide(context.skillName, pStats.sSkill)
     }] });
-    yield* tickQueuePendingSkillStageHits(env, isChannel ? env.deps.createContinuousChannelStages(stages, cycleMs) : stages, pStats, {
+    const queued = yield* tickQueuePendingSkillStageHits(env, isChannel ? env.deps.createContinuousChannelStages(stages, cycleMs) : stages, pStats, {
         ...context, channelId, channelCycleMs: cycleMs, baseDelayMs: delayMs, damageTextGroupId
     });
+    witnessAttack(env.owner, pStats, context, queued);
 }
 
 /** When a stage leaves and lands. A pierce is one shot: a victim past the first is hit when that shot reaches it, timed from the
@@ -80,6 +82,7 @@ export function* tickQueuePendingSkillStageHits(env, stages, pStats, attackConte
         queuedRows.push(row);
     });
     yield* tickAddPendingSkillTravelFxRows(env, queuedRows, attackContext, now);
+    return queuedRows;
 }
 
 function tickBuildQueuedStage(env, stage, stageOffset, batch) {

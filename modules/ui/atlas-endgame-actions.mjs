@@ -1,6 +1,7 @@
 import { bossLifeRule } from '../data/boss-life.mjs';
 import { pendingChartBosses } from '../common/atlas-journal.mjs';
 import { wellTrail } from './atlas-well-trail.mjs';
+import { tacticHint } from './boss-tactics.mjs';
 
 export function setFilter(runtime, value) {
     if (!['all', 'ready', 'undefeated'].includes(value)) return;
@@ -100,10 +101,16 @@ export function fightHtml(runtime, fight, block) {
     const cuts = bossLifeRule(row.id)?.cuts.map(cut => Math.round(cut * 100) + '%').join(' / ');
     return `<div class="atlas-late-card${why ? '' : ' is-ready'}${fight.unlocked ? '' : ' is-locked'}" data-atlas-fight="${row.id}" tabindex="-1">
             <strong>${escapeHTML(_t(who))}</strong><small>${escapeHTML(_t(where))}, ${_t('{tier}등급', { tier })}, ${_t('{n}단계', { n: row.stages.length })}${cuts ? ` (${cuts})` : ''}${fight.kills ? (0, runtime.deps._t)(', 처치 {kills}회', { kills: fight.kills }) : ''}</small>
+            ${tacticHtml(runtime.deps,row.id)}
             ${powerHtml(runtime, row, tier)}<div class="atlas-late-entry">${entryHtml(runtime, fight.entry)}</div>
             ${sourcesHtml(runtime, fight)}${fight.lock ? `<p class="atlas-lock" id="${lockId}">${(0, runtime.deps.escapeHTML)(fight.lock)}</p>` : ''}
             <button class="atlas-primary" data-exploration-departure onclick="atlasEndgameUi.challenge('${row.id}')" aria-label="${(0, runtime.deps._t)('{who} 도전', { who: escapeHTML(_t(who)) })}"
                 ${fight.lock ? `aria-describedby="${lockId}"` : ''} ${why ? `disabled data-tip="${(0, runtime.deps.escapeHTML)(why)}"` : ''}>${(0, runtime.deps._t)('도전')}</button></div>`;
+}
+
+function tacticHtml({ _t, escapeHTML },id) {
+    const hint=tacticHint(id,_t);
+    return hint ? `<small>${escapeHTML(hint)}</small>` : '';
 }
 
 /** Why no late fight can depart right now (said once): the atlas's own lock, an open map, or another content's run. */

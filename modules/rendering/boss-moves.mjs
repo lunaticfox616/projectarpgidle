@@ -1,4 +1,5 @@
 import { createObserverScene } from './observer-scene.mjs';
+import { drawEncounterMarks } from './atlas-reactions.mjs';
 import { drawForgeFloor, drawSignature, nextSignatureStages, signatureRange } from './atlas-signature.mjs';
 import { createObserverArena } from './observer-arena.mjs';
 import { createBossMoveTiming } from './boss-move-timing.mjs';
@@ -205,7 +206,9 @@ class BossMoveView {
         this.arena.drawObserverArena(owner, ctx, projection, now);
         this.arena.drawObserverFloor(owner, ctx, projection, now);
         this.drawShiftMarks(owner, ctx, projection, now);
-        for (const entry of this.deps.bossMoves.live(now)) this.drawLiveMove(owner, ctx, entry, projection, now);
+        const live=this.deps.bossMoves.live(now);
+        for (const entry of live) this.drawLiveMove(owner, ctx, entry, projection, now);
+        drawEncounterMarks(ctx,projection,owner,live,this.deps.bossAttackView);
     }
 
     /** One live move on the floor: the giant woodsman draws its own (js/canvas-woodsman.js), Veila's instruments here. */

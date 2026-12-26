@@ -1,4 +1,5 @@
 import { isProgressionBoss } from '../common/boss-role.mjs';
+import { layEncounter, echoTrail } from './atlas-reactions.mjs';
 import { phaseStrike } from '../data/boss-strikes.mjs';
 import { beastForms } from '../data/boss-life.mjs';
 
@@ -26,7 +27,7 @@ function strikeCue(plan, translate, strike, identity) {
     return { ...plan, ...identity,
         label: plan.rewind ? translate('역순') + ' / ' + title : title, actBeat: undefined,
         signature: plan.signature || 'antler', telegraphKind: 'impact',
-        warningMs: Math.max(1100, plan.warningMs || 0), recoveryMs: Math.max(480, plan.recoveryMs || 0) };
+        warningMs: Math.max(identity.strikeId.startsWith('league_') || identity.strikeId === 's6_beast_cerberus' ? 1100 : 1650, plan.warningMs || 0), recoveryMs: Math.max(480, plan.recoveryMs || 0) };
 }
 
 // An eight-step rotation. Legacy saves start at the first move of the current phase.
@@ -38,17 +39,20 @@ export function phaseTurn(enemy) {
 const one = { columns: 1, rows: 1 };
 
 // Clip once at warning time. Exclude terrain and props, not living units that can leave the marked floor.
-function strikeFloor(env, center, radius) {
+function strikeTerrain(env, center) {
     const { deps } = env, terrain = deps.getGridPlacementTerrain();
     const run = deps.actExplorationState.current(env.owner);
     const solid = new Set(run ? deps.actExplorationState.objects.solidCells(run) : []);
     const room = terrain.map.owner && deps.actExplorationRooms.roomAt(terrain.map, center);
+    return cell => deps.canPlaceGridFootprint(solid, cell.gx, cell.gy, one, terrain)
+        && (!room || deps.actExplorationRooms.roomAt(terrain.map, cell)?.id === room.id);
+}
+
+function strikeFloor(allowed, center, radius) {
     const cells = [];
     for (let gy = center.gy - radius; gy <= center.gy + radius; gy++) {
         for (let gx = center.gx - radius; gx <= center.gx + radius; gx++) {
-            if (!deps.canPlaceGridFootprint(solid, gx, gy, one, terrain)) continue;
-            if (room && deps.actExplorationRooms.roomAt(terrain.map, {gx,gy})?.id !== room.id) continue;
-            cells.push({ gx, gy, x: gx - center.gx, y: gy - center.gy });
+            if (allowed({gx,gy})) cells.push({ gx, gy, x: gx - center.gx, y: gy - center.gy });
         }
     }
     return cells;
@@ -75,8 +79,8 @@ function strikeCells(floor, free, rows, turn) {
 }
 
 // Try another facing only if the wall cut away a beat. Ties keep the scheduled direction.
-function fitStrike(env, floor, rows, turn) {
-    const blocked = env.deps.getGridBlockedCells(env.owner.gridPlayer);
+function fitStrike(env, floor, rows, turn, blocked) {
+
     const free = floor.filter(c => Math.abs(c.x) + Math.abs(c.y) === 1 && !blocked.has(env.deps.gridCellKey(c.gx, c.gy)));
     let best = [], count = 0;
     for (let i = 0; i < 4; i++) {
@@ -91,17 +95,34 @@ function fitStrike(env, floor, rows, turn) {
     return best;
 }
 
-export function lockPhaseStrike(env, target, source, state) {
+export function lockPhaseStrike(env, target, source, state, enemy) {
     const { rows, gapMs } = phaseStrike(state.strikeId, state.phase);
     const center = { gx: target.gx, gy: target.gy };
-    const floor = strikeFloor(env, center, rows.length >> 1);
-    const cells = fitStrike(env, floor, rows, state.phaseTurn / 2);
-    return { kind: 'blast', cells, center, source, strikeGapMs: gapMs };
+    const floor = strikeFloor(strikeTerrain(env, center), center, rows.length >> 1);
+    const blocked = env.deps.getGridBlockedCells(env.owner.gridPlayer);
+    const cells = fitStrike(env, floor, rows, state.phaseTurn / 2, blocked);
+    const area = { kind: 'blast', cells, center, source, strikeGapMs: gapMs };
+    area.response = layEncounter(env, enemy, area, floor, blocked);
+    return area;
+}
+
+export function weavePrevious(env, enemy, area, target, state) {
+    if (enemy.bossLifeId !== 'apex_weaver' || !(state.phaseTurn % 2) || !enemy.previousThread?.length) return;
+    const allowed = strikeTerrain(env, target);
+    const blocked = env.deps.getGridBlockedCells(env.owner.gridPlayer);
+    const response = echoTrail(enemy.previousThread.filter(allowed), area, strikeFloor(allowed, target, 1), blocked, env.deps.gridCellKey);
+    if (!response) return;
+    area.response=response;
+    area.primaryCells=area.cells;
+    const extra=response.cells.filter(p=>!area.cells.some(c=>p.gx===c.gx && p.gy===c.gy));
+    area.cells=area.cells.concat(extra);
 }
 
 export function strikeStages(area, plan, firstMs) {
     const groups = [[], [], []];
     for (const cell of area.cells) groups[cell.beat - 1].push(cell);
-    if (plan.rewind) groups.reverse();
+    // The copied spell always resolves last, including in a reversed sequence.
+    if (plan.rewind && area.response?.kind === 'mirror') [groups[0], groups[1]] = [groups[1], groups[0]];
+    else if (plan.rewind) groups.reverse();
     return groups.filter(group => group.length).map((cells, i) => ({ ms: firstMs + i * area.strikeGapMs, cells }));
 }

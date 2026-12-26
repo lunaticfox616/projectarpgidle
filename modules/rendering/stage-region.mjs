@@ -309,11 +309,26 @@ class StageRegion {
         if (mobile) this.drawMobileLayers(ctx, view, p, fit, { x, y, w, h, area });
         else if (native) shadedFront = this.drawNativeTerrain(ctx, view, p, fit, { x, y, w, area, native });
         else this.drawClassicTerrain(ctx, fit, { x, y, w, h }, area);
+        const far = p.giantFrame && y > 0 && room.role === 'boss'
+            ? this.raiseGiantBackdrop(ctx, fit, { x, y, w, h }, native, mobile) : { x, y, w, h };
         if (typeof this.deps.stageOcean === 'object') this.deps.stageOcean.light(ctx, view.map.region, { x, y, w, h }); // 심해 띠의 빛줄기, 같은 뒤집기
         if (room.mirror) ctx.restore();
-        this.deps.woodsmanView.body(ctx, view, p, { x, y, w, h });
-        this.blendPictureEdges(ctx, region, { x, y, w, h: Math.round(region.ground * scale), reach: Math.round(this.BLEND_DOTS * dot) }, area);
+        this.deps.woodsmanView.body(ctx, view, p, far);
+        this.blendPictureEdges(ctx, region, { ...far, h: Math.round(region.ground * scale) + y - far.y, reach: Math.round(this.BLEND_DOTS * dot) }, area);
         return shadedFront;
+    }
+
+    // Centre-crop only the art above the ledge when fitting the entire arena would expose blank sky.
+    raiseGiantBackdrop(ctx, fit, picture, native, mobile) {
+        const image = native?.far || this.regionPicture(fit.file).image;
+        const { region, scale } = fit;
+        const rows = mobile ? Math.round(region.ground / 4) : Math.round(image.naturalHeight * region.ground / region.height);
+        const cut = native ? image.naturalHeight : rows;
+        const bottom = picture.y + Math.round(region.ground * scale);
+        const w = Math.round(bottom * region.width / region.ground);
+        const x = Math.round(picture.x + (picture.w - w) / 2);
+        ctx.drawImage(image, 0, mobile ? image.naturalHeight - cut : 0, image.naturalWidth, cut, x, 0, w, bottom);
+        return { x, y: 0, w, h: bottom };
     }
 
     drawClassicTerrain(ctx, fit, { x, y, w, h }, viewport) {

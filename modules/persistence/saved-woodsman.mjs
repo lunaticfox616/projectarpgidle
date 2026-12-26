@@ -21,6 +21,9 @@ export function stripBossPatternRuntime(deps, enemy) {
     if (!enemy || typeof enemy !== 'object') return;
     // 다음 예고 미리보기(nextPatternState)는 영역이 없어 겹치지 않으니 그대로 둔다 — 지우면 불러온 탐험이 저장 전과 달라졌다.
     delete enemy.lastPatternState;
+    delete enemy.observedSkill;
+    delete enemy.previousThread;
+    delete enemy.counterUntil;
     restoreBossWarning(deps, enemy);
     const center = enemy.patternArea && enemy.patternArea.center;
     const nested = center && typeof center === 'object' && ['hp', 'patternArea', 'lastPatternState'].some(key => key in center);
@@ -31,7 +34,7 @@ export function stripBossPatternRuntime(deps, enemy) {
 function restoreBossWarning(deps, enemy) {
     const giant = enemy.patternMode === 'woodsman';
     if (giant) normalizeWoodsmanStumps(deps, enemy);
-    if (!giant && enemy.patternArea?.strikeGapMs == null) {
+    if (!giant && enemy.patternArea?.strikeGapMs == null && !enemy.patternArea?.response) {
         if (enemy.nextPatternState?.strikeId) enemy.nextPatternState = null;
         return;
     }
@@ -57,6 +60,7 @@ export function normalizeWoodsmanStumpAnchor(deps, c) {
     const { phase, target } = normalizeWoodsmanCycle(c);
     const cap = deps.WOODSMAN_BATTLE.stumps.maxAdds, count = Number.isFinite(c.absorbedCount) ? Math.floor(c.absorbedCount) : 0;
     return { gx: c.gx, gy: c.gy, footprint, plantedAt: time(c.plantedAt), nextSpawnAt: time(c.nextSpawnAt),
+        suppressedUntil: Math.min(time(c.suppressedUntil), time(c.nextSpawnAt)),
         phase, phaseAt: time(c.phaseAt), target, lastSpawnAt: time(c.lastSpawnAt), healAt: time(c.healAt),
         spawnSerial: Math.floor(time(c.spawnSerial)) % deps.WOODSMAN_BATTLE.stumps.summons.length,
         absorbedCount: phase === 'absorbing' ? Math.max(0, Math.min(cap, count)) : 0,
