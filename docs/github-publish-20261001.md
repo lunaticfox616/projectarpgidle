@@ -1,6 +1,21 @@
 # GitHub 올리기 — 공개 / 비공개 나눔 (2026-10-01)
 
-지금(2026-10-14) 코드는 `codex/…` 가지에서 `main`으로 PR을 올린다. 아래 나눠 올리기는 `rignin-next`의 Hana 그림을 올릴 때만 쓴다.
+## 현재 배포
+
+코드는 `codex/…` 가지에서 `main`으로 PR을 올린다. Pages는 [배포 작업](../.github/workflows/pages.yml)에서
+`lunaticfox616/projectarpgidle-assets`의 `assets/stage-vfx`만 체크아웃한다. 빌드는
+[`PRIVATE_SKILL_SHEETS`](../scripts/lib/private-paths.js)에 적힌 `vfx.png`, `vfx2.png`, `vfx3.png`, `pack-atlas.png`를 사용한다.
+누락되거나 빈 파일이 있으면 Pages 배포를 중단한다. 예전 Hana 그림은 비공개 저장소에 보관하고 새 작업본과 배포 묶음에서는 제외한다.
+
+- 새 개발 환경에서는 공개 `main`과 위 네 파일을 같은 경로에 준비한다. 기존 작업본이 있으면 `npm run setup:worktree -- --from <기존 작업본>`으로 복사할 수 있다.
+- 토큰을 갱신할 때는 `lunaticfox616` 소유의 `projectarpgidle-assets` 하나에만 `Contents` 읽기를 허용한 fine-grained 토큰을 발급한다.
+  **게임 저장소** `projectarpgidle`의 Settings → Secrets and variables → Actions에서 `ASSETS_TOKEN` 값을 교체한다.
+  이후 Actions → pages → Run workflow에서 최신 `main`을 선택한다.
+- 공개 CI의 일반 빌드는 비공개 그림 없이도 실행된다. Pages는 `RIGNIN_PRIVATE_ASSETS`로 별도 체크아웃 위치를 지정하고 배포 직전에 네 파일을 원본과 대조한다.
+
+## 예전 그림을 분리해 올리던 방식
+
+아래 절차는 `rignin-next`의 Hana 그림을 올릴 때만 쓴다.
 
 Hana Caraka 캐릭터 스프라이트는 팀 내부 전용(재배포 금지)이라 공개 저장소에 올릴 수 없다.
 그래서 개발 브랜치 `rignin-next`를 두 저장소에 나눠 올린다.
@@ -10,15 +25,15 @@ Hana Caraka 캐릭터 스프라이트는 팀 내부 전용(재배포 금지)이�
 | 공개 `lunaticfox616/projectarpgidle` | `rignin-next` | 전부. 단, 아래 비공개 경로는 커밋 이력 전체에서 뺀다 |
 | 비공개 `lunaticfox616/projectarpgidle-assets` | `main` | 비공개 경로의 파일만, 같은 위치에 + README |
 
-비공개 경로 (`scripts/publish-github.cjs`의 `PRIVATE_PATHS`):
+공개 이력에서 제외하는 경로는 `scripts/lib/private-paths.js`의 `PRIVATE_PATHS`에 남겨 둔다.
 
 - `assets/playable/hana/` — Hana 캐릭터 스프라이트 67장
 - `docs/skill-assets-hana/reference/` — 스킬 인계 원본 보관본 3개
 - `assets/summon/hana/` — 예전 Hana 소환수 스프라이트. 지금 트리에는 없지만 옛 커밋에 남아 있어 이력에서 뺀다
-- `assets/stage-vfx/vfx.png`, `vfx2.png`(2026-10-17 스킬룬 인계 v32의 둘째 장), `vfx3.png`(2026-11-01 새 룬 넷의 셋째 장) — 구입한 무대 스킬 이펙트 묶음(상업적 이용 가능, 재배포 금지). 공개 쪽 이력에 들어간 적이 없어 비공개 저장소에 직접 올린다
+
+구입한 무대 스킬 이펙트는 비공개 저장소에 직접 올린다. `HAND_PRIVATE_PATHS`에 포함해 분리 작업 중에도 보존한다.
 
 인계 스킬 이펙트 코드(`data/hana-skill-fx.js` 등)와 Hana 메타데이터(`data/hana-sprites.js`, `data/hana-weapon-combos.js`)는 그림이 아니라서 공개 쪽에 둔다(2026-10-01 결정).
-공개 브랜치만 받으면 캐릭터 그림이 빠진 상태다.
 
 ## 올리는 법
 
@@ -41,7 +56,6 @@ Hana Caraka 캐릭터 스프라이트는 팀 내부 전용(재배포 금지)이�
 - 로컬 `rignin-next`를 공개 저장소(`origin`)에 직접 push하지 않는다. Hana 그림이 이력째 올라간다.
   같은 이름은 이력이 달라 거절되지만, 다른 브랜치 이름으로 올리면 그대로 올라간다.
 - Hana 그림을 새 경로에 추가하면 `PRIVATE_PATHS`에 넣는다. 옛 커밋이 다시 쓰이므로 그다음 한 번은 `--force-public`이 필요하다.
-- 새 PC에서 전체 게임을 받으려면 공개 `rignin-next`를 받은 뒤 비공개 저장소의 `assets`, `docs` 폴더를 그 위에 복사한다.
 - 공개 저장소 CI(`.github/workflows/test.yml`)에는 비공개 경로가 없다. 지금 스모크는 비공개 그림 없이 돈다.
   공개 상태를 미리 보려면 `git archive HEAD` 복사본에서 `npm test`.
 
@@ -97,5 +111,5 @@ Hana Caraka 캐릭터 스프라이트는 팀 내부 전용(재배포 금지)이�
 
 ## 무대 그림 (2026-10-16부터)
 - 무대 그림(`assets/playable/stage`, `assets/stage-scenes`, `assets/enemies/roster`, `assets/stage-npcs`, `assets/stage-vfx/boss-fx`)은
-  공개 저장소에 있다. 구입한 `assets/stage-vfx/vfx.png`, `vfx2.png`, `vfx3.png`만 비공개 저장소에 있고 배포 때 묶음에 들어간다. vfx.png가 없으면 무대 스킬 효과는 게임의 원래 효과로 나오고,
-  vfx2.png나 vfx3.png만 없으면 그 장에서 자르는 클립만 나오지 않는다.
+  공개 저장소에 있다. 비공개 이펙트가 없는 개발 환경에서는 `vfx.png`가 빠지면 게임의 원래 효과가 나오고,
+  `vfx2.png`나 `vfx3.png`만 빠지면 그 장에서 자르는 클립만 나오지 않는다. 로컬 빌드에 `pack-atlas.png`가 없으면 추가 연출을 끈다.
