@@ -15,6 +15,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const espree = require('espree');
+const { PRIVATE_SKILL_SHEETS } = require('./private-paths');
 
 const RELEASE_EXCLUDED_SCRIPTS = Object.freeze(['js/dev-test-panel-ui.js']);
 const DEV_ONLY_START = '/* @dev-only */';
@@ -108,18 +109,26 @@ async function checkUniqueArt(destination) {
     await Promise.all([...paths].map(asset => fs.access(path.join(destination, asset))));
 }
 
+// Pages supplies a separate checkout and requires every sheet. Public CI can build without private art.
+async function copySkillSheets(destination) {
+    const checkout = process.env.RIGNIN_PRIVATE_ASSETS;
+    const root = checkout || path.resolve(__dirname, '../..');
+    for (const file of PRIVATE_SKILL_SHEETS) {
+        const source = path.join(root, file);
+        const info = await fs.stat(source).catch(error => {
+            if (!checkout && error.code === 'ENOENT') return null;
+            throw error;
+        });
+        if (!info) continue;
+        if (!info.isFile() || !info.size) throw new Error('Invalid skill sheet: ' + source);
+        await fs.copyFile(source, path.join(destination, file));
+    }
+}
+
 /** Applies the release rules to the copied files in destination and returns the release index.html built from html. */
 async function prepareRelease(destination, html) {
-    // Local mobile builds can include the separately supplied VFX sheets.
+    await copySkillSheets(destination);
     const output = path.join(destination, 'assets');
-    for (const name of ['vfx.png', 'vfx2.png', 'vfx3.png', 'pack-atlas.png']) {
-        const file = path.join('stage-vfx', name);
-        const target = path.join(output, file);
-        const source = path.resolve(__dirname, '../../assets', file);
-        if (!(await fs.stat(target).catch(() => null)) && await fs.stat(source).catch(() => null)) {
-            await fs.copyFile(source, target);
-        }
-    }
     if (!(await fs.stat(path.join(output, 'stage-vfx/pack-atlas.png')).catch(() => null))) {
         html = html.replace('<html ', '<html data-skill-pack="absent" ');
     }

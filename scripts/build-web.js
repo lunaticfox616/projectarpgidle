@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { buildCss } = require('./build-css');
 const { prepareRelease } = require('./lib/release-bundle');
+const { PRIVATE_PATHS, HAND_PRIVATE_PATHS } = require('./lib/private-paths');
 const { stampGameBuild } = require('./lib/game-build');
 const { markImmutableUrls, stampBootBytes } = require('./lib/immutable-urls');
 const { bundleReleaseScripts } = require('./lib/classic-bundles');
@@ -18,8 +19,10 @@ async function buildWeb() {
     }
     await fs.rm(destination, { recursive: true, force: true });
     await fs.mkdir(destination);
+    // Ignore old private art even on long-lived worktrees. prepareRelease adds only the active skill sheets.
+    const privatePaths = new Set([...PRIVATE_PATHS, ...HAND_PRIVATE_PATHS].map(rel => path.join(root, rel)));
     for (const name of ['assets', 'data', 'js', 'legal', 'vendor', 'cloud-save-config.js', 'changelog.md', 'service-worker.js']) {
-        await fs.cp(path.join(root, name), path.join(destination, name), { recursive: true });
+        await fs.cp(path.join(root, name), path.join(destination, name), { recursive: true, filter: src => !privatePaths.has(src) });
     }
     // 배포마다 달라지는 표식: index.html과 version.json에 같은 값을 적어, 열려 있는 게임이 새 배포를 알아채게 한다(js/app-update-ui.js).
     // Actions에서는 커밋, 그 밖에서는 묶음을 만든 시각이다.

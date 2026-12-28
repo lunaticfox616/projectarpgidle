@@ -5,18 +5,17 @@
  * Hana art, and node_modules was linked by hand):
  *   node_modules  linked to the shared copy (../rignin-next/node_modules, projectarpgidle1/README.md); a junction on Windows.
  *                 Unlink it before deleting the worktree, or deleting empties the shared copy.
- *   private art   the game's private files (scripts/lib/private-paths.js, under assets/), copied from the first sibling worktree
+ *   private art   skill sheets listed in scripts/lib/private-paths.js, copied from the first sibling worktree
  *                 that has them. .gitignore keeps them out of commits.
  * Usage: npm run setup:worktree [-- --from <worktree>]. Makes only what is missing; never overwrites.
  */
 const fs = require('fs');
 const path = require('path');
-const { PRIVATE_PATHS, HAND_PRIVATE_PATHS } = require('./lib/private-paths');
+const { PRIVATE_SKILL_SHEETS } = require('./lib/private-paths');
 
 const ROOT = path.resolve(__dirname, '..');
 const PARENT = path.dirname(ROOT);
 const SHARED_MODULES = path.join(PARENT, 'rignin-next', 'node_modules');
-const GAME_ART = [...PRIVATE_PATHS, ...HAND_PRIVATE_PATHS].filter(rel => rel.startsWith('assets/'));
 
 function fromArgument() {
     const at = process.argv.indexOf('--from');
@@ -53,7 +52,7 @@ function copyArt(rel, candidates) {
 
 const candidates = sources();
 console.log(linkModules(candidates));
-GAME_ART.forEach(rel => console.log(copyArt(rel, candidates)));
+PRIVATE_SKILL_SHEETS.forEach(rel => console.log(copyArt(rel, candidates)));
 // js/ and data/ are build output of modules/ and are not in the repository: a fresh worktree builds them here.
 try { console.log(require('./lib/ensure-modules').ensureModules() ? 'js/, data/: modules/에서 생성' : 'js/, data/: 최신'); }
 catch (error) { console.log(`js/, data/: ${error.message}`); }
