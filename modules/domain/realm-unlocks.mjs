@@ -135,7 +135,7 @@ export class RealmUnlockRules {
             return this.oceanRequirementProgress(source, target);
         }
         if (requirement.kind === 'skyFloor') {
-            const current = this.progress.getClearedSkyTowerFloor(source);
+            const current = source.skyTower?.legacySkyPinnacle ? target : this.progress.getClearedSkyTowerFloor(source);
             return { met: current >= target, current, target, label: `창공의 탑 ${current}/${target}층` };
         }
         return { met: false, current: 0, target, label: '알 수 없는 선행 조건' };

@@ -1,3 +1,4 @@
+import { clearedSkyFloor, skyEntryFloor, skyClimbLimit } from '../common/sky-tower.mjs';
 import { loopFlowClearLoopItemStorage } from './loop-preservation.mjs';
 
 export function loopFlowCloseLoopMap(env, owner) {
@@ -124,12 +125,16 @@ export function loopFlowResetLoopContents(env, owner, kept) {
     owner.timeRift = preservedTimeRift;
     // 제단은 루프마다 비운다(2026-10-20 사용자: 루프를 넘기는 보관함이 되면 안 된다): 올린 장비는 가방처럼 사라지고 제단은 닫힌다
     Object.assign(owner.timeRift, { altarOpen: false, altarUnique: null, altarRare: null, activePressure: null });
+    const cleared = clearedSkyFloor(preservedSkyTower);
+    preservedSkyTower.highestFloor = skyEntryFloor(cleared, skyClimbLimit(owner.season));
+    // 직전 최상층에 머물렀다면 새로 열린 층을 제안한다. 낮은 층 반복 설정은 유지한다.
+    if (preservedSkyTower.currentFloor === cleared && owner.settings?.postLoopMapCompleteAction !== 'repeatZone') {
+        preservedSkyTower.currentFloor = preservedSkyTower.highestFloor;
+    }
+    preservedSkyTower.lastResult = null;
     owner.skyTower = preservedSkyTower;
     owner.ocean = preservedOcean;
     env.deps.forgetOceanAutoDive(owner.ocean);
-    owner.skyTower.loopSeason = Math.max(1, Math.floor(owner.season || 1));
-    owner.skyTower.clearedThisLoop = 0;
-    owner.skyTower.lastResult = null;
     owner.gemEnhanceUnlocked = preservedGemEnhanceUnlocked;
     owner.inTicketBossFight = false;
 }

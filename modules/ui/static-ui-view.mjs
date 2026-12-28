@@ -8,6 +8,7 @@ import { highlightSearchText } from './static-search-highlight.mjs';
 import { showCurrencyCardTooltip } from './static-currency-tooltip.mjs';
 import { performUpdateStaticUI } from './static-frame-render.mjs';
 import { getCraftTargetControlsHtml, getCraftEmptyStateHtml } from './static-craft-panel.mjs';
+import { refreshEquipmentBag } from './static-equipment-panel.mjs';
 import { refuseCraftPickerItem } from './static-picker-frame.mjs';
 
 /** Static screen assembly owns only presentation lifetime; saved state stays with the game domains. */
@@ -19,6 +20,7 @@ export function createStaticUiView(deps) {
     for (const name of ["getCraftOrbUseState","updateSearchFilter","resetSearchFilter","toggleInventoryRarityFilter","toggleAllInventoryRarityFilter","renderRarityFilterChips","refreshAutoSalvagePanel","toggleAutoSalvageRarity","openCraftItemPickerOverlay","closeCraftItemPickerOverlay","selectCraftPickerEquipment","selectCraftPickerInventoryItem","createJewelRangeTooltipHtml","isItemRarityVisible","getGemSearchText","isGemLibraryMatchVisible","highlightSearchText","showCurrencyCardTooltip","performUpdateStaticUI"]) {
         api[name] = (...args) => { if (syncOwner(runtime)) return runtime.handlers[name](...args); };
     }
+    api.refreshEquipmentBag = () => { if (syncOwner(runtime)) refreshEquipmentBag(runtime); };
     api.dispose = () => {
         if (!runtime.active) return;
         runtime.active = false;

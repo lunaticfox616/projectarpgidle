@@ -1,3 +1,19 @@
+import { clearedSkyFloor, skyClimbLimit, skyEntryFloor } from '../common/sky-tower.mjs';
+import { SKY_TOWER_REWARDS } from '../data/sky-tower-limit.mjs';
+
+// 입장 가능 층과 선택한 층은 돌파 기록과 남은 등반권에 맞춘다.
+export function normalizeSkyFloors(tower, limit) {
+    const records = Array.isArray(tower.clearedFloors) ? tower.clearedFloors : [];
+    // Discard impossible records rather than crediting the entire loop budget for a corrupt high floor.
+    const floors = new Set(records.map(Number).filter(n => Number.isSafeInteger(n) && n > 0 && n <= limit));
+    const cleared = clearedSkyFloor({ clearedFloors: [...floors], highestFloor: tower.highestFloor <= limit ? tower.highestFloor : 1 });
+    if (cleared > 0) floors.add(cleared);
+    tower.clearedFloors = [...floors].sort((a, b) => a - b);
+    tower.highestFloor = skyEntryFloor(cleared, limit);
+    const selected = Number(tower.currentFloor);
+    tower.currentFloor = Number.isSafeInteger(selected) ? Math.max(1, Math.min(selected, tower.highestFloor)) : 1;
+}
+
 /** state/sky-tower-progress: native owner; state is read from the supplied current-game port. */
 export class SkyTowerProgressState {
     constructor(deps, data, { progress }) {
@@ -15,12 +31,13 @@ export class SkyTowerProgressState {
 
     createDefaultSkyTowerState() {
         return {
+            climbVersion: 1,
+            legacyFirstClear: false,
+            legacySkyPinnacle: false,
             unlocked: false,
             highestFloor: 1,
             currentFloor: 1,
-            clearedThisLoop: 0,
             clearedFloors: [],
-            loopSeason: 1,
             lastResult: null,
             condensedPower: 0,
             skyStone: { crafted: false, level: 0 },
@@ -52,7 +69,7 @@ export class SkyTowerProgressState {
         });
     }
 
-    getSkyTowerLoopClearLimit() { return 25; }
+    getSkyTowerLoopClearLimit(owner = this.deps.game) { return skyClimbLimit(owner?.season); }
 
     normalizeSkyTowerResult(result, season) {
         if (!result || result.season !== season || !Number.isSafeInteger(result.floor) || result.floor < 1
@@ -63,19 +80,11 @@ export class SkyTowerProgressState {
 
     getSkyStoneMaxLevel() { return 15; }
 
-    getSkyTowerGemBoostMaxLevel() { return 3; }
+    getSkyTowerGemBoostMaxLevel() { return SKY_TOWER_REWARDS.runeCosts.length; }
 
     normalizeFloorProgress(st, currentSeason) {
-        st.highestFloor = Math.max(1, Math.floor(st.highestFloor || 1));
-        st.currentFloor = Math.max(1, Math.min(st.highestFloor, Math.floor(st.currentFloor || 1)));
-        st.loopSeason = Math.max(1, Math.floor(st.loopSeason || currentSeason));
-        if (st.loopSeason !== currentSeason) {
-            st.loopSeason = currentSeason;
-            st.clearedThisLoop = 0;
-        }
+        normalizeSkyFloors(st, skyClimbLimit(currentSeason));
         st.lastResult = this.normalizeSkyTowerResult(st.lastResult, currentSeason);
-        st.clearedThisLoop = Math.max(0, Math.min(this.getSkyTowerLoopClearLimit(), Math.floor(st.clearedThisLoop || 0)));
-        st.clearedFloors = Array.isArray(st.clearedFloors) ? Array.from(new Set(st.clearedFloors.map(v => Math.floor(v || 0)).filter(v => v >= 1))).sort((a, b) => a - b) : [];
         st.condensedPower = Math.max(0, Math.floor(st.condensedPower || 0));
     }
 

@@ -1,4 +1,5 @@
 import { bossLifeRule } from '../data/boss-life.mjs';
+import { selectedSeeds, fightTier } from './atlas-seeds.mjs';
 
 // 후반부 싸움(data/atlas-endgame.js, js/atlas-endgame.js): 그래프 밖의 투기장. 지도 장치 런 · 포털 · 정산은 같은 길을 쓴다.
 export function atlasCoreLateNode(row, kind, name) { return Object.freeze({ id: row.id, kind, region: null, regionIndex: -1, slot: -1, name, tier: row.tier,
@@ -13,9 +14,9 @@ export function atlasCorePosition(env, node) {
 
 /** 등급은 둘이다(개편 2026-11-24). 천문도 등급 1~10: 지도와 그 지도석이 지니고 화면에 보이는 수. 싸움 등급(예전의 1~24): 난이도, 지역
  * 레벨, 전리품이 쓰는 수. 천문도 등급 t의 싸움 등급은 ATLAS.gameTiers[t - 1]에 세계수 씨앗마다 seeds.tierStep을 더한 것(tierCap까지). */
-export function atlasCoreGameTierOf(env, state, chartTier) {
+export function atlasCoreGameTierOf(env, state, chartTier, count = selectedSeeds(state)) {
     const tiers = env.deps.ATLAS.gameTiers, base = tiers[Math.max(1, Math.min(tiers.length, Math.floor(chartTier) || 1)) - 1];
-    return Math.min(env.deps.ATLAS.tierCap, base + state.atlas.seeds * env.deps.ATLAS.seeds.tierStep);
+    return Math.min(env.deps.ATLAS.tierCap, base + count * env.deps.ATLAS.seeds.tierStep);
 }
 
 /** 싸움 등급 g를 넘지 않는 가장 높은 천문도 등급(예전 지도석을 옮길 때, 지도가 아닌 싸움이 지도석을 떨어뜨릴 때). */
@@ -24,14 +25,29 @@ export function atlasCoreChartTierOf(env, gameTier) { return Math.max(1, env.dep
 /** 노드의 보이는 등급: 지도는 천문도 등급, 천문도의 보스 자리는 0(등급은 그 자리가 치르는 싸움의 것), 그 밖의 싸움은 씨앗이 올린 싸움 등급. */
 export function atlasCoreEffectiveTier(env, state, node) {
     if (node.kind === 'map' || node.kind === 'gate') return node.tier;
-    return Math.min(env.deps.ATLAS.tierCap, node.tier + state.atlas.seeds * env.deps.ATLAS.seeds.tierStep);
+    return Math.min(env.deps.ATLAS.tierCap, fightTier(env, node, selectedSeeds(state)));
 }
 
 /** 노드의 싸움 등급. */
-export function atlasCoreGameTier(env, state, node) { return node.kind === 'map' ? atlasCoreGameTierOf(env, state, node.tier) : atlasCoreEffectiveTier(env, state, node); }
+export function atlasCoreGameTier(env, state, node) {
+    if (node.kind === 'map') return atlasCoreGameTierOf(env, state, node.tier);
+    if (node.kind === 'gate') return node.tier;
+    return fightTier(env, node, selectedSeeds(state));
+}
 
 /** 지도석(또는 열린 지도의 지도)의 싸움 등급: 지도 노드의 지도석은 천문도 등급을 지니고, 기억 싸움과 지도가 아닌 싸움의 것은 싸움 등급을 지닌다. */
-export function atlasCoreMapGameTier(env, state, map) { return atlasCoreIsMapStone(env, map) && !map.memory ? atlasCoreGameTierOf(env, state, map.tier) : map.tier; }
+export function atlasCoreMapGameTier(env, state, map) {
+    if (map.memory) return map.tier;
+    const run = state.atlas.run;
+    const live = run?.map === map;
+    const count = live ? run.appliedSeeds ?? state.atlas.seeds : selectedSeeds(state);
+    if (atlasCoreIsMapStone(env, map)) return atlasCoreGameTierOf(env, state, map.tier, count);
+    const node = env.BY_ID.get(map.node);
+    // A stashed guardian key may have dropped at a different seed count. Keep the key intact for refunds.
+    if (node?.kind === 'guardian' && (!live || run.appliedSeeds != null))
+        return Math.min(env.deps.ATLAS.tierCap, fightTier(env, node, count));
+    return map.tier;
+}
 
 export function atlasCoreHasTickets(env, state) { return env.deps.ATLAS.pinnacle.tickets.every(key => (state.currencies[key] || 0) >= 1); }
 
@@ -104,5 +120,5 @@ export function atlasCoreBestTier(env, state) { return Math.max(0, ...state.atla
 /** That tier as a game tier, 0 with no map done (the auction's atlas lots roll at it). */
 export function atlasCoreBestGameTier(env, state) {
     const best = atlasCoreBestTier(env, state);
-    return best ? atlasCoreGameTierOf(env, state, best) : 0;
+    return best ? atlasCoreGameTierOf(env, state, best, state.atlas.seeds) : 0;
 }

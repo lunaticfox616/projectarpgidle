@@ -130,7 +130,7 @@ export function gateCardHtml(runtime, gate) {
     const fight = runtime.deps.atlas.node(gate.fight), kind = gateKind(runtime, gate), status = runtime.deps.atlas.status(runtime.deps.game, gate.id);
     const head = { lead: kind ? `<b class="as-kind">${esc(runtime, runtime.deps._t(kind))}</b>` : '', name: gate.name, plate: plateHtml(runtime, status), sub: [whereOf(runtime, gate)] };
     return `<section class="as-card as-pick pick-gate side-${gate.side}" aria-label="${esc(runtime, runtime.deps._t(gate.name))}">${headHtml(runtime, head)}
-            <div class="as-card-body"><div class="as-stats"><div class="as-stat as-foe">${icon(runtime, 'skull')}<small>${esc(runtime, runtime.deps._t('상대'))}</small><b>${esc(runtime, runtime.deps._t(fight.boss))}</b></div>${statHtml(runtime, 'rift', '포털', [runtime.deps.ATLAS.portals, runtime.deps.ATLAS.portals])}</div>
+            <div class="as-card-body"><div class="as-stats"><div class="as-stat as-foe">${icon(runtime, 'skull')}<small>${esc(runtime, runtime.deps._t('상대'))}</small><b>${esc(runtime, runtime.deps._t(fight.boss))} ${esc(runtime, runtime.deps._t('{tier}등급', { tier: runtime.deps.atlas.gameTier(runtime.deps.game, fight) }))}</b></div>${statHtml(runtime, 'rift', '포털', [runtime.deps.ATLAS.portals, runtime.deps.ATLAS.portals])}</div>
             ${keysHtml(runtime, gate)}${gateCostHtml(runtime, gate)}</div></section>`;
 }
 

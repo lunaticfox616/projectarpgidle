@@ -30,7 +30,6 @@ const deps = {
     get hasGridCell() { return hasGridCell; },
     get getGridUnitDistance() { return getGridUnitDistance; },
     get COMBAT_GRID_CONFIG() { return COMBAT_GRID_CONFIG; },
-    get isSkyTowerAtRewardLimit() { return isSkyTowerAtRewardLimit; },
     get isBeehiveRunLockedForMapTravel() { return isBeehiveRunLockedForMapTravel; },
     get reconcileBeehiveRunState() { return typeof reconcileBeehiveRunState === 'undefined' ? undefined : reconcileBeehiveRunState; },
     get isCombatProgressStopped() { return isCombatProgressStopped; },

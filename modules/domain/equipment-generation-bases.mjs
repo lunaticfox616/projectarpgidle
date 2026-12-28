@@ -1,3 +1,4 @@
+import { realmSteps } from '../common/realm-progression.mjs';
 import { gearRerollExplicitMods } from './equipment-generation-rerolls.mjs';
 
 export function gearChooseItemBase(env, slot, zoneTier, zone, weaponCategory) {
@@ -10,7 +11,8 @@ export function gearChooseItemBase(env, slot, zoneTier, zone, weaponCategory) {
     });
     if (candidates.length === 0) candidates = env.deps.BASE_ITEM_DB.filter(base => base.slot === slot && !base.realmBase && !base.dropOnly);
     candidates = env.deps.keepWeaponCategoryBases(candidates, weaponCategory);
-    let weights = candidates.map(base => env.deps.getBaseDropWeight(base, zoneTier));
+    const specialty = 1 + 0.1 * realmSteps(zone);
+    const weights = candidates.map(base => env.deps.getBaseDropWeight(base, zoneTier) * (base.realmBase ? specialty : 1));
     let totalWeight = weights.reduce((sum, w) => sum + w, 0);
     if (totalWeight <= 0) return env.deps.rndChoice(candidates);
     let roll = Math.random() * totalWeight;

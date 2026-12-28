@@ -17,6 +17,7 @@ export function setManualArrange(runtime, enabled, moveFocus = true) {
     done.hidden = !enabled;
     if (!moveFocus) return;
     focus(runtime, null);
+    runtime.deps.updateStaticUI();
     (enabled ? done : menu.querySelector('summary'))?.focus({ preventScroll: true });
 }
 

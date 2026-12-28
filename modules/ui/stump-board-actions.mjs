@@ -35,11 +35,11 @@ export function selectStumpItem(runtime, id) {
 }
 
 export function beginStumpGuideView(runtime, owner = runtime.state.owner) {
-    const previous = { frameView: runtime.state.frameView, rightView: runtime.state.rightView, storagePage: runtime.state.storagePage, stateFilter: runtime.state.stateFilter, colorFilter: runtime.state.colorFilter };
+    const { frameView, rightView, storagePage, stateFilter, colorFilter, kindFilter } = runtime.state;
     runtime.state.frameView = 'box';
     runtime.state.rightView = 'storage';
     runtime.state.storagePage = 0;
-    runtime.state.stateFilter = runtime.state.colorFilter = 'all';
+    runtime.state.kindFilter = runtime.state.stateFilter = runtime.state.colorFilter = 'all';
     selectStumpItem(runtime, null);
     return () => {
         if (!runtime.active || owner !== runtime.deps.game) return;
@@ -49,7 +49,7 @@ export function beginStumpGuideView(runtime, owner = runtime.state.owner) {
         runtime.state.compareOpen = false;
         runtime.state.comparedId = runtime.state.selectedId = runtime.state.selectedCell = null;
         runtime.state.lastSignature = '';
-        ({ frameView: runtime.state.frameView, rightView: runtime.state.rightView, storagePage: runtime.state.storagePage, stateFilter: runtime.state.stateFilter, colorFilter: runtime.state.colorFilter } = previous);
+        Object.assign(runtime.state, { frameView, rightView, storagePage, stateFilter, colorFilter, kindFilter });
     };
 }
 

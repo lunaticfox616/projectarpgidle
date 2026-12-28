@@ -40,7 +40,7 @@ export class RealmDifficulty {
     getUnderworldGravityActionMultiplier(floor, reductionPct) {
         let safeFloor = Math.max(1, Math.floor(Number(floor) || 1));
         let reduction = Math.max(0, Math.min(75, Number(reductionPct) || 0)) / 100;
-        let baseSlow = Math.min(0.75, 0.12 + Math.max(0, safeFloor - 1) * 0.018) * (1 - reduction);
+        let baseSlow = Math.min(0.55, 0.12 + Math.max(0, safeFloor - 1) * 0.012) * (1 - reduction);
         let deepFloors = Math.max(0, safeFloor - this.deps.UNDERWORLD_DIFFICULTY_CONFIG.deepDamageThroughFloor);
         let deepMultiplier = Math.pow(1 - this.deps.UNDERWORLD_DIFFICULTY_CONFIG.gravityActionLossPerFloorAfterDeep, deepFloors);
         return Math.max(0.0001, (1 - baseSlow) * deepMultiplier);
@@ -155,7 +155,16 @@ export class RealmDifficulty {
         let depth = Math.max(1, Math.floor(zone.depth || this.getAbyssDepthFromZoneId(zone.id) || 1));
         // 난이도는 그 층의 깊이만 따른다(2026-10-11): 예전에는 심화층(21+)에 지난 루프의 기록(game.abyssEndlessDepth)을 겹쳐 읽어
         // "혼돈 심화 21"이 기록한 최고 층의 난이도로 나왔다. 층마다 제 지역 id가 있어 기록을 겹칠 까닭이 없다.
-        return this.getChaosDepthScales(depth);
+        const scale = this.getChaosDepthScales(Math.min(50, depth));
+        const progress = Math.min(1, Math.max(0, depth - 20) / 60);
+        // 50층 이후 지수 폭증을 막고 보상은 80층에서 멈춘다. 지도와 시간 균열에는 적용하지 않는다.
+        const extra = Math.max(0, depth - 50);
+        scale.hpMul *= 1 + extra * 0.045;
+        scale.dmgMul *= 1 + extra * 0.018;
+        scale.expMul += progress * 0.3;
+        scale.dropMul += progress * 0.18;
+        scale.bossExtraCurrencyChance = progress * 0.15;
+        return scale;
     }
 
     getContentDropRateMultiplier(zone) {

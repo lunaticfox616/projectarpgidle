@@ -1,3 +1,4 @@
+import { clearedSkyFloor, skyClimbLimit } from '../common/sky-tower.mjs';
 import { optionalIncidents } from '../data/field-incidents.mjs';
 // Projection generates each reward afresh; only measured combat pace is carried forward.
 const PACK_KINDS = ['boss', 'encounter', 'elite', 'ordinary'];
@@ -10,11 +11,24 @@ export class ReplayProjection {
         this.rules = rules;
     }
 
+    // 도전 구역에 들어가도 같은 본 지도를 측정한다. 이미 진행 중인 지도에서 시작한 정산도 동일하다.
+    measuredRun(state) {
+        const run = this.deps.actExplorationState.current(state);
+        return run?.home?.main || run;
+    }
+
     projectionZoneKey(state) {
         const zone = this.deps.getZone(state.currentZoneId);
         if (!zone) return String(state.currentZoneId);
-        if (zone.type === 'atlasMap') return `atlas|${state.atlas && state.atlas.run ? state.atlas.run.map.tier : 'closed'}`;
-        return `${zone.id}|${zone.name}|${zone.tier}`;
+        if (zone.type === 'atlasMap') {
+            const map = state.atlas?.run?.map;
+            if (!map) return 'atlas|closed';
+            // 같은 등급이라도 씨앗, 위험 보정, 탐색 방식이 다르면 다시 잰다. 소수점 난수나 지침 UID로 쪼개지 않는다.
+            const danger = Math.ceil((zone.mapHpMul * zone.mapDamageMul - 1) * 2);
+            return JSON.stringify(['atlas', zone.atlasTier, state.atlas.run.appliedSeeds, map.tier, map.rarity, danger, zone.memoryTier,
+                !!state.atlas.run.board, state.actExploration?.mode, state.settings.actExplorationMode]);
+        }
+        return `${zone.id}|${zone.name}|${zone.tier}|${zone.floor || 0}|${state.actExploration?.mode}`;
     }
 
     /** A fight or rule the projection does not model: an entry-ticket boss, the woodsman, a void rift, a hunt that stops at the map's end. */
@@ -47,8 +61,16 @@ export class ReplayProjection {
 
     isProjectionEligible(state) {
         const zone = this.deps.getZone(state.currentZoneId);
-        if (!zone || !this.deps.rules.zoneTypes.includes(zone.type) || !this.deps.actExplorationState.current(state)) return false;
+        if (!zone || !this.deps.actExplorationState.current(state)) return false;
+        if (!this.deps.rules.zoneTypes.includes(zone.type) && !this.repeatingFloor(state, zone)) return false;
         return !this.isProjectionHeldBack(state) && !this.isProjectionStopped(state);
+    }
+
+    // 창공 등반을 소진하면 설정을 바꾸지 않아도 현재 층에서 사냥이 반복된다.
+    repeatingFloor(state, zone) {
+        if (zone.type === 'skyTower' && clearedSkyFloor(state.skyTower) >= skyClimbLimit(state.season)) return state.settings.mapCompleteAction !== 'stop';
+        return state.settings.mapCompleteAction === 'repeatZone'
+            && ['labyrinth', 'chaosRealm', 'underworld', 'skyTower'].includes(zone.type) && zone.floor >= 1;
     }
 
     // ------------------------------------------------------------------ measuring the real part
@@ -142,16 +164,23 @@ export class ReplayProjection {
 
     /** Newest first: every cycle at the hero's newest level, and older ones only while too few or too short were measured. A hero
      * that grows (the first hour of a loop levels every minute) is projected at its newest pace, a steady one on every cycle. */
-    selectCalibrationCycles(cycles) {
+    selectCalibrationCycles(cycles, requireClears) {
         const picked = [], newest = cycles.length ? cycles[cycles.length - 1].level : 0;
         let measuredMs = 0;
         for (let index = cycles.length - 1; index >= 0; index--) {
+            // 같은 층의 실패 전 표본은 버리고, 이후 연속 완주한 판만 다시 쓴다.
+            if (requireClears && !this.clearedFloor(cycles[index])) break;
             const enough = picked.length >= this.deps.rules.minCycles && measuredMs >= this.deps.rules.minMeasuredMs;
             if (enough && cycles[index].level < newest) break;
             picked.push(cycles[index]);
             measuredMs += cycles[index].ms;
         }
         return { cycles: picked, measuredMs, level: newest };
+    }
+
+    clearedFloor(cycle) {
+        const bosses = cycle.packs.filter(row => row.kind === 'boss' && row.size > 0);
+        return !cycle.deaths && bosses.length > 0 && bosses.every(row => row.killed === row.size);
     }
 
     /** Mean map time and life killed per map. A cycle from an older level counts half as much per level behind the newest: a
@@ -168,8 +197,8 @@ export class ReplayProjection {
     }
 
     /** Pace only: never a reward. Null until the zone has enough whole cycles, and enough time in them. */
-    readProjectionCalibration(log, key) {
-        const { cycles, measuredMs, level } = this.selectCalibrationCycles(log.closed.filter(cycle => cycle.key === key && cycle.ms > 0));
+    readProjectionCalibration(log, key, requireClears) {
+        const { cycles, measuredMs, level } = this.selectCalibrationCycles(log.closed.filter(cycle => cycle.key === key && cycle.ms > 0), requireClears);
         if (cycles.length < this.deps.rules.minCycles || measuredMs < this.deps.rules.minMeasuredMs) return null;
         const packs = this.readProjectionPackModel(cycles);
         return { key, level, ...this.readProjectionPace(cycles, level), packs, objects: this.readProjectionObjectRates(cycles, packs),
@@ -179,17 +208,24 @@ export class ReplayProjection {
     /** Every whole cycle of the zone so far, so a cycle measured again during the projection refines the pace. */
     readyProjectionCalibration(log, state, realMs) {
         if (realMs < this.deps.rules.minRealMs || !this.isProjectionEligible(state)) return null;
-        const key = this.projectionZoneKey(state), calibration = this.readProjectionCalibration(log, key);
-        if (calibration) log.cache.set(key, calibration);
-        return log.cache.get(key) || null;
+        const zone = this.deps.getZone(state.currentZoneId), key = this.projectionZoneKey(state);
+        const repeat = this.repeatingFloor(state, zone);
+        const calibration = this.readProjectionCalibration(log, key, repeat);
+        if (!calibration || (zone.type === 'atlasMap' && !calibration.packs.boss?.full)) {
+            log.cache.delete(key);
+            log.steady = 0;
+            return null;
+        }
+        log.cache.set(key, calibration);
+        return calibration;
     }
 
     /** advanceCombatReplay calls this after every real tick. A run that was not there before closes the last cycle and opens a
      * new one; returns true when the projection takes over at this map's start, so the real slice stops exactly here. A cycle
      * due to be measured is measured first: taking over here would hand it straight back (no progress, 0.1 s per round trip). */
     observeReplayCycle(replay, state) {
-        const log = replay.projection, run = log ? this.deps.actExplorationState.current(state) : null;
-        if (!run || run.arrival || run === log.run) return false;
+        const log = replay.projection, run = log ? this.measuredRun(state) : null;
+        if (!run || run.arrival || run === log.run || state.actExploration?.source?.pocket) return false;
         this.closeProjectionCycle(log, state, replay.processedMs);
         log.run = run;
         log.open = this.openProjectionCycle(run, state, replay.processedMs);
@@ -296,6 +332,7 @@ export class ReplayProjection {
         replay.simulatedNow = this.owner.game.combatTimeMs;
         replay.processedMs += ms;
         replay.projection.projectedMs += ms;
+        replay.projection.lastProjectionMs = replay.processedMs;
         replay.projection.sinceMeasureMs += ms;
     }
 
@@ -334,7 +371,7 @@ export class ReplayProjection {
     handBackProjection(log, where) {
         log.active = null;
         log.open = null;
-        log.run = where === 'start' ? null : this.deps.actExplorationState.current(this.owner.game);
+        log.run = where === 'start' ? null : this.measuredRun(this.owner.game);
     }
 
     /** Projected maps for one slice, on the replay's own state like advanceCombatReplay. */
@@ -366,28 +403,28 @@ export class ReplayProjection {
     /** The settlement path (js/ui.js) projects; the diagnostic simulateBackgroundCombat stays fully real. The map running when
      * the player left is never measured: it may be a boss about to fall. */
     attachReplayProjection(replay) {
-        replay.projection = { run: this.deps.actExplorationState.current(replay.game), open: null, closed: [], cache: new Map(),
-            active: null, fresh: false, projectedMs: 0, sinceMeasureMs: 0, steady: 0, held: false, cutMs: 0 };
+        replay.projection = { run: this.measuredRun(replay.game), open: null, closed: [], cache: new Map(),
+            active: null, fresh: false, projectedMs: 0, lastProjectionMs: 0, sinceMeasureMs: 0, steady: 0, held: false, cutMs: 0 };
         return replay;
     }
 
     /** Real combat the projection never took over: a push through zones it clears at once repeats the zone it is in after
      * realHoldMs (the settlement restores the player's own setting), so that zone is measured and projected; anything still
-     * real at realCapMs (a zone type it does not model, a map that never ends) stops there and the result says so. */
+     * real for a continuous realCapMs (a zone type it does not model, a map that never ends) stops there and the result says so. */
     limitLongRealCombat(replay) {
         const log = replay.projection, realMs = replay.processedMs - log.projectedMs, settings = replay.game.settings;
         if (realMs >= this.deps.rules.realHoldMs && !log.held && !['repeatZone', 'stop'].includes(settings.mapCompleteAction) && this.isHoldUseful(replay.game)) {
             settings.mapCompleteAction = 'repeatZone';
             log.held = true;
         }
-        if (realMs < this.deps.rules.realCapMs) return;
+        // 해금 사건이나 재측정으로 간헐적으로 돌아온 실제 전투는 이전 표본 시간과 누적해서 자르지 않는다.
+        if (replay.processedMs - log.lastProjectionMs < this.deps.rules.realCapMs) return;
         log.cutMs += replay.elapsedMs - replay.processedMs;
         replay.skippedMs += replay.elapsedMs - replay.processedMs;
         replay.elapsedMs = replay.processedMs;
     }
 
-    /** The hold only helps in a zone the projection models (or before any zone): the labyrinth, the underworld and the other floor
-     * contents are never projected, so holding them only stopped their climb at realHoldMs. */
+    /** The hold only helps in a zone the projection models (or before any zone): automatic floor climbs must not be converted to repeat farming. */
     isHoldUseful(state) {
         const type = (this.deps.getZone(state.currentZoneId) || {}).type;
         return !type || this.deps.rules.zoneTypes.includes(type);

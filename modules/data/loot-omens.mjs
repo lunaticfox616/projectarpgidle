@@ -38,7 +38,7 @@ const LOOT_OMENS = Object.freeze({
         { id: 'hive', name: '벌집 향기', note: '꽃가루와 벌집 재료가 나옵니다', kind: 'drops', weight: 6, tone: '#ffd25e', drops: Object.freeze([
             ['pollen', 10, 3], ['beeswax', 4], ['venomStinger', 2], ['hiveKey', 0.6], ['enchantedHoney', 0.3]]) },
         { id: 'sky', name: '별똥 비', note: '창공의 정수와 각성 잔향이 나옵니다', kind: 'drops', weight: 6, tone: '#8fd3ff', drops: Object.freeze([
-            ['skyEssence', 10], ['condensedSkyPower', 2], ['awakenedEcho', 1.2]]) },
+            ['skyEssence', 12], ['awakenedEcho', 1.2]]) },
         // 물리 꽃 묶음(2026-11-04): 씨앗과 룬 강화 재료.
         { id: 'seeds', name: '씨앗 비', note: '그루터기 함 씨앗이 자주 나옵니다', kind: 'drops', weight: 5, tone: '#c9a27a', drops: Object.freeze([
             ['@seed', 1]]) },
@@ -116,7 +116,7 @@ const LOOT_OMENS = Object.freeze({
         jackpot: Object.freeze(['fairyRing', 'ouroboros', 'memoryImprint']),
         great: Object.freeze(['goldenRule', 'burningEmberBranch', 'enchantedHoney', 'abyssCatalyst', 'beastKeyCerberus', 'rivalKey', 'radiantSealShard',
             'omenPruning', 'omenCompost', 'omenWeave', 'omenPyre', 'omenHunger']),
-        good: Object.freeze(['sapBud', 'fossilPrimal', 'fossilAncientPrimal', 'fossilPrimordial', 'fossilAbyssal', 'awakenedEcho', 'condensedSkyPower',
+        good: Object.freeze(['sapBud', 'fossilPrimal', 'fossilAncientPrimal', 'fossilPrimordial', 'fossilAbyssal', 'awakenedEcho', 'skyEssence',
             'chaosKey', 'coreKey', 'strongSealShard', 'underGold', 'venomStinger', 'hiveKey', 'pruningShears', 'trialKey3', 'bossKeyFlame', 'bossKeyFrost',
             'bossKeyStorm'])
     })

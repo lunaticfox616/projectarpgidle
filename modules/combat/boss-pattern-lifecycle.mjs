@@ -3,6 +3,8 @@ import { OWN_PATTERN_MODES, BOSS_PATTERN_NAMES } from './boss-pattern-values.mjs
 import { bossBuildPatternState } from './boss-pattern-states.mjs';
 import { bossNoteBossSpecial } from './boss-special-plan.mjs';
 import { BOSS_ATTACK_IMPACT_DELAY_MS } from './core-values.mjs';
+import { rememberAncient } from './ancient-floor.mjs';
+import { ancientPreview } from './ancient-patterns.mjs';
 import { signaturePreview } from './atlas-signature.mjs';
 import { phaseStrikePreview } from './boss-strikes.mjs';
 
@@ -12,7 +14,7 @@ export function bossGetOwnPatternState(env, mode, enemy, attackNumber) {
             return typeof env.deps.cosmosBossPattern === 'function' ? env.deps.cosmosBossPattern(enemy.cosmosBossId, attackNumber) : null;
         }
         const plan=env.deps.authoredAtlas?.patternState(enemy.apexMechanic,attackNumber,enemy.graftMechanic);
-        return signaturePreview(enemy,plan,env.deps._t);
+        return signaturePreview(enemy,ancientPreview(enemy,plan,env.deps._t),env.deps._t);
     }
 
 export function bossAuthoredBossPattern(env, enemy, attackNumber) { return env.deps.bossMoves.observer.pattern(enemy, attackNumber) || env.deps.bossMoves.shiftPattern(enemy, attackNumber); }
@@ -48,6 +50,7 @@ export function bossConsumeBossPatternAttack(env, enemy) {
         bossNoteBossSpecial(enemy, state);
         env.deps.enemyAttackRules.cerberusAttack(enemy, state);
         env.deps.bossMoves.plan(state, enemy); // the special lands over time: shots, a beam, bursts one after another (js/boss-moves.js)
+        rememberAncient(enemy,state);
         const recovery = bossRecoveryOf(state);
         if (recovery) {
             const impactDelay = state.move ? state.move.stages.at(-1).ms : BOSS_ATTACK_IMPACT_DELAY_MS;

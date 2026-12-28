@@ -1,3 +1,4 @@
+import { realmLife, realmHit } from '../common/realm-progression.mjs';
 import { UNDERWORLD_ENTRY_BENCHMARK_HP_MULTIPLIER, UNDERWORLD_ENTRY_BENCHMARK_DAMAGE_MULTIPLIER, ENTRY_BOSS_EASING } from '../data/enemy-entry-tuning.mjs';
 
 export function buildIsUnderworldEntryBenchmark(zone) {
@@ -7,12 +8,16 @@ export function buildIsUnderworldEntryBenchmark(zone) {
 export function buildGetDifficultyBenchmarkProfile(zone) {
     const benchmark = String(zone && zone.difficultyBenchmark || '');
     if (benchmark === 'rival31') return { hp: 1, damage: 1, attackRate: 1, clearTimeSec: 30 };
-    if (benchmark === 'underworld1') return { hp: 5, damage: 0.78, attackRate: 0.76, clearTimeSec: 24 };
-    if (benchmark === 'underworld30') return { hp: 5 * (1 + 29 * 0.045), damage: 0.78, attackRate: 0.76, clearTimeSec: 30 };
-    if (benchmark === 'ocean1000') return { hp: 5 * (1 + 10 * 0.05), damage: 1, attackRate: 1, clearTimeSec: 30 };
-    if (benchmark === 'sky30') return { hp: 4.2 * (1 + 29 * 0.035), damage: 1.08, attackRate: 1.05, clearTimeSec: 30 };
+    if (benchmark === 'underworld1') return floorBenchmark({ type: 'underworld', floor: 1 }, 0.78, 0.76, 24);
+    if (benchmark === 'underworld30') return floorBenchmark({ type: 'underworld', floor: 30 }, 0.78, 0.76, 30);
+    if (benchmark === 'ocean1000') return floorBenchmark({ type: 'oceanDepth', depthTier: 10 }, 1, 1, 30);
+    if (benchmark === 'sky30') return floorBenchmark({ type: 'skyTower', floor: 30 }, 1.08, 1.05, 30);
     if (benchmark === 'cosmosFinal') return { hp: 1, damage: 1, attackRate: 1, clearTimeSec: 45 };
     return null;
+}
+
+function floorBenchmark(zone, damage, attackRate, clearTimeSec) {
+    return { hp: realmLife(zone), damage: damage * realmHit(zone), attackRate, clearTimeSec };
 }
 
 /** A boss's entry easing: the underworld entry benchmark's own, else its floor's in ENTRY_BOSS_EASING (the underworld's floor 1, the sky
@@ -42,15 +47,9 @@ export function buildGetUnderworldEnemyDamageMultiplier(env, zone) {
 export function buildResolveMapEstimateContentScale(env, zone) {
     const benchmark = buildGetDifficultyBenchmarkProfile(zone);
     if (benchmark) return benchmarkContentScale(zone, benchmark);
-    let scale = { hp: 1, damage: 1, clearTimeSec: 24 };
-    let floor = Math.max(1, Math.floor(Number(zone.floor) || 1));
+    const scale = { hp: realmLife(zone), damage: 1, clearTimeSec: 24 };
     if (zone.type === 'act') scale.clearTimeSec = 18;
-    if (zone.type === 'chaosRealm') scale.hp = 5 * (1 + (floor - 1) * 0.06);
-    if (zone.type === 'underworld') {
-        scale.hp = 5 * (1 + (floor - 1) * 0.045);
-        scale.damage = 0.78 * buildGetUnderworldEnemyDamageMultiplier(env, zone);
-    }
-    if (zone.type === 'oceanDepth') scale.hp = 5 * (1 + Math.max(0, Math.floor(zone.depthTier || 0)) * 0.05);
+    if (zone.type === 'underworld') scale.damage = 0.78 * buildGetUnderworldEnemyDamageMultiplier(env, zone);
     applyChallengeEstimateScale(env, zone, scale);
     return scale;
 }

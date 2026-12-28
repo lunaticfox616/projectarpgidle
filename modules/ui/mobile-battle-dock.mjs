@@ -47,6 +47,8 @@ function dockTarget(deps) {
     const document = deps.document;
     if (!deps.display.matches('(max-width: 1080px)')) return { context: '', anchor: null };
     if (document.querySelector('#tab-guide.active')) return { context: 'guide', anchor: null };
+    const stump = document.querySelector('#tab-stump.active .stump-title-row');
+    if (stump) return { context: 'stump', anchor: stump };
     const workshop = document.querySelector('#tab-map.active #map-tab-fishing.active #fishing-workshop[data-mobile-selected="true"] #fishing-battle-preview');
     if (workshop) return { context: 'fishing', anchor: workshop };
     const title = deps.display.matches('(orientation: landscape) and (max-height: 600px)')
@@ -64,7 +66,7 @@ export function dockBattlePreview(deps, host) {
     syncContext(deps, host, dock.context);
     const docked = !!dock.anchor && (dock.context === 'fishing' || host.classList.contains('is-collapsed'));
     host.classList.toggle('is-tree-docked', docked && dock.context === 'tree');
-    host.classList.toggle('is-panel-docked', docked && ['craft','runes'].includes(dock.context));
+    host.classList.toggle('is-panel-docked', docked && ['craft','runes','stump'].includes(dock.context));
     host.classList.toggle('is-map-docked', docked && dock.context === 'world');
     host.classList.toggle('is-workshop-docked', docked && dock.context === 'fishing');
     const parent = docked ? dock.anchor : deps.document.body;

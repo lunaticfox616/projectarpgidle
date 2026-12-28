@@ -93,7 +93,7 @@ export function sourcesHtml(runtime, fight) {
 /** One fight: who and where, the offering (have/need) and where its missing parts come from, the unlock condition and the
 * challenge. block: why nothing can depart now (an open map, another content's run), said once above the cards. */
 export function fightHtml(runtime, fight, block) {
-    const row = fight.row, tier = runtime.deps.atlas.effectiveTier(runtime.deps.game, runtime.deps.atlas.node(row.id)), why = fight.reason || block, [who, where] = titleOf(runtime, row);
+    const row = fight.row, tier = runtime.deps.atlas.gameTier(runtime.deps.game, runtime.deps.atlas.node(row.id)), why = fight.reason || block, [who, where] = titleOf(runtime, row);
     const lockId = `atlas-late-lock-${row.id}`;
     const { _t, escapeHTML } = runtime.deps;
     return `<div class="atlas-late-card${why ? '' : ' is-ready'}${fight.unlocked ? '' : ' is-locked'}" data-atlas-fight="${row.id}" tabindex="-1">
@@ -203,4 +203,8 @@ export function ready(runtime, fight, block) { return !(fight.reason || block); 
 
 export function titleOf(runtime, row) { return row.kind === 'league' ? [row.boss, row.name] : [row.stages[0].name, row.domain]; }
 
-export function powerHtml(runtime, row, tier) { return (0, runtime.deps.buildMapPowerEstimateHtml)(runtime.deps.atlas.preview(runtime.deps.game, runtime.deps.atlasMaps.create(row.id, tier, 'normal', () => 0))); }
+export function powerHtml(runtime, row, tier) {
+    const { atlas, atlasMaps, game, ATLAS, buildMapPowerEstimateHtml } = runtime.deps;
+    const map = atlasMaps.create(row.id, Math.min(tier, ATLAS.tierCap), 'normal', () => 0);
+    return buildMapPowerEstimateHtml(atlas.preview(game, map));
+}

@@ -27,7 +27,7 @@ export function initializeStumpSelection(runtime) {
     Object.assign(runtime.state, {
         owner: runtime.deps.game, selectedId: null, selectedCell: null,
         moreTab: 'harvest', colorFilter: 'all', lastSignature: '',
-        placement: null, placementKey: '', storageSort: 'manual', stateFilter: 'all',
+        placement: null, placementKey: '', kindFilter: 'all', replacement: null, storageSort: 'manual', stateFilter: 'all',
         compareOpen: false, comparedId: null, frameView: 'box', summaryOpen: false,
         moreOpen: false, storagePage: 0, rightView: 'storage', firstClickFree: true
     });

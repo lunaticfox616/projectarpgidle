@@ -190,7 +190,7 @@ export function renderGemEnhanceTargetCard(runtime, name, selected, stats) {
 export function renderGemResourceStrip(runtime, activeGem, condensedPower) {
     let root = runtime.deps.document.getElementById('ui-gem-resource-strip');
     if (!root) return;
-    root.innerHTML = `<div><span>${(0, runtime.deps._t)('군주의 핵')}</span><strong>${runtime.deps.game.currencies.bossCore || 0}</strong></div><div><span>${(0, runtime.deps._t)('창공의 정수')}</span><strong>${runtime.deps.game.currencies.skyEssence || 0}</strong></div><div><span>${(0, runtime.deps._t)('응축 창공')}</span><strong>${Math.floor(condensedPower || 0)}</strong></div><div><span>${(0, runtime.deps._t)('각성 잔향')}</span><strong>${runtime.deps.game.currencies.awakenedEcho || 0}</strong></div><div><span>${(0, runtime.deps._t)('고른 룬')}</span><strong>${!activeGem ? (0, runtime.deps._t)('없음') : activeGem.awakened ? (0, runtime.deps._t)('각성') : (0, runtime.deps._t)('각성 전')}</strong></div>`;
+    root.innerHTML = `<div><span>${(0, runtime.deps._t)('군주의 핵')}</span><strong>${runtime.deps.game.currencies.bossCore || 0}</strong></div><div><span>${(0, runtime.deps._t)('창공의 정수')}</span><strong>${runtime.deps.game.currencies.skyEssence || 0}</strong></div><div><span>${(0, runtime.deps._t)('창공의 힘')}</span><strong>${Math.floor(condensedPower || 0)}</strong></div><div><span>${(0, runtime.deps._t)('각성 잔향')}</span><strong>${runtime.deps.game.currencies.awakenedEcho || 0}</strong></div><div><span>${(0, runtime.deps._t)('고른 룬')}</span><strong>${!activeGem ? (0, runtime.deps._t)('없음') : activeGem.awakened ? (0, runtime.deps._t)('각성') : (0, runtime.deps._t)('각성 전')}</strong></div>`;
 }
 
 export function bindGemEngraveSlotControls(runtime, root) {

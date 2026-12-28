@@ -277,7 +277,7 @@ const KNITTING = (() => {
             reward: { currencies: [['magicBud', 6], ['sapBud', 1]] }, label: '마법의 새싹 6개와 수액 봉오리 1개' },
         // 창공의 탑
         { id: 'cloud-thread', name: "구름 건지는 그물", grade: 4, set: 6, source: { types: ['skyTower'] }, homes: ['type:skyTower'], unlocks: ['sky'], found: '창공의 탑',
-            reward: { currencies: [['condensedSkyPower', 1]] }, label: '응축된 창공의 정수 1개' },
+            reward: { currencies: [['condensedSkyPower', 1]] }, label: '응축된 창공의 힘 1개' },
         { id: 'sky-shelf', yarnOut: false, name: "깃털 책갈피", grade: 4, set: 5, source: { types: ['skyTower'], boss: true }, homes: [], unlocks: ['sky'], found: '창공의 탑 보스',
             reward: { uniquePool: 'skyTower', tier: 18 }, label: '창공의 탑 전용 고유 장비 1개' },
         // 경계 너머 (루프 31부터)

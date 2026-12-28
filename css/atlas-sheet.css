@@ -168,7 +168,9 @@
 #ui-atlas .as-stat.is-changed{border-color:#6b5434}
 #ui-atlas .as-stat.is-changed b{color:#ffe39a}
 #ui-atlas .as-stats:has(>.as-foe){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
-#ui-atlas .as-foe b{display:block;overflow:hidden;text-overflow:ellipsis}
+#ui-atlas .as-stats:has(>.as-foe) .as-stat{height:auto;min-height:34px}
+#ui-atlas .as-foe{grid-template-rows:16px auto}
+#ui-atlas .as-foe b{display:block;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 #ui-atlas .as-foe .as-icon .f{fill:#d6c3a0}
 #ui-atlas .as-portals b .as-pips{margin-right:4px}
 #ui-atlas .as-pips{display:inline-flex;gap:4px;align-items:center}

@@ -1,7 +1,7 @@
+import { realmSteps } from '../common/realm-progression.mjs';
 
 
-/** 고유는 자기 등급(최대 20)이다. 17등급 이상 고유는 아틀라스와 우주계에서만 나오고, 그곳의 희귀 장비도 20까지 간다(2026-10-09:
- * 예전에는 옵션 등급 정규화의 상한 10에 걸려 20등급 고유가 "등급 T10"으로 보이고 분해 황금률 확률도 8%에서 멈췄다). */
+/** 고유 장비의 제작 한도도 최대 T20이다. */
 export function equipmentAffixGetUniqueCraftTier(env, item) {
     return env.deps.clampNumber(Math.floor(Number(item.hiddenTier || item.itemTier) || 1), 1, 20);
 }
@@ -20,7 +20,9 @@ export function equipmentAffixGetItemCraftTier(env, item) {
 export function equipmentAffixGetRealmEquipmentHiddenTierCap(env, zone) {
     if (!zone) return 1;
     const cap = env.REALM_EQUIPMENT_TIER_CAPS[zone.type];
-    return cap ? cap(zone) : Math.min(15, Math.max(1, Math.floor(Number(zone.tier) || 1)));
+    if (cap) return cap(zone);
+    const steps = realmSteps(zone);
+    return steps ? 15 + steps : Math.min(15, Math.max(1, Math.floor(Number(zone.tier) || 1)));
 }
 
 /** The highest equipment tier a plain monster of the zone drops (elites and bosses can roll a little higher). */
@@ -31,21 +33,24 @@ export function equipmentAffixGetZoneEquipmentTierCap(env, zone) {
 }
 
 export function equipmentAffixGetChaosDepthEquipmentTierCap(depth) {
-    return Math.min(15, 10 + Math.floor((Math.max(1, Math.floor(Number(depth) || 1)) - 1) / 5));
+    const steps = realmSteps({ type: 'abyss', depth });
+    return steps ? 15 + steps : Math.min(15, 10 + Math.floor((Math.max(1, Math.floor(Number(depth) || 1)) - 1) / 5));
 }
 
 export function equipmentAffixGetRealmEquipmentAffixTierCap(zone, hiddenTierCap) {
     const itemTier = Math.max(1, Math.floor(Number(hiddenTierCap) || 1));
-    return Math.min(zone && ['cosmos', 'atlasMap'].includes(zone.type) ? 20 : 15, itemTier);
+    if (zone && ['cosmos', 'atlasMap'].includes(zone.type)) return Math.min(20, itemTier);
+    return Math.min(15 + realmSteps(zone), itemTier);
 }
 
 /**
  * @param {{type?: string, storyOrder?: number, id?: number, depth?: number, equivalentChaosDepth?: number, tier?: number}|null} zone
  * @param {{isBoss?: boolean, isElite?: boolean}|null} enemy
+ * @param {number} [ceiling] 상점 등 획득처별 상한. 추첨 전에 적용한다.
  * @returns {{min: number, max: number}}
  */
-export function equipmentAffixGetRealmItemDropTierRange(env, zone, enemy) {
-    const maxTier = equipmentAffixGetRealmEquipmentHiddenTierCap(env, zone);
+export function equipmentAffixGetRealmItemDropTierRange(env, zone, enemy, ceiling = 20) {
+    const maxTier = Math.min(ceiling, equipmentAffixGetRealmEquipmentHiddenTierCap(env, zone));
     const width = enemy && enemy.isBoss ? 2 : (enemy && enemy.isElite ? 3 : 4);
     return { min: Math.max(1, maxTier - width), max: maxTier };
 }

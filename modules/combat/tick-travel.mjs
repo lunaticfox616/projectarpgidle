@@ -51,10 +51,10 @@ export function tickResumeHaltedCombat(env) {
     return true;
 }
 
-export function tickIsCombatProgressStopped(env, zone = env.deps.getZone(env.owner.currentZoneId)) {
+export function tickIsCombatProgressStopped(env) {
     const settings = env.owner.settings || {};
     return settings.mapCompleteAction === 'stop' || settings.townReturnAction === 'stop'
-        || !!env.owner.pendingLoopDecision || !!env.owner.pendingLoopReady || env.deps.isSkyTowerAtRewardLimit(zone);
+        || !!env.owner.pendingLoopDecision || !!env.owner.pendingLoopReady;
 }
 
 /** The hero walks (or the woodsman's entrance waits): the tick only moves. true when it did. */

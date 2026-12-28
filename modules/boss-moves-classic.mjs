@@ -1,3 +1,4 @@
+import { rewindAncient } from './combat/ancient-impact.mjs';
 import * as part0 from './combat/observer-scene.mjs';
 import * as part1 from './combat/observer-state.mjs';
 import * as part2 from './combat/boss-move-geometry.mjs';
@@ -13,6 +14,11 @@ import { lockBossArea } from './combat/boss-strikes.mjs';
 import { BOSS_MOVE_RULES, BOSS_MOVE_INTRO, BOSS_MOVE_STYLE_BY_VISUAL, BOSS_MOVE_NAMES, OPEN_MS, divisionCue } from './combat/boss-move-values.mjs';
 // Remove this late-bound bridge when the remaining combat/view callers and bootstrap use native owners.
 const deps = {
+    get getZone() { return getZone; },
+    get createEnemy() { return createEnemy; },
+    get retireDeadEnemyAttacks() { return retireDeadEnemyAttacks; },
+    get cancelCombatChannel() { return cancelCombatChannel; },
+    get combatSupports() { return window.GameModules.combat.supports; },
     get BEYOND_BOUNDARY_UNLOCK_BOSS_ID() { return BEYOND_BOUNDARY_UNLOCK_BOSS_ID; },
     get actExplorationRooms() { return actExplorationRooms; },
     get getCombatGridSize() { return getCombatGridSize; },
@@ -85,7 +91,10 @@ const bossMoves = Object.freeze({
     introCount(enemy) { return part6.moveIntroCount(env, enemy); },
     plan(state, enemy) { return part7.movePlanBossMove(env, state, enemy); },
     lockArea(target, source, state, enemy) { return lockBossArea(env, target, source, state, enemy); },
-    begin(attack, now) { return part8.moveBeginBossMove(env, attack, now); },
+    begin(attack, now) {
+        if (attack.bossPattern?.move?.ancient?.origin) runCommands(rewindAncient(env,attack));
+        return part8.moveBeginBossMove(env, attack, now);
+    },
     takeStage(attack, queue, now) { return runCommands(part8.moveTakeBossMoveStage(env, attack, queue, now)); },
     nextStrikeHits: part8.moveNextStrikeHits,
     live(now) { return part8.moveLiveBossMoves(env, now); },

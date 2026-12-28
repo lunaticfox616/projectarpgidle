@@ -16,10 +16,7 @@ export class RealmFloorEntry {
     }
 
     async confirmSky() {
-        if ((0, this.deps.getSkyTowerRemainingClears)() === 0) return (0, this.deps.requestGameConfirmation)((0, this.deps._t)('등반 보상 없이 한 층을 연습합니다.'), {
-            title: (0, this.deps._t)('연습 전투'), tone: 'warning', confirmLabel: (0, this.deps._t)('연습 입장')
-        });
-        if (this.deps.game.settings.mapCompleteAction !== 'repeatZone') return true;
+        if (this.deps.game.settings.mapCompleteAction !== 'repeatZone' || !(0, this.deps.getSkyTowerRemainingClears)()) return true;
         return (0, this.deps.requestGameConfirmation)((0, this.deps._t)("현재 맵 완료 행동이 '같은 지역 반복'입니다. 돌파 후 같은 층에 머무릅니다."), {
             title: (0, this.deps._t)('반복 설정 확인'), tone: 'warning', confirmLabel: (0, this.deps._t)('그대로 입장')
         });
@@ -30,7 +27,7 @@ export class RealmFloorEntry {
         let value = selectedFloor;
         if (value === undefined && max > 1) value = await (0, this.deps.requestGameNumber)({
             title: (0, this.deps._t)('창공의 탑 층 선택'),
-            message: (0, this.deps._t)('이번 루프 남은 보상 전투: {skyTowerRemainingClears}/{skyTowerLoopClearLimit}', { skyTowerRemainingClears: (0, this.deps.getSkyTowerRemainingClears)(), skyTowerLoopClearLimit: (0, this.deps.getSkyTowerLoopClearLimit)() }),
+            message: (0, this.deps._t)('등반권 {skyTowerRemainingClears}장 (누적 {skyTowerLoopClearLimit}장)', { skyTowerRemainingClears: (0, this.deps.getSkyTowerRemainingClears)(), skyTowerLoopClearLimit: (0, this.deps.getSkyTowerLoopClearLimit)() }),
             min: 1, max, value: tower.currentFloor, confirmLabel: (0, this.deps._t)('입장')
         });
         if (!this.current(context,this.deps.canEnterSkyTower)) return null;
@@ -89,7 +86,7 @@ export class RealmFloorEntry {
         const { _t,addLog } = this.deps;
         if (result.reason === 'unlock') return addLog(_t('창공의 탑이 열린 뒤 창공석을 만들 수 있습니다.'),'attack-monster',{toast:true});
         if (result.reason === 'max') return addLog(_t('창공석은 이미 최종 강화 상태입니다.'),'attack-monster');
-        return addLog(_t('응축된 창공의 정수가 부족합니다. (필요: {cost})',{cost:result.cost}),'attack-monster');
+        return addLog(_t('응축된 창공의 힘이 부족합니다. (필요: {cost})',{cost:result.cost}),'attack-monster');
     }
 
     async chaos() {

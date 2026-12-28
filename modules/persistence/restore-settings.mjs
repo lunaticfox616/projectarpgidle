@@ -1,3 +1,4 @@
+import { bagPageLabels } from '../state/bag-page-labels.mjs';
 import { clampFiniteNumber } from './saved-number.mjs';
 import { normalizeTabLayoutSettings, normalizeAutomationSettings } from './saved-settings.mjs';
 import { normalizeLoopMutationState } from './saved-combat-values.mjs';
@@ -13,6 +14,7 @@ export function restorePassiveEvolution(context) {
 }
 
 export function restoreDisplaySettings(deps, context) {
+    context.merged.settings.bagPageLabels = bagPageLabels(context.merged.settings.bagPageLabels, deps.EQUIPMENT_INVENTORY_MAX_PAGES);
     context.merged.settings.showDeathNotice = context.merged.settings.showDeathNotice !== false;
     context.merged.settings.uiSounds = context.merged.settings.uiSounds !== false;
     context.merged.settings.runeTimingOff = context.merged.settings.runeTimingOff === true;

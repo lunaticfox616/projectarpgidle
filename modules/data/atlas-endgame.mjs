@@ -71,8 +71,8 @@ const ATLAS_ENDGAME = Object.freeze({
         apex_gardener: { element: 'cold', hint: '가지치기의 연쇄 균열 → 갈래 베기 → 십자 강타. 빙결 지대를 벗어난 뒤 마무리의 빈틈을 노립니다.' },
         apex_compost: { element: 'chaos', hint: '썩음 웅덩이와 사도의 갈래 공격이 겹칩니다. 부식 지대 밖에서 삼키기가 끝난 뒤 반격합니다.' },
         apex_weaver: { element: 'cold', hint: '갈래 사격과 광선, 목격한 보스의 메아리가 이어집니다. 마지막 파동 뒤 공격이 멎습니다.' },
-        apex_archbishop: { element: 'fire', hint: '성화가 남은 바닥을 피하며 갈래 사격과 광선을 견딥니다. 검은 태양이 꺼지면 반격합니다.' },
-        apex_devourer: { element: 'chaos', hint: '돌진 경로와 뿌리 촉수가 번갈아 열립니다. 부식 지대를 벗어나 삼키기 뒤의 긴 빈틈을 노립니다.' }
+        apex_archbishop: { element: 'fire', hint: '망치가 떨어지면 남아 있던 잉걸이 뒤이어 터집니다.' },
+        apex_devourer: { element: 'chaos', hint: '살아남은 사냥개를 흡수할수록 다음 뿔 공격이 강해집니다.' }
     }),
     // 지역 수호자 → 깨어난 뒤 처치마다 주는 가위 조각(지역 id).
     guardianShears: Object.freeze({ roots: 'shearRoots', trunk: 'shearTrunk', canopy: 'shearCanopy', garden: 'shearGarden', sanctum: 'shearSanctum' }),

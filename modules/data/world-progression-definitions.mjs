@@ -1,3 +1,5 @@
+import { SKY_TOWER_ZONE_ID } from './sky-tower-limit.mjs';
+
 /** Authored definitions formerly owned by state.js. Shared once by the runtime entry. */
 const TUTORIAL_SEEN_ALIASES = Object.freeze({
     unlock_items: 'tutorial_first_gear', unlock_char: 'tutorial_first_passive',
@@ -11,8 +13,6 @@ const TUTORIAL_SEEN_ALIASES = Object.freeze({
 const OUTSIDE_CHAOS_ZONE_ID = 'outside_chaos_woodsman';
 
 const CHAOS_REALM_ZONE_ID = 'chaos_realm';
-
-const SKY_TOWER_ZONE_ID = 'sky_tower';
 
 const WOODSMAN_ECHO_ZONE_ID = 'woodsman_echo_challenge';
 

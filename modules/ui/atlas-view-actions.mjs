@@ -307,6 +307,13 @@ export function abandonMessage(runtime, run) {
 /** 지도 닫기 확인의 손실 줄: 잃는 것이 없으면(비용 없는 첫 도전에 보류한 것도 없을 때) 줄째 뺀다. */
 function lossLine(lost) { return lost ? `\n손실: ${lost}` : ''; }
 
+export function chooseSeeds(runtime, count) {
+    if (!runtime.deps.atlas.chooseSeeds(runtime.deps.game, count)) return;
+    (0, runtime.deps.queueImportantSave)(200);
+    refresh(runtime);
+    runtime.deps.document.querySelector('#ui-atlas [data-seeds="' + count + '"]')?.focus({ preventScroll: true });
+}
+
 export function toggleAuto(runtime, on) {
     ledger(runtime).autoMap = !!on && runtime.deps.atlas.autoUnlocked(runtime.deps.game);
     (0, runtime.deps.queueImportantSave)(200);

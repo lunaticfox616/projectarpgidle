@@ -4,6 +4,7 @@ import { atlasCoreUseFragments } from './atlas-loadout.mjs';
 import { atlasCoreBonusOf, atlasCoreZERO, atlasCorePortalCap, atlasCoreStarTerms } from './atlas-bonuses.mjs';
 import { atlasCoreEffectiveTier, atlasCoreChartRun } from './atlas-graph.mjs';
 import { createSeededRng } from '../common/numbers.mjs';
+import { selectedSeeds } from './atlas-seeds.mjs';
 
 /** Consumes the map (and its fragments): from here the run owns it — portals, content rooms, drops held until the boss falls.
  * entry: [random, nodeId, dew]. The run takes the chosen node (or, without one, where the stone goes: atlasCoreMapDestination) for its
@@ -39,7 +40,8 @@ export function atlasCoreStartRun(env, state, map, returnZoneId, random) {
     const fieldDiscoveries = rooms > 0 && env.deps.actExplorationDoors.session();
     const encounters = env.deps.atlasEncounters.roll(bonus, forced, random, rooms, { awake: env.deps.atlasEndgame.awakened(state), loop: state.season,
         fieldDiscoveries, region: (env.BY_ID.get(map.node) || {}).region }, state);
-    state.atlas.run = { map, portals: atlasCorePortalCap(env, false, stars), dew: false, dewKept: false, free: false, drops: [], found: [], fragments: used, spent, cleared: [], bonus, stars,
+    state.atlas.run = { map, appliedSeeds: map.memory ? 0 : selectedSeeds(state),
+        portals: atlasCorePortalCap(env, false, stars), dew: false, dewKept: false, free: false, drops: [], found: [], fragments: used, spent, cleared: [], bonus, stars,
         encounters, ...(fieldDiscoveries ? { passages: { tried: [], sites: [] } } : {}), golden: env.deps.atlasEncounters.golden(encounters, bonus, map.uid),
         returnZoneId: Number.isInteger(returnZoneId) ? returnZoneId : null, endgame: env.deps.atlasEndgame.runExtra(state, env.BY_ID.get(map.node), random) };
 }

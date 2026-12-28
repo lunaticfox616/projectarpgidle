@@ -1,6 +1,7 @@
 import { restoreTriad } from './atlas-triad.mjs';
 import { atlasCoreRenameSavedIds, atlasCoreNodeList, atlasCoreNormalizeRun, atlasCoreNormalizeFragments, atlasCoreNormalizeMemory } from './atlas-restore-values.mjs';
 import { atlasCoreDefaults } from './atlas-state.mjs';
+import { restoreSeeds } from './atlas-seeds.mjs';
 import { atlasAutoUnlocked } from './atlas-auto.mjs';
 import { atlasCoreNormalizeResult, atlasCoreNormalizeTally } from './atlas-receipts.mjs';
 import { atlasCoreSetLoadout } from './atlas-loadout.mjs';
@@ -59,8 +60,8 @@ export function atlasCoreNormalize(env, state) {
         stash: restoreStash(env, raw, validMap),
         fragments: atlasCoreNormalizeFragments(env, raw.fragments), run, lastResult: atlasCoreNormalizeResult(env, raw.lastResult), endgame: env.deps.atlasEndgame.normalize(raw.endgame, pinnacleDone),
         memory: atlasCoreNormalizeMemory(env, raw.memory), leaves: env.deps.memoryLeaves.normalize(raw.leaves), board: env.deps.atlasBoard.normalize(raw.board), tally: atlasCoreNormalizeTally(raw.tally),
-        seeds: Math.max(0, Math.min(env.deps.ATLAS.seeds.max, Math.floor(Number(raw.seeds) || 0))),
         autoMap: raw.autoMap === true, autoGuardians: raw.autoGuardians !== false, starterSeason: Math.max(0, Math.floor(Number(raw.starterSeason) || 0)) };
+    restoreSeeds(env, raw, next);
     const savedNext = Math.floor(Number(raw.nextUid));
     next.nextUid = Math.min(Number.MAX_SAFE_INTEGER, Math.max(Number.isSafeInteger(savedNext) ? savedNext : 1, ...[...uids].map(uid => uid + 1), 1));
     state.atlas = next;

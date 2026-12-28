@@ -1,3 +1,5 @@
+import { isProgressionBoss } from '../common/boss-role.mjs';
+import { realmSteps } from '../common/realm-progression.mjs';
 import { getAdditiveDropBonusMultiplier } from '../common/numbers.mjs';
 import { huntRarity } from './hunt-traits.mjs';
 
@@ -72,14 +74,16 @@ class LootRules {
     }
     getEquipmentDropChances(state, zone, enemy) {
         let multiplier = this.getEnemyLootDropMultiplier(state, zone, enemy);
+        // 지하계의 공통 재화 감산을 유지하면서 심층 장비 추첨만 보완한다.
+        const equipmentBonus = zone.type === 'underworld' ? 1 + 0.1 * realmSteps(zone) : 1;
         if (zone.type === 'labyrinth') {
             let floor = Math.max(1, Math.floor(Number(zone.floor) || 1));
             let progress = Math.min(1, Math.max(0, (floor - 30) / 170));
-            multiplier *= 1 - 0.7 * progress;
+            multiplier *= 1 - 0.45 * progress;
         }
         return {
             equipment: this.isFirstActBossEquipmentDropThisLoop(state, zone, enemy) ? 1 : this.getEquipmentBaseDropChance(enemy) * multiplier * this.deps.levelProgression.rewardMultiplier(zone, enemy, state.level, 'equipment')
-                * (Number(enemy.equipmentDropMul) || 1),
+                * (Number(enemy.equipmentDropMul) || 1) * equipmentBonus,
             talisman: this.getWildTalismanBaseDropChance(enemy) * multiplier * this.deps.levelProgression.rewardMultiplier(zone, enemy, state.level)
         };
     }
@@ -102,7 +106,8 @@ class LootRules {
     generateRealmBossUniqueDrop(state, zone, enemy) {
         const baseChance = enemy.isBoss ? this.tables.REALM_BOSS_UNIQUE_DROP_RULES.chance[zone.type] : 0;
         if (!baseChance) return null;
-        const chance = baseChance * this.deps.levelProgression.rewardMultiplier(zone, enemy, state.level);
+        const depthBonus = isProgressionBoss(enemy) ? 0.05 * realmSteps(zone) : 0;
+        const chance = baseChance * (1 + depthBonus) * this.deps.levelProgression.rewardMultiplier(zone, enemy, state.level);
         if (this.deps.random() >= chance) return null;
         const itemLevel = this.deps.levelProgression.itemLevel(zone, enemy);
         const cap = Math.min(this.deps.getRealmEquipmentHiddenTierCap(zone), this.deps.levelProgression.maxDropTier(itemLevel));

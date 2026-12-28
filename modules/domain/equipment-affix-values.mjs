@@ -1,3 +1,5 @@
+import { isProgressionBoss } from '../common/boss-role.mjs';
+import { realmSteps } from '../common/realm-progression.mjs';
 import { equipmentAffixGetRealmItemDropTierRange } from './equipment-affix-tiers.mjs';
 
 export function equipmentAffixGetListedAffixTierRange(env, mod, tier) {
@@ -97,7 +99,7 @@ export function equipmentAffixRollAffixValue(env, mod, maxTier, opts) {
     return result;
 }
 
-export function equipmentAffixPickTierInRangeWeighted(minTier, maxTier, tierWeightFalloff) {
+export function equipmentAffixPickTierInRangeWeighted(minTier, maxTier, tierWeightFalloff, ceilingWeight = 1) {
     minTier = Math.max(1, Math.floor(minTier || 1));
     maxTier = Math.max(minTier, Math.floor(maxTier || minTier));
     let requestedFalloff = Number(tierWeightFalloff);
@@ -105,7 +107,7 @@ export function equipmentAffixPickTierInRangeWeighted(minTier, maxTier, tierWeig
     let pool = [];
     for (let tier = minTier; tier <= maxTier; tier++) {
         let dist = tier - minTier;
-        let weight = 1 / (1 + dist * falloff);
+        const weight = (tier === maxTier ? ceilingWeight : 1) / (1 + dist * falloff);
         pool.push({ tier: tier, weight: weight });
     }
     let total = pool.reduce((sum, row) => sum + row.weight, 0);
@@ -117,9 +119,11 @@ export function equipmentAffixPickTierInRangeWeighted(minTier, maxTier, tierWeig
     return pool[pool.length - 1].tier;
 }
 
-export function equipmentAffixRollRealmItemDropTier(env, zone, enemy) {
-    const range = equipmentAffixGetRealmItemDropTierRange(env, zone, enemy);
-    return equipmentAffixPickTierInRangeWeighted(range.min, range.max);
+export function equipmentAffixRollRealmItemDropTier(env, zone, enemy, ceiling = 20) {
+    const range = equipmentAffixGetRealmItemDropTierRange(env, zone, enemy, ceiling);
+    // 일반 장비의 최고 단계는 지도와 은하에서 더 흔하다. 옵션 재련 가중치는 그대로 둔다.
+    const weight = range.max > 15 && realmSteps(zone) && !isProgressionBoss(enemy) ? 0.45 : 1;
+    return equipmentAffixPickTierInRangeWeighted(range.min, range.max, undefined, weight);
 }
 
 export function equipmentAffixRollAffixValueInTierRange(env, mod, minTier, maxTier, tierWeightFalloff) {

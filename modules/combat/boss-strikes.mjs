@@ -1,5 +1,6 @@
 import { isProgressionBoss } from '../common/boss-role.mjs';
 import { layEncounter, echoTrail } from './atlas-reactions.mjs';
+import { ancientFloor } from './ancient-floor.mjs';
 import { phaseStrike } from '../data/boss-strikes.mjs';
 import { beastForms } from '../data/boss-life.mjs';
 
@@ -11,6 +12,7 @@ function ownPhase(enemy, plan) {
 }
 
 export function phaseStrikePreview(enemy, plan, translate) {
+    if (plan?.ancient) return { ...plan, phaseTurn:phaseTurn(enemy) };
     const phase = ownPhase(enemy, plan);
     if (phase == null) return plan;
     const turn = phaseTurn(enemy);
@@ -116,10 +118,12 @@ function lockPhaseStrike(env, target, source, state, enemy) {
     const strike = phaseStrike(state.strikeId, state.phase);
     const { rows, gapMs } = strike;
     const center = { gx: target.gx, gy: target.gy };
-    const floor = strikeFloor(strikeTerrain(env, center), center, rows.length >> 1);
+    const allowed = strikeTerrain(env,center);
+    const floor = strikeFloor(allowed, center, rows.length >> 1);
     const blocked = env.deps.getGridBlockedCells(env.owner.gridPlayer);
-    const cells = fitStrike(env, floor, strike, state.phaseTurn / 2, blocked);
+    const cells = fitStrike(env, floor, strike, state.ancient ? state.phaseTurn % 4 : state.phaseTurn / 2, blocked);
     const area = { kind: 'blast', cells, center, source, strikeGapMs: gapMs };
+    if (state.ancient) return ancientFloor(env,enemy,state,area,strikeFloor(allowed,center,6));
     area.response = layEncounter(env, enemy, area, floor, blocked);
     return area;
 }

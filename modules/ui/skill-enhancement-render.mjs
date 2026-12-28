@@ -114,7 +114,7 @@ function renderEnhanceCore(runtime, view) {
 
 function skyUpgradeOption(runtime, view) {
     const { permanentSkyBoost, permanentSkyMax, condensedPower, permanentSkyCost } = view;
-    return { title: (0, runtime.deps._t)('응축 창공 영구 강화'), action: 'upgradeActiveGemWithCondensedSkyPower()', done: permanentSkyBoost >= permanentSkyMax, ready: runtime.deps.game.skyTower.unlocked && condensedPower >= permanentSkyCost, details: (0, runtime.deps._t)('{value}, 보유 {floor} / 필요 {permanentSkyCost}', { value: runtime.deps.game.skyTower.unlocked ? (0, runtime.deps._t)('루프 초기화 없음') : (0, runtime.deps._t)('창공의 탑 해금 필요'), floor: Math.floor(condensedPower), permanentSkyCost }), gain: 1 };
+    return { title: (0, runtime.deps._t)('창공의 힘 영구 강화'), action: 'upgradeActiveGemWithCondensedSkyPower()', done: permanentSkyBoost >= permanentSkyMax, ready: runtime.deps.game.skyTower.unlocked && condensedPower >= permanentSkyCost, details: (0, runtime.deps._t)('{value}, 보유 {floor} / 필요 {permanentSkyCost}', { value: runtime.deps.game.skyTower.unlocked ? (0, runtime.deps._t)('루프 초기화 없음') : (0, runtime.deps._t)('창공의 탑 해금 필요'), floor: Math.floor(condensedPower), permanentSkyCost }), gain: 1 };
 }
 
 function qualityUpgradeOption(runtime, view) {

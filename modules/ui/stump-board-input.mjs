@@ -61,11 +61,15 @@ export function onStumpTabClick(runtime, event) {
 export function onStumpSelectionChange(runtime, event) {
     if (!runtime.active || syncStumpBoardOwner(runtime)) return;
     const key = event.target.dataset.stumpSelect, value = event.target.value;
-    if (key === 'state' && Object.hasOwn(runtime.state.STORAGE_STATES, value)) runtime.state.stateFilter = value;
-    else if (key === 'sort' && Object.hasOwn(runtime.state.STORAGE_SORTS, value)) runtime.state.storageSort = value;
-    else if (key === 'comparison') runtime.state.comparedId = Number(value);
-    else return;
-    if (key !== 'comparison') runtime.state.storagePage = 0;
+    if (key === 'comparison') runtime.state.comparedId = Number(value);
+    else {
+        const fields = { state: ['stateFilter', 'STORAGE_STATES'], kind: ['kindFilter', 'STORAGE_KINDS'], sort: ['storageSort', 'STORAGE_SORTS'] };
+        if (!Object.hasOwn(fields, key)) return;
+        const [field, choices] = fields[key];
+        if (!Object.hasOwn(runtime.state[choices], value)) return;
+        runtime.state[field] = value;
+        runtime.state.storagePage = 0;
+    }
     clearPlacementPreview(runtime);
     renderStumpBoxTab(runtime, true);
     runtime.deps.document.querySelector(`[data-stump-select="${key}"]`)?.focus({ preventScroll: true });

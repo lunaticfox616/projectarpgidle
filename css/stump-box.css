@@ -441,6 +441,23 @@
   #tab-stump .stump-storage-tools select { min-height: 30px; padding: 3px 6px; font-size: 12px; }
   #tab-stump :is(.stump-storage-tools, .stump-compare-choice) select:focus-visible { outline: 2px solid #f3d28c; outline-offset: 2px; }
   .stump-compare-toggle { margin-bottom: 8px; }
+  .stump-replacement { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; margin-top: 6px; border-block: 1px solid #70542b; font-size: 12px; line-height: 1.6; }
+  .stump-replacement ul { margin: 0; padding: 0; list-style: none; }
+  .stump-replacement button { flex: none; color: var(--px-gold, #f0cf86); min-height: 38px; }
+  #tab-stump .stump-quality { position: absolute; inset: auto 0 0; padding: 0 1px; color: var(--px-copy, #e8dcc0); background: #17110ad9; font: normal 400 10px/12px var(--font-pixel-meta); white-space: nowrap; text-align: center; pointer-events: none; }
+  #tab-stump .stump-storage-grid.has-quality .stump-item img { height: 64%; align-self: start; }
+  #tab-stump .stump-title-row > #mobile-battle-pip.is-panel-docked { position: static; margin: 0 0 0 auto; padding: 0; order: 1; }
+  #tab-stump .stump-title-row:has(.is-panel-docked) .stump-box-head { order: 2; flex-basis: 100%; }
+  #tab-stump .stump-title-row [data-pip-toggle] { min-height: 32px; }
+  @media (max-width: 1080px) {
+    #tab-stump #stump-box-detail:popover-open:has(.stump-comparison) { width: auto; max-height: 58dvh; }
+    #tab-stump .stump-compare-card { padding: 6px; }
+    #tab-stump .stump-compare-card img { width: 32px; height: 32px; }
+    #tab-stump .stump-compare-card h4 small { display: inline; }
+    #tab-stump .stump-compare-toggle, #tab-stump .stump-actions button { min-height: 36px; }
+    #tab-stump .stump-storage-grid { grid-template-columns: repeat(auto-fit, minmax(39px, 1fr)); }
+    #tab-stump .stump-storage-grid > :is(.stump-item, .stump-slot) { width: 100%; max-width: 48px; }
+  }
   .stump-compare-choice { margin-bottom: 8px; }
   .stump-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .stump-compare-card { min-width: 0; padding: 10px; border: 1px solid color-mix(in srgb, var(--stump-tone) 55%, #473c2b); background: color-mix(in srgb, var(--stump-tone) 6%, #17130f); overflow-wrap: anywhere; }

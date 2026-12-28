@@ -32,7 +32,6 @@ const deps = {
     get markPlayerMovementCompleted() { return markPlayerMovementCompleted; },
     get startEncounterRun() { return startEncounterRun; },
     get isBeehiveRunLockedForMapTravel() { return typeof isBeehiveRunLockedForMapTravel === 'undefined' ? undefined : isBeehiveRunLockedForMapTravel; },
-    get isSkyTowerAtRewardLimit() { return isSkyTowerAtRewardLimit; },
     get finishTownReturnAction() { return finishTownReturnAction; },
     get pruneEnemyRuntimeDebuffMaps() { return pruneEnemyRuntimeDebuffMaps; },
     get getPlayerRecoveryHpCap() { return getPlayerRecoveryHpCap; },
@@ -132,7 +131,7 @@ function runTickCommands(commands, ui) {
 const combatTick = {
     applyTickConditions(pStats) { return runTickCommands(tickPart0.tickApplyTickConditions(env, pStats)); },
     stopTickBeforeCombat(pStats) { return tickPart1.tickStopTickBeforeCombat(env, pStats); },
-    isCombatProgressStopped(zone) { return tickPart1.tickIsCombatProgressStopped(env, zone); },
+    isCombatProgressStopped() { return tickPart1.tickIsCombatProgressStopped(env); },
     recoverPlayerTick(pStats) { return tickPart2.tickRecoverPlayerTick(env, pStats); },
     advanceTravelTick() { return tickPart1.tickAdvanceTravelTick(env); },
     pruneEnemyRuntimeOnSchedule() { return tickPart1.tickPruneEnemyRuntimeOnSchedule(env); },

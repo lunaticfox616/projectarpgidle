@@ -78,8 +78,8 @@ const ATLAS = Object.freeze({
     // 별의 highTierChestChance가 닿는 천문도 등급(T8 이상).
     highTier: 8,
     // 등급 T의 몬스터 = 혼돈 깊이 D(T) = 20 + 2(T−1)을 그 깊이가 관문인 루프(D − 10)에서 만난 것과 같다.
-    // 1등급은 루프 10 · 혼돈 20의 몬스터, 16등급은 루프 40 · 심화 50. 루프가 올라도 등급의 난이도는 그대로다.
-    difficulty: Object.freeze({ baseDepth: 20, depthPerTier: 2, loopBehindDepth: 10 }),
+    // 첫 지도는 해금 루프의 심화 22층, 싸움 16등급은 루프 40 심화 50층에 맞춘다.
+    difficulty: Object.freeze({ baseDepth: 20, depthPerTier: 2, loopBehindDepth: 10, entryDepths: Object.freeze([22, 23, 24, 26, 27, 29, 32]) }),
     // 지역 레벨(몬스터 · 아이템 레벨): 1등급 77(혼돈 20과 같다)에서 등급마다 +3 — 고레벨 캐릭터도 높은 등급에서 전리품을 온전히 받는다.
     areaLevel: Object.freeze({ base: 77, perTier: 3 }),
     // 루프마다 이번 루프 혼돈 20을 처음 깨면 받는 지도석(최고 완료 등급 − belowBest).
@@ -299,7 +299,8 @@ const ATLAS = Object.freeze({
         rewards: Object.freeze([['goldenRule', 2], ['sapBud', 3], ['formlessDew', 8]]) }),
     // 세계수 씨앗: 하나마다 모든 노드 등급 +2(최대 4개 → 24등급). 4개면 경계 너머의 루프 50 조건을 대신한다
     // (data/endgame-progression.js BEYOND_BOUNDARY_UNLOCK_SEEDS).
-    seeds: Object.freeze({ max: 4, tierStep: 2 }),
+    // tierCap bounds stored stones and loot. Only combat may pass it in a late arena.
+    seeds: Object.freeze({ max: 4, tierStep: 2, lootPerSeed: 5, rewardPerSeed: 10, sovereignLifePerSeed: .07 }),
     tierCap: 24,
     // 등급의 빛깔(2026-11-06 사용자: 규칙 없이 보기만): 흰색 1~6, 노란색 7~11, 빨간색 12 이상(씨앗으로 오른 등급 포함).
     tierBands: Object.freeze([Object.freeze({ id: 'white', max: 6, tone: '#ece6d8' }), Object.freeze({ id: 'yellow', max: 11, tone: '#f0c95c' }),

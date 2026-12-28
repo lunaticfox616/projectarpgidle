@@ -100,10 +100,6 @@ function flowTakeActExplorationArrival(env, zone, exploration) {
 export function* flowEnsureEncounterRun(env) {
     if(env.deps.actExplorationState.current(env.owner))return;
     if(waveOwnsProgressPlan())return;
-    if(env.owner.combatHalted && env.deps.isSkyTowerAtRewardLimit(env.deps.getZone(env.owner.currentZoneId))) {
-        flowPrepareActExplorationArrival(env);
-        return;
-    }
     if (env.owner.moveTimer <= 0 && (!env.owner.encounterPlan || env.owner.encounterPlan.length === 0)) (yield* flowStartEncounterRun(env));
     // Board waves own an empty plan. The hive reconciles stale flags; the colony resumes or fills its wave in tickColonyRun.
     function waveOwnsProgressPlan() {
@@ -124,15 +120,15 @@ export function* flowReconcileMapProgressRuntimeState(env) {
     if (typeof env.deps.reconcileBeehiveRunState === 'function') env.deps.reconcileBeehiveRunState();
     let zone = env.deps.getZone(env.owner.currentZoneId) || env.deps.getZone(0);
     if (!flowIsRegularAutoProgressZone(zone)) return false;
-    const changed = clearStaleProgressFlags(env, zone);
+    const changed = clearStaleProgressFlags(env);
     if (env.owner.combatHalted) return changed;
     const started = yield* restartEmptyProgressPlan(env);
     return changed || started;
 }
 
-function clearStaleProgressFlags(env, zone) {
+function clearStaleProgressFlags(env) {
     let changed = false;
-    let explicitStop = env.deps.isCombatProgressStopped(zone);
+    let explicitStop = env.deps.isCombatProgressStopped();
     if (env.owner.inTicketBossFight) {
         env.owner.inTicketBossFight = false;
         changed = true;

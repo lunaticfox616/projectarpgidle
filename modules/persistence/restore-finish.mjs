@@ -2,6 +2,7 @@ import { stripBossPatternRuntime, restoreWoodsmanDuel } from './saved-woodsman.m
 import { stripRemovedGrowthBoard, stripRemovedFlasks, stripRemovedStarWedges, stripRetiredSpores, stripRemovedAuxSystems, normalizeContentProgressionSave } from './saved-retired-systems.mjs';
 import { migrateRetiredWoodMonsters, migrateRetiredRealmMonsters, migrateRetiredWispMonsters, migrateRetiredForestMonsters } from './saved-monster-identity.mjs';
 import { reconcileUniqueEquipmentSave, normalizeStoredEquipmentSave, normalizeEquipmentCraftChoiceSave } from './saved-equipment.mjs';
+import { migrateSkyClimbs } from './restore-realms.mjs';
 import { normalizeSavedCombatRuntime } from './saved-combat-runtime.mjs';
 
 export function restoreRetiredSystems(deps, context) {
@@ -29,7 +30,9 @@ export function restoreRetiredSystems(deps, context) {
 }
 
 export function finishRestoredSave(deps, context) {
-    const normalized = normalizeContentProgressionSave(deps, normalizeSavedCombatRuntime(deps, context.merged), context.save);
+    normalizeSavedCombatRuntime(deps, context.merged);
+    migrateSkyClimbs(deps, context);
+    const normalized = normalizeContentProgressionSave(deps, context.merged, context.save);
     normalizeStoredEquipmentSave(deps, normalized);
     // The auction's market first: an auction listing's bucket is read against it. Escrow identity checks need the migrated exploration
     // loot containers first.

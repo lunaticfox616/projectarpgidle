@@ -53,13 +53,14 @@ function getItemTagSelection(runtime) {
     const owner = runtime.deps.game;
     if (runtime.state.tagOwner !== owner) {
         runtime.state.tagOwner = owner;
-        runtime.state.itemTags = { option: '', unique: '' };
+        runtime.state.itemTags = { option: '', unique: '', purpose: '' };
     }
     return runtime.state.itemTags;
 }
 
 export function hasEquipmentInventoryItemTags(runtime) {
-    return Object.values(getItemTagSelection(runtime)).some(Boolean);
+    const analysis = runtime.deps.equipmentTriage;
+    return Object.values(getItemTagSelection(runtime)).some(Boolean) || (!!analysis && analysis.currentFilter() !== 'all');
 }
 
 function getItemOptions(item) {
@@ -117,6 +118,10 @@ function itemMatchesTags(row, filters, isItemRarityVisible) {
 
 function syncBagTagControls(runtime, tags, filters, active) {
     const { deps } = runtime;
+    for (const button of deps.document.querySelectorAll('#eqw-filter-menu [data-use]')) {
+        const activeUse = button.dataset.use === filters.purpose;
+        if (button.ariaPressed !== String(activeUse)) button.setAttribute('aria-pressed', String(activeUse));
+    }
     renderTagSelect(runtime, 'ui-equipment-slot-filter', deps._t('모든 칸'), tags.slot, filters.slot);
     renderTagSelect(runtime, 'ui-equipment-option-filter', deps._t('모든 옵션'), tags.option, filters.option);
     renderTagSelect(runtime, 'ui-equipment-unique-filter', deps._t('모든 고유 장비'), tags.unique, filters.unique);
@@ -127,6 +132,7 @@ function syncBagTagControls(runtime, tags, filters, active) {
     const summary = deps.document.getElementById('ui-equipment-tag-summary');
     if (!summary) return;
     const labels = Object.keys(tags).map(group => tags[group].get(filters[group])).filter(Boolean);
+    if (filters.purpose) labels.unshift(filters.purpose === 'craft' ? deps._t('제작 후보') : deps._t('교체 후보'));
     if (filters.hiddenRarities.length) {
         const selected = getInventoryRarityFilterKeys().filter(rarity => !filters.hiddenRarities.includes(rarity));
         labels.unshift(...selected.map(rarity => deps._t(deps.ITEM_RARITY_LABELS[rarity])));
@@ -136,23 +142,43 @@ function syncBagTagControls(runtime, tags, filters, active) {
     summary.hidden = !text;
 }
 
+function purposeMatch(deps, purpose, row, bases) {
+    if (!purpose) return true;
+    const { item } = row;
+    if (purpose === 'upgrade') return !!deps.equipmentTriage.getResult(item)?.upgrade;
+    if (item.corrupted || item.rarity === 'unique' || deps.bagItems.isSpecial(item)) return false;
+    if (row.options.some(key => key.startsWith('frame:'))) return true;
+    return topBase(deps, item, bases);
+}
+
+function topBase(deps, item, bases) {
+    const key = item.baseId || item.slot + ':' + item.baseName;
+    if (!bases.has(key)) bases.set(key, deps.getItemBaseChainInfo(item));
+    const info = bases.get(key);
+    return !!info && info.total > 1 && info.step === info.total;
+}
+
 export function getEquipmentInventoryBagView(runtime, isItemRarityVisible, includeItemTags = true) {
     const { tags, rows } = describeBagRows(runtime);
     const filters = getBagTagFilters(runtime, tags, includeItemTags);
-    const filterActive = Boolean(filters.slot || filters.option || filters.unique || filters.hiddenRarities.length);
-    syncBagTagControls(runtime, tags, filters, filterActive);
-    const matchedRows = rows.reverse().map(row => {
-        const tagMatched = itemMatchesTags(row, filters, isItemRarityVisible);
-        return { item: row.item, idx: row.idx, filterActive, tagMatched, filterMatched: tagMatched };
-    });
     const triage = runtime.deps.equipmentTriage;
     const triageFilter = triage?.currentFilter() || 'all';
+    const filterActive = ['slot', 'option', 'unique', 'purpose'].some(key => filters[key]) || filters.hiddenRarities.length > 0;
+    const bases = new Map();
+    syncBagTagControls(runtime, tags, filters, filterActive || triageFilter !== 'all');
+    const matchedRows = rows.reverse().map(row => {
+        const tagMatched = itemMatchesTags(row, filters, isItemRarityVisible) && purposeMatch(runtime.deps, filters.purpose, row, bases);
+        return { item: row.item, idx: row.idx, purpose: filters.purpose, filterActive, tagMatched, filterMatched: tagMatched };
+    });
     const filterKey = filterActive || triageFilter !== 'all' ? JSON.stringify([filters, triageFilter]) : '';
     return { rows: triage ? triage.filterRows(matchedRows) : matchedRows, filterKey };
 }
 
 function resetBagTags(runtime) {
-    for (const group of ITEM_TAG_GROUPS) getItemTagSelection(runtime)[group] = '';
+    const tags = getItemTagSelection(runtime);
+    tags.option = tags.unique = tags.purpose = '';
+    const triage = runtime.deps.equipmentTriage;
+    if (triage && triage.currentFilter() !== 'all') triage.setFilter('all');
     setEquipmentSlotFilter(runtime.deps.game, 'slot', 'all');
     const rarities = getInventoryRarityFilter(runtime);
     for (const rarity of getInventoryRarityFilterKeys()) rarities[rarity] = true;
@@ -160,7 +186,13 @@ function resetBagTags(runtime) {
 
 export function setEquipmentInventoryView(runtime, key, value) {
     if (key === 'reset') resetBagTags(runtime);
+    else if (key === 'purpose') {
+        const tags = getItemTagSelection(runtime);
+        tags.purpose = value !== tags.purpose && ['craft', 'upgrade'].includes(value) ? value : '';
+        const triage = runtime.deps.equipmentTriage;
+        if (triage.currentFilter() !== 'all') triage.setFilter('all');
+        if (tags.purpose === 'upgrade' && !runtime.deps.game.inventory.some(item => triage.getResult(item))) triage.start();
+    }
     else if (ITEM_TAG_GROUPS.includes(key)) getItemTagSelection(runtime)[key] = String(value || '');
     else setEquipmentSlotFilter(runtime.deps.game, key, value);
-    runtime.deps.updateStaticUI();
 }

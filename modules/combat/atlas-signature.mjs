@@ -3,12 +3,6 @@ import { strikeStages } from './boss-strikes.mjs';
 
 // One movement per phase. Only the chart's own bosses get these orders, not a borrowed mechanic.
 const chartScores = {
-    apex_archbishop: [['개방된 화로','out'],['불길의 합창','wings'],['꺼지지 않는 잉걸','out']],
-    apex_devourer: [['혈맥의 뿔','fork'],['군집의 맥박','in'],['심재의 고동','fork']],
-    pinnacle_underking: [['태초의 용광로','rise'],['검은 해돋이','out']],
-    pinnacle_leviathan: [['기억의 밀물','tide'],['태고의 썰물','ebb']],
-    pinnacle_sky: [['창백한 낙뢰','fall'],['창공의 경계','border']],
-    cosmos_astra: [['은빛 차륜','orbit'],['달의 인력','in']],
     pinnacle_observer: [['시차','orbit'],['거울의 경계','wings'],['관측의 끝','in']],
     apex_compost: [['썩음 번짐','out'],['사도들의 행진','tide'],['밑거름 삼키기','in']]
 };
@@ -57,6 +51,11 @@ function castLabel(enemy,score,plan,translate) {
 
 export function signaturePreview(enemy,plan,translate) {
     if (!plan?.isSpecial || !byMechanic[plan.mode]) return plan;
+    if (plan.ancient) return {...plan,signature:byMechanic[plan.mode]};
+    return normalPreview(enemy,plan,translate);
+}
+
+function normalPreview(enemy,plan,translate) {
     const phase=enemy.atlasPhase || 0;
     const score=chartMovement(enemy, phase, plan);
     const label=castLabel(enemy,score,plan,translate);
@@ -106,6 +105,7 @@ function chartWaves(area,source,plan) {
 }
 
 export function signatureStages(area,plan,enemy) {
+    if (area.ancient) return area.ancient.stages;
     const cached=castStages.get(area);
     if (cached) return cached;
     if (!area.cells.length) return [];
@@ -136,5 +136,6 @@ export function planSignature(plan,enemy) {
     const family=plan.signature,source={gx:enemy.gx,gy:enemy.gy},stages=signatureStages(plan.area,plan,enemy);
     if (!stages.length) return null;
     plan.move={kind:'signature',family,phase:plan.phase,source,stages,next:0,spent:[],hits:[],releasedAt:0};
+    if (plan.area.ancient) plan.move.ancient=plan.area.ancient;
     return plan.move;
 }

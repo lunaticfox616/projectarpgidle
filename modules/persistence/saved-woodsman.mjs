@@ -1,3 +1,4 @@
+import { ancientFights } from '../data/ancient-fights.mjs';
 import { retiredWispReplacement } from '../data/wisp-monster-visuals.mjs';
 
 // Old outside duels stored a giant, its blocked cells and summons. Resume
@@ -42,6 +43,7 @@ export function stripBossPatternRuntime(deps, enemy) {
     // 다음 예고 미리보기(nextPatternState)는 영역이 없어 겹치지 않으니 그대로 둔다 — 지우면 불러온 탐험이 저장 전과 달라졌다.
     delete enemy.lastPatternState;
     restoreCastMemory(enemy);
+    restoreAncient(enemy);
     delete enemy.counterUntil;
     restoreBossWarning(deps, enemy);
     const center = enemy.patternArea && enemy.patternArea.center;
@@ -49,11 +51,25 @@ export function stripBossPatternRuntime(deps, enemy) {
     if (nested) enemy.patternArea.center = { gx: Math.floor(Number(center.gx) || 0), gy: Math.floor(Number(center.gy) || 0) };
 }
 
+function restoreAncient(enemy) {
+    const field=enemy.ancientField;
+    if (!field) return;
+    const small=(n,max)=>Number.isInteger(n) && n>=0 && n<=max ? n : 0;
+    const points=(arr,n)=>Array.isArray(arr) ? arr.slice(0,n).map(savedCell).filter(Boolean) : [];
+    const attack=small(field.attack,enemy.patternAttackCount);
+    if (!attack || !Object.hasOwn(ancientFights,enemy.bossLifeId)) {
+        delete enemy.ancientField;
+        return;
+    }
+    enemy.ancientField={attack,phase:small(field.phase,2),variant:small(field.variant,2),marks:points(field.marks,3),
+        echo:points(field.echo,49),level:small(field.level,2),power:small(field.power,3),pack:field.pack===true};
+}
+
 // The pending-hit queue is runtime-only. Rebuild the floor from the saved rotation on reload.
 function restoreBossWarning(deps, enemy) {
     const giant = enemy.patternMode === 'woodsman';
     if (giant) normalizeWoodsmanStumps(deps, enemy);
-    if (!giant && enemy.patternArea?.strikeGapMs == null && !enemy.patternArea?.response) {
+    if (!giant && !ancientFights[enemy.bossLifeId] && enemy.patternArea?.strikeGapMs == null && !enemy.patternArea?.response) {
         if (enemy.nextPatternState?.strikeId) enemy.nextPatternState = null;
         return;
     }

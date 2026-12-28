@@ -726,7 +726,7 @@ const STORY_LOOP_MILESTONES = Object.freeze({
         quote: '“갑충이 벌써 저기까지 왔군. 자네도 좀 거들어 주게.”'
     }),
     sky: Object.freeze({
-        narration: Object.freeze(['창공의 탑을 오르며 응축된 창공의 정수를 모으세요.']),
+        narration: Object.freeze(['창공의 탑을 오르며 응축된 창공의 힘을 모으세요.']),
         speaker: '관측자의 그림자, 베일라',
         quote: '“엘라하는 저 탑에서 경계를 지켜요.”'
     }),

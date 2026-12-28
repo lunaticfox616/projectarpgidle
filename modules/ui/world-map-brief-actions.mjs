@@ -75,7 +75,7 @@ export function underworld(runtime) {
 export function sky(runtime) {
     const tower = runtime.deps.game.skyTower;
     if (inZone(runtime, runtime.deps.SKY_TOWER_ZONE_ID)) return [row(runtime, (0, runtime.deps._t)('{floor}층', { floor: tower.currentFloor }), (0, runtime.deps._t)('탐험 중'), battle(runtime))];
-    const meta = (0, runtime.deps._t)('이번 루프 남은 보상 전투: {skyTowerRemainingClears}/{skyTowerLoopClearLimit}', {
+    const meta = (0, runtime.deps._t)('등반권 {skyTowerRemainingClears}장 (누적 {skyTowerLoopClearLimit}장)', {
         skyTowerRemainingClears: (0, runtime.deps.getSkyTowerRemainingClears)(), skyTowerLoopClearLimit: (0, runtime.deps.getSkyTowerLoopClearLimit)()
     });
     return [row(runtime, (0, runtime.deps._t)('최고 입장 {highest}층', { highest: tower.highestFloor }), meta, go(runtime, (0, runtime.deps._t)('층 골라 입장'), 'enterSkyTowerPrompt()', { off: !(0, runtime.deps.canEnterSkyTower)() }))];

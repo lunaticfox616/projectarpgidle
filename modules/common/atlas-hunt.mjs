@@ -1,6 +1,7 @@
 import { isProgressionBoss } from './boss-role.mjs';
 
 export const activeAtlasRun = owner => owner.currentZoneId === 'atlas_map' ? owner.atlas?.run : null;
+export const empoweredAtlasBoss = owner => (activeAtlasRun(owner)?.appliedSeeds ?? 0) >= 3;
 // The normal duel and the training dummy share the same art. Only the chart
 // owns the giant, including a replay of this specific encounter.
 export const woodsmanArena = owner => activeAtlasRun(owner)?.map?.node === 'woodsman';

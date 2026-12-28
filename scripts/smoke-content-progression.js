@@ -324,7 +324,9 @@ run(`game=mergeDefaults({}); game.season=25; contentProgression.sync();
     game.underworldRunes.enhanceLvByNo={1:2}; game.underworldRunes.equippedRunes[0]=1;
     game.timeRift={pressure:2,fusionCount:3,altarUnique:{id:'altar-kept'},altarRare:null};
     game.skyTower.unlocked=true; game.skyTower.condensedPower=7; game.skyTower.gemBoosts={'이중 베기':2};
-    game.skyTower.lastResult={season:25,floor:1,kind:'first',condensedPower:3};
+    Object.assign(game.skyTower,{currentFloor:24,highestFloor:25,clearedFloors:[24]});
+    game.skyTower.lastResult={season:25,floor:24,kind:'first',condensedPower:13};
+    game.settings.postLoopMapCompleteAction='nextZone';
     game.ocean.fishStock={[OCEAN_STATE_FISH_KEYS[0]]:4}; game.ocean.fishCaughtTotal={[OCEAN_STATE_FISH_KEYS[0]]:8}; game.ocean.reefInstalled=2;
     game.colony.wave=7; game.colony.wardInventory=[{id:'ward-reset'}];
     game.talentCards={hero1__warrior:{level:3,score:45,count:2}};
@@ -344,6 +346,7 @@ assert(!run("game.gemData['이중 베기']"));
 assert.deepEqual(json('game.skyGemEnhancements'),{});
 assert.deepEqual(json('[game.timeRift.pressure,game.timeRift.fusionCount,game.timeRift.altarUnique,game.timeRift.altarOpen]'),[2,3,null,false],'the altar empties at the loop (user decision 2026-10-20)');
 assert.deepEqual(json("[game.skyTower.condensedPower,game.skyTower.gemBoosts['이중 베기']]"),[7,2]);
+assert.deepEqual(json('[getSkyTowerRemainingClears(),game.skyTower.currentFloor]'),[2,25],'the new loop keeps the missed climb and offers the next floor');
 assert.equal(run('game.skyTower.lastResult'),null,'a new loop clears the display receipt while preserving permanent sky growth');
 assert.equal(run('game.ocean.reefInstalled'),2);
 assert.deepEqual(json('[game.ocean.fishStock[OCEAN_STATE_FISH_KEYS[0]],game.ocean.fishCaughtTotal[OCEAN_STATE_FISH_KEYS[0]]]'),[4,8]);
@@ -908,15 +911,77 @@ assert.deepEqual(json('[game.currentZoneId,game.records.echo]'),practiceRecord,'
 run("game.currentZoneId=WOODSMAN_ECHO_ZONE_ID;game.settings.townReturnAction='stop';Object.assign(game.woodsmanEchoRun,{active:true,timeLeft:25,lastTickAt:getCombatTime(),returnZoneId:0});returnToTown();for(let i=0;i<30;i++)advanceTravelTick();finishWoodsmanEchoRun()");
 assert(run('game.currentZoneId===0 && game.combatHalted && !game.woodsmanEchoRun.active'),'returning from practice cancels the measurement and stops in the original zone');
 assert.deepEqual(json('game.records.echo'),practiceRecord[1],'cancelled practice cannot add a record');
-// The last sky reward stops automatic practice; restoration keeps that stop and cannot repay the receipt.
-run("game=mergeDefaults({season:20,maxZoneId:9,loopProgressCurrent:{chaos20Cleared:true},skyTower:{unlocked:true,loopSeason:20,currentFloor:1,highestFloor:1,clearedThisLoop:24,condensedPower:10}});game.currentZoneId=SKY_TOWER_ZONE_ID;game.settings.mapCompleteAction='nextZone';finishEncounterRun()");
-assert(run('game.combatHalted && game.skyTower.condensedPower===13 && game.skyTower.lastResult.floor===1'),'the final sky reward is paid before the climb stops');
+// A pass is spent only when a new floor falls. Old per-loop counters are irrelevant.
+run("game=mergeDefaults({season:50,maxZoneId:9,loopProgressCurrent:{chaos20Cleared:true},skyTower:{...createDefaultSkyTowerState(),unlocked:true,currentFloor:48,highestFloor:49,clearedFloors:[48],condensedPower:10}});game.currentZoneId=SKY_TOWER_ZONE_ID;game.settings.mapCompleteAction='nextZone'");
+const skyStatus = () => json('[game.skyTower.currentFloor,game.skyTower.highestFloor,getSkyTowerRemainingClears(),game.skyTower.condensedPower]');
+assert.deepEqual(skyStatus(),[48,49,2,10],'two passes remain after clearing 48 floors in the new tower');
+function finishSkyWithRoll(roll) {
+    run(`(() => {
+        const random = Math.random;
+        try {
+            Math.random = () => ${roll};
+            game.actExploration=null;
+            finishEncounterRun();
+        } finally { Math.random = random; }
+    })()`);
+}
+finishSkyWithRoll(0.5);
+assert.deepEqual(skyStatus(),[49,49,2,10],'a repeat does not spend a pass');
+finishSkyWithRoll(0.99);
+assert.deepEqual(skyStatus(),[50,50,1,33],'floor 49 always pays');
+finishSkyWithRoll(0.99);
+assert.deepEqual(skyStatus(),[50,50,0,79],'floor 50 pays double and does not open the next floor');
 const skyFinished=json('game.skyTower');
 run('game=mergeDefaults(JSON.parse(serializeSaveState(game)));normalizeLocalRuntimeAfterLoad();ensureEncounterRun();reconcileMapProgressRuntimeState();for(let i=0;i<10;i++)coreLoop(getCombatTime()+100)');
-assert(run('game.combatHalted'),'loading a completed sky allowance cannot restart an endless practice loop');
+assert(run('!game.combatHalted'),'loading after the last climb still allows hunting');
 assert.deepEqual(json('game.skyTower'),skyFinished,'a sky receipt is restored without paying again');
-run('game.skyTower.currentFloor=2;game.actExploration=null;finishEncounterRun()');
-assert(run("game.loopProgressCurrent.bestSkyFloor===1 && game.skyTower.lastResult.kind==='practice' && game.skyTower.condensedPower===13"),'practice cannot advance this loop\'s sky record or grant essence');
+finishSkyWithRoll(0.000060);
+assert.deepEqual(skyStatus(),[50,50,0,79],'just outside the 50th floor repeat chance');
+run("game.settings.mapCompleteAction='repeatZone'");
+finishSkyWithRoll(0.000058);
+assert.deepEqual(skyStatus(),[50,50,0,80],'a rare repeat pays one and never advances');
+run("game.settings.mapCompleteAction='stop';game.skyTower.currentFloor=1");
+finishSkyWithRoll(0.000058);
+assert(run('game.combatHalted && game.skyTower.condensedPower===80'),'a lower floor has a smaller chance and respects stop');
+run('game.season=52;ensureSkyTowerState()');
+assert.deepEqual(skyStatus(),[1,51,2,80],'skipping a loop preserves its pass');
+// Before cumulative passes the save could be dozens of floors ahead of the current loop.
+run(`game=mergeDefaults({season:50,maxZoneId:29,loopProgressCurrent:{chaos20Cleared:true}});
+    game.currentZoneId=SKY_TOWER_ZONE_ID;
+    Object.assign(game.skyTower,{unlocked:true,currentFloor:70,highestFloor:71,clearedFloors:[10,30,70],
+        condensedPower:123,skyStone:{crafted:true,level:3},gemBoosts:{'회오리':2},
+        lastResult:{season:50,floor:70,kind:'first',condensedPower:17}});
+    game.records.best.skyFloor=70;
+    game.records.best.underworldFloor=19;
+    game.loopProgressCurrent.bestSkyFloor=70;
+    game.settings.mapCompleteAction='nextZone';
+    startEncounterRun();`);
+const oldSkySave=json('JSON.parse(serializeSaveState(game))');
+delete oldSkySave.skyTower.climbVersion;
+assert(oldSkySave.actExploration?.packs.length,'fixture has an old floor in progress');
+run(`game=mergeDefaults(${JSON.stringify(oldSkySave)})`);
+assert.deepEqual(skyStatus(),[1,1,50,123],'release all accumulated passes without crediting a floor or spending power');
+assert.deepEqual(json('[game.skyTower.clearedFloors,game.skyTower.lastResult,game.actExploration,game.enemies.length]'),[[],null,null,0]);
+assert.deepEqual(json('[game.records.best.skyFloor,game.loopProgressCurrent.bestSkyFloor,game.records.best.underworldFloor]'),[null,0,19]);
+assert.deepEqual(json("[getSkyStoneReductionPct(),getSkyTowerGemBoostLevel('회오리'),game.journalEntries.includes('sky_tower_10')]"),[15,2,true]);
+const elahaOpen = () => run("getSeasonBossProgressGate(getZone('pinnacle_sky'),game).met");
+assert(elahaOpen(),'a player who reached 30 retains entry even without killing Elaha');
+run('normalizeLocalRuntimeAfterLoad();ensureEncounterRun()');
+assert(run("getZone(game.currentZoneId).floor===1 && game.actExploration.zoneId===SKY_TOWER_ZONE_ID"));
+finishSkyWithRoll(0.99);
+assert.deepEqual(skyStatus(),[2,2,49,128],'the new floor pays its full first reward');
+run('game=mergeDefaults(JSON.parse(serializeSaveState(game)))');
+assert.deepEqual(skyStatus(),[2,2,49,128],'reloading does not reset the tower a second time');
+assert(elahaOpen());
+run("game=mergeDefaults({season:50,skyTower:{currentFloor:30,highestFloor:30,clearedFloors:[29,29,-1,null]}})");
+assert(!elahaOpen(),'access to floor 30 is not a clear');
+assert.deepEqual(skyStatus(),[1,1,50,0]);
+run("game=mergeDefaults({season:16,skyTower:{climbVersion:1,unlocked:true,currentFloor:88,highestFloor:89,clearedFloors:[1,2,88]}})");
+assert.deepEqual(skyStatus(),[3,3,14,0],'a damaged record cannot consume the rest of the climb budget');
+assert(!elahaOpen(),'a damaged floor cannot grant the sky pinnacle');
+run("game=mergeDefaults({season:16,skyTower:{unlocked:true,highestFloor:31}})");
+assert(elahaOpen(),'legacy records above the new limit still preserve earned access');
+assert.deepEqual(skyStatus(),[1,1,16,0]);
 // The loop start (2026-11-09 스킬 전달본 V3.14): the basic skill is picked with the class from two random elements, never the mutation's
 // immune one, and the offer holds while the loop lasts (js/basic-skills.js).
 run("game=mergeDefaults({season:5,selectedClassId:'archer'});game.loopMutationSeason=5");

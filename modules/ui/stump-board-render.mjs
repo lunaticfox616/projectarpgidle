@@ -16,7 +16,7 @@ export function stumpTabSignature(runtime) {
     const graftInputs = [runtime.state.selectedCell, runtime.deps.stumpBox.graftPoints(runtime.deps.game).free, Math.floor(runtime.deps.game.currencies.blightSpore || 0)];
     // 함 해금(보관함 한도, 뿌리 기억, 봉인 칸, 품질 상한, 씨앗 주머니 …)은 저널과 루프에서 계산된다(함이 그대로여도 바뀐다).
     const unlockInputs = [runtime.deps.stumpBox.storageLimit(runtime.deps.game), runtime.deps.stumpBox.openUnlocks(runtime.deps.game).map(row => row.id)];
-    return JSON.stringify([runtime.deps.i18n.language, runtime.deps.game.stumpBox, runtime.state.selectedId, runtime.state.moreTab, runtime.state.moreOpen, runtime.state.colorFilter, runtime.state.storageSort, runtime.state.stateFilter, runtime.state.compareOpen, runtime.state.comparedId,
+    return JSON.stringify([runtime.deps.i18n.language, runtime.deps.game.stumpBox, runtime.state.selectedId, runtime.state.moreTab, runtime.state.moreOpen, runtime.state.colorFilter, runtime.state.storageSort, runtime.state.kindFilter, runtime.state.stateFilter, runtime.state.compareOpen, runtime.state.comparedId,
         runtime.deps.stumpBox.canUndoPlacement(runtime.deps.game), runtime.deps.stumpBox.openCount(runtime.deps.game), !!runtime.deps.game.woodsmanBuildLock, talismanInputs,
         graftInputs, unlockInputs, runtime.state.frameView, runtime.state.rightView, runtime.state.summaryOpen, runtime.state.storagePage, runtime.deps.stumpCubeUi.cubeSignature()]);
 }
@@ -39,12 +39,27 @@ export function renderStumpBoxTab(runtime, force) {
     paintStumpPart(runtime, 'stump-box-summary', runtime.state.frameView === 'box' ? stumpSummaryHtml(runtime, result) : '');
     paintStumpPart(runtime, 'stump-box-detail', stumpDetailHtml(runtime, result));
     paintStumpPart(runtime, 'stump-box-storage', stumpStorageHtml(runtime));
+    markStorageSelection(runtime);
     paintStumpPart(runtime, 'stump-box-more', stumpMoreHtml(runtime));
     showRightView(runtime);
     placeStumpDetail(runtime);
     renderPlacementPreview(runtime);
     // 따라 하기(시작 선물 놓기)는 고를 때마다 가리키는 칸을 옮긴다: 보관함의 씨앗 → 판의 빈 칸(룬 고르기 창과 같은 방식).
     refreshStumpTutorial(runtime);
+}
+
+// Keep the 100 storage buttons mounted when only the current pick changes.
+function markStorageSelection(runtime) {
+    const grid = runtime.deps.document.querySelector('#stump-box-storage .stump-storage-grid');
+    if (!grid) return;
+    const id = runtime.state.selectedId;
+    const old = grid.querySelector('.is-selected');
+    const next = id === null ? null : grid.querySelector(`[data-item="${id}"]`);
+    if (old !== next) {
+        old?.classList.remove('is-selected');
+        next?.classList.add('is-selected');
+    }
+    grid.classList.toggle('is-target', id !== null && runtime.deps.stumpBox.isPlaced(runtime.deps.game, id));
 }
 
 /** The right column's parts for rightView: the storage and the tabs, or the host the equipment bag moves into. */

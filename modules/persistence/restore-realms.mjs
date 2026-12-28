@@ -1,3 +1,6 @@
+import { SKY_TOWER_ZONE_ID } from '../data/sky-tower-limit.mjs';
+import { clearedSkyFloor } from '../common/sky-tower.mjs';
+import { normalizeSkyFloors } from '../state/sky-tower-progress.mjs';
 import { restoreEchoSources } from '../common/echo-sources.mjs';
 import { clampFiniteNumber } from './saved-number.mjs';
 import { normalizeLoopGateFlags } from './saved-settings.mjs';
@@ -34,7 +37,7 @@ export function restoreChaosProgress(deps, context) {
 }
 
 export function restoreSkyAndWoodsmanScores(deps, context) {
-    restoreSkyLoopFloors(context);
+    restoreSkyLoopFloors(deps, context);
     restoreSkyRewardsAndBoosts(deps, context);
     restoreWoodsmanScoresAndEcho(deps, context);
 }
@@ -77,18 +80,60 @@ function restoreRealmBonusesAndFloors(deps, context) {
     context.merged.chaosRealm.currentFloor = Math.max(1, Math.floor(clampFiniteNumber(context.merged.chaosRealm.currentFloor, 1, 1)));
 }
 
-function restoreSkyLoopFloors(context) {
-    context.merged.skyTower.unlocked = !!context.merged.skyTower.unlocked;
-    context.merged.skyTower.highestFloor = Math.max(1, Math.floor(clampFiniteNumber(context.merged.skyTower.highestFloor, 1, 1)));
-    context.merged.skyTower.currentFloor = Math.max(1, Math.min(context.merged.skyTower.highestFloor, Math.floor(clampFiniteNumber(context.merged.skyTower.currentFloor, 1, 1))));
-    context.merged.skyTower.loopSeason = Math.max(1, Math.floor(clampFiniteNumber(context.merged.skyTower.loopSeason, context.merged.season || 1, 1)));
-    if (context.merged.skyTower.loopSeason !== Math.max(1, Math.floor(context.merged.season || 1))) { context.merged.skyTower.loopSeason = Math.max(1, Math.floor(context.merged.season || 1)); context.merged.skyTower.clearedThisLoop = 0; }
+function restoreSkyLoopFloors(deps, context) {
+    const tower = context.merged.skyTower;
+    tower.unlocked = !!tower.unlocked;
+    tower.legacyFirstClear = tower.legacyFirstClear === true;
+    tower.legacySkyPinnacle = tower.legacySkyPinnacle === true;
+    // 종전 루프별 반복 횟수는 누적 등반권을 소모하지 않는다.
+    delete tower.loopSeason;
+    delete tower.clearedThisLoop;
+    normalizeSkyFloors(tower, (0, deps.getSkyTowerLoopClearLimit)(context.merged));
+}
+
+// 등반권 도입 전의 층수는 해금 자격으로만 이전한다. 기본값 합성 전 원본의 버전을 확인한다.
+export function migrateSkyClimbs(deps, { save, merged }) {
+    const version = deps.defaultGame.skyTower.climbVersion;
+    const savedVersion = save.skyTower?.climbVersion;
+    const tower = merged.skyTower;
+    if (Number.isSafeInteger(savedVersion) && savedVersion >= version) {
+        if (merged.currentZoneId === SKY_TOWER_ZONE_ID && Number(save.skyTower.currentFloor) !== tower.currentFloor) restartSkyEncounter(deps, merged);
+        return;
+    }
+    const best = merged.records?.best;
+    const grants = skyUnlocksBeforeReset(deps, merged, save.skyTower);
+    Object.assign(tower, {
+        climbVersion: version, ...grants,
+        currentFloor: 1, highestFloor: 1, clearedFloors: [], lastResult: null
+    });
+    if (best?.skyFloor !== undefined) {
+        merged.records = { ...merged.records, best: { ...best } };
+        delete merged.records.best.skyFloor;
+    }
+    merged.loopProgressCurrent.bestSkyFloor = 0;
+    if (merged.currentZoneId === SKY_TOWER_ZONE_ID) restartSkyEncounter(deps, merged);
+}
+
+function skyUnlocksBeforeReset(deps, state, previousTower) {
+    const record = state.records?.best?.skyFloor;
+    const oldClear = Math.max(clearedSkyFloor(previousTower), state.loopProgressCurrent.bestSkyFloor || 0,
+        Number.isSafeInteger(record) ? record : 0);
+    const pinnacle = deps.SEASON_BOSS_ZONES.find(zone => zone.pinnacleRequirement?.kind === 'skyFloor');
+    const unlocked = oldClear >= pinnacle.pinnacleRequirement.target || state.clearedRootBosses.includes(pinnacle.id);
+    return { legacyFirstClear: oldClear > 0 || unlocked, legacySkyPinnacle: unlocked };
+}
+
+// 복원과 검증을 마친 옛 층의 전리품은 정상 퇴장처럼 정산한다. 보상 추첨은 하지 않는다.
+function restartSkyEncounter(deps, state) {
+    if (state.actExploration) deps.actExplorationState.groundLoot.settleOnLoad(state, state.actExploration);
+    Object.assign(state, {
+        actExploration: null, enemies: [], encounterPlan: [], encounterIndex: 0,
+        killsInZone: 0, runProgress: 0, moveTimer: 0, moveTotalTime: 0
+    });
 }
 
 function restoreSkyRewardsAndBoosts(deps, context) {
-    context.merged.skyTower.clearedThisLoop = Math.max(0, Math.min((0, deps.getSkyTowerLoopClearLimit)(), Math.floor(clampFiniteNumber(context.merged.skyTower.clearedThisLoop, 0, 0))));
     context.merged.skyTower.lastResult = (0, deps.normalizeSkyTowerResult)(context.merged.skyTower.lastResult, context.merged.season);
-    context.merged.skyTower.clearedFloors = Array.isArray(context.merged.skyTower.clearedFloors) ? Array.from(new Set(context.merged.skyTower.clearedFloors.map(v => Math.floor(v || 0)).filter(v => v >= 1))).sort((a, b) => a - b) : [];
     context.merged.skyTower.condensedPower = Math.max(0, Math.floor(clampFiniteNumber(context.merged.skyTower.condensedPower, 0, 0)));
     context.merged.skyTower.skyStone.level = Math.max(0, Math.min((0, deps.getSkyStoneMaxLevel)(), Math.floor(clampFiniteNumber(context.merged.skyTower.skyStone.level, 0, 0))));
     context.merged.skyTower.skyStone.crafted = !!context.merged.skyTower.skyStone.crafted || context.merged.skyTower.skyStone.level > 0;

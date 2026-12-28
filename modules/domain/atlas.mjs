@@ -7,6 +7,7 @@ import { atlasCoreLateNode, atlasCorePosition, atlasCoreStatus, atlasCoreReachab
 import { atlasCoreGateReason, atlasCoreBeginGate, atlasCoreGateLock, atlasCoreGateFree, atlasCoreGateStone } from './atlas-gates.mjs';
 import { atlasCoreRenameSavedIds } from './atlas-restore-values.mjs';
 import { atlasCoreDefaults } from './atlas-state.mjs';
+import { selectedSeeds, chooseSeeds } from './atlas-seeds.mjs';
 import { atlasCoreLockReason, atlasCoreRunOpenReason, atlasCorePinnacleReason, atlasCoreBeginReason, atlasCoreMatchesNode, atlasCoreMapDestination, atlasCoreDewReason } from './atlas-access.mjs';
 import { atlasCoreSync, atlasCoreSextantReason, atlasCoreActivateSextant } from './atlas-unlock.mjs';
 import { atlasCoreBeginSpecial, atlasCoreBeginMemory, atlasCoreBeginBoard, atlasCoreBegin } from './atlas-entry.mjs';
@@ -110,6 +111,8 @@ function createAtlasGraphApi(env) {
 
 function createAtlasEntryApi(env) {
     return {
+        selectedSeeds,
+        chooseSeeds,
         effectiveTier: (...args) => atlasCoreEffectiveTier(env, ...args),
         gameTier: (...args) => atlasCoreGameTier(env, ...args),
         mapGameTier: (...args) => atlasCoreMapGameTier(env, ...args),

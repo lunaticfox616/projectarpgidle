@@ -12,10 +12,11 @@ export function effectGetAtlasPackReadiness(env, zone, baseHp, bossEstimate) {
     const depth = buildGetSoftenedLoopDepth(loops.seasonLoops);
     const rank = {hp:buildGetEliteLoopHpMultiplier(zone, loops.loopCount), hit:1.28, crit:10, rate:1.16, pressure:8};
     const loop = env.owner.season || 1;
-    const hp = baseHp * buildResolveMapEstimateContentScale(env, zone).hp * 0.92 * rank.hp * (zone.mapHpMul || 1);
+    const abyss = env.deps.getAbyssMonsterScales(zone);
+    const hp = baseHp * abyss.hpMul * buildResolveMapEstimateContentScale(env, zone).hp * 0.92 * rank.hp * (zone.mapHpMul || 1);
     const affix = effectGetMapEstimateAffixPressure(env, zone);
     const hit = env.deps.getMonsterBaseHitDamage(zone, depth, clampNumber((tier - 1) / 10, 0, 1), null)
-        * rank.hit * (zone.mapDamageMul || 1);
+        * rank.hit * (zone.mapDamageMul || 1) * abyss.dmgMul * abyss.playerTakenMul;
     const critChance = (loop >= 2 ? rank.crit : 0) + affix.critChance;
     const peak = hit * (critChance > 0 ? affix.critDamageMul : 1);
     const rate = (0.26 + tier * 0.013) * 1.10

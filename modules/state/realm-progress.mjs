@@ -1,3 +1,4 @@
+import { clearedSkyFloor } from '../common/sky-tower.mjs';
 /** Preserve the existing underworld progress shape at the entry boundary. */
 export function underworldEntryProgress(owner) {
     const progress = owner.underworldProgress;
@@ -71,9 +72,6 @@ export class RealmProgress {
     }
 
     getClearedSkyTowerFloor(source) {
-        const tower = source && source.skyTower && typeof source.skyTower === 'object' ? source.skyTower : {};
-        const cleared = Array.isArray(tower.clearedFloors) ? tower.clearedFloors : [];
-        const recorded = cleared.reduce((highest, floor) => Math.max(highest, Math.floor(Number(floor) || 0)), 0);
-        return Math.max(recorded, Math.max(0, Math.floor(Number(tower.highestFloor) || 1) - 1));
+        return clearedSkyFloor(source?.skyTower);
     }
 }

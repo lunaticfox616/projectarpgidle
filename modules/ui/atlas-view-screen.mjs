@@ -33,7 +33,7 @@ export function huntingJourneyAction(runtime) {
 export function mapJourney(runtime) {
     const stash = ledger(runtime).stash, guardians = stash.filter(map => runtime.deps.atlas.node(map.node)?.kind === 'guardian');
     const missing = guardians.find(map => { const ticket = runtime.deps.atlas.node(map.node).ticket; return !ticket || !runtime.deps.game.currencies[ticket]; });
-    if (missing) return { title: (0, runtime.deps._t)('수호자 지침 준비됨'), text: (0, runtime.deps._t)('{node} {tier}등급', { node: nodeName(runtime, missing.node), tier: missing.tier }),
+    if (missing) return { title: (0, runtime.deps._t)('수호자 지침 준비됨'), text: (0, runtime.deps._t)('{node} {tier}등급', { node: nodeName(runtime, missing.node), tier: runtime.deps.atlas.mapGameTier(runtime.deps.game, missing) }),
         action: `atlasUi.selectMap(${missing.uid},true)`, label: (0, runtime.deps._t)('수호자 준비 보기') };
     const maps = [...stash].sort((a, b) => a.tier - b.tier || a.uid - b.uid), map = selectedMap(runtime) || maps[0];
     if (map) return { title: (0, runtime.deps._t)('지침 {length}개 준비됨', { length: stash.length }), text: mapName(runtime, map),
@@ -79,6 +79,30 @@ export function defaultPick(runtime) {
     return (open.find(node => stonesForNode(runtime, node).length) || open[0])?.id || 'entry';
 }
 
+function seedStatus(runtime, n, run) {
+    const { ATLAS, _t, escapeHTML } = runtime.deps;
+    if (run) return escapeHTML(_t('탐사 중에는 변경할 수 없습니다.'));
+    if (!n) return escapeHTML(_t('기본 난이도와 보상'));
+    const summary = _t('전투 +{tier}등급 / 수량 +{loot}% / 전용 보상 +{bonus}%', {
+        tier: n * ATLAS.seeds.tierStep, loot: n * ATLAS.seeds.lootPerSeed, bonus: n * ATLAS.seeds.rewardPerSeed
+    });
+    return escapeHTML(summary) + (n >= 3 ? ` <em>${escapeHTML(_t('강화 패턴'))}</em>` : '');
+}
+
+function seedControl(runtime) {
+    const { atlas, game, _t, escapeHTML } = runtime.deps;
+    const st = ledger(runtime), run = st.run;
+    if (!st.seeds || !['maps', 'late'].includes(runtime.state.view) || run?.board || run?.map.memory) return '';
+    const n = run?.appliedSeeds ?? atlas.selectedSeeds(game);
+    const label = escapeHTML(_t('세계수 씨앗'));
+    const options = Array.from({length:st.seeds + 1}, (_, i) =>
+        `<button type="button" data-seeds="${i}" aria-pressed="${i === n}" onclick="atlasUi.chooseSeeds(${i})">${i}</button>`).join('');
+    const tip = escapeHTML(_t('씨앗은 소모되지 않습니다. 3개부터 보스 패턴이 강화됩니다. 전용 보상은 후반 보스의 재화 수량과 전용 고유 장비 드롭 확률입니다.'));
+    return `<div class="atlas-seed-choice" role="group" aria-label="${label}" data-tip="${tip}">
+        <b>${label}</b>${run ? `<b>${n}/${st.seeds}</b>` : `<span>${options}</span>`}
+        <small>${seedStatus(runtime, n, run)}</small></div>`;
+}
+
 export function render(runtime) {
     runtime.deps.atlasEndgameUi.noticeAwakened(); // every static refresh, panel open or not (the card follows the state)
     const panel = runtime.deps.document.getElementById('ui-atlas');
@@ -94,7 +118,7 @@ export function render(runtime) {
     runtime.state.signature = key;
     const lock = runtime.deps.atlas.lockReason(runtime.deps.game);
     panel.innerHTML = `<div class="atlas-shell">${lock && !ledger(runtime).unlocked ? `<p class="atlas-lock">${lock}</p>` : ''}
-            ${runtime.state.VIEWS[runtime.state.view]()}</div>`;
+            ${seedControl(runtime)}${runtime.state.VIEWS[runtime.state.view]()}</div>`;
     if (runtime.state.view === 'maps') runtime.deps.atlasSheetUi.settle();
     watchPanel(runtime, panel);
 }
@@ -121,6 +145,12 @@ export function hudPortalsHtml(runtime, run) {
     return `<span class="atlas-hud-chip atlas-hud-portals" data-tip="${(0, runtime.deps.escapeHTML)(tip)}"><small>${(0, runtime.deps._t)('포털')}</small>${pips}</span>`;
 }
 
+function hudTierHtml(runtime, run, zone) {
+    const chart = chartRun(runtime, run);
+    const label = tierLabel(runtime, chart ? run.map.tier : zone.atlasCombatTier, chart);
+    return `<span class="atlas-hud-chip atlas-hud-tier" style="${mapTierStyle(runtime, run.map)}">${label}</span>`;
+}
+
 export function updateHud(runtime, zone) {
     const host = runtime.deps.document.getElementById('ui-atlas-combat');
     if (!host) return;
@@ -135,7 +165,7 @@ export function updateHud(runtime, zone) {
     runtime.state.hudSignature = key;
     // 지도 이름은 위의 지역 이름과 같고, 주운 지도석과 각인 수는 싸우는 동안 볼 일이 없다(2026-11-06 사용자): 등급, 종류, 방, 징조, 포털만.
     const fieldChip = fieldMarkup(runtime,zone,field);
-    host.innerHTML = `<span class="atlas-hud-chip atlas-hud-tier" style="${mapTierStyle(runtime, run.map)}">${tierLabel(runtime, run.map.tier, chartRun(runtime, run))}</span>${encounterHud(runtime,zone,run,fieldChip)}${hudPortalsHtml(runtime, run)}
+    host.innerHTML = `${hudTierHtml(runtime,run,zone)}${encounterHud(runtime,zone,run,fieldChip)}${hudPortalsHtml(runtime, run)}
             <button type="button" class="combat-action-btn" onclick="atlasUi.openPanel()">${(0, runtime.deps._t)('아틀라스')}</button>`;
     host.querySelector('[data-atlas-passage]')?.addEventListener('click', () => walkToPassage(runtime));
 }

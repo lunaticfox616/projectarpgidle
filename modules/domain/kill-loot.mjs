@@ -1,5 +1,6 @@
+import { realmSteps } from '../common/realm-progression.mjs';
 import { votiveDrop } from './ritual-bases.mjs';
-import { isBellVisitor } from '../common/boss-role.mjs';
+import { isBellVisitor, isProgressionBoss } from '../common/boss-role.mjs';
 import { offeringOpen } from '../common/offering.mjs';
 import { regionDrop } from './region-drop.mjs';
 import { huntExtraChance } from './hunt-traits.mjs';
@@ -58,7 +59,7 @@ class KillLoot {
         yield* this.rollItems(state,enemy,zone,context);
         if (isBellVisitor(enemy) && offeringOpen(state) && this.deps.random()<.04)
             yield* this.keepCurrency(state,enemy,'myrrh',1);
-        if (enemy.isBoss && ['abyss','chaosRealm'].includes(zone.type) && this.deps.random()<0.035)
+        if (isProgressionBoss(enemy) && ['abyss','chaosRealm'].includes(zone.type) && this.deps.random()<emberChance(zone))
             yield* this.keepCurrency(state,enemy,'twistedEmber',1);
         for (let i=0;i<extra;i++) yield* this.rollItems(state,enemy,zone,{...context,extra:true});
     }
@@ -173,6 +174,11 @@ class KillLoot {
         for (const key of keys) currencies[key] = (currencies[key] || 0) + 1;
         state.labyrinthLastResult = { season: state.season, floor, pending: true, currencies };
     }
+}
+
+function emberChance(zone) {
+    if (zone.type === 'chaosRealm') return 0.04 + 0.007 * realmSteps(zone);
+    return Math.min(0.035, 0.005 + 0.001 * (zone.depth || 1)) + 0.004 * realmSteps(zone);
 }
 
 export const createKillLoot = (delivery, rolls, deps) => new KillLoot(delivery, rolls, deps);

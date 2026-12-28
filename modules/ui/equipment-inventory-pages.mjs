@@ -1,3 +1,4 @@
+import { bagPageLabels } from '../state/bag-page-labels.mjs';
 import { cancelCarry } from './equipment-inventory-carry.mjs';
 import { setFocusedKey, getPageIndex, notify } from './equipment-inventory-model.mjs';
 import { getEquipmentBagFootprint } from '../domain/item-footprints.mjs';
@@ -13,7 +14,7 @@ export function revealCraftItem(runtime) {
     d.updateStaticUI();
 }
 
-function locateCraftTarget(runtime, layout, rows) {
+function locateCraftTarget(runtime, layout) {
     const item = runtime.state.craftTarget, d = runtime.deps;
     runtime.state.craftTarget = null;
     if (d.game.itemSubtab !== 'item-tab-equip') return;
@@ -23,92 +24,133 @@ function locateCraftTarget(runtime, layout, rows) {
     if (entry) runtime.state.activePage = Math.floor(entry.row / layout.rowsPerPage);
     setFocusedKey(runtime, entry ? entry.key : d.equipmentLoadoutRuntime.ensureItemIdentity(item));
     runtime.state.focusedEquipmentSlot = slot || null;
-    if (entry && rows.some(row => row.item === item && !row.tagMatched)) runtime.state.revealedKey = entry.key;
+    if (entry && runtime.state.lastPageFilterKey) runtime.state.revealedKey = entry.key;
 }
 
 export function setPage(runtime, pageIndex) {
-    let layout = runtime.deps.equipmentInventoryGridRuntime.ensureState(runtime.deps.game);
-    let nextPage = Math.max(0, Math.min(layout.pageCount - 1, Math.floor(Number(pageIndex) || 0)));
-    if (nextPage === runtime.state.activePage) return false;
+    const { state, deps } = runtime;
+    const count = state.resultPages || deps.equipmentInventoryGridRuntime.ensureState(deps.game).pageCount;
+    const nextPage = Math.max(0, Math.min(count - 1, Math.floor(Number(pageIndex) || 0)));
+    const key = state.resultPages ? 'resultPage' : 'activePage';
+    if (nextPage === state[key]) return false;
     cancelCarry(runtime);
-    runtime.state.activePage = nextPage;
+    state[key] = nextPage;
     setFocusedKey(runtime, null);
-    if (typeof runtime.deps.updateStaticUI === 'function') (0, runtime.deps.updateStaticUI)();
+    deps.updateStaticUI();
     return true;
 }
 
-/** Page badges count matches without changing which squares each item occupies. */
-export function getPageFilterSummary(runtime, layout, rows, filterKey) {
-    let counts = Array.from({ length: layout.pageCount }, () => 0);
-    if (!filterKey) return { active: false, key: '', counts, totalMatches: 0, matchingPages: 0 };
-    const matchedKeys = new Set(rows
-            .filter(row => row.filterMatched)
-            .map(row => runtime.deps.equipmentInventoryGridRuntime.getItemKey(row.item)));
-    layout.entries.forEach(entry => {
-        if (!matchedKeys.has(entry.key)) return;
-        let page = Math.floor(entry.row / layout.rowsPerPage);
-        if (page >= 0 && page < counts.length) counts[page] += 1;
-    });
-    return {
-        active: true,
-        key: filterKey,
-        counts,
-        totalMatches: counts.reduce((sum, count) => sum + count, 0),
-        matchingPages: counts.filter(count => count > 0).length
-    };
+function syncPageEditor(runtime) {
+    const { state, deps } = runtime;
+    const editor = deps.document.getElementById('eqw-page-editor');
+    if (!editor) return;
+    editor.hidden = !!state.resultPages;
+    if (editor.hidden) return;
+    const page = state.activePage;
+    const label = deps.game.settings.bagPageLabels?.[page];
+    if (editor.dataset.page === String(page) && editor.closest('details').open) return;
+    editor.dataset.page = String(page);
+    editor.querySelector('legend').textContent = deps._t('{page}페이지 설정', { page: page + 1 });
+    editor.querySelector('input').value = label?.name || '';
+    editor.querySelector('select').value = label?.color || 'gold';
 }
 
-export function selectFirstFilterPage(runtime, filter) {
-    if (filter.key === runtime.state.lastPageFilterKey) return;
-    runtime.state.lastPageFilterKey = filter.key;
-    let firstMatchPage = filter.counts.findIndex(count => count > 0);
-    if (firstMatchPage < 0 || firstMatchPage === runtime.state.activePage) return;
-    cancelCarry(runtime);
-    runtime.state.activePage = firstMatchPage;
-    setFocusedKey(runtime, null);
+export function savePageLabel(runtime) {
+    const { state, deps } = runtime;
+    const editor = deps.document.getElementById('eqw-page-editor');
+    if (!editor || state.resultPages || Number(editor.dataset.page) !== state.activePage) return;
+    const labels = [...(deps.game.settings.bagPageLabels || [])];
+    labels[state.activePage] = { name: editor.querySelector('input').value, color: editor.querySelector('select').value };
+    deps.game.settings.bagPageLabels = bagPageLabels(labels, deps.EQUIPMENT_INVENTORY_MAX_PAGES);
+    editor.closest('details').open = false;
+    deps.saveGame?.({ skipCloudSync: true });
+    deps.updateStaticUI();
 }
 
-function pageForSelection(runtime, layout, rows, search) {
-    if (search.key !== runtime.state.lastPageFilterKey) runtime.state.revealedKey = null;
-    if (!search.active) runtime.state.lastPageFilterKey = '';
-    else selectFirstFilterPage(runtime, search);
-    if (runtime.state.craftTarget) locateCraftTarget(runtime, layout, rows);
-    return getPageIndex(runtime, layout.pageCount);
+// Results have no physical empty cells. Only the item's key and inventory index are actionable.
+function matchingPage(runtime, rows) {
+    const { state, deps } = runtime;
+    const short = deps.uiDisplay.matches('(max-width: 640px) and (max-height: 839px)');
+    const height = short ? (deps.uiDisplay.matches('(max-height: 759px)') ? 3 : 4) : 5;
+    const columns = 8, size = columns * height;
+    if (state.resultSize && size !== state.resultSize) state.resultPage = Math.floor(state.resultPage * state.resultSize / size);
+    state.resultSize = size;
+    const matched = rows.filter(row => row.filterMatched);
+    state.resultPages = Math.max(1, Math.ceil(matched.length / size));
+    state.resultPage = Math.min(state.resultPage, state.resultPages - 1);
+    const start = state.resultPage * size;
+    const entries = matched.slice(start, start + size).map(({item}, i) => ({
+        key: deps.equipmentInventoryGridRuntime.getItemKey(item), item, column: i % columns,
+        row: Math.floor(i / columns), columns: 1, rows: 1, result: true
+    }));
+    return { columns, rows: height, rowsPerPage: height, pageCount: state.resultPages, page: state.resultPage, entries, matches: matched.length };
+}
+
+function displayPage(runtime, layout, rows, filterKey) {
+    const { state, deps } = runtime;
+    if (filterKey !== state.lastPageFilterKey) {
+        state.lastPageFilterKey = filterKey;
+        state.resultPage = 0;
+        state.revealedKey = null;
+        cancelCarry(runtime);
+    }
+    if (state.craftTarget) locateCraftTarget(runtime, layout);
+    if (filterKey && !state.revealedKey && !state.touchArrange) return matchingPage(runtime, rows);
+    state.resultPages = 0;
+    return deps.equipmentInventoryGridRuntime.getPageLayout(layout, getPageIndex(runtime, layout.pageCount));
+}
+
+function resultLabel(deps, view, rows) {
+    if (view.matches === undefined) return '';
+    if (rows[0]?.purpose === 'upgrade' && deps.equipmentTriage.isAnalyzing()) return deps._t('분석 중');
+    return deps._t('검색 결과 {count}개', { count: view.matches });
 }
 
 export function renderPageControls(runtime, layout, rows, filterKey) {
-    const search = getPageFilterSummary(runtime, layout, rows, filterKey);
-    const page = pageForSelection(runtime, layout, rows, search);
-    let root = runtime.deps.document.getElementById('ui-equipment-inventory-pages');
-    let label = runtime.deps.document.getElementById('ui-inventory-page-label');
-    let maxPages = typeof runtime.deps.EQUIPMENT_INVENTORY_MAX_PAGES === 'number' ? runtime.deps.EQUIPMENT_INVENTORY_MAX_PAGES : 12;
-    let pageLabel = layout.unlockedPageCount >= maxPages
-        ? (0, runtime.deps._t)('{unlockedPageCount}페이지, 최대 확장', { unlockedPageCount: layout.unlockedPageCount })
-        : (0, runtime.deps._t)('{unlockedPageCount}페이지, 루프 진행으로 확장', { unlockedPageCount: layout.unlockedPageCount });
-    const found = (0, runtime.deps._t)('필터에 맞는 장비');
-    if (search.active) pageLabel = search.totalMatches
-        ? (0, runtime.deps._t)('{found} {totalMatches}개, {matchingPages}페이지', { found, totalMatches: search.totalMatches, matchingPages: search.matchingPages })
-        : (0, runtime.deps._t)('표시할 장비가 없습니다.');
+    const view = displayPage(runtime, layout, rows, filterKey);
+    const { deps, state } = runtime;
+    const root = deps.document.getElementById('ui-equipment-inventory-pages');
+    const label = deps.document.getElementById('ui-inventory-page-label');
     if (label) {
-        if (label.textContent !== pageLabel) label.textContent = pageLabel;
-        label.hidden = !search.active;
+        const text = resultLabel(deps, view, rows);
+        if (label.textContent !== text) label.textContent = text;
+        label.hidden = !text;
     }
     renderTemporaryStorage(runtime);
-    if (!root) return page;
-    (0, runtime.deps.writeHtmlIfChanged)(root, pageControlsHtml(runtime, layout, page, search, found));
-    keepPageInView(runtime, root, page);
-    return page;
+    syncPageEditor(runtime);
+    if (root) {
+        deps.writeHtmlIfChanged(root, pageControlsHtml(runtime, state.resultPages ? view : layout, view.page));
+        keepPageInView(runtime, root, view.page);
+    }
+    return view;
 }
 
-function pageControlsHtml(runtime, layout, page, search, found) {
-    const used = getPageCellsUsed(runtime, layout), cells = layout.columns * layout.rowsPerPage;
-    let now = layout.pageCount > 1 ? `<span class="equipment-inventory-page-now">${(0, runtime.deps._t)('{page} / {count} 페이지', { page: page + 1, count: layout.pageCount })}</span>` : '';
-    const pages = Array.from({ length: layout.pageCount }, (_, index) =>
-        runtime.handlers.pageButtonHtml(index, index === page, search, found, { used: used[index], cells }));
+function pageControlsHtml(runtime, layout, page) {
+    const { _t, game, escapeHTML } = runtime.deps;
+    const result = !!runtime.state.resultPages;
+    if (result && layout.pageCount === 1) return '';
+    const used = result ? [] : getPageCellsUsed(runtime, layout), cells = layout.columns * layout.rowsPerPage;
+    const pages = Array.from({ length: layout.pageCount }, (_, index) => {
+        const label = result ? null : game.settings.bagPageLabels?.[index];
+        const name = escapeHTML(label?.name || '');
+        const text = result ? _t('검색 결과 {page}/{count}', { page: index + 1, count: layout.pageCount })
+            : _t('{value}페이지, {used}/{cells}칸', { value: index + 1, used: used[index], cells });
+        return pageButton(index, index === page, { name, color: label?.color || 'gold', text: name ? name + '  ' + text : text }, result ? 0 : used[index] / cells);
+    });
     const buttons = pages.map(row => row.button).join('');
+    const now = layout.pageCount > 1 ? `<span class="equipment-inventory-page-now">${_t('{page} / {count} 페이지', { page: page + 1, count: layout.pageCount })}</span>` : '';
     if (pages.length <= 4) return buttons + now;
     const options = pages.map(row => row.option).join('');
-    return buttons + `<select class="equipment-page-select" aria-label="${(0, runtime.deps._t)('장비 인벤토리 페이지')}" onchange="equipmentInventoryInteraction.setPage(Number(this.value))">${options}</select>` + now;
+    const tone = result ? 'gold' : game.settings.bagPageLabels?.[page]?.color || 'gold';
+    return buttons + `<select class="equipment-page-select" data-tone="${tone}" aria-label="${_t('장비 인벤토리 페이지')}" onchange="equipmentInventoryInteraction.setPage(Number(this.value))">${options}</select>` + now;
+}
+
+function pageButton(index, active, { name, color, text }, share) {
+    const fillClass = share >= 1 ? ' is-full' : share >= 0.75 ? ' is-high' : '';
+    const option = `<option value="${index}" ${active ? 'selected' : ''}>${text}</option>`;
+    const button = `<button type="button" class="equipment-page-button${active ? ' active' : ''}${fillClass}" data-tone="${color}" onclick="equipmentInventoryInteraction.setPage(${index})" aria-pressed="${active}" aria-label="${text}" data-tip="${text}">
+        <i class="page-fill" style="height:${Math.round(share * 100)}%" aria-hidden="true"></i><span>${index + 1}</span>${name ? `<b>${name}</b>` : ''}</button>`;
+    return { button, option };
 }
 
 /** The cells each page's items cover (2026-10-27 사용자: 쪽 단추가 차오르게 해 눌러 보지 않고도 얼마나 찼는지 알게). */
@@ -119,23 +161,6 @@ export function getPageCellsUsed(runtime, layout) {
         if (index < used.length) used[index] += entry.columns * entry.rows;
     });
     return used;
-}
-
-/** One page button: its number, the search count, and a fill that rises with the cells in use (orange from 75%, red when full).
-* fill: { used, cells } of that page. */
-export function createPageButtonHtml(runtime) {
-    return function pageButtonHtml(index, active, search, found, { used, cells }) {
-        let matchCount = search.counts[index];
-        let searchClass = search.active ? (matchCount > 0 ? ' search-match' : ' search-miss') : '';
-        let searchText = search.active ? (0, runtime.deps._t)(', {found} {matchCount}개', { found, matchCount }) : '';
-        let badge = matchCount > 0 ? `<small>${matchCount}</small>` : '';
-        let share = Math.min(1, used / cells), fillClass = share >= 1 ? ' is-full' : share >= 0.75 ? ' is-high' : '';
-        let text = (0, runtime.deps._t)('{value}페이지, {used}/{cells}칸{searchText}', { value: index + 1, used, cells, searchText });
-        const option = `<option value="${index}" ${active ? 'selected' : ''}>${text}</option>`;
-        const button = `<button type="button" class="equipment-page-button${active ? ' active' : ''}${searchClass}${fillClass}" onclick="equipmentInventoryInteraction.setPage(${index})" aria-pressed="${active}" aria-label="${text}" data-tip="${text}">`
-            + `<i class="page-fill" style="height:${Math.round(share * 100)}%" aria-hidden="true"></i><span>${index + 1}</span>${badge}</button>`;
-        return { button, option };
-    };
 }
 
 export function keepPageInView(runtime, root, page) {

@@ -233,7 +233,7 @@ class UnderworldRuneView {
         const tower = this.deps.ensureSkyTowerState(), level = Math.max(0, Math.floor((tower.skyStone || {}).level || 0));
         const maxed = level >= this.deps.getSkyStoneMaxLevel(), cost = this.deps.getSkyStoneNextCost();
         return `<section class="underworld-upgrade-card"><div><strong>창공석 ${level > 0 ? `+${level}` : this.deps._t('미제작')}</strong><span>${this.deps._t('지하계 중력 패널티 감소 {skyStoneReductionPct}% / 75%', { skyStoneReductionPct: this.deps.getSkyStoneReductionPct() })}</span></div>`
-            + `<div><span>${this.deps._t('응축된 창공의 정수 {floor}', { floor: Math.floor(tower.condensedPower || 0) })}</span><button data-underworld-command="sky-stone" ${maxed ? 'disabled' : ''}>${level > 0 ? this.deps._t('강화') : this.deps._t('제작')}, ${maxed ? this.deps._t('최대') : cost}</button></div></section>`;
+            + `<div><span>${this.deps._t('응축된 창공의 힘 {floor}', { floor: Math.floor(tower.condensedPower || 0) })}</span><button data-underworld-command="sky-stone" ${maxed ? 'disabled' : ''}>${level > 0 ? this.deps._t('강화') : this.deps._t('제작')}, ${maxed ? this.deps._t('최대') : cost}</button></div></section>`;
     }
 
     stonesPageHtml() {

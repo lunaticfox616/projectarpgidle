@@ -1,12 +1,11 @@
 /** domain/world-zone-catalog: native owner; state is read from the supplied current-game port. */
 export class WorldZoneCatalog {
-    constructor(deps, data, { challenges, difficulty, chaos, sky, skyRules, rift, ocean, oceanRules }) {
+    constructor(deps, data, { challenges, difficulty, chaos, skyRules, rift, ocean, oceanRules }) {
         this.deps = deps;
         this.data = data;
         this.challenges = challenges;
         this.difficulty = difficulty;
         this.chaos = chaos;
-        this.sky = sky;
         this.skyRules = skyRules;
         this.rift = rift;
         this.ocean = ocean;
@@ -70,8 +69,7 @@ export class WorldZoneCatalog {
     }
 
     getSkyTowerZoneNow() {
-        let st = this.sky.ensureSkyTowerState();
-        let floor = Math.max(1, Math.floor(st.currentFloor || 1));
+        const floor = this.deps.game.skyTower?.currentFloor || 1;
         return { id: this.data.SKY_TOWER_ZONE_ID, name: `창공의 탑 ${floor}층`, type: 'skyTower', tier: this.skyRules.getSkyTowerTier(floor), maxKills: 1, ele: 'chaos', floor: floor, ...this.deps.contentMaps.skyTower(floor) };
     }
 
@@ -147,6 +145,7 @@ export class WorldZoneCatalog {
             ele: 'chaos',
             depth: displayDepth,
             baseDepth: Math.min(20, depth),
+            ...(depth > 20 ? { areaLevel: this.deps.ATLAS.areaLevel.base + Math.min(43, depth - 20) } : {}),
             isEndlessDepth: displayDepth > 20, ...this.deps.contentMaps.chaos(displayDepth)
         };
     }

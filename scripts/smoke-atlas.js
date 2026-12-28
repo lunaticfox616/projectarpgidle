@@ -194,8 +194,21 @@ const difficulty = copy(`[1, 10].map(tier => {
     Object.assign(game, { season: saved.season, abyssEndlessDepth: saved.endless, loopCount: saved.loops });
     return { depth: zone.equivalentDepth, season: zone.fixedSeason, boss: boss.maxHp, reference: reference.maxHp, loot: getRealmEquipmentHiddenTierCap(zone) };
 })`);
-assert.deepEqual(difficulty.map(row => [row.depth, row.season]), [[20, 10], [50, 40]], '천문도 1등급 = 싸움 1등급 = 루프 10 혼돈 20, 천문도 10등급 = 싸움 16등급 = 루프 40 심화 50');
+assert.deepEqual(difficulty.map(row => [row.depth, row.season]), [[22, 25], [50, 40]], '천문도 1등급 = 싸움 1등급 = 루프 25 심화 22, 천문도 10등급 = 싸움 16등급 = 루프 40 심화 50');
 assert.ok(difficulty.every(row => row.boss === row.reference), 'a node boss is exactly the chaos boss of its depth at that loop');
+const entryRanks = copy(`(() => {
+    const old = [game.season,game.loopCount];
+    const rows = [25,55].map(loop => {
+        game.season=loop;game.loopCount=loop-1;
+        const map = atlas.preview(game, atlasMaps.create('sun1',1,'normal'));
+        const gate = getZone(getAbyssZoneIdForDepth(20));
+        return [{},{elite:true},{boss:true,storyStage:0}].map(rank => [gate,map].map(zone =>
+            createEnemy(zone,{at:0,count:1,...rank},0).maxHp));
+    });
+    [game.season,game.loopCount]=old;
+    return rows;
+})()`);
+assert.ok(entryRanks.flat().every(([gate,entry])=>entry>gate), 'a T1 map must outlast its unlock gate at every rank');
 assert.deepEqual(difficulty.map(row => row.loot), [15, 20], 'equipment tier rises with the map tier');
 assert.deepEqual(copy(`ATLAS.gameTiers.map((tier, index) => atlas.preview(game, atlasMaps.create('sun1', index + 1)).atlasTier)`), [1, 3, 4, 6, 8, 9, 11, 13, 14, 16],
     'the zone carries the game tier of the chart tier (loot, area level and content thresholds read it)');
@@ -227,10 +240,21 @@ assert.equal(copy(`[1, 30].map(season => { game.season = season; const hp = crea
     assert.match(manage("for(const key of ATLAS.pinnacle.tickets)game.currencies[key]=1;atlas.beginGate(game, 'abyss', 29)"), /어머니나무 문턱 완료 뒤에 열립니다/, 'the pinnacle waits for its gate even with its tickets');
     assert.equal(manage("ATLAS.pinnacle.tickets.every(key => game.currencies[key] === 1)"), true, 'and takes none');
     assert.equal(manage('game.atlas.stash.length'), 5, 'blocked entry spends nothing');
+    manage('game.atlas.seeds=4;delete game.atlas.selectedSeeds;');
+    assert.equal(manage("atlas.selectedSeeds(mergeDefaults(JSON.parse(serializeSaveState(game))))"), 4, 'old saves use owned seeds');
+    assert.equal(manage("atlas.chooseSeeds(game,5) || atlas.chooseSeeds(game,-1) || atlas.chooseSeeds(game,1.5)"), false);
+    assert.equal(manage("atlas.chooseSeeds(game,0)"), true);
     assert.equal(manage("atlas.begin(game, 1, 29, () => .5, 'moon1')"), '', 'a stone opens any open map of its tier');
+    assert.equal(manage("atlas.chooseSeeds(game,4)"), false, 'cannot raise rewards while a map is open');
+    assert.equal(manage(`(() => {
+        const loaded=mergeDefaults(JSON.parse(serializeSaveState(game)));
+        return loaded.atlas.seeds===4 && atlas.selectedSeeds(loaded)===0 && loaded.atlas.run?.appliedSeeds===0 &&
+            atlas.zone(loaded).atlasTier===1 && atlas.zone(loaded).atlasLootQuantity===atlas.zone(game).atlasLootQuantity;
+    })()`), true, 'four seeds in stock, none in use, also after reload');
     assert.equal(manage("atlas.zone(game).atlasRegion === 'sanctum' && game.atlas.run.map.rarity === 'magic' && game.atlas.run.map.quality === 10"), true);
     assert.equal(manage("atlas.discardBatch(game, 'magic', 1, atlas.discardCandidates(game, 'magic', 1))"), 0, 'bulk discard is blocked during a run');
     manage('atlas.cancel(game); const beforeDiscard = atlas.discardCandidates(game, "magic", 1);');
+    assert.equal(manage("atlas.chooseSeeds(game,4) && atlas.preview(game,atlasMaps.create('sun1',1)).atlasTier"),9);
     assert.equal(manage("atlas.discardBatch(game, 'magic', 1, [...beforeDiscard].reverse())"), 0, 'changed candidates require confirmation again');
     assert.equal(manage("atlas.discardBatch(game, 'magic', 1, beforeDiscard)"), 2, 'both regions and crafted stones match the selected filters');
     assert.equal(manage("JSON.stringify(atlas.discardCandidates(game, 'all', 24).map(map => map.uid))"), '[3,4]', 'guardian stones never match bulk discard');

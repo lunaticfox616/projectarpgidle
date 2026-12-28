@@ -114,6 +114,26 @@ surfaces.thorn=surfaces.blood;
 surfaces.honey=surfaces.kiln;
 surfaces.rot=surfaces.ebb;
 
+// Continuous ground for sun and sea. Outline only the perimeter of a simultaneous hit.
+function fieldBed(c,mask,side,water) {
+    const ink=water ? media.ebb : media.eclipse;
+    c.fillStyle=water ? '#034f70a8' : '#8c3628af';
+    c.fillRect(0,0,32,18);
+    c.fillStyle=ink[2];
+    if (!(mask&1)) c.fillRect(0,0,1,18);
+    if (!(mask&2)) c.fillRect(31,0,1,18);
+    if (!(mask&4)) c.fillRect(0,0,32,1);
+    if (!(mask&8)) c.fillRect(0,17,32,1);
+    c.fillStyle=ink[3];
+    if (side) {c.translate(32,0);c.scale(-1,1);}
+    if (water) {
+        c.fillRect(4,7,8,1);c.fillRect(11,6,3,1);c.fillRect(20,12,4,1);
+    } else {
+        c.fillRect(8,6,1,3);c.fillRect(20,13,1,1);
+        shape(c,'#ff943068',[1,18,13,8,12,11,24,0,17,10,18,9,6,18]);
+    }
+}
+
 const stamps=new Map();
 export function strikeStamp(canvas,material,mask,side) {
     const key=material+(mask*2+side);
@@ -121,8 +141,11 @@ export function strikeStamp(canvas,material,mask,side) {
     const stamp=canvas.ownerDocument.createElement('canvas');
     stamp.width=32;stamp.height=18;
     const c=stamp.getContext('2d'), p=media[material];
-    strikeBed(c,p,mask);
-    surfaces[material](c,p,mask,side);
+    if (material==='noon' || material==='tide') fieldBed(c,mask,side,material==='tide');
+    else {
+        strikeBed(c,p,mask);
+        surfaces[material](c,p,mask,side);
+    }
     stamps.set(key,stamp);
     return stamp;
 }

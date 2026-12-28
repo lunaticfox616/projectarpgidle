@@ -12,8 +12,7 @@ export function renderEquipmentBagPanel(runtime, isItemRarityVisible, renderRari
     const { rows, filterKey } = runtime.deps.getEquipmentInventoryBagView(isItemRarityVisible, !bagInCraftPicker);
     runtime.deps.equipmentWindowUi.renderBag();
     const equipmentGridLayout = runtime.deps.equipmentInventoryGridRuntime.ensureState(runtime.deps.game);
-    const equipmentPage = runtime.deps.equipmentInventoryInteraction.renderPageControls(equipmentGridLayout, rows, filterKey);
-    const equipmentPageLayout = runtime.deps.equipmentInventoryGridRuntime.getPageLayout(equipmentGridLayout, equipmentPage);
+    const equipmentPageLayout = runtime.deps.equipmentInventoryInteraction.renderPageControls(equipmentGridLayout, rows, filterKey);
     const equipmentPageKeys = new Set(equipmentPageLayout.entries.map(entry => entry.key));
     const revealed = runtime.deps.equipmentInventoryInteraction.getRevealedKey();
     const equipmentPageRows = rows.filter(row => {
@@ -26,10 +25,20 @@ export function renderEquipmentBagPanel(runtime, isItemRarityVisible, renderRari
         if (!grid) return;
         const html = runtime.deps.renderEquipmentInventoryGrid(equipmentPageLayout, equipmentPageRows);
         runtime.deps.writeHtmlIfChanged(grid, html);
+        grid.classList.toggle('is-compact-results', equipmentPageLayout.matches !== undefined);
         grid.dataset.equipmentGridRows = String(equipmentPageLayout.rows);
     }
     // The inspector needs its anchor on the newly displayed page.
     (0, runtime.deps.renderEquipmentInventoryInspector)(equipmentPageRows);
+}
+
+/** A bag filter changes no build or world state. Keep a real crafting picker on its full refresh path. */
+export function refreshEquipmentBag(runtime) {
+    const deps = runtime.deps;
+    if (deps.craftPickerHostUi.shows('inventory')) return deps.updateStaticUI();
+    deps.combatEquipmentStats.withinTick(() => {
+        renderEquipmentBagPanel(runtime, runtime.handlers.isItemRarityVisible, runtime.handlers.renderRarityFilterChips, false);
+    });
 }
 
 export function renderStaticEquipment(runtime, context) {

@@ -1,3 +1,4 @@
+import { farmingLoopCap, realmHit } from '../common/realm-progression.mjs';
 import { buildGetDifficultyBenchmarkProfile } from '../domain/enemy-content-difficulty.mjs';
 
 // 루프 20 이후 적 강화(특히 생명력) 곡선을 완만하게 만든다.
@@ -17,7 +18,7 @@ export function buildGetSoftenedLoopDepth(depth) {
 //  - act: 매 루프 레벨 1부터 다시 지나는 재성장 구간 — ACT_LOOP_SCALE_CAP까지만 세지고 이후 고정.
 //  - cosmos: 나무꾼 이후 고정 성장계단. 일반 루프 인플레이션은 30에서 고정하고
 //    우주계 루프와 노드 티어로만 추가 난이도를 올린다.
-//  - 그 외(엔드리스 파밍 콘텐츠): 제한 없이 루프 스케일을 따른다.
+//  - 반복 지역은 장비 단계로 상한을 정한다.
 export function buildGetLoopDifficultyInputs(env, zone) {
     const fixed = buildGetFixedLoopDifficultyInputs(zone);
     if (fixed) return fixed;
@@ -31,12 +32,15 @@ export function buildGetLoopDifficultyInputs(env, zone) {
     };
 }
 
-/** 지역이 세는 루프 상한: 액트 ACT_LOOP_SCALE_CAP, 혼돈은 그 위로 층마다 CHAOS_LOOP_RAMP_PER_DEPTH씩(data/maps.js), 우주계 30, 그 밖은 없음. */
+/** 본 지역은 현재 층의 보상에 맞추고 고정 난이도 도전은 별도로 처리한다. */
 export function buildGetLoopScaleCap(env, zone) {
     if (!zone) return Infinity;
     if (zone.type === 'act') return env.deps.ACT_LOOP_SCALE_CAP;
-    if (zone.type === 'abyss') return env.deps.ACT_LOOP_SCALE_CAP + env.deps.getAbyssDepthFromZoneId(zone.id) * env.deps.CHAOS_LOOP_RAMP_PER_DEPTH;
-    return zone.type === 'cosmos' ? 30 : Infinity;
+    if (zone.type === 'abyss') {
+        const depth = zone.depth || env.deps.getAbyssDepthFromZoneId(zone.id);
+        return Math.min(farmingLoopCap(zone), env.deps.ACT_LOOP_SCALE_CAP + depth * env.deps.CHAOS_LOOP_RAMP_PER_DEPTH);
+    }
+    return zone.type === 'cosmos' ? 30 : farmingLoopCap(zone);
 }
 
 // 고정 난이도: 벤치마크 콘텐츠는 루프 30으로, 세계수 아틀라스 지도는 등급이 정한 루프(zone.fixedSeason)로 계산한다.
@@ -99,9 +103,10 @@ export function buildGetBossHpEase(env, tier, loopMul) {
 }
 
 /** 정예 생명력 배율 1.4 + 루프 몫. 루프 몫은 +0.3까지(2026-10-06): 예전엔 상한 없이 루프 30에 2.6배까지 커져 루프 배율과 겹쳤다.
- * 우주계 사다리는 예전 그대로. 전투(createEnemy)와 아틀라스 무리 권장 전투력(getAtlasPackReadiness)이 같은 값을 쓴다. */
+ * 은하는 정예 보정을 +0.65까지 받는다. 전투(createEnemy)와 아틀라스 무리 권장 전투력(getAtlasPackReadiness)이 같은 값을 쓴다. */
 export function buildGetEliteLoopHpMultiplier(zone, loopCount) {
     const share = buildGetSoftenedLoopDepth(loopCount) * 0.05;
+    if (zone?.type === 'cosmos') return 1.4 + Math.min(0.65, share);
     return 1.4 + (buildIsCosmosLadderZone(zone) ? share : Math.min(0.3, share));
 }
 
@@ -110,7 +115,8 @@ export function buildGetEliteLoopHpMultiplier(zone, loopCount) {
 export function buildGetMonsterLoopPowerScale(env, zone, kind) {
     const inputs = buildGetLoopDifficultyInputs(env, zone);
     const loop = inputs.exempt ? Math.max(1, Math.floor(env.owner.season || 1)) : inputs.seasonLoops + 1;
-    return buildInterpolateLoopCurve(env.deps.MONSTER_LOOP_POWER_SCALE[kind], loop);
+    const scale = buildInterpolateLoopCurve(env.deps.MONSTER_LOOP_POWER_SCALE[kind], loop);
+    return kind === 'damage' ? scale * realmHit(zone) : scale;
 }
 
 /** [[루프, 값], …] 사이를 직선으로 잇는다. 첫 점 앞은 첫 값, 마지막 점 뒤는 마지막 값. */

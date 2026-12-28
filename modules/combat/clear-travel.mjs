@@ -3,11 +3,6 @@ import { clearResolveNextLoopBestPlusOneZone } from '../combat/clear-progression
 
 // Called only after a map/floor payout, never between waves of a committed expedition.
 export function* clearContinueMapAfterClear(env, zone) {
-    if (env.deps.isSkyTowerAtRewardLimit(zone)) {
-        env.deps.actExplorationProgress.stopAfterCompletion(env.owner);
-        env.owner.moveTimer = 0;
-        return;
-    }
     if (env.owner.settings.mapCompleteAction === 'stop') {
         env.owner.combatHalted = true;
         env.owner.moveTimer = 0;

@@ -36,7 +36,6 @@ const application = new GameSave(owner, slots, codec, {
     get equipmentSockets() { return equipmentSockets; },
     get getAutoProgressZoneId() { return typeof getAutoProgressZoneId === 'undefined' ? undefined : getAutoProgressZoneId; },
     get getZone() { return typeof getZone === 'undefined' ? undefined : getZone; },
-    get isSkyTowerAtRewardLimit() { return isSkyTowerAtRewardLimit; },
     get isStartupOverlayOpen() { return typeof isStartupOverlayOpen === 'undefined' ? undefined : isStartupOverlayOpen; },
     get isTransientGameState() { return isTransientGameState; },
     get localStorage() { return localStorage; },

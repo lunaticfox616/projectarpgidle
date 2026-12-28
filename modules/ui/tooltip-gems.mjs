@@ -214,7 +214,7 @@ function appendRuneProgression(runtime, html, context) {
         html += `<div class="tooltip-line" style="margin-top:8px; color:#2ecc71;">${(0, runtime.deps._t)('총 레벨 {value}', { value: type === 'support' ? info.totalLevel : info.finalLevel })}</div>`;
         const sources = [['패시브', gemBonusSources.passive], ['장비', gemBonusSources.gear], ['보상', gemBonusSources.reward],
             ['룬 강화', runtime.deps.gemCoreForge.effects(info).levels],
-            ['응축 창공', info.permanentSkyBonus], ['각성', info.awakened ? 2 : 0], ['창공 각인', info.engraveLevel]];
+            ['창공의 힘', info.permanentSkyBonus], ['각성', info.awakened ? 2 : 0], ['창공 각인', info.engraveLevel]];
         const levels = sources.filter(([, value]) => value > 0).map(([label, value]) => `${label} +${value}`);
         levels.unshift((0, runtime.deps._t)('룬 Lv.{value}', { value: type === 'support' ? info.baseLevel : Math.min(20, info.baseLevel) }));
         html += `<div class="tooltip-line">${levels.join(', ')}</div>` + getGemAwakenedPerkLine(runtime, name, type, info);

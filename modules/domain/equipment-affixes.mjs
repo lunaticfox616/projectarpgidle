@@ -1,3 +1,4 @@
+import { realmSteps } from '../common/realm-progression.mjs';
 import { equipmentAffixGetChaosDepthEquipmentTierCap, equipmentAffixGetItemCraftTier, equipmentAffixGetRealmEquipmentHiddenTierCap, equipmentAffixGetZoneEquipmentTierCap, equipmentAffixGetRealmEquipmentAffixTierCap, equipmentAffixGetRealmItemDropTierRange, equipmentAffixGetDroppedAffixTierRange, equipmentAffixGetCraftTierRangeForItem, equipmentAffixIsFixedEquipmentAffix, equipmentAffixGetTierDisplayLevel, equipmentAffixGetTierClassName } from './equipment-affix-tiers.mjs';
 import { equipmentAffixKeepWeaponCategoryBases, equipmentAffixGetBaseDropWeight, equipmentAffixGetBaseStatRollRange, equipmentAffixBaseStatRollBounds, equipmentAffixRollBaseStat, equipmentAffixRollBaseStats } from './equipment-base-rolls.mjs';
 import { equipmentAffixGetListedAffixTierRange, equipmentAffixRollTierValueAffix, equipmentAffixRerollStoredAffixValue, equipmentAffixRollAffixValue, equipmentAffixPickTierInRangeWeighted, equipmentAffixRollRealmItemDropTier, equipmentAffixRollAffixValueInTierRange, equipmentAffixGetAffixTierRange } from './equipment-affix-values.mjs';
@@ -10,7 +11,7 @@ function createAffixEnvironment(deps) {
     env.REALM_EQUIPMENT_TIER_CAPS = Object.freeze({
         act: zone => Math.min(9, Math.max(1, Math.floor(Number(zone.storyOrder) || Number(zone.id) + 1 || 1))),
         abyss: zone => equipmentAffixGetChaosDepthEquipmentTierCap(zone.depth),
-        timeRift: zone => equipmentAffixGetChaosDepthEquipmentTierCap(zone.equivalentChaosDepth),
+        timeRift: zone => zone.pressure > 1 ? 15 + realmSteps(zone) : Math.min(15, equipmentAffixGetChaosDepthEquipmentTierCap(zone.equivalentChaosDepth)),
         // 전투 tier는 지하계 환산값(첫 지역도 50+)이다. 전리품은 아틀라스에 표시된
         // 1~25 티어를 사용해야 G1~G5가 각각 T16~T20으로 한 단계씩 열린다.
         cosmos: zone => Math.min(20, 16 + Math.floor((Math.max(1, Math.floor(Number(zone.lootTier) || Number(zone.tier) || 1)) - 1) / 5)),

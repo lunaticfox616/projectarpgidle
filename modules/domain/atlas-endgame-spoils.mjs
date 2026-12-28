@@ -1,5 +1,6 @@
 import { atlasLateAwakened, atlasLateGive, atlasLateDef, atlasLateWitness } from './atlas-endgame-ledger.mjs';
 import { sacredFinds } from '../data/sacred-relics.mjs';
+import { seedRewards } from './atlas-seeds.mjs';
 
 // ---------------------------------------------------------------- rooms in a map
 export function atlasLateRoomItem(env, room) {
@@ -37,16 +38,17 @@ export function atlasLateBossMaterial(env, state, node, run, out) {
     if (apostle && atlasLateGive(env, state, apostle.item, 1)) out.items.push([apostle.item, 1]);
 }
 
-export function atlasLateFightSpoils(env, state, node, out, first) {
+export function atlasLateFightSpoils(env, node, out, first, pct) {
     const row = atlasLateDef(env, node.id);
     if (!row) return;
-    out.rewards = row.rewards.filter(([key]) => env.deps.contentProgression.canDropCurrency(key));
-    const chance = env.E.uniqueChance[row.kind] || 0;
+    const multiplier = 1 + pct / 100;
+    out.rewards = seedRewards(row.rewards.filter(([key]) => env.deps.contentProgression.canDropCurrency(key)), pct);
+    const chance = (env.E.uniqueChance[row.kind] || 0) * multiplier;
     // 고유가 둘인 우두머리(묘목장: 어미나무의 손길, 떨어지지 않는 열매, 시든 정원: 마른 꽃잎 고리, 감기는 덩굴손)는 그 가운데 하나를 준다.
     const uniques = [].concat(row.unique || []);
     if (uniques.length && (first || Math.random() < chance)) out.unique = uniques[Math.floor(Math.random() * uniques.length)];
     const relic = sacredFinds.find(item => item.source === node.id);
-    if (relic && Math.random() < relic.chance) out.sacred = relic.name;
+    if (relic && Math.random() < relic.chance * multiplier) out.sacred = relic.name;
 }
 
 /** The weaver witnesses late bosses (not herself, nor the kill that woke the atlas). */
