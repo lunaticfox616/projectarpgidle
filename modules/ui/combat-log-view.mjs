@@ -57,6 +57,9 @@ function showLogToast(runtime, message, kind, options) {
 
 function installCombatLogEvents(runtime) {
     const { deps } = runtime;
+    listenView(runtime, deps.window, 'project-idle:startup-visibility', event => {
+        if (!event.detail.active) runtime.api.pumpMobileToastQueue();
+    });
     listenView(runtime, deps.window, 'project-idle:ground-damage', event => {
         const { name, element, damage, persistent } = event.detail;
         const values = { name, element: deps.getDamageElementLabel(element), damage };

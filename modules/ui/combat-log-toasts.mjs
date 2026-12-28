@@ -83,6 +83,7 @@ export function resumeMobileToastsAfterResult(runtime) {
 }
 
 export function pumpMobileToastQueue(runtime) {
+    if (runtime.deps.document.body.classList.contains('startup-active')) return;
     // A guide card sits where these notices appear on phones: hold them until it closes (dismissTutorial pumps again).
     if (typeof runtime.deps.isTutorialOpen === 'function' && (0, runtime.deps.isTutorialOpen)()) return;
     const queue = runtime.state.mobileToastQueue;

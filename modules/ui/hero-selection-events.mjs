@@ -60,7 +60,8 @@ function requestSelection(runtime, event) {
 function completeSelection({ deps }, event) {
     const detail = event?.detail;
     if (!detail) return;
-    deps.updateCombatUI(deps.getUiPlayerStats());
+    // The new loop also changes the advance button and unlocks outside the combat HUD.
+    deps.updateStaticUI();
     if (detail.changed) deps.addLog(deps._t('루프 전환 직업: {label}', { label: deps.rules.definition(detail.classId).label }), 'season-up', { noToast: true });
     // Manual choices rejoin the hero at the well. An unattended loop leaves the current tab alone.
     const settings = deps.game.settings;

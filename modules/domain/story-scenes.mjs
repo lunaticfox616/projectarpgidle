@@ -23,13 +23,15 @@ function exploredAct(owner, act) {
 
 /** Older saves can already have the next introduction in their pending tutorial queue. */
 export function storyIntroWaiting(owner, key) {
-    if (!key.startsWith('story_act_') || owner.settings.showActJournal === false) return false;
+    if (!key.startsWith('story_act_') || !storySceneAllowsNotice(owner, key)) return false;
     const act = Number(/^story_act_(\d+)_start$/.exec(key)?.[1]);
     return act > 1 && !owner.journalEntries.includes('act_' + act) && !exploredAct(owner, act);
 }
 
 export function storySceneAllowsNotice(owner, key) {
-    return key !== 'story_atlas_epilogue' && (owner.settings.showActJournal !== false || !key.startsWith('story_act_'));
+    if (key === 'story_atlas_epilogue') return false;
+    // Rebirth restores every act in the journal. These entries are not new clears.
+    return !key.startsWith('story_act_') || ((owner.season || 1) === 1 && owner.settings.showActJournal !== false);
 }
 
 function markIllustratedScenes(defs, owner) {

@@ -50,5 +50,8 @@ test('discovered map persists and an earned early loop remains actionable after 
     await page.waitForFunction(() => !window.GameModules.uiRuntime.status().running && !window.GameModules.uiRuntime.status().queued);
     await expect(map).toBeVisible(); await expect(advance).toBeHidden();
     expect(await page.evaluate(() => [game.seasonPoints, game.abyssClearedDepths])).toEqual([1, []]);
+    // Restoring the journal must not replay ten acts ahead of the new loop's guides.
+    expect(await page.evaluate(() => [game.journalEntries.includes('act_10'),
+        [activeTutorial, ...tutorialQueue].some(row => row?.key.startsWith('story_act_'))])).toEqual([true, false]);
     expect(errors).toEqual([]);
 });
