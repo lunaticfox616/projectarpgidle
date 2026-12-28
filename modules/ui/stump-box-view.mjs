@@ -2,18 +2,18 @@ import { clearStumpFrameMotion, clearStumpTabBinding, initializeStumpSelection }
 import { moveEquipmentBag } from './stump-board-render.mjs';
 import { listenView, releaseViewEvents } from './view-events.mjs';
 import { stumpRuleLineHtml } from './stump-board-summary.mjs';
-import { stumpStorageCard, stumpFilterMatch, stumpStateMatch, compareStorageItems } from './stump-board-storage.mjs';
+import { stumpFilterMatch, stumpStateMatch, compareStorageItems } from './stump-board-storage.mjs';
 import { onStumpTabClick, onStumpTabDoubleClick, onStumpSelectionChange, onStumpOutsidePress, onBagDoubleClick } from './stump-board-input.mjs';
 import { refreshStumpTabIfVisible, placeStumpDetail, renderStumpBoxTab, refreshStumpTabNow, syncEquipmentBag, frameShowsCube } from './stump-board-render.mjs';
 import { stumpRipeName, checkStumpBoxUnlock, announceStumpChange } from './stump-board-notices.mjs';
 import { emptyStumpCube, emptyStumpBoard, switchFrame, toggleRightView, pressNurseryGem, pressFrameButton, autoMergeStump } from './stump-board-frame.mjs';
 import { unplaceAllStump, revealMoreTab, dropOnCell, dropOnStorage, showStoragePage, dropOnCube, dropCubeItem, claimReward, previewCell, hoverCell, beginStumpGuideView, showStumpRules, clickStumpCell, applyPlacement, undoPlacement, selectStumpItem, compostStumpItem, discardStumpSeed, monetizeStumpItem, toggleStumpLock, bulkStump, unsealTalisman, commitStumpChange, discardTalisman, graftStumpCell, sealStumpCell, discardScar } from './stump-board-actions.mjs';
-import { tipFor, itemTipHtml } from './stump-board-detail.mjs';
+import { tipFor, itemTipHtml, confirmReplacement } from './stump-board-detail.mjs';
 import { placementTip, clearPlacementPreview, cancelPlacement } from './stump-board-placement.mjs';
 
 export function createStumpBoxView(deps) {
     const runtime = { deps, state: {}, handlers: {}, api: null, active: true, listeners: [] };
-    const handlers = { stumpRuleLineHtml, stumpStorageCard, stumpFilterMatch, stumpStateMatch, compareStorageItems, onStumpTabClick, onStumpTabDoubleClick, onStumpSelectionChange, refreshStumpTabIfVisible, placeStumpDetail, onStumpOutsidePress, onBagDoubleClick, stumpRipeName, emptyStumpCube, emptyStumpBoard, unplaceAllStump, renderStumpBoxTab, refreshStumpTabNow, revealMoreTab, checkStumpBoxUnlock, tipFor, dropOnCell, dropOnStorage, showStoragePage, dropOnCube, dropCubeItem, claimReward, itemTipHtml, previewCell, hoverCell, placementTip, clearPlacementPreview, syncEquipmentBag, frameShowsCube, beginStumpGuideView };
+    const handlers = { stumpRuleLineHtml, stumpFilterMatch, stumpStateMatch, compareStorageItems, onStumpTabClick, onStumpTabDoubleClick, onStumpSelectionChange, refreshStumpTabIfVisible, placeStumpDetail, onStumpOutsidePress, onBagDoubleClick, stumpRipeName, emptyStumpCube, emptyStumpBoard, unplaceAllStump, renderStumpBoxTab, refreshStumpTabNow, revealMoreTab, checkStumpBoxUnlock, tipFor, dropOnCell, dropOnStorage, showStoragePage, dropOnCube, dropCubeItem, claimReward, itemTipHtml, previewCell, hoverCell, placementTip, clearPlacementPreview, syncEquipmentBag, frameShowsCube, beginStumpGuideView };
     for (const [name, handler] of Object.entries(handlers)) runtime.handlers[name] = (...args) => runtime.active ? handler(runtime, ...args) : undefined;
     initialize(runtime);
 
@@ -42,6 +42,8 @@ function initializeStumpConstants(runtime) {
     runtime.state.DETAIL_GUARD_MS = 450;
     runtime.state.FRAME_REVEAL_MS = 700;
     runtime.state.STORAGE_PAGE_CELLS = 100;
+    runtime.state.STORAGE_KINDS = { all: '모든 종류', ...Object.fromEntries(['seed', 'flower', 'fruit', 'vine', 'root', 'talisman', 'scar']
+        .map(key => [key, runtime.deps.STUMP_BOX_STAGES[key].label])) };
     runtime.state.STORAGE_STATES = { all: '모든 상태', ripe: '성장 완료', unripe: '성장 전', locked: '잠금' };
     runtime.state.STORAGE_SORTS = { manual: '직접 배치', 'quality-desc': '품질 높은 순', 'quality-asc': '품질 낮은 순', name: '이름순', recent: '최근 획득순' };
     runtime.state.NO_EFFECT = Object.freeze({ suppressed: new Set(), stoppedBy: {}, synergy: {}, groups: { resonance: [], kin: [], discipline: [], feed: [] },
@@ -68,6 +70,12 @@ function initializeStumpActions0(runtime) {
         rules: () => showStumpRules(runtime),
         cell: (data, button, event) => clickStumpCell(runtime, Number(data.cell), event.pointerType === 'touch' || event.detail === 0
                 || runtime.deps.uiDisplay.matches('(hover: none), (max-width: 680px)')),
+        'replace-peer': (_, button) => {
+            const move = confirmReplacement(runtime, button);
+            if (move) return dropOnCell(runtime, move.id, move.cell);
+            runtime.deps.showGameToast(runtime.deps._t('배치가 바뀌었어요. 교체할 효과를 다시 확인해 주세요.'), { tone: 'info' });
+            renderStumpBoxTab(runtime, true);
+        },
         'placement-apply': () => applyPlacement(runtime),
         'placement-cancel': () => cancelPlacement(runtime),
         'placement-undo': () => undoPlacement(runtime),
@@ -102,7 +110,7 @@ function initializeStumpActions1(runtime) {
         rewards: () => runtime.deps.stumpHarvestUi.openRewards(),
         'clear-filters': (_, button) => {
             const storage = button.closest('#stump-box-storage');
-            Object.assign(runtime.state, { colorFilter: 'all', stateFilter: 'all', storagePage: 0 });
+            Object.assign(runtime.state, { colorFilter: 'all', stateFilter: 'all', kindFilter: 'all', storagePage: 0 });
             renderStumpBoxTab(runtime, true);
             const next = storage?.querySelector('[data-filter="all"]') || runtime.deps.document.querySelector('#tab-stump .stump-frame-button.is-left');
             next?.focus({ preventScroll: true });

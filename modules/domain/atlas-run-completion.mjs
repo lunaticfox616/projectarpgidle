@@ -31,7 +31,7 @@ function* finishMainMap(env,owner,zone) {
     const next = atlasSessionNextMapForResult(env, owner, stop, result);
     const opened = !!next && !env.deps.atlas.begin(owner, next.uid, result.returnZoneId);
     if (opened) env.deps.combatLootReceipts.reset(owner);
-    (yield* atlasSessionNotify(env, { kind: 'complete', name: zone.name, ...result, next: opened ? owner.atlas.run.map.node : null }));
+    (yield* atlasSessionNotify(env, { kind: 'complete', name: zone.name, ...result, combatTier: zone.atlasCombatTier, next: opened ? owner.atlas.run.map.node : null }));
     owner.currentZoneId = opened ? env.deps.ATLAS.zoneId : atlasSessionReturnZone(env, result.returnZoneId);
     owner.atlas.wheelHub = settlementHub(env, opened, result);
     (yield { kind: 'atlasSessionEffectMarkAtlasRefresh', args: [] });

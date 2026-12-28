@@ -420,9 +420,9 @@ const cfg = context.COMBAT_GRID_CONFIG;
   // 보조 콘텐츠 통합 9단계의 루프 몬스터 배율을 기준 범위에 똑같이 곱한다(우주계는 루프 30 상한).
   const cosmosHpScale = context.getMonsterLoopPowerScale(cosmosEntry, 'hp');
   assert.ok(cosmosHpScale > 0.5 && cosmosHpScale <= 1, 'cosmos uses the loop power curve');
-  assert.ok(baselineCosmosNormal.maxHp >= 4400000 * cosmosHpScale && baselineCosmosNormal.maxHp <= 4500000 * cosmosHpScale,
-    '우주계 G1 일반 몬스터는 기존 은하 난이도를 유지하면서 생명력이 보강되어야 한다');
-  assert.ok(baselineCosmosElite.maxHp >= 17000000 * cosmosHpScale && baselineCosmosElite.maxHp <= 18000000 * cosmosHpScale,
+  assert.ok(baselineCosmosNormal.maxHp >= 2376000 * cosmosHpScale && baselineCosmosNormal.maxHp <= 2430000 * cosmosHpScale,
+    '우주계 G1 일반 몬스터는 은하 진입 생명력 범위를 지켜야 한다');
+  assert.ok(baselineCosmosElite.maxHp >= baselineCosmosNormal.maxHp * 3.0 && baselineCosmosElite.maxHp <= baselineCosmosNormal.maxHp * 3.2,
     `우주계 G1 정예는 일반보다 분명히 오래 버텨야 한다: ${JSON.stringify({hp:baselineCosmosElite.maxHp,name:baselineCosmosElite.name,ele:baselineCosmosElite.ele,trait:baselineCosmosElite.trait})}`);
   assert.ok(finalCosmosNormal.maxHp > baselineCosmosNormal.maxHp * 2,
     '뒤쪽 은하의 일반 몬스터 생명력은 G1보다 증가해야 한다');

@@ -87,7 +87,7 @@ export function atlasCoreComplete(env, state) {
     // 기억 싸움은 그 보스의 기억 보상만(입장권, 씨앗, 후반부 보상과 처치 수는 원래 싸움의 몫), 다른 싸움은 기억을 남길 수 있다.
     const node = env.BY_ID.get(id), memory = env.deps.memoryDungeon.settle(state, node, run.map, Math.random, run.bonus);
     const endgame = recalled ? null : env.deps.atlasEndgame.onComplete(state, node, run);
-    const spoils = recalled ? {} : atlasCoreBossSpoils(env, state, node);
+    const spoils = recalled ? {} : atlasCoreBossSpoils(env, state, node, run);
     Object.assign(state.atlas.lastResult, { seed: spoils.seed === true, seeds: state.atlas.seeds, endgame: atlasCoreNormalizeResultEndgame(env, endgame, node.id),
         memory: atlasCoreCompletedMemoryResult(env, run.map, memory) });
     // The event keeps its payout contract; only lastResult stores the bounded presentation receipt above.

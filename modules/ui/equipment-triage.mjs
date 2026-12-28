@@ -216,6 +216,7 @@ export function createEquipmentTriageUi(model, deps) {
   const instance = new EquipmentTriageUi(model, deps);
   return Object.freeze({ render: instance.render.bind(instance), start: instance.start.bind(instance), cancel: instance.cancel.bind(instance), autoStart: instance.autoStart.bind(instance), onOpen: instance.onOpen.bind(instance), setFilter: instance.setFilter.bind(instance), filterRows: instance.model.filterRows,
     currentFilter: instance.model.currentFilter, getResult: instance.model.getResult, equipRecommended: instance.equipRecommended.bind(instance),
+    isAnalyzing: () => instance.state.status === 'running',
     rate: item => instance.model.rate(instance.deps.getOwner(), item, () => instance.deps.getCombatTime()),
     checkFreshGear: () => instance.model.checkFreshGear(instance.deps.getOwner(), instance.deps.Date.now(), () => instance.deps.getCombatTime()) });
 }

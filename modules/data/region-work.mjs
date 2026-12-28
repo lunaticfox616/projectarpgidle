@@ -26,7 +26,7 @@ export function ringGrainIndex(tiles,position,lap) {
 export const nativeBaseProtected=['flatDmg','spellFlatDmg','baseBlockChance','flaskUtilSlots','projectileExtraChance','armor','evasion','energyShield'];
 export const forgeWindows=/* @__PURE__ */ Object.freeze([
     ['chaosRealm','혼돈계','타락한 7줄 장비'],
-    ['underworld','지하계','제작 한도보다 한 등급 높은 옵션'],
+    ['underworld','지하계','옵션 한 줄 +1등급, T20은 두 번 굴려 높은 값'],
     ['oceanDepth','심해','한 줄에 두 능력치'],
     ['labyrinth','고대 미궁','화석 복원 후 화석 전용 옵션 두 줄'],
     ['sap','황금 길의 끝','빈 기본 옵션에 한 줄 정착'],

@@ -1,3 +1,4 @@
+import { realmSteps } from '../common/realm-progression.mjs';
 import {workReady,plainBaseIndex,supportsCraftLine,ordinaryPick} from '../common/region-work.mjs';
 import {regionChance} from '../data/region-work.mjs';
 
@@ -35,16 +36,21 @@ export function specialBase(d,kind,tier,origin) {
     return item;
 }
 
-function unusualLine(d,item,side,high) {
+function unusualLine(d,item,side,high,bestOfTwo=false) {
     const pool=d.getAvailableMods(item).filter(m=>m.type===side && supportsCraftLine(m) && m.tierValues.length>=high);
-    return pool.length ? d.rollAffixValueInTierRange(d.pickWeightedMod(pool),high,high):null;
+    if(!pool.length)return null;
+    const mod=d.pickWeightedMod(pool);
+    const first=d.rollAffixValueInTierRange(mod,high,high);
+    if(!bestOfTwo)return first;
+    const second=d.rollAffixValueInTierRange(mod,high,high);
+    return second.val>first.val?second:first;
 }
 function depthDrop(d,item,ocean) {
     const tier=d.getItemCraftTier(item);
     const i=item.stats.findIndex(ordinaryPick);
     if(i<0)return false;
     const source=item.stats[i],kind=d.equipmentCrafting.storedAffixKind(item,source);
-    const value=unusualLine(d,item,kind,ocean?Math.max(1,Math.floor(tier/2)):tier+1);
+    const value=unusualLine(d,item,kind,ocean?Math.max(1,Math.floor(tier/2)):Math.min(20,tier+1),!ocean && tier===20);
     if(!value)return false;
     if(ocean)item.stats[i]={...source,extraStats:[value],oceanPair:true};
     else item.stats[i]={...value,deepTier:true};
@@ -101,15 +107,17 @@ const transform={
     oceanDepth:(d,item)=>depthDrop(d,item,true),chaosRealm:overfull
 };
 const route={ocean:'oceanDepth',hive:'beehive'};
-function shouldRoll(d,owner,item,key) {
+function shouldRoll(d,owner,item,key,zone) {
     if(!Object.hasOwn(regionChance,key) || item.rarity!=='rare' || item.corrupted || item.chaosInfusion)return false;
     if(!workReady(owner,key))return false;
     const unlock=key==='oceanDepth'?'ocean':key==='labyrinth'?'fossilRestore':key;
-    return d.content.isUnlocked(unlock,owner) && d.random()<regionChance[key];
+    // 도전 구역은 지도에서 나온 모든 티어에 같은 확률 보정을 적용한다.
+    const weight=zone.pocket ? 0.25 : 1+0.08*realmSteps(zone);
+    return d.content.isUnlocked(unlock,owner) && d.random()<regionChance[key]*weight;
 }
 export function regionDrop(d,owner,item,zone) {
     const key=route[zone.pocket] || zone.pocket || zone.type;
-    if(!shouldRoll(d,owner,item,key))return null;
+    if(!shouldRoll(d,owner,item,key,zone))return null;
     if(key==='colony')return sibling(d,item);
     if(transform[key](d,item))item.regionFind=key;
     return null;

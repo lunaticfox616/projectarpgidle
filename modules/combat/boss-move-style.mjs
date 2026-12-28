@@ -84,6 +84,7 @@ export function moveMoveKind(area, telegraph, style) {
 /** First impact after release, for a cast bar that ends at the actual hit rather than a fixed half second. */
     export function moveFirstImpactMs(env, state, enemy) {
         const area = state.area || enemy.patternArea;
+        if (area?.ancient) return area.ancient.stages[0].ms;
         if (area?.woodsman) return area.woodsman.stages[0].ms;
         if (!area) return BOSS_ATTACK_IMPACT_DELAY_MS;
         if (area.observerMove) return observerImpactMs(area);

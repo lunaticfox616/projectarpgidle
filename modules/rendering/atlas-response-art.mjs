@@ -1,3 +1,5 @@
+import { ancientAir } from './ancient-scenes.mjs';
+
 // Short, world-anchored accents. Every endpoint is a locked cell or a real actor.
 // All clocks belong to the current cast. No particles, timers or random samples survive it.
 const centre = (p,c) => p.cellToScreen(c.gx,c.gy);
@@ -164,8 +166,9 @@ export function drawReactionAir(ctx,entry,p,now) {
     if(!sign || move.cutAt || entry.source.hp<=0)return false;
     const own=['storm','ebb','moon','mirror','eclipse'].includes(sign.kind);
     ctx.save();
-    if(own)skyfall(ctx,p,move,now-move.releasedAt,sign.kind);
+    if (move.ancient) ancientAir(ctx,entry,p,now,bolt);
+    else if(own)skyfall(ctx,p,move,now-move.releasedAt,sign.kind);
     decision(ctx,entry,p,now,sign);
     ctx.restore();
-    return own;
+    return !!move.ancient || own;
 }

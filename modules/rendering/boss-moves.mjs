@@ -1,3 +1,4 @@
+import { drawAncientCharge, drawAncientFloor, sunlight } from './ancient-scenes.mjs';
 import { strikeContact } from './atlas-strike-art.mjs';
 import { createObserverScene } from './observer-scene.mjs';
 import { drawReactionAir } from './atlas-response-art.mjs';
@@ -208,6 +209,7 @@ class BossMoveView {
         this.arena.drawObserverFloor(owner, ctx, projection, now);
         this.drawShiftMarks(owner, ctx, projection, now);
         const live=this.deps.bossMoves.live(now);
+        drawAncientFloor(owner,ctx,projection,now,live);
         for (const entry of live) this.drawLiveMove(owner, ctx, entry, projection, now);
     }
 
@@ -228,7 +230,9 @@ class BossMoveView {
         const move=entry.move;
         if (move.kind!=='signature') return false;
         if (!owner.enemies.some(enemy => enemy.id===entry.source.id && enemy.hp>0)) return true;
-        if (move.stages[0].cells[0]?.beat) strikeContact(ctx,entry,projection,now);
+        if (move.ancient?.shade) sunlight(ctx,entry,projection,now);
+        else if (move.ancient?.kind==='ebb') return true;
+        else if (move.stages[0].cells[0]?.beat) strikeContact(ctx,entry,projection,now);
         else if (move.family==='forge') drawForgeFloor(ctx,move,projection,now);
         else return false;
         return true;
@@ -384,6 +388,7 @@ class BossMoveView {
         if (enemy.patternArea?.woodsman) return;
         const share = enemy && enemy.isBoss ? this.deps.bossAttackView.warningShare(enemy) : null;
         if (share === null || !enemy.patternArea) return;
+        if (enemy.patternArea.ancient) return drawAncientCharge(ctx,projection,enemy,share);
         const element = this.deps.woodsmanAttackFxElement(enemy);
         if (element) { this.drawWoodsmanCharge(ctx, enemy, element, share); return; }
         const found = this.deps.bossMoves.fxOf(enemy);

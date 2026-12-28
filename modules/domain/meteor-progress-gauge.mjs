@@ -1,3 +1,4 @@
+import { meteorTiers } from '../common/realm-progression.mjs';
 import { meteorEnsureMeteorSiteState, meteorRollMeteorKind, meteorGetMeteorKind } from './meteor-progress-state.mjs';
 
 const riftZoneTypes = new Set(['abyss', 'labyrinth', 'chaosRealm', 'skyTower', 'underworld', 'cosmos']);
@@ -12,7 +13,7 @@ function isRiftZone(zone, unlockAct) {
 }
 
 function trackSkyRiftOrigin(st, zone) {
-    if (!st.skyRiftReady && (st.skyRiftGauge || 0) <= 0.0001) {
+    if (st.skyRiftMinTier == null || (st.skyRiftGauge || 0) <= 0.0001) {
         st.skyRiftAllCosmos = true;
         st.skyRiftMinTier = null;
     }
@@ -53,6 +54,11 @@ export function meteorGetSkyRiftGaugeTierCap(st) {
 
 export function meteorGetSkyRiftGaugeEffectiveTier(zone, st) {
     let tier = Math.max(1, Math.floor((zone && zone.tier) || 1));
+    // 전투 티어는 첫 은하부터 40을 넘는다. 지점은 균열을 채운 가장 낮은 은하를 기준으로 삼는다.
+    if (zone?.type === 'cosmos') {
+        const galaxy = Math.min(5, Math.max(0, Math.floor(zone.cosmosGalaxy || 0)));
+        tier = meteorTiers[galaxy - 1] ?? 20;
+    }
     return Math.min(meteorGetSkyRiftGaugeTierCap(st), tier);
 }
 

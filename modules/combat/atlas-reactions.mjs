@@ -1,5 +1,5 @@
 import { isProgressionBoss } from '../common/boss-role.mjs';
-import { activeAtlasRun } from '../common/atlas-hunt.mjs';
+import { activeAtlasRun, empoweredAtlasBoss } from '../common/atlas-hunt.mjs';
 import { motionSameCell } from './exploration-motion-cells.mjs';
 
 function observingBoss(owner,cast,stages) {
@@ -34,7 +34,7 @@ function refuge(floor, cells, blocked, key) {
     return floor.filter(p => Math.abs(p.x)+Math.abs(p.y)===1 && !blocked.has(key(p.gx,p.gy)) && !hazard(cells,p));
 }
 
-function mirrored(area, floor, exit, sample) {
+function mirrored(area, floor, exit, sample, empowered) {
     if (!sample) return;
     const {source,center}=area, dx=center.gx-source.gx, dy=center.gy-source.gy;
     const line = Math.abs(dx) >= Math.abs(dy);
@@ -45,12 +45,17 @@ function mirrored(area, floor, exit, sample) {
         const side = Math.abs(line ? p.y : p.x);
         return sample.shape==='ray' ? side===0 : depth>=-1 && depth<=1 && side<=2-depth;
     };
-    const echo = floor.filter(p => p!==exit && ((!p.x && !p.y) || within(p)));
+    const echo = floor.filter(p => p!==exit && reflectedCell(p,within,empowered));
     if (!echo.length) return;
     // Her spell displaces the last beat. Never warn the same tile twice on this cast.
     const earlier = area.cells.filter(c=>c.beat!==3 && !hazard(echo,c));
     area.cells = earlier.concat(echo.map(p=>({...plain(p),beat:3})));
     return { kind:'mirror', element:sample.element };
+}
+
+// Cast both the observed footprint and its reflection on one beat, never hit twice on the axis.
+function reflectedCell(p, within, empowered) {
+    return (!p.x && !p.y) || within(p) || (empowered && within({ x:-p.x, y:-p.y }));
 }
 
 export function echoTrail(past, area, floor, blocked, key) {
@@ -62,19 +67,11 @@ export function echoTrail(past, area, floor, blocked, key) {
     return {kind:'thread',cells};
 }
 
-// The footprint and the cast order are the mechanic. Only the mirror changes a strike here.
-const styles = {
-    apex_archbishop:'kiln', apex_devourer:'blood', pinnacle_underking:'eclipse',
-    pinnacle_leviathan:'ebb', pinnacle_sky:'storm', cosmos_astra:'moon'
-};
-
 export function layEncounter(env, enemy, area, floor, blocked) {
     if (enemy.bossLifeId==='pinnacle_observer') {
         const [exit]=refuge(floor,area.cells,blocked,env.deps.gridCellKey);
-        return mirrored(area,floor,exit,enemy.observedSkill);
+        return mirrored(area,floor,exit,enemy.observedSkill,empoweredAtlasBoss(env.owner));
     }
-    const kind=styles[enemy.bossLifeId];
-    if (kind) return {kind};
 }
 
 export function releaseEncounter(attack) {
@@ -99,7 +96,7 @@ function finishShelter(move,player,enemy) {
 
 // Keep the original recovery bonuses (ms). Check the resolving cells, including reversed
 // waves, rather than the union of the whole preview. Crossing a spent cell is safe.
-const recovery = {kiln:1300, blood:1100, eclipse:1000, ebb:1200, storm:1650, mirror:950};
+const recovery = {kiln:1300, blood:1100, eclipse:1000, ebb:1200, storm:1650, moon:1250, mirror:950};
 
 function finishStrike(move, source, player, now) {
     move.answer={at:now, success:!move.caught, cell:plain(player)};

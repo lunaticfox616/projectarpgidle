@@ -32,7 +32,7 @@ export function salvageItem(deps, idx) {
 
 export async function bulkSalvageSelected(deps) {
     const owner = deps.game;
-    if (deps.hasEquipmentInventoryItemTags()) return (0, deps.addLog)((0, deps._t)('옵션과 고유 장비 필터를 해제하세요.'), 'attack-monster');
+    if (deps.hasEquipmentInventoryItemTags()) return (0, deps.addLog)((0, deps._t)('등급과 장비 종류 외의 필터를 먼저 해제하세요.'), 'attack-monster');
     let selectedRarities = getActiveRarityFilterSet(deps);
     if (selectedRarities.length === 0) return (0, deps.addLog)((0, deps._t)('해체할 등급을 먼저 선택하세요. (등급 필터에서 선택)'), 'attack-monster');
     let rarityLabels = deps.ITEM_RARITY_LABELS;

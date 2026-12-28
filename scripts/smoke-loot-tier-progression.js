@@ -38,8 +38,8 @@ try {
     );
     assert.deepStrictEqual(
         plain(read('getRealmItemDropTierRange({ type: "abyss", depth: 999 }, {})')),
-        { min: 11, max: 15 },
-        'endless abyss progression must stop at the non-cosmos T15 ceiling'
+        { min: 16, max: 20 },
+        'deep abyss progression stops at T20'
     );
     assert.deepStrictEqual(
         plain(read('getRealmItemDropTierRange({ type: "cosmos", tier: 999 }, {})')),
@@ -56,12 +56,49 @@ try {
         assert.strictEqual(range.max, 16 + index, `cosmos galaxy ${index + 1} must unlock exactly one loot tier`);
     });
 
+    // Check the source floor, not the player's best or the combat tier. A drop above T15 remains craftable after loading.
+    for (const [type, field, floors] of [
+        ['abyss', 'depth', [30,40,50,65,80]], ['chaosRealm','floor',[1,8,15,23,30]],
+        ['underworld','floor',[1,10,20,30,50]], ['skyTower','floor',[1,8,15,25,40]],
+        ['oceanDepth','depthTier',[5,10,15,20,25]], ['labyrinth','floor',[80,110,140,170,200]],
+        ['timeRift','pressure',[3,4,5,7,9]], ['beehive','entryDeepChaosDepth',[21,30,40,50,65]],
+        ['colony','entryDeepChaosDepth',[21,30,40,50,65]]
+    ]) {
+        floors.forEach((floor, index) => {
+            const zone = { type, [field]:floor, equivalentChaosDepth:35, tier:60 };
+            const cap = 16 + index;
+            assert.strictEqual(ctx.getRealmEquipmentHiddenTierCap(zone), cap, type);
+            assert.strictEqual(ctx.getRealmEquipmentHiddenTierCap({...zone,[field]:floor-1}),cap-1,type);
+            assert.strictEqual(ctx.getRealmEquipmentAffixTierCap(zone,cap),cap,type);
+            assert.strictEqual(ctx.getRealmEquipmentAffixTierCap(zone,cap-2),cap-2,type);
+        });
+    }
+
+    [20,21,25,30,35,40].forEach((tier,cosmosGalaxy)=>{
+        const node = { type:'cosmos', tier:60, cosmosGalaxy };
+        assert.strictEqual(ctx.getSkyRiftGaugeEffectiveTier(node,{skyRiftAllCosmos:true}),tier);
+        assert.strictEqual(ctx.getSkyRiftGaugeEffectiveTier(node,{skyRiftAllCosmos:false}),20);
+        assert.strictEqual(ctx.getRealmEquipmentHiddenTierCap({type:'meteor',tier}),15+cosmosGalaxy);
+    });
+
+    // Overflow is charge, not a permanent cap from the previous meteor.
+    read(`Object.assign(ensureMeteorSiteState(),{unlocked:true,skyRiftReady:true,skyRiftGauge:100,
+        skyRiftCarryGauge:1,skyRiftMinTier:20,skyRiftAllCosmos:false});prepareMeteorEncounterEntry()`);
+    assert.strictEqual(read('game.meteorSite.activeMeteorTier'),20);
+    assert.strictEqual(read('game.meteorSite.skyRiftGauge'),1);
+    read(`for(let i=0;i<8;i++) gainSkyRiftGaugeFromCombat({type:'cosmos',tier:60,cosmosGalaxy:5},{})`);
+    assert(read('game.meteorSite.skyRiftReady'));
+    read('prepareMeteorEncounterEntry()');
+    assert.strictEqual(read('getZoneEquipmentTierCap(getZone(METEOR_FALL_ZONE_ID))'),20);
+    read('game = mergeDefaults({}); window.game = game;');
+
     // Realm bases have separate drop gates; their stronger equip requirements remain intact.
-    for (const [realm, zoneId, cap] of [
+    for (const [realm, zoneId, gate] of [
         ['chaos', 'chaos_realm', 15], ['underworld', 'underworld_core', 15], ['cosmos', 'cosmos_challenge', 20]
     ]) {
         read(`game.cosmosAtlas.activeChallenge={tier:80,galaxy:5,lootTier:21};`);
         const zone = ctx.getZone(zoneId);
+        const cap = ctx.getRealmEquipmentHiddenTierCap(zone);
         const bases = read('BASE_ITEM_DB').filter(base => base.realmBase === realm);
         for (const base of bases) {
             let selectedRoll = null;
@@ -69,7 +106,7 @@ try {
                 const roll = (step + 0.5) / 4000;
                 Math.random = () => roll;
                 if (ctx.chooseItemBase(base.slot, cap, zone).id === base.id) selectedRoll = roll;
-                assert.notStrictEqual(ctx.chooseItemBase(base.slot, cap - 1, zone).id, base.id,
+                assert.notStrictEqual(ctx.chooseItemBase(base.slot, gate - 1, zone).id, base.id,
                     'realm base must not drop below its dedicated gate');
                 for (const type of ['act', 'chaosRealm', 'underworld', 'cosmos'].filter(type => type !== zone.type)) {
                     assert.notStrictEqual(ctx.chooseItemBase(base.slot, 30, {type}).id, base.id,
@@ -85,7 +122,7 @@ try {
             assert(item.affixTierCap <= cap && item.stats.every(stat => stat.tier <= cap));
             const requirements = plain(read(`levelProgression.requirements(${JSON.stringify(item)})`));
             assert.deepStrictEqual(requirements, plain(read(`levelProgression.requirements({baseId:${JSON.stringify(base.id)}})`)));
-            assert(requirements.level > read(`levelProgression.tierLevel(${cap}) - LEVEL_PROGRESSION.equipmentLevelDiscount`),
+            assert(requirements.level > read(`levelProgression.tierLevel(${gate}) - LEVEL_PROGRESSION.equipmentLevelDiscount`),
                 'making the base droppable must not lower its existing equip level');
             ctx.normalizeItem(item);
             assert.strictEqual(item.baseId, base.id);
@@ -100,7 +137,7 @@ try {
 
     ctx.game.currentZoneId = read('getAbyssZoneIdForDepth(999)');
     const abyssItem = read('generateEquipmentDrop({ isBoss: false, isElite: false })');
-    assert.ok(abyssItem.hiddenTier >= 11 && abyssItem.hiddenTier <= 15, 'deep abyss equipment must stay inside the T11-T15 window');
+    assert.ok(abyssItem.hiddenTier >= 16 && abyssItem.hiddenTier <= 20, 'deep abyss equipment must stay inside the T16-T20 window');
     assert.ok(
         abyssItem.stats.every(stat => stat.tier >= 1 && stat.tier <= abyssItem.hiddenTier),
         'dropped equipment affixes must roll from T1 through the item tier ceiling'

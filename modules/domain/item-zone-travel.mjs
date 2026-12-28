@@ -9,7 +9,9 @@ export function itemFlowPrepareMeteorEncounterEntry(env, owner, returnZoneId = N
     st.skyRiftReady = false;
     st.skyRiftGauge = Math.max(0, Math.floor(st.skyRiftCarryGauge || 0));
     st.skyRiftCarryGauge = 0;
+    // 초과 충전량만 이월하고, 다음 운석의 출처와 최저 단계는 첫 처치부터 다시 정한다.
     st.skyRiftMinTier = null;
+    st.skyRiftAllCosmos = true;
 }
 
 export function itemFlowGetZoneTravelBlockReason(env, owner, id) {

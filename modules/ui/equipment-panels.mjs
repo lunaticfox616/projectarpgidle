@@ -95,6 +95,16 @@ export function renderPaperdoll(runtime, targetId) {
     if (targetId === 'ui-equip-list') runtime.deps.equipmentAuxUi.render();
 }
 
+function bagItemMark(runtime, item, filter) {
+    if (filter?.purpose === 'craft') return runtime.deps.equipmentWindowUi.baseStepHtml(item) || runtime.deps.equipmentWindowUi.tierHtml(item);
+    return runtime.deps.equipmentWindowUi.tierHtml(item);
+}
+
+function bagItemGain(runtime, filterState, gains) {
+    if (filterState?.purpose === 'upgrade' || runtime.deps.window.equipmentTriage?.currentFilter() !== 'all') return gains[0];
+    return null;
+}
+
 /** Keep the existing five arguments without a new object allocation for each slot. */
 export function createEquipmentGridItemRenderer(runtime) {
     return function renderEquipmentGridItem(item, idx, triageResult, placement, filterState) {
@@ -110,7 +120,7 @@ export function createEquipmentGridItemRenderer(runtime) {
         // Opus 4차 검수: 비교 수치를 먼저 한 개만 표시. 잠금·세팅·특수와 다른 비교 수치는 ARIA에 남긴다.
         const gains = triageResult ? [[triageResult.dpsGainPct, 'atk', '공격'], [triageResult.ehpGainPct, 'def', '생존']].filter(row => row[0] >= 1) : [];
         const status = gridItemStatus(item, presetProtected);
-        const gain = gains[0];
+        const gain = bagItemGain(runtime, filterState, gains);
         const badges = gridItemBadges(runtime, gain, status, item);
         const details = gridItemDetails(item, presetProtected, triageResult, gains);
         let label = gridItemLabel(runtime, item, rarityLabel, footprint, details);
@@ -121,7 +131,7 @@ export function createEquipmentGridItemRenderer(runtime) {
         onclick="equipmentInventoryInteraction.handleItemClick(event,this.dataset.equipmentGridKey,${idx})"
         ondblclick="equipmentInventoryInteraction.handleItemDoubleClick(event,this.dataset.equipmentGridKey,${item.id})"
         onmouseenter="${preview}" onmousemove="${preview}" onmouseleave="hideItemTooltip(event)">
-        <img class="equipment-grid-item-art" src="${asset}" alt="" aria-hidden="true" draggable="false">${runtime.deps.equipmentWindowUi.tierHtml(item)}${runtime.deps.equipmentWindowUi.baseStepHtml(item)}${runtime.deps.equipmentWindowUi.newDotHtml(item)}${runtime.deps.equipmentSocketsUi.badgesHtml(item, `item:${item.id}`)}
+        <img class="equipment-grid-item-art" src="${asset}" alt="" aria-hidden="true" draggable="false">${bagItemMark(runtime, item, filterState)}${runtime.deps.equipmentWindowUi.newDotHtml(item)}${runtime.deps.equipmentSocketsUi.badgesHtml(item, `item:${item.id}`)}
         <span class="equipment-grid-item-badges">${badges}</span>
     </button>`;
     };
@@ -157,7 +167,7 @@ export function renderEquipmentInventoryGrid(runtime, layout, rows) {
             let triageResult = runtime.deps.window.equipmentTriage ? runtime.deps.window.equipmentTriage.getResult(row.item) : null;
             return runtime.handlers.renderEquipmentGridItem(row.item, row.idx, triageResult, placement, row);
         }).join('');
-        return renderEquipmentGridCells(runtime, layout, visibleKeys) + itemHtml;
+        return layout.matches !== undefined ? itemHtml : renderEquipmentGridCells(runtime, layout, visibleKeys) + itemHtml;
     } finally { runtime.state.gridPresetHeld = null; }
 }
 
@@ -226,6 +236,7 @@ function gridItemDetails(item, presetProtected, triageResult, gains) {
 }
 
 function gridItemLabel(runtime, item, rarityLabel, footprint, details) {
+    if (footprint.result) footprint = getEquipmentBagFootprint(item);
     return [`${rarityLabel} ${item.name || item.baseName || (0, runtime.deps._t)('장비')}`, (0, runtime.deps.getItemSlotDisplayLabel)(item), `${footprint.columns}×${footprint.rows}`, details].filter(Boolean).join(', ');
 }
 

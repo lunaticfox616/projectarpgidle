@@ -2,13 +2,21 @@ import { stumpBar, escStump, itemTone, stumpIcon, stumpTone } from './stump-boar
 import { comparisonLabel } from './stump-board-detail.mjs';
 import { stumpLockMark } from './stump-board-markup.mjs';
 
+function showQuality(runtime) {
+    return runtime.state.storageSort.startsWith('quality-') || runtime.state.kindFilter !== 'all';
+}
+function storageQuality(runtime, item) {
+    return item.color && showQuality(runtime)
+        ? `<span class="stump-quality" aria-hidden="true">${Math.round(item.roll * 100)}%</span>` : '';
+}
+
 /** slot: 끌어서 놓을 때 그 카드가 뜻하는 보관함 칸(js/stump-box-drag-ui.js). */
 export function stumpStorageCard(runtime, item, cell = item.slot) {
     const growing = item.xp > 0 && !runtime.deps.stumpBox.isMature(item) ? stumpBar(runtime, item) : '';
-    const classes = `stump-item${item.id === runtime.state.selectedId ? ' is-selected' : ''}${runtime.deps.stumpRipeningUi.isGolden(item) ? ' is-golden' : ''}${item.albino ? ' is-albino' : ''}${item.locked ? ' is-item-locked' : ''}`;
+    const classes = `stump-item${runtime.deps.stumpRipeningUi.isGolden(item) ? ' is-golden' : ''}${item.albino ? ' is-albino' : ''}${item.locked ? ' is-item-locked' : ''}`;
     return `<button type="button" class="${classes}" data-stump-action="item" data-item="${item.id}"`
         + ` data-stump-drag="${item.id}" data-stump-storage-slot="${cell}" data-stump-tip="item" data-info-tooltip-anchor="1"`
-        + ` aria-label="${escStump(runtime, comparisonLabel(runtime, item))}${item.locked ? (0, runtime.deps._t)(', 잠금') : ''}" style="--stump-tone:${itemTone(runtime, item)}">${stumpIcon(runtime, item)}${growing}${stumpLockMark(runtime, item)}</button>`;
+        + ` aria-label="${escStump(runtime, comparisonLabel(runtime, item))}${item.locked ? (0, runtime.deps._t)(', 잠금') : ''}" style="--stump-tone:${itemTone(runtime, item)}">${stumpIcon(runtime, item)}${storageQuality(runtime, item)}${growing}${stumpLockMark(runtime, item)}</button>`;
 }
 
 export function stumpFilterLabel(runtime, key) {
@@ -28,6 +36,8 @@ export function stumpFilterMatch(runtime, item) {
 }
 
 export function stumpStateMatch(runtime, item) {
+    const kind = runtime.state.kindFilter;
+    if (kind !== 'all' && (runtime.deps.stumpBox.yieldKind(item) || item.family) !== kind) return false;
     if (runtime.state.stateFilter === 'locked') return !!item.locked;
     if (runtime.state.stateFilter === 'ripe') return runtime.deps.stumpBox.isMature(item);
     if (runtime.state.stateFilter === 'unripe') return !runtime.deps.stumpBox.isMature(item);
@@ -53,15 +63,17 @@ export function storageToolsHtml(runtime, count, total) {
     const shown = storageShowsSlots(runtime) ? '' : '<div class="stump-filter-status">'
         + '<span class="stump-hint" role="status">' + runtime.deps._t('{count}/{total}개', { count, total }) + '</span>'
         + '<button type="button" data-stump-action="clear-filters">' + runtime.deps._t('필터 초기화') + '</button></div>';
-    return '<div class="stump-storage-tools">' + storageSelect(runtime, 'state', (0, runtime.deps._t)('상태'), runtime.state.stateFilter, runtime.state.STORAGE_STATES)
-        + storageSelect(runtime, 'sort', (0, runtime.deps._t)('정렬'), runtime.state.storageSort, runtime.state.STORAGE_SORTS) + (count && runtime.state.stateFilter === 'all' ? runtime.deps.stumpRipeningUi.bulkHtml(runtime.state.colorFilter) : '') + shown + '</div>';
+    const bulk = count && runtime.state.stateFilter === 'all' && runtime.state.kindFilter === 'all';
+    return '<div class="stump-storage-tools">' + storageSelect(runtime, 'kind', runtime.deps._t('종류'), runtime.state.kindFilter, runtime.state.STORAGE_KINDS)
+        + storageSelect(runtime, 'state', (0, runtime.deps._t)('상태'), runtime.state.stateFilter, runtime.state.STORAGE_STATES)
+        + storageSelect(runtime, 'sort', (0, runtime.deps._t)('정렬'), runtime.state.storageSort, runtime.state.STORAGE_SORTS) + (bulk ? runtime.deps.stumpRipeningUi.bulkHtml(runtime.state.colorFilter) : '') + shown + '</div>';
 }
 
 /** Cells to lay out on the shown page: the whole capacity like the equipment bag (2026-10-16 사용자 "창크기에따라 아이템크기 변경시키지
 * 말고, 장비 인벤토리처럼 칸을 놓고 하나씩 들어가게"; css/stump-box.css: 10 columns), 100 a page (2026-10-25 사용자). A filter shows only
 * its items. */
 export function stumpStorageCells(runtime, count) {
-    return runtime.state.colorFilter === 'all' && runtime.state.stateFilter === 'all' ? Math.max(count, runtime.deps.stumpBox.storageLimit(runtime.deps.game)) : count;
+    return storageShowsSlots(runtime) ? Math.max(count, runtime.deps.stumpBox.storageLimit(runtime.deps.game)) : count;
 }
 
 export function storagePagesHtml(runtime, pages) {
@@ -109,7 +121,7 @@ export function storageCellsHtml(runtime, all, items, cells, layout) {
     if (layout) return storageSlotCells(runtime, layout, from, Math.min(cells, from + runtime.state.STORAGE_PAGE_CELLS));
     const shown = items.slice(from, from + runtime.state.STORAGE_PAGE_CELLS);
     const slots = '<span class="stump-slot" aria-hidden="true"></span>'.repeat(Math.max(0, Math.min(runtime.state.STORAGE_PAGE_CELLS, cells - from) - shown.length));
-    return `${shown.map(runtime.handlers.stumpStorageCard).join('') || `<p class="stump-hint">${(0, runtime.deps._t)('이 분류는 비어 있습니다.')}</p>`}${slots}`;
+    return `${shown.map(item => stumpStorageCard(runtime, item)).join('') || `<p class="stump-hint">${(0, runtime.deps._t)('이 분류는 비어 있습니다.')}</p>`}${slots}`;
 }
 
 export function stumpStorageHtml(runtime) {
@@ -118,10 +130,9 @@ export function stumpStorageHtml(runtime) {
     const layout = storageShowsSlots(runtime) ? storageLayout(runtime, items) : null;
     const cells = layout ? layout.length : stumpStorageCells(runtime, items.length), pages = Math.max(1, Math.ceil(cells / runtime.state.STORAGE_PAGE_CELLS));
     runtime.state.storagePage = Math.min(runtime.state.storagePage, pages - 1);
-    const target = runtime.state.selectedId !== null && runtime.deps.stumpBox.isPlaced(runtime.deps.game, runtime.state.selectedId) ? ' is-target' : '';
     return `<div class="stump-storage-head"><h3>${(0, runtime.deps._t)('보관함 {length}/{storageLimit}', { length: all.length, storageLimit: runtime.deps.stumpBox.storageLimit(runtime.deps.game) })}</h3><div class="stump-filters">${storageFiltersHtml(runtime, all)}</div>${storagePagesHtml(runtime, pages)}</div>`
         + (all.length || !storageShowsSlots(runtime) ? storageToolsHtml(runtime, items.length, all.length) : '')
-        + `<div class="stump-storage-grid${target}" data-stump-action="storage" data-stump-drop-storage="1">${storageCellsHtml(runtime, all, items, cells, layout)}</div>`;
+        + `<div class="stump-storage-grid${showQuality(runtime) ? ' has-quality' : ''}" data-stump-action="storage" data-stump-drop-storage="1">${storageCellsHtml(runtime, all, items, cells, layout)}</div>`;
 }
 
-export function storageShowsSlots(runtime) { return runtime.state.colorFilter === 'all' && runtime.state.stateFilter === 'all'; }
+export function storageShowsSlots(runtime) { return runtime.state.colorFilter === 'all' && runtime.state.stateFilter === 'all' && runtime.state.kindFilter === 'all'; }

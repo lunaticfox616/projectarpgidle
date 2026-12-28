@@ -1,3 +1,4 @@
+import { refreshEquipmentBag } from './static-equipment-panel.mjs';
 import { refreshCraftItemPickerOverlay } from './static-picker-dialog.mjs';
 import { getInventoryRarityFilterKeys, getInventoryRarityFilter, isAllInventoryRarityFilterOn, getAutoSalvageRarities, renderAutoSalvageRarityChips } from './static-inventory-filters.mjs';
 import { updateSearchFilter } from './static-search-actions.mjs';
@@ -7,8 +8,9 @@ export function applyInventoryRarityFilterChange(runtime) {
     // Update the picker overlay in place (no close/reopen flash) when it is open.
     if (runtime.deps.document.getElementById('craft-item-picker-overlay') && runtime.state.craftPickerKind) {
         refreshCraftItemPickerOverlay(runtime);
+        return runtime.deps.updateStaticUI();
     }
-    if (typeof runtime.deps.updateStaticUI === 'function') (0, runtime.deps.updateStaticUI)();
+    refreshEquipmentBag(runtime);
 
 }
 

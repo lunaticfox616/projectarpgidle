@@ -1,5 +1,5 @@
 import { isEncounterBoss, isProgressionBoss, isSapCarrier, storyRevival } from '../common/boss-role.mjs';
-import { killResolveEnemyDeath, killGrantLoopStarterWeaponOnFirstKill, killTickTalentKillRuntime, killClearDotFxThrottleForEnemy } from '../combat/kill-state.mjs';
+import { retireBloodPack, retireBloodHound, killResolveEnemyDeath, killGrantLoopStarterWeaponOnFirstKill, killTickTalentKillRuntime, killClearDotFxThrottleForEnemy } from '../combat/kill-state.mjs';
 import { killTransferSkillDotOnDeath } from '../combat/kill-dot-transfer.mjs';
 import { killCountKillForContent } from '../combat/kill-counters.mjs';
 import { killGrantExpAndGem } from '../combat/kill-experience.mjs';
@@ -32,6 +32,8 @@ const HIDDEN_BEE_DROP_CHANCE = 0.000001;
 export function* killHandleEnemyDeath(env, enemy, pStats) {
     enemy = killResolveEnemyDeath(env, enemy);
     if (!enemy) return;
+    if (enemy.bloodHost != null) return retireBloodHound(env,enemy);
+    if (enemy.bossLifeId==='apex_devourer') retireBloodPack(env,enemy);
     env.deps.woodsmanStumps.clear(enemy);
     if (env.deps.woodsmanStumps.retireAdd(enemy)) return;
     onHuntDeath(env.owner,enemy,env.deps.getCombatTime());

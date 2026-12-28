@@ -54,7 +54,8 @@ export function dewToast(runtime, text) {
 
 /** 완료 줄의 등급: 지침으로 연 천문도 지도는 T 등급, 나이테 원정, 기억, 수호자, 후반 싸움은 싸움 등급. */
 function clearTier(runtime, detail) {
-    return tierLabel(runtime, detail.tier, !detail.board && !detail.memory?.spoils && runtime.deps.atlas.node(detail.nodeId)?.kind === 'map');
+    const chart = !detail.board && !detail.memory?.spoils && runtime.deps.atlas.node(detail.nodeId)?.kind === 'map';
+    return tierLabel(runtime, chart ? detail.tier : detail.combatTier, chart);
 }
 
 function expeditionName(runtime,type,roll,site) {

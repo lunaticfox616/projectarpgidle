@@ -1,3 +1,4 @@
+import { realmLife } from '../common/realm-progression.mjs';
 import { buildGetMonsterLoopHpMultiplier, buildGetEliteLoopHpMultiplier, buildGetBossHpEase } from '../domain/enemy-loop-difficulty.mjs';
 import { buildGetDifficultyBenchmarkProfile, buildGetEntryBossTuning } from '../domain/enemy-content-difficulty.mjs';
 
@@ -17,14 +18,8 @@ export function buildGetEnemyBaseHp(env, zone, ctx) {
 /** Deep chaos's normal monsters, the chaos realm, a benchmark profile or the sky tower, underworld and ocean, the boundary. */
 export function buildApplyContentEnemyHp(env, zone, hp, isBoss, isElite) {
     if (zone.type === 'abyss' && !isElite && !isBoss) hp = buildApplyDeepChaosNormalHp(env, zone, hp);
-    if (zone.type === 'chaosRealm') {
-        const realmFloor = Math.max(1, Math.floor(zone.floor || 1));
-        // 혼돈계 1층 기준 난이도를 심화 혼돈 30급으로 맞추고, 층이 오를수록 완만히 추가 상승.
-        const realmBaseMul = 5;
-        const realmFloorMul = 1 + Math.max(0, realmFloor - 1) * 0.06;
-        hp = Math.floor(hp * realmBaseMul * realmFloorMul);
-    }
-    hp = buildApplyFloorContentEnemyHp(zone, hp);
+    const benchmark = buildGetDifficultyBenchmarkProfile(zone);
+    hp = Math.floor(hp * (benchmark ? benchmark.hp : realmLife(zone)));
     if (zone.type === 'beyondBoundary') hp = Math.floor(hp * Math.max(1, Number(zone.boundaryHpMul) || 1));
     return hp;
 }
@@ -35,26 +30,6 @@ export function buildApplyDeepChaosNormalHp(env, zone, hp) {
     // Ease in from floor 20 and back out by floor 31, where depth growth also slows.
     const deepNormalHpMul = 1 + Math.max(0, Math.min(5, abyssDepth - 20, 31 - abyssDepth)) * 0.04;
     return Math.floor(hp * (1 + hpRamp) * deepNormalHpMul);
-}
-
-/** A benchmark profile's life scale, else the sky tower's, underworld's or ocean's by floor. */
-export function buildApplyFloorContentEnemyHp(zone, hp) {
-    const benchmarkProfile = buildGetDifficultyBenchmarkProfile(zone);
-    if (benchmarkProfile) return Math.floor(hp * benchmarkProfile.hp);
-    if (zone.type === 'skyTower') {
-        const towerFloor = Math.max(1, Math.floor(zone.floor || 1));
-        return Math.floor(hp * 4.2 * (1 + Math.max(0, towerFloor - 1) * 0.035));
-    }
-    if (zone.type === 'underworld') {
-        const underFloor = Math.max(1, Math.floor(zone.floor || 1));
-        return Math.floor(hp * 5 * (1 + Math.max(0, underFloor - 1) * 0.045));
-    }
-    if (zone.type !== 'oceanDepth') return hp;
-    const depthTier = Math.max(0, Math.floor(zone.depthTier || 0));
-    // 수심 0m 진입 시점 난이도를 혼돈심화 21층 부근(혼돈계 floor1 hp배율 5와 유사한 강도)에 맞추고, 100m(depthTier 1)마다 완만히 추가 상승.
-    const oceanBaseMul = 5;
-    const oceanTierMul = 1 + depthTier * 0.05;
-    return Math.floor(hp * oceanBaseMul * oceanTierMul);
 }
 
 /** The underworld entry boss, the map's and the abyss's life scales, the flat 0.92, at least 1, and trial 3's boss at 85%. */

@@ -89,7 +89,9 @@ export function auctionSlotPlan(batch, slots, count) {
  * floor, base). A normal item has no option lines. */
 export function auctionRollPlain(env, zone, rarity, slot) {
     const deps = env.deps, itemLevel = deps.levelProgression.itemLevel(zone, {});
-    const dropTier = Math.min(deps.rollRealmItemDropTier(zone, {}), deps.levelProgression.maxDropTier(itemLevel));
+    // 일반 지역의 상인 매물만 T15까지다. 천문도 매물은 실제 완료한 지도 등급으로 굴린다.
+    const ceiling = zone.type === 'atlasMap' ? 20 : 15;
+    const dropTier = Math.min(deps.rollRealmItemDropTier(zone, {}, ceiling), deps.levelProgression.maxDropTier(itemLevel));
     const affixTierCap = Math.min(deps.levelProgression.affixCap(itemLevel), deps.getRealmEquipmentAffixTierCap(zone, dropTier));
     const base = env.deps.chooseItemBase(slot, dropTier, zone);
     const item = deps.createItemFromBase(base, rarity, dropTier, { dropRealm: zone.type || null, dropRegion: null, affixTierCap,

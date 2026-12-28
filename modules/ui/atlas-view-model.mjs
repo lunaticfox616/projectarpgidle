@@ -90,7 +90,7 @@ export function mapLabel(runtime, map) { return runtime.deps.atlas.isMapStone(ma
 export function mapName(runtime, map) {
     const name = (0, runtime.deps._t)(runtime.deps.ATLAS.rarities[map.rarity].name);
     return runtime.deps.atlas.isMapStone(map) ? (0, runtime.deps._t)('T{tier} {rarity} 지침', { tier: map.tier, rarity: name })
-        : (0, runtime.deps._t)('{node} {tier}등급 {name}', { node: mapLabel(runtime, map), tier: map.tier, name });
+        : (0, runtime.deps._t)('{node} {tier}등급 {name}', { node: mapLabel(runtime, map), tier: runtime.deps.atlas.mapGameTier(runtime.deps.game, map), name });
 }
 
 /** 런의 등급 이름: 천문도 지도는 천문도 등급 T{n}, 수호자, 기억, 나이테, 후반 싸움은 그 싸움 등급. */

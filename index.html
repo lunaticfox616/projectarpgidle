@@ -998,6 +998,18 @@
                                         <button type="button" data-arrange-order="slot" onclick="equipmentInventoryInteraction.autoArrange('slot')" data-i18n>부위순</button>
                                         <button type="button" data-arrange-order="size" onclick="equipmentInventoryInteraction.autoArrange('size')" data-i18n>크기순</button>
                                     </div>
+                                    <fieldset class="eqw-page-editor" id="eqw-page-editor">
+                                        <legend data-i18n>현재 페이지</legend>
+                                        <input id="eqw-page-name" type="text" maxlength="8" autocomplete="off" aria-label="페이지 이름" placeholder="페이지 이름" data-i18n-attr="aria-label placeholder">
+                                        <select id="eqw-page-color" aria-label="페이지 색상" data-i18n-attr="aria-label">
+                                            <option value="gold" data-i18n>금색</option>
+                                            <option value="green" data-i18n>초록</option>
+                                            <option value="blue" data-i18n>파랑</option>
+                                            <option value="purple" data-i18n>보라</option>
+                                            <option value="red" data-i18n>빨강</option>
+                                        </select>
+                                        <button type="button" onclick="equipmentInventoryInteraction.savePageLabel()" data-i18n>저장</button>
+                                    </fieldset>
                                     <button type="button" class="eqw-direct-arrange" onclick="equipmentInventoryInteraction.setManualArrange(true)" data-i18n>직접 배치</button>
                                 </div>
                             </details>
@@ -1009,7 +1021,10 @@
                             <details class="eqw-rail-menu" id="eqw-filter-menu">
                                 <summary class="eqw-rail-tool" data-icon="fork" aria-label="표시 필터" data-i18n-attr="aria-label"><span data-i18n>필터</span></summary>
                                 <div class="eqw-rail-panel">
-                                    <p class="eqw-rail-title" data-i18n>등급</p>
+                                    <div class="eqw-filter-use" role="group" aria-label="장비 용도" data-i18n-attr="aria-label">
+                                        <button type="button" data-use="upgrade" onclick="setEquipmentInventoryView('purpose','upgrade')" data-tip="공격이나 생존이 1% 이상 오르고 다른 쪽은 1% 넘게 떨어지지 않는 장비" data-i18n-attr="data-tip" data-i18n>교체 후보</button>
+                                        <button type="button" data-use="craft" onclick="setEquipmentInventoryView('purpose','craft')" data-tip="타락하지 않은 일반, 마법, 희귀 장비 중 최종 단계 베이스나 특수 제작 옵션이 있는 장비" data-i18n-attr="data-tip" data-i18n>제작 후보</button>
+                                    </div>
                                     <div class="inventory-view-filter" id="ui-inventory-rarity-filter" role="group" aria-label="표시 등급" data-i18n-attr="aria-label"></div>
                                     <div class="eqw-filter-fields" onfocusout="if(event.target.dataset.optionUpdatePending)updateStaticUI()">
                                         <label><span data-i18n>장비 종류</span>

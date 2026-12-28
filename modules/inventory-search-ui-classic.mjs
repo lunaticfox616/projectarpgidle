@@ -9,8 +9,9 @@ const inventorySearchView = createInventorySearchView({
     get getItemSlotDisplayLabel() { return getItemSlotDisplayLabel; },
     get getWeaponCategoryName() { return getWeaponCategoryName; },
     get ITEM_RARITY_LABELS() { return ITEM_RARITY_LABELS; },
+    get getItemBaseChainInfo() { return getItemBaseChainInfo; },
+    get bagItems() { return bagItems; },
     get equipmentTriage() { return window.equipmentTriage; },
-    get updateStaticUI() { return updateStaticUI; },
     get game() { return window.GameModules.state.game; }
 });
 safeExposeGlobals({
@@ -18,7 +19,10 @@ safeExposeGlobals({
     getEquipmentSearchText: inventorySearchView.getEquipmentSearchText,
     getEquipmentInventoryBagView: inventorySearchView.getEquipmentInventoryBagView,
     hasEquipmentInventoryItemTags: inventorySearchView.hasEquipmentInventoryItemTags,
-    setEquipmentInventoryView: inventorySearchView.setEquipmentInventoryView,
+    setEquipmentInventoryView: (key, value) => {
+        inventorySearchView.setEquipmentInventoryView(key, value);
+        window.GameModules.staticUiView.refreshEquipmentBag();
+    },
     getSearchFilterState: inventorySearchView.getSearchFilterState,
     renderSearchSection: (...args) => inventorySearchView.renderSearchSection({
         containerId: args[0], key: args[1], placeholder: args[2],

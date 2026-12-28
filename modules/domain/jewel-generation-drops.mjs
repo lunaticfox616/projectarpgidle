@@ -10,10 +10,19 @@ export function gearGenerateJewelDrop(env, zoneOrTier, odds = null) {
     let tier = zoneOrTier && typeof zoneOrTier === 'object'
         ? env.deps.getRealmEquipmentHiddenTierCap(zoneOrTier)
         : Math.max(1, Number(zoneOrTier) || 1);
-    let dropTierRange = gearGetJewelDropTierRange(env, tier);
     let uniqueChance = odds ? odds.unique : Math.max(0.003, Math.min(0.03, 0.002 + (tier / 2000)));
     if (Math.random() < uniqueChance) return generateUniqueJewel(env);
-    return generateOrdinaryJewel(env, dropTierRange, odds);
+    return generateOrdinaryJewel(env, jewelDropBand(env, zoneOrTier, tier), odds);
+}
+
+// 사냥터 한도가 T17에 닿자마자 최종 주얼 분포가 열리지 않도록 주얼마다 한 번만 구간을 뽑는다.
+// 숫자 단계로 지정되는 제작과 고유 주얼 추첨은 이 보정을 받지 않는다.
+function jewelDropBand(env, zone, tier) {
+    if (typeof zone === 'object' && tier > 16 && tier < 20) {
+        const chance = [0.12, 0.30, 0.60][tier - 17];
+        if (Math.random() >= chance) return gearGetJewelDropTierRange(env, 16);
+    }
+    return gearGetJewelDropTierRange(env, tier);
 }
 
 function generateUniqueJewel(env) {

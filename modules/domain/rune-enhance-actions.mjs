@@ -6,15 +6,15 @@ export function* runeFlowUpgradeActiveGemWithCondensedSkyPower(env, owner) {
     let active = runeFlowGetGemEnhanceTargetSkill(env, owner);
     if (!runeFlowIsEnhanceableAttackGem(env, active) || !Array.isArray(owner.skills) || !owner.skills.includes(active)) return (yield { kind: 'runeLog', args: [env.deps._t('영구 강화할 공격 룬을 먼저 선택하세요.'), 'attack-monster'] });
     let st = env.deps.ensureSkyTowerState();
-    if (!st.unlocked) return (yield { kind: 'runeLog', args: [env.deps._t('응축 창공 룬 강화는 창공의 탑 해금 이후 가능합니다.'), 'attack-monster'] });
+    if (!st.unlocked) return (yield { kind: 'runeLog', args: [env.deps._t('창공의 탑을 열면 룬을 영구 강화할 수 있습니다.'), 'attack-monster'] });
     let current = env.deps.getSkyTowerGemBoostLevel(active);
-    if (current >= env.deps.getSkyTowerGemBoostMaxLevel()) return (yield { kind: 'runeLog', args: [env.deps._t('해당 룬의 응축 창공 강화는 최대 단계입니다.'), 'attack-monster'] });
+    if (current >= env.deps.getSkyTowerGemBoostMaxLevel()) return (yield { kind: 'runeLog', args: [env.deps._t('이 룬은 영구 강화가 끝났습니다.'), 'attack-monster'] });
     let cost = env.deps.getSkyTowerGemBoostCost(active);
-    if (Math.max(0, Math.floor(st.condensedPower || 0)) < cost) return (yield { kind: 'runeLog', args: [env.deps._t('응축된 창공의 정수가 부족합니다. (필요: {cost})', { cost }), 'attack-monster'] });
+    if (Math.max(0, Math.floor(st.condensedPower || 0)) < cost) return (yield { kind: 'runeLog', args: [env.deps._t('응축된 창공의 힘이 부족합니다. (필요: {cost})', { cost }), 'attack-monster'] });
     st.condensedPower -= cost;
     st.gemBoosts[active] = current + 1;
     (yield { kind: 'runeSave', args: [200] });
-    (yield { kind: 'runeLog', args: [env.deps._t('☁️ [{active}] 응축 창공 영구 강화 {value}/{skyTowerGemBoostMaxLevel} (루프 초기화 없음)', { active, value: current + 1, skyTowerGemBoostMaxLevel: env.deps.getSkyTowerGemBoostMaxLevel() }), 'loot-unique'] });
+    (yield { kind: 'runeLog', args: [env.deps._t('☁️ [{active}] 창공의 힘 영구 강화 {value}/{skyTowerGemBoostMaxLevel} (루프 초기화 없음)', { active, value: current + 1, skyTowerGemBoostMaxLevel: env.deps.getSkyTowerGemBoostMaxLevel() }), 'loot-unique'] });
     (yield { kind: 'runeRefresh', args: [] });
 }
 

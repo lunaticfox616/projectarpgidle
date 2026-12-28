@@ -131,6 +131,7 @@ export function createGhost(runtime, item, entry, metrics) {
 }
 
 export function getPointerPlacement(runtime, event, grid, offset, metrics) {
+    if (runtime.state.resultPages) return null;
     let rect = grid.getBoundingClientRect();
     let localX = event.clientX - offset.x - rect.left - metrics.originX;
     let localY = event.clientY - offset.y - rect.top - metrics.originY;
@@ -380,6 +381,7 @@ export function equipCarriedItemToSlot(runtime, slot) {
 }
 
 export function commitCarry(runtime, column, row) {
+    if (runtime.state.resultPages) { cancelCarry(runtime); return false; }
     if (!runtime.state.carryState) return false;
     if (runtime.state.carryState.mode === 'inventory') return commitInventoryCarry(runtime, column, row);
     let slot = runtime.state.carryState.sourceSlot;

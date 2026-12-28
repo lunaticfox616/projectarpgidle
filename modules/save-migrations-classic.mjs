@@ -6,6 +6,7 @@ import { createSavedBossLooks } from './persistence/saved-boss-looks.mjs';
 import { restoreSavedGame } from './persistence/restore-saved-game.mjs';
 
 const deps = {
+    get EQUIPMENT_INVENTORY_MAX_PAGES() { return EQUIPMENT_INVENTORY_MAX_PAGES; },
     get ABYSS_START_ZONE_ID() { return ABYSS_START_ZONE_ID; },
     get ACT_BOSS_ASSET_KEYS() { return ACT_BOSS_ASSET_KEYS; },
     get STORY_ACTS() { return STORY_ACTS; },

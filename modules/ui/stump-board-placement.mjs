@@ -1,8 +1,8 @@
 import { escStump, itemTone } from './stump-board-summary.mjs';
 
 /** Compare only changed board effects. Both evaluators receive a copied board, never a temporarily edited game. */
-export function placementEffects(runtime, state) {
-    const seeds = runtime.deps.stumpBox.evaluate(state), talismans = runtime.deps.talismanEffects.summarize(state);
+export function placementEffects(runtime, state, seeds = runtime.deps.stumpBox.evaluate(state)) {
+    const talismans = runtime.deps.talismanEffects.summarize(state);
     const stats = { ...seeds.stats }, conditions = {};
     Object.entries(talismans.stats).forEach(([key, value]) => { stats[key] = (stats[key] || 0) + value; });
     // The combat contract takes the strongest copy of each conditional effect, not their sum.
@@ -29,14 +29,14 @@ export function placementStatusRows(runtime, before, after) {
 
 export function placementValueRows(runtime, before, after, describe) {
     return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap(key => {
-        const from = Math.round((before[key] || 0) * 100) / 100, to = Math.round((after[key] || 0) * 100) / 100;
-        if (from === to) return [];
+        const from = before[key] || 0, to = after[key] || 0;
+        if (from === to || describe(key, from) === describe(key, to)) return [];
         return [`<li><span class="stump-placement-before">${runtime.deps.statToneText.html(describe(key, from))}</span> → <strong>${runtime.deps.statToneText.html(describe(key, to))}</strong></li>`];
     });
 }
 
-export function placementRows(runtime, preview) {
-    const before = placementEffects(runtime, runtime.deps.game), after = placementEffects(runtime, preview);
+export function placementRows(runtime, preview, current = undefined, projected = undefined) {
+    const before = placementEffects(runtime, runtime.deps.game, current), after = placementEffects(runtime, preview, projected);
     const rows = placementStatusRows(runtime, before, after);
     rows.push(...placementValueRows(runtime, before.stats, after.stats, (id, value) => runtime.deps.stumpBox.lineText(id, value).replace(/\+-/g, '−')));
     rows.push(...placementValueRows(runtime, before.conditions, after.conditions,

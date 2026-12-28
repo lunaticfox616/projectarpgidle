@@ -146,7 +146,7 @@ const zonesDeps = {
     get contentMaps() { return contentMaps; },
     get game() { return window.GameModules.state.game; },
 };
-const zones = new WorldZoneCatalog(zonesDeps, data, { challenges, difficulty, chaos, sky, skyRules, rift, ocean, oceanRules });
+const zones = new WorldZoneCatalog(zonesDeps, data, { challenges, difficulty, chaos, skyRules, rift, ocean, oceanRules });
 const riftRulesDeps = {
     get TIME_RIFT_KEEP_CAP() { return TIME_RIFT_KEEP_CAP; },
     get TIME_RIFT_MAX_PRESSURE() { return TIME_RIFT_MAX_PRESSURE; },
@@ -326,7 +326,6 @@ const classicNames = {
     getSkyTowerLoopClearLimit: sky.getSkyTowerLoopClearLimit,
     normalizeSkyTowerResult: sky.normalizeSkyTowerResult,
     getSkyTowerRemainingClears: skyRules.getSkyTowerRemainingClears,
-    isSkyTowerAtRewardLimit: skyRules.isSkyTowerAtRewardLimit,
     hasCurrentLoopChaosAccess: progress.hasCurrentLoopChaosAccess,
     maybeUnlockSkyTowerFromChaos20: (...args) => consumeCommands(skyRules.maybeUnlockSkyTowerFromChaos20(...args), effects),
     canEnterSkyTower: skyRules.canEnterSkyTower,

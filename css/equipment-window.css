@@ -248,6 +248,23 @@
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-rail-panel .loot-filter-note { margin: 0; color: var(--eqw-muted); font-size: var(--font-size-ui); line-height: 1.5; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-rail-panel .eqw-rail-link { min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--eqw-gold); text-decoration: underline; }
 
+#eqw-page-editor:not([hidden]), .eqw-filter-use { display: grid; gap: 5px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#eqw-page-editor { min-width: 0; padding: 4px 0 0; margin: 0; border: 0; color: var(--eqw-gold); }
+#eqw-page-editor:not([hidden]) { grid-template-columns: minmax(0, 1fr) auto auto; }
+#eqw-page-editor :is(input, select) { min-width: 0; max-width: 100%; height: 36px; padding: 4px; font: inherit; color: var(--px-copy, #e8dcc0); background: #17110a; border: 1px solid #70542b; }
+#eqw-filter-menu .eqw-filter-use button[aria-pressed="true"] { color: var(--eqw-gold); border-color: #e3bd72; box-shadow: inset 0 0 0 1px #e3bd72; }
+#ui-equipment-inventory-pages [data-tone="blue"] { --page-color: #95cdfc; }
+#ui-equipment-inventory-pages [data-tone="green"] { --page-color: #a4d983; }
+#ui-equipment-inventory-pages [data-tone="purple"] { --page-color: #d8a4ff; }
+#ui-equipment-inventory-pages [data-tone="red"] { --page-color: #ff927e; }
+#ui-equipment-inventory-pages [data-tone]:not([data-tone="gold"]) { border-bottom: 3px solid var(--page-color); color: var(--page-color); }
+#ui-equipment-inventory-pages .equipment-page-button b { position: relative; color: var(--page-color, var(--eqw-gold)); font-size: 12px; margin-left: 3px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+:root body.desktop-windowed-ui #item-tab-equip #ui-equipment-inventory-pages button:has(b) { flex: 1 1 72px; min-width: 32px; max-width: 108px; display: flex; justify-content: center; align-items: center; }
+:root body #ui-inventory-list .is-compact-results .equipment-grid-item > .eqw-item-tier { inset: auto auto 1px 1px; }
+:root body #ui-inventory-list .is-compact-results .equipment-grid-item > .eqw-base-step { bottom: 1px; left: 1px; }
+:root body #ui-inventory-list .is-compact-results .equipment-grid-item:has(.eqw-item-tier) > .eqw-new-dot { top: 2px; }
+:root body #ui-inventory-list .is-compact-results .equipment-grid-item-art { max-height: 90%; max-width: 88%; object-fit: contain; }
+
 /* 가방 칸: 칸마다 살짝 나뉘는 결, 고른 장비는 금빛 테, 새 아이템은 빨간 점 하나 */
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list > .search-result-list { border: 1px solid #5a4528; border-radius: 0; background: #0a0806; box-shadow: inset 0 0 24px rgba(0, 0, 0, .8); }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-grid-cell { background: rgba(255, 226, 160, .018); box-shadow: inset 1px 1px 0 rgba(255, 226, 160, .06), inset -1px -1px 0 rgba(0, 0, 0, .7); }
@@ -282,15 +299,9 @@
 :root body .eqw-base-step { position: absolute; bottom: 2px; left: 2px; z-index: 5; padding: 0 2px; background: #151008; font-family: var(--font-pixel-meta);
   font-size: var(--font-size-meta); font-weight: 400; line-height: 12px; text-shadow: 1px 1px 0 #000; white-space: nowrap; pointer-events: none; }
 :root body .eqw-base-step.base-step-top { color: #1b1a2a; background: linear-gradient(90deg, #d7e3f2, #ffffff); text-shadow: none; }
-/* 휴대폰의 한 줄 폭 장비는 왼쪽 위 비교 수치와 겹치므로 등급을 왼쪽 아래에 두고, 베이스 단계는 그 위로 올린다(소켓은 오른쪽 아래).
-   1칸 장비(반지, 목걸이)는 칸이 36px이라 두 배지가 그림의 3분의 2를 덮었다: 베이스 단계는 글자 없이 그 색의 점으로 등급 위에 둔다. */
-@media (max-width: 640px) {
-  :root body .equipment-grid-item.is-one-column > .eqw-item-tier { top: auto; right: auto; bottom: 2px; left: 2px; }
-  :root body .equipment-grid-item.is-one-column > .eqw-base-step { bottom: 15px; }
-  :root body .equipment-grid-item.is-one-column.is-one-row > .eqw-base-step {
-    bottom: 17px; left: 3px; width: 5px; height: 5px; padding: 0; overflow: hidden; font-size: 0; line-height: 0; text-shadow: none;
-    background: currentColor; box-shadow: 0 0 0 1px #000; }
-}
+/* 한 줄 폭 장비는 잠금과 비교 수치를 가리지 않게 등급을 아래에 둔다. */
+:root body .equipment-grid-item.is-one-column > .eqw-item-tier { inset: auto auto 2px 2px; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-grid-item.is-one-column > .eqw-new-dot { top: 2px; }
 /* 보고 있는 쪽(2026-11-07 사용자: 지금 몇 페이지인지 모르겠다): 차오르는 금빛 칸과 섞이지 않게 밝은 금 테와 글로 뚜렷하게 하고,
    줄 끝에 'N / M 페이지'를 둔다(js/equipment-inventory-grid-ui.js renderPageControls). */
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-inventory-pages button.active {
@@ -457,7 +468,7 @@
   /* 쪽 단추 줄은 한 줄에 머문다: 가방 칸이 높이에 맞춰 줄면 가방도 좁아져, 쪽이 열둘일 때 줄 끝의 'N / M 페이지'가 다음 줄로 밀리며 16px이
      넘쳤다. 단추가 22px까지 좁아진다(개수 표시가 붙은 단추는 그대로). */
   :root body.desktop-windowed-ui #item-tab-equip .equipment-inventory-pages { flex-wrap: nowrap; }
-  :root body.desktop-windowed-ui #item-tab-equip .equipment-inventory-pages button:not(:has(small)) { flex: 0 1 34px; min-width: 22px; padding-inline: 2px; }
+  :root body.desktop-windowed-ui #item-tab-equip .equipment-inventory-pages button:not(:has(b)) { flex: 0 1 34px; min-width: 22px; padding-inline: 2px; }
   @container eqw (max-height: 540px) {
     :root body.desktop-windowed-ui #item-tab-equip #ui-equip-list.equipment-paperdoll:has(> .ward-slot-row) { --eqw-doll-row: round(down, clamp(46px, calc((100cqh - 232px) / 5), 68px), 1px); }
     :root body.desktop-windowed-ui #item-tab-equip #ui-equip-list.equipment-paperdoll.has-ring3.has-core:has(> .ward-slot-row) { --eqw-doll-row: round(down, clamp(46px, calc((100cqh - 237px) / 6), 68px), 1px); }
@@ -655,8 +666,7 @@
   /* 손가락 크기 최소 폭(css/themes/pixel-mobile.css, 44px)을 이기려고 쪽 줄의 id까지 쓴다. */
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-pages button { flex: 0 0 44px; min-width: 44px; padding-inline: 0; }
 
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-inventory-pages button:has(small) { padding-right: 0; }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-inventory-pages button small { top: 1px; right: 1px; transform: none; }
+  :root body :is(#item-tab-equip, #stump-equip-host) #ui-equipment-inventory-pages:not(:has(.equipment-page-select)) button:has(b) { flex: 1 1 auto; display: flex; align-items: center; min-width: 0; justify-content: center; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-inventory-page-now { flex: none; margin-left: 2px; }
 }
 /* 좁은 가방에서는 네 쪽까지 바로 누르고 다섯 쪽부터 선택 목록을 쓴다. */

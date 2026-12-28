@@ -1,3 +1,5 @@
+import { SKY_TOWER_REWARDS } from '../data/sky-tower-limit.mjs';
+
 /** domain/sky-tower-rules: native owner; state is read from the supplied current-game port. */
 export class SkyTowerRules {
     constructor(deps, data, { sky, progress }) {
@@ -6,7 +8,6 @@ export class SkyTowerRules {
         this.sky = sky;
         this.progress = progress;
         this.getSkyTowerRemainingClears = this.getSkyTowerRemainingClears.bind(this);
-        this.isSkyTowerAtRewardLimit = this.isSkyTowerAtRewardLimit.bind(this);
         this.maybeUnlockSkyTowerFromChaos20 = this.maybeUnlockSkyTowerFromChaos20.bind(this);
         this.canEnterSkyTower = this.canEnterSkyTower.bind(this);
         this.getSkyTowerTier = this.getSkyTowerTier.bind(this);
@@ -18,12 +19,7 @@ export class SkyTowerRules {
     }
 
     getSkyTowerRemainingClears() {
-        let st = this.sky.ensureSkyTowerState();
-        return Math.max(0, this.sky.getSkyTowerLoopClearLimit() - Math.max(0, Math.floor(st.clearedThisLoop || 0)));
-    }
-
-    isSkyTowerAtRewardLimit(zone) {
-        return zone?.type === 'skyTower' && this.getSkyTowerRemainingClears() === 0;
+        return Math.max(0, this.sky.getSkyTowerLoopClearLimit() - this.progress.getClearedSkyTowerFloor(this.deps.game));
     }
 
     *maybeUnlockSkyTowerFromChaos20() {
@@ -43,32 +39,35 @@ export class SkyTowerRules {
 
     getSkyTowerTier(floor) {
         let safeFloor = Math.max(1, Math.floor(floor || 1));
+        if (safeFloor <= 15) return 32 + safeFloor;
+        if (safeFloor <= 30) return 47 + Math.floor((safeFloor - 15) * 0.8);
         return 48 + Math.floor((safeFloor - 1) * 0.38);
     }
 
     getSkyTowerRewardAmount(floor) {
         let safeFloor = Math.max(1, Math.floor(floor || 1));
-        return 3 + Math.floor(safeFloor / 5);
+        const { blockSize, base, perBlock, maxBase, milestone } = SKY_TOWER_REWARDS;
+        const amount = Math.min(maxBase, base + perBlock * Math.floor((safeFloor - 1) / blockSize));
+        return safeFloor % blockSize === 0 ? amount * milestone : amount;
     }
 
     getSkyStoneReductionPct() {
-        let st = this.sky.ensureSkyTowerState();
-        return Math.max(0, Math.min(75, Math.floor(((st.skyStone || {}).level || 0) * 5)));
+        const level = this.deps.game.skyTower?.skyStone?.level || 0;
+        return Math.max(0, Math.min(75, Math.floor(level * 5)));
     }
 
     getSkyStoneNextCost() {
-        let st = this.sky.ensureSkyTowerState();
-        let lv = Math.max(0, Math.floor(((st.skyStone || {}).level || 0)));
-        return 20 + lv * 10 + Math.floor(lv * lv * 2);
+        const lv = this.deps.game.skyTower?.skyStone?.level || 0;
+        return 20 + lv * 10;
     }
 
     getSkyTowerGemBoostLevel(skillName) {
-        let st = this.sky.ensureSkyTowerState();
-        return Math.max(0, Math.min(this.sky.getSkyTowerGemBoostMaxLevel(), Math.floor((st.gemBoosts || {})[skillName] || 0)));
+        const level = this.deps.game.skyTower?.gemBoosts?.[skillName] || 0;
+        return Math.max(0, Math.min(this.sky.getSkyTowerGemBoostMaxLevel(), Math.floor(level)));
     }
 
     getSkyTowerGemBoostCost(skillName) {
         let lv = this.getSkyTowerGemBoostLevel(skillName);
-        return [60, 120, 240][lv] || 999999;
+        return SKY_TOWER_REWARDS.runeCosts[lv] || 999999;
     }
 }

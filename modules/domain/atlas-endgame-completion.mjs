@@ -1,6 +1,7 @@
 import { chartChapters, chartBossRecorded } from '../common/atlas-journal.mjs';
 import { rollGift } from './offerings.mjs';
 import { patrons } from '../data/offerings.mjs';
+import { seedRewardPercent } from './atlas-seeds.mjs';
 import { atlasLateKills, atlasLateCountKill, atlasLateAwakened } from './atlas-endgame-ledger.mjs';
 import { atlasLateKeepHeld, atlasLateBossMaterial, atlasLateFightSpoils, atlasLateWitnessKill } from './atlas-endgame-spoils.mjs';
 import { atlasLateCleanseBlight, atlasLateSpreadBlight } from './atlas-endgame-blight.mjs';
@@ -17,18 +18,19 @@ export function* atlasLateOnComplete(env, state, node, run) {
     recordChartChapter(env, state, node);
     const awake = atlasLateAwakened(state);
     if (!awake && !env.deps.atlas.gateOf(node.id)) return out;
-    atlasLateFightSpoils(env, state, node, out, first);
-    rollPatronDrop(out, node.id, recorded);
+    const pct = seedRewardPercent(env, run);
+    atlasLateFightSpoils(env, node, out, first, pct);
+    rollPatronDrop(out, node.id, recorded, 1 + pct / 100);
     if (node.kind === 'apex') yield* atlasLateApexStumpDrops(state); // 그루터기 함 불씨의 흉터(포식이 열린 뒤)와 고대 씨앗(루프 42)
     if (awake) atlasLateAwakeSpoils(env, state, { node, run, apostle }, out);
     return out;
 }
 
-function rollPatronDrop(out, id, recorded) {
+function rollPatronDrop(out, id, recorded, multiplier) {
     const patron = patrons.find(p => p.boss === id);
     if (!patron) return;
-    if (Math.random() < .075) out.rewards.push(['myrrh', 1]);
-    if (patron.tributeBase && (!recorded || Math.random() < .10)) out.giftId = rollGift(patron, Math.random);
+    if (Math.random() < .075 * multiplier) out.rewards.push(['myrrh', 1]);
+    if (patron.tributeBase && (!recorded || Math.random() < .10 * multiplier)) out.giftId = rollGift(patron, Math.random);
 }
 
 // Chart testimony is permanent reading material. Region journals own their rewards and unlocks.

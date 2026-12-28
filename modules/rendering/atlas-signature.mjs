@@ -42,7 +42,7 @@ function upcomingStrikes(out, stages, next, material) {
     for (let i = stages.length - 1; i >= next; i--) {
         const cells = stages[i].cells;
         if (stages.some((stage, j) => j >= next && j < i && stage.cells === cells)) continue;
-        out.push({ cells, delay: i - next, material });
+        out.push({ cells, delay: i - next, material:stages[i].surface || material });
     }
 }
 

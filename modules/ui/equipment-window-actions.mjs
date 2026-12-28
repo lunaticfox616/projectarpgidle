@@ -113,7 +113,7 @@ function updateVisibleRaritySalvage(runtime, tagPicked) {
     const button = document.getElementById('btn-bulk-salvage-visible-rarity');
     if (!button) return;
     button.disabled = tagPicked;
-    button.dataset.tip = tagPicked ? _t('옵션과 고유 장비 필터를 해제하세요.')
+    button.dataset.tip = tagPicked ? _t('등급과 장비 종류 외의 필터를 먼저 해제하세요.')
         : _t('필터에서 켠 등급의 장비를 해체합니다. 칸을 골랐으면 그 칸만 해체합니다.');
 }
 

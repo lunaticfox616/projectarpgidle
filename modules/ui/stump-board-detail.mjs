@@ -1,6 +1,7 @@
 import { skyImprint } from '../domain/story-hunt-plan.mjs';
 import { motifHint } from './story-growth-lines.mjs';
 import { isSealedCell, stumpGraftHtml, stumpNumber, escStump, itemTone, stumpIcon, stumpBar, selectedItem, stumpPercent, onNursery } from './stump-board-summary.mjs';
+import { placementRows } from './stump-board-placement.mjs';
 import { frameTipHtml } from './stump-board-markup.mjs';
 
 export function stumpCellDetailHtml(runtime, cell) {
@@ -89,14 +90,28 @@ export function stumpBodyHtml(runtime, item, result, cell) {
 
 /** The selected item's (or cell's) panel; empty when nothing is selected — hovering shows the same facts. */
 export function stumpDetailHtml(runtime, result) {
+    runtime.state.replacement = null;
     const item = selectedItem(runtime);
     if (!item) return runtime.state.selectedCell === null ? '' : stumpCellDetailHtml(runtime, runtime.state.selectedCell);
     const cell = runtime.deps.game.stumpBox.board.indexOf(item.id);
     const peers = comparisonItems(runtime, item), comparison = runtime.state.compareOpen && peers.length;
-    const toggle = peers.length ? `<button type="button" class="stump-compare-toggle" data-stump-action="compare" aria-expanded="${!!comparison}">${comparison ? (0, runtime.deps._t)('비교 닫기') : (0, runtime.deps._t)('같은 종류 비교 ({length})', { length: peers.length })}</button>` : '';
-    return toggle + (comparison ? stumpComparisonHtml(runtime, item, peers, result) : stumpDetailHead(runtime, item) + stumpBodyHtml(runtime, item, result, cell))
+    const toggle = comparisonButton(runtime, item, peers, comparison);
+    if (comparison) return toggle + stumpComparisonHtml(runtime, item, peers, result)
+        + `<div class="stump-actions"><button type="button" data-stump-action="deselect">${runtime.deps._t('선택 해제')}</button></div>`;
+    return toggle + stumpDetailHead(runtime, item) + stumpBodyHtml(runtime, item, result, cell)
         + stumpGraftHtml(runtime, cell) + runtime.deps.stumpRipeningUi.sealHtml(cell)
         + stumpActionsHtml(runtime, item, cell);
+}
+
+function comparisonButton(runtime, item, peers, open) {
+    if (!peers.length) return '';
+    const { _t, game, stumpBox } = runtime.deps;
+    const best = peers[0];
+    let label = _t('같은 종류 비교 ({length})', { length: peers.length });
+    if (open) label = _t('비교 닫기');
+    else if (game.stumpBox.board.includes(item.id) && item.color && !stumpBox.isPlaced(game, best.id))
+        label = _t('교체 비교  {from}% → {to}%', { from: Math.round(item.roll * 100), to: Math.round(best.roll * 100) });
+    return `<button type="button" class="stump-compare-toggle" data-stump-action="compare" aria-expanded="${!!open}">${label}</button>`;
 }
 
 /** Compare like with like: growing seeds of a colour, or grown items of one colour and kind. */
@@ -107,18 +122,31 @@ export function comparisonKey(runtime, item) {
 
 export function comparisonItems(runtime, item) {
     const key = comparisonKey(runtime, item);
-    return runtime.deps.game.stumpBox.items.filter(other => other.id !== item.id && comparisonKey(runtime, other) === key)
-        .sort((a, b) => b.roll - a.roll || a.id - b.id);
+    const { items, board, nursery } = runtime.deps.game.stumpBox;
+    const placed = new Set(board), growing = new Set(nursery);
+    const fromBoard = placed.has(item.id);
+    const priority = peer => growing.has(peer.id) ? 2 : Number(placed.has(peer.id) === fromBoard);
+    return items.filter(other => other.id !== item.id && comparisonKey(runtime, other) === key)
+        .sort((a, b) => priority(a) - priority(b) || b.roll - a.roll || a.id - b.id);
+}
+
+function comparisonPlace(runtime, item) {
+    const { game, stumpBox, _t } = runtime.deps;
+    const cell = game.stumpBox.board.indexOf(item.id);
+    const place = cell >= 0 ? _t('{number}번 칸', { number: cell + 1 })
+        : stumpBox.inNursery(game, item.id) ? _t('생육함') : _t('보관함');
+    return place;
 }
 
 export function comparisonLabel(runtime, item) {
-    const place = runtime.deps.stumpBox.isPlaced(runtime.deps.game, item.id) ? '배치 중' : '보관함';
+    const place = comparisonPlace(runtime, item);
     const quality = item.color ? ` / ${Math.round(item.roll * 100)}%` : '';
     return `${runtime.deps.stumpBox.label(item)}${quality} / ${place}`;
 }
 
 export function comparisonCard(runtime, item, title, result, interactive = false) {
-    const cell = runtime.deps.game.stumpBox.board.indexOf(item.id), place = runtime.deps.stumpBox.inNursery(runtime.deps.game, item.id) ? '생육함' : cell < 0 ? '보관함' : (0, runtime.deps._t)('{value}번 칸', { value: cell + 1 });
+    const cell = runtime.deps.game.stumpBox.board.indexOf(item.id);
+    const place = runtime.state.replacement?.id === item.id ? '' : comparisonPlace(runtime, item);
     const body = interactive ? stumpBodyHtml(runtime, item, result, cell) : stumpGrowthHtml(runtime, item) + stumpTipBody(runtime, item, result, cell);
     return `<section class="stump-compare-card" style="--stump-tone:${itemTone(runtime, item)}"><h4>${title} <small>${place}</small></h4>`
         + stumpDetailHead(runtime, item) + runtime.deps.statToneText.markup(body) + '</section>';
@@ -126,9 +154,42 @@ export function comparisonCard(runtime, item, title, result, interactive = false
 
 export function stumpComparisonHtml(runtime, item, peers, result) {
     const other = peers.find(peer => peer.id === runtime.state.comparedId) || peers[0];
+    const { game, _t } = runtime.deps;
+    const board = game.stumpBox.board;
+    const [current, candidate] = board.includes(item.id) ? [item, other] : [other, item];
+    const move = replacementPreview(runtime, board.indexOf(current.id), candidate.id, result);
+    runtime.state.replacement = move;
+    const cards = move
+        ? comparisonCard(runtime, current, _t('배치 중'), result, true) + comparisonCard(runtime, candidate, _t('교체 후'), move.projected)
+        : comparisonCard(runtime, item, _t('선택한 아이템'), result, true) + comparisonCard(runtime, other, _t('비교 아이템'), result);
     const options = peers.map((peer, index) => `<option value="${peer.id}"${peer.id === other.id ? ' selected' : ''}>${index + 1}. ${escStump(runtime, comparisonLabel(runtime, peer))}</option>`).join('');
     return `<label class="stump-compare-choice">${(0, runtime.deps._t)('비교 대상')}<select data-stump-select="comparison" aria-label="${(0, runtime.deps._t)('비교 대상')}">${options}</select></label>`
-        + `<div class="stump-comparison">${comparisonCard(runtime, item, '선택한 아이템', result, true)}${comparisonCard(runtime, other, '비교 아이템', result)}</div>`;
+        + `<div class="stump-comparison">${cards}</div>` + replacementHtml(runtime, move);
+}
+
+// Only simulate the pair in view. Both the projection and the commit use the board's own move rules.
+function replacementPreview(runtime, cell, id, current = undefined) {
+    const { game, stumpBox } = runtime.deps;
+    if (cell < 0 || runtime.state.frameView !== 'box' || stumpBox.isPlaced(game, id)) return null;
+    const preview = stumpBox.previewMove(game, id, cell);
+    if (!preview) return null;
+    const projected = stumpBox.evaluate(preview);
+    const rows = placementRows(runtime, preview, current, projected).rows;
+    return { cell, id, rows, projected, signature: JSON.stringify([game.stumpBox.board, cell, id, rows]) };
+}
+
+function replacementHtml(runtime, move) {
+    if (!move) return '';
+    const { _t } = runtime.deps;
+    const change = move.rows.length ? `<ul>${move.rows.join('')}</ul>` : _t('효과 변화 없음');
+    return `<div class="stump-replacement"><div><small>${_t('배치 효과 합계')}</small>${change}</div><button type="button" data-stump-action="replace-peer" data-candidate="${move.id}">${_t('{number}번 칸 교체', { number: move.cell + 1 })}</button></div>`;
+}
+
+export function confirmReplacement(runtime, button) {
+    const shown = runtime.state.replacement;
+    if (!shown || !runtime.state.compareOpen || !button.isConnected || Number(button.dataset.candidate) !== shown.id) return null;
+    const fresh = replacementPreview(runtime, shown.cell, shown.id);
+    return fresh?.signature === shown.signature ? fresh : null;
 }
 
 export function stumpGrowthTipLine(runtime, item) {

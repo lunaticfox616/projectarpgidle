@@ -117,10 +117,10 @@ export class GameSave {
         if (typeof this.deps.addLog === 'function') (0, this.deps.addLog)(isQuota ? '⚠️ 로컬 저장 실패: 브라우저 저장공간을 확인하세요.' : '⚠️ 로컬 저장 실패: 저장 데이터 형식 오류가 발생했습니다.', 'loot-rare');
     }
 
-    /** Recover an empty ordinary encounter, without restarting a completed sky allowance. */
-    resumeEmptyEncounterAfterLoad(zone) {
+    /** Resume empty encounters unless the player chose to stop. */
+    resumeEmptyEncounterAfterLoad() {
         if (this.owner.game.atlas?.wheelHub) { this.owner.game.combatHalted = true; return; }
-        if (this.owner.game.actExploration || this.owner.game.settings.mapCompleteAction === 'stop' || (0, this.deps.isSkyTowerAtRewardLimit)(zone)) return;
+        if (this.owner.game.actExploration || this.owner.game.settings.mapCompleteAction === 'stop') return;
         if (this.owner.game.enemies.length === 0 && this.owner.game.encounterPlan.length === 0) this.owner.game.combatHalted = false;
     }
 
@@ -137,7 +137,7 @@ export class GameSave {
         }
         // loadGame supplies cloneDefaultGame or mergeDefaults; both own these array shapes.
         if (!Number.isFinite(this.owner.game.moveTimer)) this.owner.game.moveTimer = 0;
-        this.resumeEmptyEncounterAfterLoad(zone);
+        this.resumeEmptyEncounterAfterLoad();
         this.restoreRealmProtection();
     }
 

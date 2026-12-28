@@ -1,3 +1,6 @@
+import { COSMOS_GALAXY_BOSS_MECHANICS } from '../data/cosmos-boss-mechanics.mjs';
+import { isProgressionBoss } from '../common/boss-role.mjs';
+import { realmSteps } from '../common/realm-progression.mjs';
 import { huntRarity } from './hunt-traits.mjs';
 /** Currency rolls retain table order, gated RNG consumption and the final level/unlock filter. */
 class CurrencyDropRules {
@@ -17,7 +20,7 @@ class CurrencyDropRules {
             // 버려진 낙과 도전권 (루프 31+): 심층 콘텐츠 보스가 드랍한다. 루프당 결투 6회(다섯 낙과 + 완성작)를 노린 넉넉한 확률.
             [31, (enemy, zone) => enemy.isBoss && this.isDeepRivalKeyZone(zone), mul => 0.10 * mul, 'rivalKey', 1],
             // 아리안로드 도전권 (루프 31+): 우주계 은하 보스(planet-45~49)가 드랍한다.
-            [31, (enemy, zone) => enemy.isBoss && zone.type === 'cosmos', () => 0.15, 'cosmosSovereignKey', 1]
+            [31, (enemy, zone) => isProgressionBoss(enemy) && zone.type === 'cosmos' && Object.hasOwn(COSMOS_GALAXY_BOSS_MECHANICS, zone.cosmosNodeId), () => 0.15, 'cosmosSovereignKey', 1]
         ]);
         this.underworldRules = Object.freeze([
             { chance: (rc, enemy) => (enemy.isBoss ? 0.015 : (enemy.isElite ? 0.003 : 0.0006)), drop: () => ['coreKey', 1] },
@@ -55,7 +58,7 @@ class CurrencyDropRules {
     }
     getContentBossCurrencyDrops(state, zone, enemy, abyssScale) {
         const drops = [];
-        if (enemy.isBoss && zone.type === 'abyss' && this.deps.random() < (abyssScale.bossExtraCurrencyChance || 0)) drops.push(['jewelShard', 2]);
+        if (isProgressionBoss(enemy) && zone.type === 'abyss' && this.deps.random() < (abyssScale.bossExtraCurrencyChance || 0)) drops.push(['jewelShard', 2]);
         if ((state.season || 1) >= 2 && zone.type === 'seasonBoss' && enemy.isBoss && this.deps.random() < 0.22) drops.push(['bossCore', 1]);
         return drops;
     }
@@ -114,7 +117,11 @@ class CurrencyDropRules {
     }
     getUnderworldCurrencyDrops(state, enemy, zone) {
         let underFloor = Math.max(1, Math.floor(zone.floor || 1));
-        let resourceChance = this.rules.getUnderworldResourceDropChances(enemy);
+        const resourceChance = this.rules.getUnderworldResourceDropChances(enemy);
+        const depthBonus = Math.max(0, realmSteps(zone) - 1);
+        resourceChance.typedFossil *= 1 + depthBonus * 0.12;
+        resourceChance.tool *= 1 + depthBonus * 0.08;
+        resourceChance.rune *= 1 + depthBonus * 0.06;
         const drops = [];
         this.underworldRules.forEach(rule => {
             if ((!rule.when || rule.when(enemy, underFloor, state)) && this.deps.random() < rule.chance(resourceChance, enemy)) drops.push(rule.drop(enemy));

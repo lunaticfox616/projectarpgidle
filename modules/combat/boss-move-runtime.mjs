@@ -1,3 +1,4 @@
+import { ancientImpact } from './ancient-impact.mjs';
 import { releaseEncounter, counterBeat } from './atlas-reactions.mjs';
 import { LINGER_MS } from './boss-move-values.mjs';
 import { observerCollapse, observerSeal } from './observer-floor-impact.mjs';
@@ -53,6 +54,7 @@ export function moveNextStrikeHits(attack, target) {
         moveQueueRestOfMove(env, attack, move, queue);
         attack.bossPattern = impactPattern(pattern, stage, cells);
         counterBeat(attack, env.owner.gridPlayer, now);
+        if (move.ancient) yield* ancientImpact(env,attack,move);
         if (move.observerMove === 'collapse') (yield* observerCollapse(env, attack, now));
         if (move.observerMove === 'seal') (yield* observerSeal(env, attack));
         return { cells, burst:stageBursts(move) };
@@ -64,6 +66,7 @@ function impactPattern(pattern, stage, cells) {
 }
 
 function stageBursts(move) {
+    if (move.ancient) return false;
     if (move.family==='forge') return move.next===move.stages.length;
     return ['rings','cross','scatter','signature'].includes(move.kind);
 }

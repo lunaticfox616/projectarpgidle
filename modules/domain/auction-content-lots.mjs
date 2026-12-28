@@ -57,7 +57,7 @@ const CLEARS = Object.freeze({
     seasonBoss: (env, owner, drop) => has(owner.clearedRootBosses, drop.id),
     beehive: (env, owner) => !!owner.beehive.cleared,
     colony: (env, owner) => (Number(owner.records.best.colonyWave) || 0) >= COLONY_BOSS_WAVE,
-    skyTower: (env, owner) => owner.skyTower.clearedFloors.length > 0,
+    skyTower: (env, owner) => owner.skyTower.legacyFirstClear || owner.skyTower.clearedFloors.length > 0,
     labyrinth: (env, owner, drop) => owner.labyrinthUnlockedMaxFloor - 1 >= Math.max(1, Number(drop.minFloor) || 0),
     oceanDepth: (env, owner) => Number(owner.ocean.bossClearM) > 0,
     beyondBoundary: (env, owner) => Number(owner.beyondBoundary.completions) > 0,

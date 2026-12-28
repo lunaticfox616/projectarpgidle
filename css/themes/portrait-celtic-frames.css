@@ -75,6 +75,7 @@
     :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-inventory-list > .search-result-list {
     background-image: url('../../assets/ui/pixel/inventory-cell-walnut.png');
     background-size: var(--equipment-grid-cell-size) var(--equipment-grid-cell-size);
+    &.is-compact-results { background-size: 12.5% calc(100% / var(--result-rows)); }
     image-rendering: pixelated;
   }
 

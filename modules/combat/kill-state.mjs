@@ -1,3 +1,19 @@
+// Hounds are temporary combatants. Direct kills, absorption and the host's death share cleanup.
+export function retireBloodPack(env,boss) {
+    const pack=env.owner.enemies.filter(e=>e.bloodHost===boss.id);
+    const fuel=pack.filter(e=>e.hp>0).map(({gx,gy})=>({gx,gy}));
+    for (const add of pack) retireBloodHound(env,add);
+    return fuel;
+}
+
+export function retireBloodHound(env,add) {
+    add.hp=0;
+    env.deps.retireDeadEnemyAttacks(add);
+    env.deps.combatSupports.retire(add);
+    killClearDotFxThrottleForEnemy(env,add.id);
+    env.owner.enemies=env.owner.enemies.filter(e=>e.id!==add.id);
+}
+
 export function killClearDotFxThrottleForEnemy(env, enemyId) {
     if (!Number.isFinite(enemyId)) return;
     let fxState = env.owner.dotFxThrottle;

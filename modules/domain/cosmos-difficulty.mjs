@@ -1,6 +1,8 @@
+import { realmLife, realmHit } from '../common/realm-progression.mjs';
 
 
 export function cosmosRuleCalculateCosmosDifficultyTarget(env, input) {
+    const zone = { type: 'cosmos' };
     const { combatTier, sizeClass, gravity } = cosmosDifficultyDimensions(input);
     const tierProgress = Math.max(0, Math.min(1, (combatTier - 1) / 18));
     const seasonDepth = 24.5;
@@ -20,8 +22,8 @@ export function cosmosRuleCalculateCosmosDifficultyTarget(env, input) {
         * env.deps.ENEMY_CRITICAL_DAMAGE_MULTIPLIER;
     const clearTimeSec = input && input.isGalaxyBoss ? 55 : 40;
     return {
-        dps: Math.max(1, Math.round(bossHp / clearTimeSec)),
-        ehp: Math.max(1, Math.round(baseHit * cosmosDamagePressure * peakBossHitPressure
+        dps: Math.max(1, Math.round(bossHp * realmLife(zone) / clearTimeSec)),
+        ehp: Math.max(1, Math.round(baseHit * realmHit(zone) * cosmosDamagePressure * peakBossHitPressure
             * directiveDamageMul * Math.max(1, Math.sqrt(directiveSpeedMul)))),
         element: String((input && input.element) || 'chaos'),
         clearTimeSec,

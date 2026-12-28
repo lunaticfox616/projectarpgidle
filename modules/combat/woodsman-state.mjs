@@ -1,4 +1,4 @@
-import { chartWoodsman, woodsmanArena } from '../common/atlas-hunt.mjs';
+import { chartWoodsman, woodsmanArena, empoweredAtlasBoss } from '../common/atlas-hunt.mjs';
 import { woodsmanPhaseElement, woodsmanLifeLeft } from './woodsman-phases.mjs';
 import { phaseTurn } from './boss-strikes.mjs';
 
@@ -42,15 +42,17 @@ export function woodInstallationDue(enemy, kept) {
 
 // Keep all six casts, interleaving cover when the box has landed.
 const woodOrders = [null, [6, 2, 4, 0, 5, 7, 1, 3], [7, 5, 1, 6, 4, 2, 3, 0]];
+// Cover casts keep priority on odd turns once the box lands.
+const seededOrders = [[0, 6, 3, 2, 7, 1, 4, 5], [6, 2, 7, 0, 5, 6, 1, 3], [7, 5, 6, 1, 7, 4, 6, 0]];
 
 export function woodChoosePattern(env, enemy, n, kept) {
         const { patterns, combinations, coverPatterns } = env.deps.WOODSMAN_BATTLE;
         if (kept) return [...patterns, ...combinations, ...coverPatterns].find(row => row.id === kept.type);
         const grounded = enemy.woodsmanStumps?.some(row => row.phase === 'idle');
         if (grounded && n % 2) return coverPatterns[Math.floor(n / 2) % 3];
-        const order = woodOrders[enemy.atlasPhase];
+        const order = (empoweredAtlasBoss(env.owner) ? seededOrders : woodOrders)[enemy.atlasPhase];
         if (!order) return patterns[n % patterns.length];
-        const index = order[phaseTurn(enemy)];
+        const index = order[enemy.atlasPhase ? phaseTurn(enemy) : n % order.length];
         return patterns[index] || combinations[index - patterns.length];
     }
 
