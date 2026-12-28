@@ -1,6 +1,7 @@
 import { supportSlotNames } from '../common/support-gems.mjs';
 import { inspectSupportPlacement } from '../domain/rune-support-loadout.mjs';
 import { supportTierRows } from './gem-slot-actions.mjs';
+import { runeName } from './rune-name.mjs';
 import { isDoubleTap, isTouch, rememberRunePointer, nearestRuneSlot, beginRuneDrag, isRuneDrop, markRuneDropTarget, leaveRuneBoard } from './rune-board-gestures.mjs';
 import { boardBudget, planFailure } from './support-placement-feedback.mjs';
 import { listenView } from './view-events.mjs';
@@ -76,7 +77,7 @@ const detailBody = (runtime, slots, stats, budget) => {
     const used = deps.game.equippedSupports.reduce((sum, rune) => sum + deps.getSupportTierResonanceCost(rune), 0);
     const tradeoff = budget.definitions[name].tradeoff;
     return `<header>${deps.supportGemSigil.html(name, 'support-rune-icon', tier)}
-        <div><strong>${escape(t(name))}</strong><small>${escape(t('공명 {cost}', { cost }))}</small></div>
+        <div><strong>${runeName(deps, name, true)}</strong><small>${escape(t('공명 {cost}', { cost }))}</small></div>
         ${worn ? unmountButton(deps, name) : ''}
         </header><p>${escape(deps.gemSelectionUi.effectText(name, tier, stats))}</p>
         ${tradeoff ? `<p>${escape(t('대가: {tradeoff}', { tradeoff: t(tradeoff) }))}</p>` : ''}

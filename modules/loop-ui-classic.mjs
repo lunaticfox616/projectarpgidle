@@ -18,6 +18,7 @@ const loopSettlementUi = createLoopSettlementView({
     get worldTreeBark() { return worldTreeBark; },
     get loopMutationUi() { return loopMutationUi; },
     get STORY_LOOP_MILESTONES() { return STORY_LOOP_MILESTONES; },
+    get ATLAS() { return ATLAS; },
     get document() { return document; },
     get clearTimeout() { return windowClearTimeout; },
     get setTimeout() { return windowSetTimeout; },

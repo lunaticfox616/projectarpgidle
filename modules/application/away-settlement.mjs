@@ -83,7 +83,7 @@ export class AwaySettlement {
                 return calculateBackgroundProgressMs(run.actualElapsedMs,MIN_REAL_MS,run.limits.efficiencyRate,run.limits.effectiveLimitMs);
             },
             getControl:()=>({tier:this.runtime.accelerationTier,finish:this.runtime.finishRequested}),
-            onProgress:(done,total,skipped,phase)=>this.view.updateBackgroundProgressOverlay(done,total,run.actualElapsedMs,skipped,phase)
+            onProgress:(done,total,skipped,phase,projectedMs)=>this.view.updateBackgroundProgressOverlay(done,total,run.actualElapsedMs,skipped,{phase,projectedMs})
         });
     }
 

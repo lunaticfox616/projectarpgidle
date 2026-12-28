@@ -20,7 +20,7 @@ export function tickRunFightTick(env, pStats, hazardEvasion, walkedMs) {
         env.deps.combatTacticsRuntime.recoverUntil = Math.max(env.deps.combatTacticsRuntime.recoverUntil || 0, nowCast + env.deps.getPlayerAttackRecoveryMs(pStats.aspd));
         tickPerformDoubleStrikes(env, pStats);
     }
-    env.deps.mobilitySkill.cast({ blocked: castBlocked, inRange: inSkillRange, auto: !env.deps.actExplorationProgress.holdPosition(hazardEvasion.holdPosition || hazardEvasion.warning), stats: pStats }); // 이동 스킬: the player's key, or (auto-move on) closing the gap the main gem can't reach
+    env.deps.mobilitySkill.cast({ blocked: castBlocked, inRange: inSkillRange, auto: !env.deps.actExplorationProgress.holdPosition(hazardEvasion.holdPosition), stats: pStats }); // 이동 스킬: the player's key, or (auto-move on) closing the gap the main gem can't reach
     env.deps.runSummonAttackTick(pStats);
     env.deps.performMonsterAttacks(pStats);
 }

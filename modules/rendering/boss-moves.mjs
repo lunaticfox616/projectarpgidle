@@ -1,4 +1,6 @@
+import { strikeContact } from './atlas-strike-art.mjs';
 import { createObserverScene } from './observer-scene.mjs';
+import { drawReactionAir } from './atlas-response-art.mjs';
 import { drawForgeFloor, drawSignature, nextSignatureStages, signatureRange } from './atlas-signature.mjs';
 import { createObserverArena } from './observer-arena.mjs';
 import { createBossMoveTiming } from './boss-move-timing.mjs';
@@ -205,23 +207,31 @@ class BossMoveView {
         this.arena.drawObserverArena(owner, ctx, projection, now);
         this.arena.drawObserverFloor(owner, ctx, projection, now);
         this.drawShiftMarks(owner, ctx, projection, now);
-        for (const entry of this.deps.bossMoves.live(now)) this.drawLiveMove(owner, ctx, entry, projection, now);
+        const live=this.deps.bossMoves.live(now);
+        for (const entry of live) this.drawLiveMove(owner, ctx, entry, projection, now);
     }
 
     /** One live move on the floor: the giant woodsman draws its own (js/canvas-woodsman.js), Veila's instruments here. */
     drawLiveMove(owner, ctx, entry, projection, now) {
         const move = entry.move, found = this.deps.bossMoves.fxOf(entry.source);
         if (move.kind === 'woodsman') return;
-        if (move.family==='forge') {
-            if (owner.enemies.some(enemy => enemy.id === entry.source.id && enemy.hp > 0)) drawForgeFloor(ctx,move,projection,now);
-            return;
-        }
+        if (this.drawSignatureFloor(owner,ctx,entry,projection,now)) return;
         if (move.kind === 'observer') { this.arena.drawObserverMove(owner, ctx, entry, projection, now); return; }
         if (move.kind !== 'signature') this.drawStageWarnings(ctx,entry,projection,now);
         if (move.kind === 'rings') this.drawRootletGround(owner, ctx, entry, projection, now);
         this.drawPhysicalLead(ctx, entry, projection, now);
         if (move.kind === 'grind') this.drawGrindGround(ctx, move, now, projection);
         if (found && this.fx()) this.drawBursts(ctx, entry, found.row, now, projection);
+    }
+
+    drawSignatureFloor(owner,ctx,entry,projection,now) {
+        const move=entry.move;
+        if (move.kind!=='signature') return false;
+        if (!owner.enemies.some(enemy => enemy.id===entry.source.id && enemy.hp>0)) return true;
+        if (move.stages[0].cells[0]?.beat) strikeContact(ctx,entry,projection,now);
+        else if (move.family==='forge') drawForgeFloor(ctx,move,projection,now);
+        else return false;
+        return true;
     }
 
     drawStageWarnings(ctx,{move, element, center:warningCenter},projection,now) {
@@ -528,15 +538,18 @@ class BossMoveView {
         const now = this.deps.bossAttackView.now();
         this.drawShiftFlashes(owner, ctx, projection, now);
         this.drawCharges(owner, ctx, projection);
-        for (const entry of this.deps.bossMoves.live(now)) {
-            if (entry.move.kind === 'observer') { this.arena.drawObserverAir(ctx, entry, projection, now); continue; }
-            if (entry.move.kind === 'signature') {drawSignature(ctx,entry,projection,now);continue;}
-            if (entry.move.kind === 'grind') this.drawGrindSparks(ctx, entry, now);
-            const found = this.deps.bossMoves.fxOf(entry.source);
-            if (!found) continue;
-            if (entry.move.kind === 'volley') this.drawShots(ctx, entry, found.row, now, projection);
-            if (entry.move.kind === 'beam') this.drawBeam(ctx, entry, found.row, now, projection);
-        }
+        for (const entry of this.deps.bossMoves.live(now)) this.drawAirMove(ctx,entry,projection,now);
+    }
+
+    drawAirMove(ctx,entry,projection,now) {
+        if (drawReactionAir(ctx,entry,projection,now)) return;
+        if (entry.move.kind === 'observer') return this.arena.drawObserverAir(ctx,entry,projection,now);
+        if (entry.move.kind === 'signature') return drawSignature(ctx,entry,projection,now);
+        if (entry.move.kind === 'grind') return this.drawGrindSparks(ctx,entry,now);
+        const found = this.deps.bossMoves.fxOf(entry.source);
+        if (!found) return;
+        if (entry.move.kind === 'volley') this.drawShots(ctx, entry, found.row, now, projection);
+        if (entry.move.kind === 'beam') this.drawBeam(ctx, entry, found.row, now, projection);
     }
 
 }

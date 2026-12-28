@@ -36,7 +36,11 @@ export class GroundLootPresentation {
 
     fxOn(group, key) { return !(this.deps.viewSettings().lootFx && this.deps.viewSettings().lootFx[group] && this.deps.viewSettings().lootFx[group][key] === false); }
 
-    notice(kind, text, tone, duration) { if (this.fxOn('notices', kind)) this.deps.showGameToast(text, { tone, duration }); }
+    notice(kind, text, tone, duration, receipt = true) {
+        if (!this.fxOn('notices', kind)) return;
+        if (receipt) this.deps.rewardToast(text, { tone, duration });
+        else this.deps.showGameToast(text, { tone, duration });
+    }
 
     pileKind(lead, currency) { return currency ? 'currency' : lead.leaf ? 'leaf' : 'equipment'; }
 

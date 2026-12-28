@@ -45,7 +45,8 @@ export function packCreateActExplorationPack(c, zone, room, stage, {encounter = 
     const cast=(formation && formation.cast) || [];
     const roster=c.deps.formation.roster(zone,stage,encounter,shape,formation);
     cells.forEach((cell,index)=>{
-        const marker={at,count:1,boss:stage!==null,elite:elite && index===0,storyStage:stage,ownLook:c.deps.atlasEncounters.hasOwnLook(encounter),packVisualId:roster[index]};
+        const marker={at,count:1,boss:stage!==null,elite:elite && index===0,storyStage:stage,waitForEntrance:stage!==null,
+            ownLook:c.deps.atlasEncounters.hasOwnLook(encounter),packVisualId:roster[index]};
         const enemy=packCreateExplorationPackEnemy(c, zone,marker,index,cast[index]);
         tuneExpeditionMember(c,enemy,zone,encounter,guestOfRoom(zone,room,stage,index,cells));
         if (room.host && index === 0) {
@@ -53,9 +54,7 @@ export function packCreateActExplorationPack(c, zone, room, stage, {encounter = 
             enemy.maxHp = Math.ceil(enemy.maxHp * 2);
             enemy.hp = enemy.maxHp;
         }
-        if(stage!==null && zone.atlasStages)c.deps.atlasEndgame.tuneStage(enemy,zone,stage);
-        if(stage!==null && zone.memoryTier)c.deps.memoryDungeon.tuneBoss(enemy,zone.memoryTier);
-        if(stage!==null && typeof c.deps.bossVariants==='object')c.deps.bossVariants.dress(enemy);
+        if (stage !== null) dressStageBoss(c, zone, enemy, stage);
         Object.assign(enemy,cell,{gridMoveTimer:0,regenBank:0,spawnStamp:0,explorationPack:key});
         waiting.push(enemy);
     });
@@ -68,6 +67,12 @@ export function packCreateActExplorationPack(c, zone, room, stage, {encounter = 
     packMarkExplorationAlertPack(c, pack);
     c.deps.atlasFinds.dressTreasurePack(zone,pack);
     return pack;
+}
+
+function dressStageBoss(c, zone, enemy, stage) {
+    if (zone.atlasStages || zone.atlasApostle) c.deps.atlasEndgame.tuneStage(enemy, zone, stage);
+    if (zone.memoryTier) c.deps.memoryDungeon.tuneBoss(enemy, zone.memoryTier);
+    if (typeof c.deps.bossVariants === 'object') c.deps.bossVariants.dress(enemy);
 }
 
 const ordinaryRoomRoles = new Set(['battle', 'optional']);

@@ -13,6 +13,7 @@ export function memoryArenaZoneName(env, map, node) { return memoryArenaValidTie
 export function memoryArenaTuneBoss(env, enemy, tier) {
     enemy.name = `${enemy.name}의 기억`;   // 한국어 원문으로 둔다: 보여 줄 때 옮긴다(js/i18n.js enemyName)
     enemy.bossVisualTint = env.M.fight.tint;
+    enemy.memoryTier = tier;
     if (!enemy.apexMechanic) Object.assign(enemy, { patternMode: 'apex', apexMechanic: env.M.fight.mechanic });
     // 보스 변이체(루프 33): 3단계부터 기억의 보스가 변이체로 다시 불려 나올 수 있다(js/boss-variants.js recall).
     if (typeof env.deps.bossVariants === 'object') env.deps.bossVariants.recall(enemy, tier);

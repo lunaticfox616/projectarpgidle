@@ -333,7 +333,7 @@
   },
   {
     "source": "modules/data/items.mjs",
-    "privateSources": ["modules/data/incident-equipment.mjs", "modules/data/incident-prizes.mjs", "modules/data/gear-reactions.mjs", "modules/data/season-forge.mjs"],
+    "privateSources": ["modules/data/incident-equipment.mjs", "modules/data/incident-prizes.mjs", "modules/data/gear-reactions.mjs", "modules/data/season-forge.mjs", "modules/data/sacred-relics.mjs"],
     "output": "data/items.js",
     "names": [
       "EQUIPMENT_BASE_DROP_CHANCES",
@@ -522,7 +522,7 @@
   },
   {
     "source": "modules/data/unique-equipment.mjs",
-    "privateSources": ["modules/data/incident-prizes.mjs"],
+    "privateSources": ["modules/data/incident-prizes.mjs", "modules/data/sacred-relics.mjs"],
     "output": "data/unique-equipment.js",
     "names": [
       "UNIQUE_EQUIPMENT_RULES"

@@ -75,6 +75,7 @@ body.opening-chat-locked [data-message-tab="chat"] { display:none; }
 .opening-lesson-dots i.is-now { background:#f0d080; }
 .opening-lesson-title { display:block; margin:2px 0 0; color:#f0d9a0; font-size:24px; font-weight:700; line-height:30px; text-shadow:2px 2px 0 #000; }
 .opening-lesson-text { margin:2px 0 0; color:#efe3c8; }
+.opening-keys { white-space:nowrap; }
 .opening-lesson kbd { display:inline-block; min-width:20px; margin:0 2px; padding:0 4px; box-sizing:border-box; border:1px solid color-mix(in srgb, var(--lesson-kind) 70%, #000); border-bottom-width:3px;
   background:#17140f; color:#f0d080; font:inherit; font-size:12px; line-height:18px; text-align:center; vertical-align:1px; }
 @keyframes opening-lesson-in { from { opacity:0; transform:translateY(-8px); } }

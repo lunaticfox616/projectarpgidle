@@ -3,6 +3,11 @@
    칸 · 타일은 공용 단추 모양(components 층)을 쓰지 않으므로 features 층에서 모양을 다시 정한다(그루터기함과 같은 방식).
    속성색 --gem-accent는 #tab-skills .element-* (ui-game-overhaul.css)가 정한다. */
 @layer features {
+.rune-name-basic, #ui-skill-board .skill-board-basic-tile > b { color: var(--color-cyan); }
+.rune-name-main, .rune-name-primary { color: var(--color-reward-gold-highlight); }
+.rune-name-summon { color: var(--color-chaos); }
+.rune-name-mobility { color: var(--color-positive-muted); }
+.rune-name-support { color: var(--color-rarity-unique); }
 #skill-tab-equip {
   --board-ink: #080508;
   --board-gold: var(--px-gold, #c69f5e);
@@ -280,6 +285,8 @@
 /* 너비 100%(inline)에 여백과 테두리를 넣어 잰다: 그렇지 않으면 룬 목록보다 14px 넓어 오른쪽으로 삐져나왔다 */
 #tab-skills .skill-picker .search-filter-panel { box-sizing: border-box; margin-bottom: 4px; padding: 6px; border: 1px solid #2c2532; border-radius: 0; background: #120f14; }
 #tab-skills .skill-picker .search-filter-input { min-height: 30px; border: 1px solid var(--board-ink); border-radius: 0; background: #0d0b0f; color: var(--board-copy); font: 12px var(--board-label); }
+#tab-skills .skill-picker .search-action-row { --search-action-wrap: wrap; }
+#tab-skills .skill-picker .search-filter-input:placeholder-shown + .search-action-row > button:first-child { display: none; }
 #tab-skills .skill-picker .search-action-row button { min-height: 26px; font: 12px var(--board-label); }
 /* 장착 중(2026-11-09: 검색어 리셋 옆으로 옮긴 장착한 룬만 보기)이 켜지면 금빛. */
 #tab-skills .skill-picker .search-action-row button[aria-pressed="true"] { background: #3a2c22; box-shadow: inset 0 0 0 1px var(--board-gold); color: var(--board-gold-hi); }

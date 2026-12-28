@@ -2,7 +2,7 @@ export function noticeRuneUpgrade(runtime, name) {
     if(runtime.deps.game.activeSkill===name || (0, runtime.deps.isMobilityRuneName)(name) || !(runtime.deps.game.skills||[]).includes(name) || !(0, runtime.deps.canUseSkillWithCurrentEquipment)(name))return;
     const { dps: [before, after] } = (0, runtime.deps.previewBuildStats)(copy => { copy.activeSkill = name; });
     const format=runtime.deps.COMPARE_STAT_META.dps.format;
-    if(before>0 && after>=before*runtime.state.RUNE_UPGRADE_NOTICE_GAIN)(0, runtime.deps.showGameToast)((0, runtime.deps._t)('더 강한 공격 룬을 얻었습니다. 「{name}」 DPS {before} → {after}', { name, before: format(before), after: format(after) }),{tone:'reward',duration:4200});
+    if(before>0 && after>=before*runtime.state.RUNE_UPGRADE_NOTICE_GAIN)runtime.deps.rewardToast((0, runtime.deps._t)('더 강한 공격 룬을 얻었습니다. 「{name}」 DPS {before} → {after}', { name, before: format(before), after: format(after) }),{tone:'reward',duration:4200});
 }
 
 export function queueRuneUpgradeNotice(runtime, {gem,kind}) {

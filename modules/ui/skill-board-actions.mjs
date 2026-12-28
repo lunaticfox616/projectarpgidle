@@ -1,9 +1,9 @@
+import { runeName, slotRole } from './rune-name.mjs';
 import { supportSlotNames } from '../common/support-gems.mjs';
 
 /** @param {string} name skill gem name @returns {'active'|'mobility'|'summon'} the slot kind the gem is worn in (js/ui.js changeSkill) */
 export function kindOf(runtime, name) {
-    if ((runtime.deps.SKILL_DB[name]?.tags || []).includes('summon')) return 'summon';
-    return runtime.deps.mobilitySkill.isMobilityGem(name) ? 'mobility' : 'active';
+    return slotRole(runtime.deps, name);
 }
 
 export function gemArt(runtime, name, className) {
@@ -60,7 +60,7 @@ export function createRenderSatellite(runtime) {
         const capLabel = cap ? `<em class="skill-board-cap" data-tip="${(0, runtime.deps._t)('소환 한도')}">${cap}</em>` : '';
         const caption = `<small>${label}${extra || ''}${capLabel}</small>`;
         if (!name) return `<button type="button" class="skill-board-satellite is-empty" data-board-pick="${kind}" aria-label="${(0, runtime.deps._t)('{label} 칸 비어 있음, 룬 고르기', { label })}"><i>+</i>${caption}<b>${(0, runtime.deps._t)('비어 있음')}</b></button>`;
-        return `<button type="button" class="skill-board-satellite active element-${(0, runtime.deps.getGemCardMeta)(runtime.deps.SKILL_DB[name]).className}" data-board-pick="${kind}" data-board-gem="${(0, runtime.deps.escapeHTML)(name)}" ${hoverHint(runtime, 'active', name)} aria-label="${label}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}">${gemArt(runtime, name, 'skill-board-satellite-art')}${caption}<b>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}</b></button>`;
+        return `<button type="button" class="skill-board-satellite active element-${(0, runtime.deps.getGemCardMeta)(runtime.deps.SKILL_DB[name]).className}" data-board-pick="${kind}" data-board-gem="${(0, runtime.deps.escapeHTML)(name)}" ${hoverHint(runtime, 'active', name)} aria-label="${label}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}">${gemArt(runtime, name, 'skill-board-satellite-art')}${caption}<b>${runeName(runtime.deps, name)}</b></button>`;
     };
 }
 
@@ -78,7 +78,7 @@ export function renderBoard(runtime, stats) {
     const info = (0, runtime.deps.getUiGemPresentation)(main, false, stats);
     const meta = (0, runtime.deps.getGemCardMeta)(runtime.deps.SKILL_DB[main] || {});
     const level = info.totalLevel > info.baseLevel ? `<small class="is-boosted">Lv.${(0, runtime.deps.formatValue)('', info.totalLevel)}</small>` : `<small>Lv.${info.totalLevel || 1}</small>`;
-    return `<div class="skill-board-head"><span>${(0, runtime.deps._t)('주 공격')}</span><b>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(main))}</b>${level}</div>
+    return `<div class="skill-board-head"><span>${(0, runtime.deps._t)('주 공격')}</span><b>${runeName(runtime.deps, main)}</b>${level}</div>
         <div class="skill-board-linked-row">
             <div class="skill-board-mobility" aria-live="polite">${runtime.handlers.renderSatellite('mobility', (0, runtime.deps._t)('이동'), runtime.deps.mobilitySkill.equipped())}</div>
             <div class="skill-board-main skill-board-stage element-${meta.className}">
@@ -97,7 +97,7 @@ export function renderSupportSlot(runtime, name, stats, index) {
     const target = shortTarget(runtime, runtime.deps.gemSelectionUi.application(name, stats));
     const role = runtime.state.focusedSkill.kind === 'active' ? 'main' : runtime.state.focusedSkill.kind;
     const lit = runtime.deps.gemSelectionUi.targetRows(name).some(row => row.role === role && row.name === focusedName(runtime) && row.status === 'on');
-    return `<button type="button" class="support-slot active${lit ? ' is-linked' : ''}" draggable="${!runtime.deps.game.woodsmanBuildLock}" data-board-support-index="${index}" data-board-pick="support" data-board-gem="${(0, runtime.deps.escapeHTML)(name)}" ${hoverHint(runtime, 'support', name)} aria-label="${(0, runtime.deps._t)('보조스킬룬')}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}, ${(0, runtime.deps.escapeHTML)(target)}">${runtime.deps.supportGemSigil.html(name, 'support-slot-sigil', (0, runtime.deps.getSupportActiveTier)(name))}<b>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}</b>${runtime.deps.gemSelectionUi.indicators(name)}<small>${(0, runtime.deps.escapeHTML)(target)}</small><span class="support-placement-note" hidden></span></button>`;
+    return `<button type="button" class="support-slot active${lit ? ' is-linked' : ''}" draggable="${!runtime.deps.game.woodsmanBuildLock}" data-board-support-index="${index}" data-board-pick="support" data-board-gem="${(0, runtime.deps.escapeHTML)(name)}" ${hoverHint(runtime, 'support', name)} aria-label="${(0, runtime.deps._t)('보조스킬룬')}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}, ${(0, runtime.deps.escapeHTML)(target)}">${runtime.deps.supportGemSigil.html(name, 'support-slot-sigil', (0, runtime.deps.getSupportActiveTier)(name))}<b>${runeName(runtime.deps, name, true)}</b>${runtime.deps.gemSelectionUi.indicators(name)}<small>${(0, runtime.deps.escapeHTML)(target)}</small><span class="support-placement-note" hidden></span></button>`;
 }
 
 export function focusedName(runtime) {

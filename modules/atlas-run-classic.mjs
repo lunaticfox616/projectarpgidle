@@ -3,6 +3,8 @@ import { createAtlasRun } from './domain/atlas-run.mjs';
 import { consumeDomainCommands } from './common/consume-commands.mjs';
 
 const rules = createAtlasRun({
+    get BASE_ITEM_DB() { return BASE_ITEM_DB; },
+    get createItemFromBase() { return createItemFromBase; },
     get ATLAS() { return ATLAS; },
     get actExplorationMap() { return actExplorationMap; },
     get actExplorationState() { return actExplorationState; },

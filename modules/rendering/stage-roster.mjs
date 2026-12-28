@@ -1,3 +1,8 @@
+import { drawSiphon } from './act-ground.mjs';
+import { shelter } from './crossing-cocoon.mjs';
+import { wearJar } from './courier-jar.mjs';
+import { paintRival } from './rival-parting.mjs';
+import { chartWoodsman, woodsmanArena } from '../common/atlas-hunt.mjs';
 import { stageCache } from './stage-cache.mjs';
 import { getEnemyOutlineStyle } from './enemy-outline.mjs';
 import { stageActorCastActing, drawActorCastAccent, chorusBloomOrigin, castRimOf, drawCastGround } from './actor-cast-acting.mjs';
@@ -70,6 +75,7 @@ class StageRoster {
         this.objectLooks = new Map();
         this.mobileLooks = new WeakMap();
         this.mobileBossLooks = new WeakMap();
+        this.haken = null;
         this.mapLooks = new Set();
         this.sweepAt = 0;
         this.scales = new Map();
@@ -121,11 +127,21 @@ class StageRoster {
 
     activeLook(owner, enemy, actor, look) {
         if (!actor) return null;
+        if (actor.id === 'bossAct5') return this.haken ??= this.hakenLook(actor);
         if (enemy.isBoss) {
             return this.useMobileBossArt(owner, enemy, actor.id) ? this.mobileBossActor(actor) : actor;
         }
         if (this.hasObjectArt(enemy,look)) return this.objectActor(actor, look, enemy);
         return this.deps.useStoryMonsterArt?.(owner, enemy) ? this.mobileActor(actor) : actor;
+    }
+
+    // Both stage styles share the druid from the opening. Keep the combat clock and reach
+    // from the generated roster, with new anchors for the staff and the fallen body.
+    hakenLook(actor) {
+        const frame = { w: 200, h: 156, feet: [96, 150] };
+        return { ...actor, ...frame, sheetPath: 'assets/stage-story/', version: 'haken-1',
+            height: 137, width: 85, gait: 'legs', still: true, walkMs: [880], walkCols: 1,
+            death: { ...frame, cols: 4, ms: [120, 370, 440, 520] } };
     }
 
     hasObjectArt(enemy,look) {
@@ -235,7 +251,7 @@ class StageRoster {
             const actor = this.actorFor(owner, enemy);
             if (actor) looks.set(actor.id, actor);
         }
-        if (owner.currentZoneId === this.deps.OUTSIDE_CHAOS_ZONE_ID && enemies.some(e => e.isWoodsman)) {
+        if (woodsmanArena(owner) && enemies.some(chartWoodsman)) {
             for (const { look } of this.deps.WOODSMAN_BATTLE.stumps.summons) looks.set(look, data.actors[look]);
         }
         this.mapLooks = new Set(looks.keys());
@@ -273,7 +289,7 @@ class StageRoster {
         if (actor.mobileBoss) return this.openMobileBossPair(actor);
         if (actor.objectBody) return this.openObjectPair(actor);
         const sheet = (has, clip) => (has ? this.load(actor.id + '-' + clip + '.png', actor.version, actor.sheetPath) : null);
-        const forms = actor.id === 'pinnacle_observer' ? this.load(this.OBSERVER_FORMS) : null;
+        const forms = actor.id === 'pinnacle_observer' ? this.load(this.OBSERVER_FORMS, actor.version, actor.sheetPath) : null;
         const formActor = forms ? { ...actor, w: 216, feet: [111, 167] } : null;
         return { walk: sheet(true, 'walk'), attack: sheet(actor.attackMs, 'attack'), special: sheet(actor.special, 'special'),
             idle: sheet(actor.idleMs, 'idle'), hit: sheet(actor.hitCols, 'hit'),
@@ -326,8 +342,9 @@ class StageRoster {
     passivePose(enemy, actor, p, pair, lift) {
         if (this.hangs(actor)) return { ...this.rest(actor), hop: lift };
         const idle = pair?.idle?.ready;
-        if (p.moving || (this.AIRBORNE.includes(actor.gait) && !(actor.objectBody && idle))) return { clip: 'walk', index: this.walkFrame(enemy, actor, p) };
+        if (p.moving || (!idle && this.AIRBORNE.includes(actor.gait))) return { clip: 'walk', index: this.walkFrame(enemy, actor, p) };
         if (idle) {
+            if (!actor.objectBody && this.deps.uiDisplay.reducedEffects()) return { clip: 'idle', index: 0 };
             const phase = (p.now + this.seedOf(enemy) * 137) % this.sum(actor.idleMs);
             return { clip: 'idle', index: this.deps.monsterMotion.frameAt(actor.idleMs, phase) };
         }
@@ -543,11 +560,33 @@ class StageRoster {
         if (!pair) return false;
         const dot = this.dotFor(enemy, actor, p);
         if (pair === 'loading') { this.shadow(ctx, actor, p, dot, 0); return true; }
+        if (p.parting && !actor.mobileBoss) return this.partingPose(ctx, enemy, actor, p, pair);
         const visible = this.visiblePose(owner, enemy, actor, p, pair);
         const acting = stageActorCastActing(this.deps,enemy,actor);
-        const pose = this.shownPose(enemy, actor, p, pair, { visible, acting });
+        const pose = this.counterPose(enemy,pair) || this.shownPose(enemy, actor, p, pair, { visible, acting });
         this.drawRosterPose(ctx,enemy,actor,{p,pair,pose,dot,acting});
         return true;
+    }
+
+    // The parley uses the same sheet and feet, without an attack, target outline or cast light.
+    partingPose(ctx, enemy, actor, p, pair) {
+        const step = p.parting.step;
+        const walk = step > 0 && step < 1;
+        const clip = walk || !pair.idle?.ready ? 'walk' : 'idle';
+        if (!pair[clip]?.ready) return false;
+        const index = walk ? Math.floor((1 - step) * actor.walkMs.length) : this.passivePose(enemy, actor, p, pair, 0).index;
+        this.blitClip(ctx, enemy, actor, p, { source: pair[clip].source, index,
+            clip: { w: actor.w, h: actor.h, feet: actor.feet, cols: this.legacyCols(actor, clip) } });
+        return true;
+    }
+
+    // Use the authored flinch during the opening, keeping the same ground anchor and hit cells.
+    counterPose(enemy,pair) {
+        if (!enemy.counterUntil || !pair.hit?.ready || this.deps.uiDisplay.reducedEffects()) return;
+        const now=this.deps.bossAttackView.now();
+        if (now>=enemy.counterUntil) return;
+        const entry=this.deps.bossMoves.live(now).find(row=>row.source===enemy && row.move.answer?.success);
+        if (entry && now-entry.move.answer.at<450) return {clip:'hit',index:0};
     }
 
     shownPose(enemy, actor, p, pair, { visible, acting }) {
@@ -579,10 +618,19 @@ class StageRoster {
         ctx.restore();
     }
 
+    propsInFront(ctx, actor, pose, at, repaint) {
+        if (at.p.siphon) drawSiphon(ctx, actor, pose, at);
+        if (at.p.cradle) shelter(ctx, actor, pose, at, repaint);
+    }
+
+    actorLift(actor, pose, painted) {
+        const lift = actor.objectBody ? objectMonsterLift(actor.gait, pose.clip, pose.index, painted.clip !== 'still') : 0;
+        return (pose.hop || 0) + lift;
+    }
+
     drawRosterPose(ctx,enemy,actor,{p,pair,pose,dot,acting}) {
         const painted = this.paintedPose(actor, pair, pose);
-        const lift = actor.objectBody ? objectMonsterLift(actor.gait, pose.clip, pose.index, painted.clip !== 'still') : 0;
-        const hop = (pose.hop || 0) + lift;
+        const hop = this.actorLift(actor, pose, painted);
         const art = pose.clip === 'forms' ? pair.formActor : actor;
         const size = this.picture(pair, art, painted, this.lookOf(enemy, p, art));
         this.shadow(ctx, actor, p, dot, hop);
@@ -594,13 +642,17 @@ class StageRoster {
         ctx.save();
         if (west) { ctx.translate(p.x * 2, 0); ctx.scale(-1, 1); }
         const position = this.castPosition(p, effects.cast, acting);
+        if (p.cargo) wearJar(ctx, p.cargo, actor, pose, { dot, position, hop, west, p });
         const left = this.deps.monsterMotion.snap(position.x - (size.pad + art.feet[0]) * dot);
         const top = this.deps.monsterMotion.snap(position.y - (size.pad + art.feet[1] + hop) * dot);
         const rim = castRimOf(acting);
         if (rim) this.castHalo(ctx, { pair, art, pose: painted, rim }, { x: left + size.pad * dot, y: top + size.pad * dot, dot, p: p.projection });
         const clip={ x: 0, y: 0, w: size.width, h: size.height };
         if(enemy.fieldForm==='reflection')this.reflectedPose(ctx,size,clip,{left,top,dot});
-        this.deps.stageDots.blit(ctx, size.canvas, clip, { x: left, y: top, scale: dot }, size.fixed);
+        const at = { x: left, y: top, scale: dot };
+        this.deps.stageDots.blit(ctx, size.canvas, clip, at, size.fixed);
+        if (enemy.isBoss) this.propsInFront(ctx, actor, pose, { dot, position, hop, west, p },
+            () => this.deps.stageDots.blit(ctx, size.canvas, clip, at, size.fixed));
         if (acting) this.castAccent(ctx, {acting,actor,enemy,west}, {x:position.x,y:position.y-hop*dot,axis:p.x,dot:effects.dot,projection:p.projection});
         ctx.restore();
     }
@@ -656,7 +708,7 @@ class StageRoster {
         const death = actor.death, sheet = pair.death;
         const elapsed = enemy.isBoss ? Math.max(0, p.deathMs) : (p.deathProgress ?? 0) * this.sum(death.ms);
         const index = this.deps.monsterMotion.frameAt(death.ms, elapsed);
-        const glaze = actor.objectBody && this.glazeOf(enemy, actor);
+        const glaze = p.glaze || (actor.objectBody && this.glazeOf(enemy, actor));
         this.blitClip(ctx, enemy, actor, p, { source: sheet.source, clip: death, index, glaze });
         return true;
     }
@@ -679,7 +731,8 @@ class StageRoster {
         this.shadow(ctx, actor, p, dot, 0);
         ctx.save();
         if (!actor.frontFacing && this.deps.stageView.facing(enemy, p.facing) === 'west') { ctx.translate(p.x * 2, 0); ctx.scale(-1, 1); }
-        this.deps.stageDots.blit(ctx, source, from, at, true);
+        if (art.rival) paintRival(ctx, this.deps.stageDots, art, from, at);
+        else this.deps.stageDots.blit(ctx, source, from, at, true);
         if (glaze) {
             const tint = this.tintedFrame({ death: { source } }, { ...actor, ...clip }, { clip: 'death', index }, glaze.color);
             ctx.globalAlpha *= glaze.alpha;

@@ -188,5 +188,8 @@
 }
 
 /* Ancient atlas: regional routes, then the sun/moon encounters. */
-#ui-atlas .atlas-ancient-order{padding:12px 18px;line-height:1.7;color:var(--atlas-gold-hi)}
+#ui-atlas .atlas-ancient-order{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;line-height:1.55;color:var(--atlas-gold-hi);word-break:keep-all;overflow-wrap:anywhere}
+#ui-atlas .atlas-ancient-order strong{flex-basis:100%}
+#ui-atlas .atlas-ancient-order span{flex:1 0 min(100%,260px);color:var(--color-text)}
+#ui-atlas .atlas-ancient-order button{min-height:44px;padding:6px 10px;white-space:normal;max-width:100%}
 }

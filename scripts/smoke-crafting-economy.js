@@ -216,6 +216,52 @@ assert.strictEqual(salvageContext.formatSalvageRewardSummary({ alteration: 1, tr
         return game.timeRift.fusionCount===1 && Object.keys(result).every(key=>game.timeRift.lastFusion?.[key]===result[key])
             && game.inventory.filter(row=>row.fusedRelic).length===1 && !game.timeRift.altarUnique && !game.timeRift.altarRare;
     })()`),true,'fusion consumes the altar once, preserves the actual result receipt, and never repeats rewards on load');
+    // A confirmed offering ends crafting on that item, even after a reload or through a different workshop.
+    const { seasonPlan, applySeasonTool } = await import('../modules/domain/season-forging.mjs');
+    const { UnderworldCrafting } = await import('../modules/domain/underworld-crafting.mjs');
+    const owner = runGame(`(() => {
+        game=mergeDefaults({season:57,loopCount:56}); atlas.sync(game); game.atlas.endgame.kills.apex_archbishop=1;
+        const item=createItemFromBase(BASE_ITEM_DB.find(b=>b.name==='성왕 투구'),'rare',20);
+        item.corrupted=true; item.quality=UNDERWORLD_LIMIT_BREAK.quality; item.baseStats.forEach(s=>delete s.exceptional);
+        game.inventory=[item]; game.currencies.myrrh=2; return game;
+    })()`);
+    const target = owner.inventory[0], deps = {game:owner};
+    const plan = seasonPlan(deps,target,'myrrh');
+    assert(plan.enabled);
+    assert(applySeasonTool(deps,target,JSON.stringify(target),plan.row,()=>0));
+    assert.strictEqual(owner.currencies.myrrh,1);
+    const restored = runGame('mergeDefaults(JSON.parse(serializeSaveState(game)))');
+    const sealed = restored.inventory[0], before = JSON.stringify(sealed);
+    assert.strictEqual(applySeasonTool({game:restored},sealed,before,plan.row),null);
+    assert.strictEqual(restored.currencies.myrrh,1);
+    restored.equipment['투구']=restored.inventory.pop();
+    const otherWorkshop=new UnderworldCrafting(runGame('({limitBreak:UNDERWORLD_LIMIT_BREAK,enchantPools:UNDERWORLD_ENCHANT_POOLS,statName:getStatName,random:Math.random})'));
+    Object.assign(restored.currencies,{underCopper:1000,underSilver:1000,underGold:1000});
+    const funds=JSON.stringify(restored.currencies);
+    assert.strictEqual(otherWorkshop.enchant(restored,'투구').reason,'offeringSealed');
+    assert.strictEqual(otherWorkshop.limitBreak(restored,'투구').reason,'offeringSealed');
+    assert.strictEqual(JSON.stringify(restored.currencies),funds);
+    assert.strictEqual(JSON.stringify(sealed),before);
+    // A pending oil selection must not change an amulet sealed after the selection opened.
+    const oilCheck = runGame(`(() => {
+        game.contentProgression.inherited = CONTENT_UNLOCK_CATALOG.map(row=>row.id);
+        contentProgression.sync();
+        game.currencies.oilFire = 6;
+        const bowl = Array(3).fill('oilFire'), node = gardenOils.offers(game,bowl)[0];
+        const item = createItemFromBase(BASE_ITEM_DB.find(b=>b.slot==='목걸이'),'rare',19);
+        item.corrupted = true;
+        const ordinary = gardenOils.anoint(game,{...item},bowl,node.id);
+        item.offeringSealed = true;
+        const snapshot = JSON.stringify(item);
+        const denied = gardenOils.anoint(game,item,bowl,node.id);
+        const added = equipmentSockets.addCorruptionSocket(item);
+        return {ordinary:ordinary.ok, denied:denied.ok, added, unchanged:snapshot===JSON.stringify(item), left:game.currencies.oilFire};
+    })()`);
+    assert.strictEqual(oilCheck.ordinary,true);
+    assert.strictEqual(oilCheck.denied,false);
+    assert.strictEqual(oilCheck.added,false);
+    assert.strictEqual(oilCheck.unchanged,true);
+    assert.strictEqual(oilCheck.left,3);
     console.log('smoke-crafting-economy passed');
 })().catch(error => {
     console.error(error);

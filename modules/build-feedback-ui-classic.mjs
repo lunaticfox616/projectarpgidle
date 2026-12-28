@@ -6,6 +6,7 @@ const buildFeedbackView = new BuildFeedbackView({
     get document() { return document; },
     get window() { return window; },
     get getComputedStyle() { return windowGetComputedStyle; },
+    get actTitleCard() { return actTitleCard; },
     get uiDisplay() { return uiDisplay; },
     get COMPARE_STAT_META() { return COMPARE_STAT_META; },
     get setTimeout() { return windowSetTimeout; },

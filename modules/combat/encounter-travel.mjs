@@ -50,6 +50,7 @@ export function* flowStartMoving(env, isTown) {
 }
 
 function leaveRelics(owner) {
+    delete owner.sacredBattle;
     owner.queenBees = [];
     for (const summon of owner.summons || []) delete summon.relicGrowth;
     if (!owner.relicGuard) return;

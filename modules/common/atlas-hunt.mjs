@@ -1,4 +1,11 @@
+import { isProgressionBoss } from './boss-role.mjs';
+
 export const activeAtlasRun = owner => owner.currentZoneId === 'atlas_map' ? owner.atlas?.run : null;
+// The normal duel and the training dummy share the same art. Only the chart
+// owns the giant, including a replay of this specific encounter.
+export const woodsmanArena = owner => activeAtlasRun(owner)?.map?.node === 'woodsman';
+export const chartWoodsman = enemy => enemy?.monsterVisualId === 'woodsman' && isProgressionBoss(enemy)
+    && Number.isInteger(enemy.atlasPhase) && !enemy.noAttack;
 export const huntMatch = (owner,enemy,key,trait) =>
     !!activeAtlasRun(owner)?.stars?.[key] && !!enemy?.huntTraits?.includes(trait);
 
@@ -8,6 +15,17 @@ export function adjustAtlasCooldown(owner, channel, deadline) {
     if (!change) return deadline;
     delete run.tacticalCredit[channel];
     return Math.max(0,Math.min(deadline,change.at) + Math.max(0,deadline-change.at-change.ms));
+}
+
+export function triggerAtlasBreak(owner, boss, now) {
+    const run = activeAtlasRun(owner);
+    if (!run || !(boss.atlasPhase > (run.brokenPhase || 0))) return;
+    run.brokenPhase = boss.atlasPhase;
+    run.fruitionUntil = now + 3000;
+    advanceAtlasCooldown(run, now, Number.MAX_SAFE_INTEGER);
+    if (!owner.isBackgroundCalculation) Object.defineProperty(run, 'phaseBreak', {
+        configurable:true, value:{enemyId:boss.id, gx:boss.gx, gy:boss.gy}
+    });
 }
 
 export function advanceAtlasCooldown(run,at,ms) {

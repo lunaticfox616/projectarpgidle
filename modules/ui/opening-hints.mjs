@@ -20,13 +20,35 @@ export function systemHint(runtime) {
  * cells of view, the side to walk to. */
 export function lessonHint(runtime, step) {
     if (step !== 'attack') return step;
-    const door = doorToRescue(runtime, actRun(runtime)), far = rescueSide(runtime);
-    return door ? `go:${door}` : far ? `attack:${far}` : step;
+    const door = doorToRescue(runtime, actRun(runtime));
+    if (door) return `go:${door}`;
+    const far = rescueSide(runtime);
+    return far ? `attack:${far}` : step;
+}
+
+function inRescueShot({ battleVisualState, stageDirector }, id, width) {
+    const at = battleVisualState.enemySmoothPos[id];
+    if (!at || !width) return false;
+    const { x } = stageDirector.project(at);
+    return x >= 12 && x <= width - 12;
 }
 
 export function rescueSide(runtime) {
-    const enemy = runtime.deps.game.enemies.find(row => row && row.rescue), dx = enemy ? enemy.gx - runtime.deps.game.gridPlayer.gx : 0;
-    return Math.abs(dx) > 3 ? (dx > 0 ? 'east' : 'west') : null;
+    const { game, document } = runtime.deps;
+    const width = document.getElementById('battlefield-canvas')?.clientWidth;
+    let nearest = null;
+    const targets = game.enemies.filter(enemy => enemy?.rescue && enemy.hp > 0);
+    for (const enemy of targets) {
+        if (inRescueShot(runtime.deps, enemy.id, width)) return null;
+        const dx = enemy.gx - game.gridPlayer.gx;
+        if (nearest === null || Math.abs(dx) < Math.abs(nearest)) nearest = dx;
+    }
+    return nearest === null || Math.abs(nearest) <= 3 ? null : nearest > 0 ? 'east' : 'west';
+}
+
+function lessonText(runtime, name, arg) {
+    const text = runtime.state.HINTS[name](arg);
+    return text.replace(/(?:<kbd>[^<]+<\/kbd>){2,}/g, keys => `<span class="opening-keys">${keys}</span>`);
 }
 
 export function lessonCardHtml(runtime, name, arg) {
@@ -37,12 +59,12 @@ export function lessonCardHtml(runtime, name, arg) {
                 ? `<p class="opening-lesson-text">${(0, runtime.deps._t)('가방의 장비를 착용 중인 장비와 비교해 바꿔 낄 수 있습니다.')}</p>` : '';
             return description + `<button class="opening-lesson-action" type="button" data-opening-route="${arg}">${(0, runtime.deps._t)(runtime.state.SYSTEM_CUES[arg])}</button>`;
         }
-        return `<p class="opening-lesson-text">${runtime.state.HINTS[name](arg)}</p>`;
+        return `<p class="opening-lesson-text">${lessonText(runtime, name, arg)}</p>`;
     }
     const at = runtime.state.LESSON_ORDER.indexOf(name === 'go' ? 'attack' : name);
     const dots = runtime.state.LESSON_ORDER.map((_, i) => `<i class="${i < at ? 'is-done' : i === at ? 'is-now' : ''}"></i>`).join('');
     return `<div class="opening-lesson-head"><span class="opening-lesson-kicker">${(0, runtime.deps._t)('시작 안내 {value}/{length}', { value: at + 1, length: runtime.state.LESSON_ORDER.length })}</span><span class="opening-lesson-dots" aria-hidden="true">${dots}</span></div>`
-        + `<strong class="opening-lesson-title">${(0, runtime.deps._t)(runtime.state.LESSON_TITLES[name])}</strong><p class="opening-lesson-text">${runtime.state.HINTS[name](arg)}</p>`;
+        + `<strong class="opening-lesson-title">${(0, runtime.deps._t)(runtime.state.LESSON_TITLES[name])}</strong><p class="opening-lesson-text">${lessonText(runtime, name, arg)}</p>`;
 }
 
 /** Stop pointing to Auto once the player turns it on or deliberately walks on. */

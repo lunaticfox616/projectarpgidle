@@ -1,8 +1,11 @@
 
 
+import { offeringLockReason } from '../common/offering.mjs';
+
 /** '' when the burning branch can go on this item, otherwise why not. */
 export function emberBurnReason(env, item) {
     if (!item) return '아이템을 선택하세요.';
+    if (item.offeringSealed) return offeringLockReason;
     if (!env.SLOTS.includes(item.slot)) return '장비에만 쓸 수 있습니다.';
     return item.burned ? '이미 한 번 타오른 장비입니다.' : '';
 }
@@ -76,6 +79,7 @@ export function emberResult(kind, text, extra) { return { kind, text, lines: [],
 /** Burns the item once: it becomes burned and corrupted and takes one outcome. 'ash' leaves the item for the caller to remove.
  * @returns {{kind: string, text: string, lines: object[], share: number}} */
 export function emberBurn(env, item, random = Math.random) {
+    if (item.offeringSealed) return emberResult('nothing', offeringLockReason);
     const kind = emberPick(env, item, random);
     item.burned = true;
     delete item.latent;

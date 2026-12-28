@@ -448,6 +448,16 @@ body.desktop-windowed-ui .combat-hp-bar::after {
   background-image: url('../../assets/ui/gauge-elite-hp-v1.png');
 }
 
+#enemy-area .health-skin-track > .boss-life-cut {
+  position: absolute;
+  inset-block: 0;
+  z-index: 6;
+  width: 2px;
+  margin-left: -1px;
+  background: linear-gradient(to bottom, var(--color-reward-gold-bright) 24%, transparent 24% 76%, var(--color-reward-gold-bright) 76%);
+  pointer-events: none;
+}
+
 #enemy-area .enemy-card.enemy-boss .health-skin-track > .hp-bar-fill.enemy {
   opacity: .8;
   background-color: #d41f32;

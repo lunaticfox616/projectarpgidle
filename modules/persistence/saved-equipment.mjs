@@ -1,3 +1,5 @@
+import { isSacredRelic } from '../data/sacred-relics.mjs';
+
 export function savedItemsOf(merged) {
     const offline = merged.offlineProgress || {}, rift = merged.timeRift || {};
     const presets = ((merged.equipmentLoadouts || {}).presets || []).filter(Boolean).flatMap(preset => Object.values(preset.slots || {}));
@@ -23,6 +25,31 @@ export function normalizeCarriedEquipmentSave(deps, state) {
     state.equipmentTemporaryStorage = Array.isArray(state.equipmentTemporaryStorage)
         ? state.equipmentTemporaryStorage.map(deps.normalizeItem) : [];
     Object.keys(state.equipment).forEach(slot => state.equipment[slot] = (0, deps.normalizeItem)(state.equipment[slot]));
+    const order = Object.keys(state.equipment);
+    const moved = restoreRelicSlots(state, order);
+    // The start screen can save again before entry. Remember only the ids, never duplicate gear.
+    const pending = state.saveMeta.returnedRelicIds;
+    if (moved.length || Array.isArray(pending)) {
+        const ids = Array.isArray(pending) ? pending.filter(Number.isSafeInteger) : [];
+        state.saveMeta.returnedRelicIds = [...new Set([...moved, ...ids])].slice(0, order.length);
+    } else delete state.saveMeta.returnedRelicIds;
+    if (state.woodsmanBuildLock && state.woodsmanBuildSnapshot) restoreRelicSlots(state.woodsmanBuildSnapshot, order);
+}
+
+// Slot order is canonical at this boundary. The next bag layout moves overflow to temporary storage.
+// Apply the same rule to the locked snapshot so the next tick cannot restore a second relic.
+function restoreRelicSlots(state, order) {
+    if (!state.equipment || !Array.isArray(state.inventory)) return [];
+    const slots = order.filter(slot => isSacredRelic(state.equipment[slot]));
+    const moved = [];
+    for (const slot of slots.slice(1)) {
+        const item = state.equipment[slot];
+        delete item.legacyRequirementGrace;
+        state.inventory.push(item);
+        moved.push(item.id);
+        state.equipment[slot] = null;
+    }
+    return moved;
 }
 
 /** Run after exploration restoration: retained floor loot and settled rewards now have their final owners. Preset references

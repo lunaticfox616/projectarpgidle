@@ -1,3 +1,4 @@
+import { liveStolenTraits } from '../common/stolen-traits.mjs';
 // Tick-only game inputs. owner is the explicit state whose current evaluation records these reads.
 function timedStacks(expiresAt, stacks, max, now) { return (expiresAt || 0) > now ? Math.max(0, Math.min(max, Math.floor(stacks || 0))) : 0; }
 function countInventoryRarity(owner) {
@@ -8,10 +9,7 @@ function countInventoryRarity(owner) {
 export const PLAYER_STAT_READERS = Object.freeze({
     bossPresent: owner => (owner.enemies||[]).some(e=>e?.isBoss && e.hp>0),
     inventoryRarity: owner => countInventoryRarity(owner),
-    eliteTraitBuff: (owner, now) => {
-            const buff = owner.uniqueEliteTraitBuff;
-            return buff && (buff.expiresAt || 0) > now ? buff : null;
-        },
+    eliteTraitBuff: liveStolenTraits,
     incidentBreath: (owner, now) => {
             const breath = owner.incidentBreath; // 세계수의 숨결(js/combat-incidents.js breathe)
             return breath && (breath.until || 0) > now ? breath : null;

@@ -14,7 +14,7 @@ export function cubeStumpItem(env, state, id) {
 
 /** Items the cube may take: stored, not locked (equipment, stump items, jewels and cores alike), not kept by an equipment set. */
 export function cubeUsable(env, kind, item, keepLocked = false) {
-    if (!item || (!keepLocked && item.locked)) return false;
+    if (!item || item.offeringSealed || (!keepLocked && item.locked)) return false;
     return kind !== 'equipment' || !env.deps.equipmentLoadoutRuntime.isReferenced(item);
 }
 

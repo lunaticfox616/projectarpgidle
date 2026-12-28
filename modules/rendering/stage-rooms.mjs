@@ -1,4 +1,5 @@
 import { drawAtlasPassageFloor } from './atlas-passage-floor.mjs';
+import { WoodsmanThreshold } from './woodsman-threshold.mjs';
 import { TRIAL_TERRAIN } from './stage-trial-terrain.mjs';
 const NATIVE_TERRAIN_CHAINS = Object.freeze({
     meteor_fall_site: Object.freeze({ region: 'meteor', steps: 2 }),
@@ -19,6 +20,7 @@ const matchesLabyrinthLayout = (source, layout) => !source.pocket && source.act 
 class StageRoomsView {
     constructor(deps) {
         this.deps = deps;
+        this.threshold = new WoodsmanThreshold();
         this.WIDE = 64;
         this.WAIT_DARK = '#0b090c';
         this.AHEAD_MS = 250;
@@ -138,10 +140,7 @@ class StageRoomsView {
     /** 방의 세로 자리: 바닥의 앞쪽 끝이 화면의 정해진 높이(STAGE_ROOMS.floorBottom)에 오게 한다. 그 위로 바닥 다섯 줄, 그 위가 배경이다. */
     roomFocusRow(room, view) {
         // 왼쪽 HUD는 전장 바닥을 덮지 않는다. 위치만 내리고 tallestTile의 기존 확대율은 유지한다.
-        const gap = this.deps.STAGE_VIEW.heroTile * this.deps.STAGE_VIEW.minDot + this.deps.STAGE_ROOMS.sideHudGap;
-        const sideHud = this.deps.uiDisplay.battleHudAtSide && !this.deps.uiDisplay.mobileSplitBattle;
-        const floor = sideHud ? Math.max(0, Math.min(this.deps.STAGE_ROOMS.floorBottom.sideHud, 1 - gap / view.height))
-            : this.deps.stageView.floorShare(view.width, view.height);
+        const floor = this.deps.stageView.roomFloorShare(view.width, view.height);
         return room.y1 + 1 - (floor - this.deps.stageView.anchorY()) * view.rows;
     }
 
@@ -313,12 +312,20 @@ class StageRoomsView {
         const shadedFront = this.deps.stageScene.drawFar(ctx, view, p, area, terrainZone);
         ctx.imageSmoothingEnabled = false;
         this.drawCachedRoomShade(ctx, view, p, run, shadedFront);
+        this.drawArrival(owner, ctx, run, room, { p, area });
         this.drawChaosHaze(owner, ctx, map, area, terrainZone);
         this.drawSpecialGround(owner, ctx, map, p);
         drawAtlasPassageFloor(ctx, p, owner, room, this.deps);
         this.drawThresholds(ctx, view, p, shadedFront ? null : area, run);
         if (typeof this.deps.stageOcean === 'object') this.deps.stageOcean.back(ctx, view, p, area); // 심해: 먼 입자와 가디언 방의 리프트
         return true;
+    }
+
+    drawArrival(owner, ctx, run, room, { p, area }) {
+        if (owner.woodsmanEntrancePending) return this.threshold.draw(ctx, owner, this.deps, { p, area, room });
+        if (run.act !== 1 || room.role !== 'entry') return;
+        const now = this.deps.uiDisplay.reducedEffects() ? null : this.deps.performance.now();
+        this.deps.stageScene.drawWell(ctx, room, p, now);
     }
 
     drawCachedRoomShade(ctx, { map, box, canvas }, p, run, shadedFront) {
@@ -337,8 +344,14 @@ class StageRoomsView {
         if (floorRegion) return this.floorTerrainZone(run, map, floorRegion);
         const chain = NATIVE_TERRAIN_CHAINS[run.zoneId];
         if (chain) return this.chainTerrainZone(run, map, chain);
+        return this.storyTerrainZone(run, map, room);
+    }
+
+    storyTerrainZone(run, map, room) {
         if (room.host || !NATIVE_CONTENT_ROLES.includes(room.role)) return null;
-        return run.zoneId === 'atlas_map' || CHAOS_TERRAIN_REGIONS.includes(map.region) ? this.deps.getZone(run.zoneId) : null;
+        if (run.act === 10 && room.role === 'entry') return this.deps.getZone(run.zoneId);
+        return ['atlas_map', 'pinnacle_observer'].includes(run.zoneId) || CHAOS_TERRAIN_REGIONS.includes(map.region)
+            ? this.deps.getZone(run.zoneId) : null;
     }
 
     chainTerrainZone(run, map, chain) {

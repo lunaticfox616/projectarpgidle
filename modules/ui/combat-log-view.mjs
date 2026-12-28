@@ -48,6 +48,7 @@ function addLog(runtime, message, kind, options) {
 }
 
 function showLogToast(runtime, message, kind, options) {
+    if (options.rewardToast) return enqueueMobileToast(runtime, options.rewardToast, kind, { tone: 'success' });
     if (options.toast && typeof runtime.deps.showGameToast === 'function') {
         const tone = options.toastTone || (kind === 'loot-unique' ? 'success' : (kind === 'attack-monster' ? 'warning' : 'info'));
         runtime.deps.showGameToast(stripHtmlMessage(runtime, message) || String(message || ''), { tone });
@@ -56,6 +57,9 @@ function showLogToast(runtime, message, kind, options) {
 
 function installCombatLogEvents(runtime) {
     const { deps } = runtime;
+    listenView(runtime, deps.window, 'project-idle:startup-visibility', event => {
+        if (!event.detail.active) runtime.api.pumpMobileToastQueue();
+    });
     listenView(runtime, deps.window, 'project-idle:ground-damage', event => {
         const { name, element, damage, persistent } = event.detail;
         const values = { name, element: deps.getDamageElementLabel(element), damage };

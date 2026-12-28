@@ -1,4 +1,5 @@
 import { openLines } from '../common/season-gear.mjs';
+import { offeringLockReason } from '../common/offering.mjs';
 
 
 export function refineCanPayCurrencyCosts(owner, costs) {
@@ -14,6 +15,7 @@ export function refinePayCurrencyCosts(owner, costs) {
 /** 독벌침을 쓸 수 없는 까닭. 마법, 희귀, 고유 무기에 쓰고(일반은 줄 한도가 없어 막는다, 고유는 사용자 결정 2026-11-07),
  * 새 줄은 추가 옵션 6줄 안에서만 붙는다(이미 붙은 독벌침 줄은 바꿔 끼우므로 자리를 묻지 않는다). */
 export function refineGetVenomStingerRefusal(env, item) {
+    if (item.offeringSealed) return offeringLockReason;
     if (item.slot !== '무기') return '독벌침은 무기에만 사용할 수 있습니다.';
     if (!['magic', 'rare', 'unique'].includes(item.rarity)) return '독벌침은 마법, 희귀, 고유 무기에만 사용할 수 있습니다.';
     const replaces = (Array.isArray(item.stats) ? item.stats : []).some(stat => stat && stat.venomStingerBonus);

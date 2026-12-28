@@ -37,7 +37,7 @@ class PlayerGrowthStats {
     }
 
     timed(tick, bucket) {
-        eliteTraitStats(tick.get('eliteTraitBuff'), bucket);
+        tick.get('eliteTraitBuff')?.forEach(buff => eliteTraitStats(buff, bucket));
         this.deps.breathStats(tick.get('incidentBreath')).forEach(([stat, value]) => addStatToBucket(bucket, stat, value));
     }
 

@@ -1,3 +1,4 @@
+import { runeName } from './rune-name.mjs';
 import { supportLibraryRestriction } from './support-placement-feedback.mjs';
 
 /** @param {{title: string, action: string, done: boolean, ready: boolean, details: string, gain?: number}} upgrade
@@ -169,7 +170,7 @@ export function renderSealedRuneTile(runtime, name, label, support, stats) {
     const note = sealedCount % 2 === 0 ? `<small class="gem-usage-state">${(0, runtime.deps._t)('공명력 -1')}</small>` : '';
     const button = runeSealButton(runtime, name, support, true, runtime.deps.game.woodsmanBuildLock ? '세팅 변경 잠김' : '');
     return `<article class="skill-gem gem-library-card gem-tile sealed-gem-card${support ? ' support-gem' : ''}" data-info-tooltip-anchor="1" onpointerenter="showGemCardHint(event,'${type}','${name}')" onpointerleave="hideInfoTooltip()" aria-label="${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)('{name}, 봉인됨', { name: (0, runtime.deps._t)(name) }))}">`
-        + `${(0, runtime.deps.renderGemTileLevel)((0, runtime.deps.getUiGemPresentation)(name, support, stats))}${button}<span class="gem-tile-sealed-art">${art}</span><strong class="gem-tile-name">${label}</strong>${note}</article>`;
+        + `${(0, runtime.deps.renderGemTileLevel)((0, runtime.deps.getUiGemPresentation)(name, support, stats))}${button}<span class="gem-tile-sealed-art">${art}</span><strong class="gem-tile-name">${runeName(runtime.deps, name, support, label)}</strong>${note}</article>`;
 }
 
 /** The 봉인 tab: how many runes are sealed, the resonance they give with a two-step meter toward the next point, the two bulk seal

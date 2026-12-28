@@ -1,5 +1,6 @@
 import { stumpHighestLoop, stumpIsOpen } from './stump-box-geometry.mjs';
-import { stumpOf } from './stump-box-state.mjs';
+import { stumpIsMature } from './stump-box-item-values.mjs';
+import { stumpEditable, stumpOf } from './stump-box-state.mjs';
 import { stumpCreateItem } from './stump-box-items.mjs';
 import { stumpNeighbourColors } from './stump-box-synergy.mjs';
 import { stumpStorage } from './stump-box-storage.mjs';
@@ -27,7 +28,10 @@ export function stumpClaimStarter(env, state, slot, color) {
     const box = stumpOf(env, state);
     if (!box.acquired || !env.STARTER_SLOTS.includes(slot) || box.starter[slot]) return null;
     const item = stumpCreateItem(env, state, { family: 'seed', color, roll: 1 });
-    if (item) box.starter[slot] = true;
+    if (item) {
+        box.starter[slot] = true;
+        box.starterIds.push(item.id);
+    }
     return item;
 }
 
@@ -59,13 +63,23 @@ export function stumpTouchesClash(env, box, cell, color) {
     return stumpNeighbourColors(env, box, cell).some(other => stumpClash(env, other, color));
 }
 
-/** Puts the seeds waiting in storage on open empty cells, centre first, never beside a colour they clash with (상극)
- * (the starter gift when its guide is closed). @returns {number} how many went on the board. */
-export function stumpPlantStored(env, state) {
+function freeStarterCell(env, state, item) {
     const box = stumpOf(env, state);
+    return env.deps.STUMP_BOX_CELL_ORDER.find(at => stumpIsOpen(env, state, at) && box.board[at] === null && !stumpTouchesClash(env, box, at, item.color));
+}
+
+/** Only the original gift can be planted by the notice. Old receipts prove ownership, not identity. */
+export function stumpStoredStarters(env, state) {
+    if (!stumpEditable(env, state)) return [];
+    const ids = stumpOf(env, state).starterIds;
+    return stumpStorage(env, state).filter(item => ids.includes(item.id) && item.family === 'seed' &&
+        !item.locked && !stumpIsMature(item) && freeStarterCell(env, state, item) !== undefined);
+}
+
+export function stumpPlantStarters(env, state) {
     let placed = 0;
-    for (const item of stumpStorage(env, state).filter(row => env.FAMILIES.includes(row.family))) {
-        const cell = env.deps.STUMP_BOX_CELL_ORDER.find(at => stumpIsOpen(env, state, at) && box.board[at] === null && !stumpTouchesClash(env, box, at, item.color));
+    for (const item of stumpStoredStarters(env, state)) {
+        const cell = freeStarterCell(env, state, item);
         if (cell !== undefined && stumpPlace(env, state, item.id, cell)) placed++;
     }
     return placed;

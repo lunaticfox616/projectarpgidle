@@ -16,8 +16,12 @@ export function doorToRescue(runtime, run) {
 }
 
 /** A brand-new game: first loop, level 1 with no experience, standing in act 1 before any other map, the opening not yet played. */
+function awaitingIntro(runtime) {
+    return newGame(runtime) && !seen(runtime, runtime.state.KEY.intro) && !seen(runtime, runtime.state.KEY.done);
+}
+
 export function fresh(runtime) {
-    return newGame(runtime) && !seen(runtime, runtime.state.KEY.intro) && !seen(runtime, runtime.state.KEY.done) && started(runtime);
+    return awaitingIntro(runtime) && started(runtime);
 }
 
 export function rescueStruck(runtime, run) {
@@ -41,10 +45,9 @@ export function lying(runtime) {
     return lesson(runtime) === 'rise' && !!run && inEntry(runtime, run);
 }
 
-export function holds(runtime) { return !!runtime.state.intro || lying(runtime); }
-
-/** The entry room's lines wait: also between the class pick and the intro's first tick (the wake line would play under it). */
-export function hushes(runtime) { return holds(runtime) || fresh(runtime); }
+/** Hold the room even while the loading screen delays the intro. Otherwise the wake line can be
+ * queued before the sleeping pose is ready, then play over a hero who still needs to be woken. */
+export function hushes(runtime) { return !!runtime.state.intro || lying(runtime) || awaitingIntro(runtime); }
 
 /** Pressing the lying hero (or Space, Enter or a walking key) plays the rise; other presses on the battlefield do nothing meanwhile. */
 export function onBattlefieldPress(runtime, event) {
@@ -111,7 +114,9 @@ export function finish(runtime, run) {
     runtime.state.autoHint = run && runtime.deps.game.gridPlayer ? { owner: runtime.deps.game, run, gx: runtime.deps.game.gridPlayer.gx, gy: runtime.deps.game.gridPlayer.gy } : null;
     (0, runtime.deps.switchTab)('tab-battle');
     const key = coarse(runtime) ? '' : runtime.deps.hotkeyBindings.label(runtime.deps.hotkeyBindings.codeFor(runtime.deps.game.settings.hotkeyOverrides, 'combat:autoMove'));
-    (0, runtime.deps.queueTutorialNotice)('opening_auto', (0, runtime.deps._t)('자동 사냥'), `이제 자동 사냥을 쓸 수 있습니다.\n아래의 ‘자동’ 단추${key ? (0, runtime.deps._t)('나 {key} 키', { key }) : ''}로 켜면 캐릭터가 알아서 걷고 싸웁니다.\n지금 할 일은 ‘목표’에 나옵니다.`);
+    const action = key ? (0, runtime.deps._t)('‘자동’을 누르거나 {key} 키를 누르세요.', { key }) : (0, runtime.deps._t)('‘자동’을 눌러 자동 사냥을 켜세요');
+    (0, runtime.deps.queueTutorialNotice)('opening_auto', (0, runtime.deps._t)('자동 사냥'),
+        (0, runtime.deps._t)('자동 사냥을 켜면 캐릭터가 알아서 걷고 싸웁니다.\n{action}', { action }));
     if (runtime.deps.contentProgression.opening.applies(runtime.deps.game)) {
         runtime.deps.window.GameModules.state.tutorials.archivePending(runtime.deps.game, 'opening_auto');
         (0, runtime.deps.updateStaticUI)();

@@ -22,10 +22,10 @@ const AREAS = Object.freeze({
     endgame: { key: 'endgame', label: '엔드게임', order: 12 },
     window: { key: 'window', label: 'NPC 창', order: 13 }
 });
-const BOSS_WHEN = Object.freeze({ intro: '보스가 나타나고 3초쯤 뒤', half: '보스 생명력 55% 이하', defeat: '보스가 쓰러질 때' });
+const BOSS_WHEN = Object.freeze({ ascent: '가시줄기가 덮치기 전', intro: '보스 등장', half: '보스 생명력 50% 이하', defeat: '보스가 쓰러질 때', farewell: '전투가 끝난 뒤 마지막 인사' });
 // When a line comes in a run of its map, for the editor's order within a group.
 const MOMENT = Object.freeze({ keyword: 0, wakeLine: 1, spotLine: 2, bark: 3, loopBark: 4, classBarks: 5, classReplies: 6, muse: 7, stele: 8,
-    eliteLine: 9, intro: 10, half: 11, defeat: 12, bossLines: 13, afterClear: 14 });
+    eliteLine: 9, ascent: 9.5, intro: 10, half: 11, defeat: 12, farewell: 12.5, bossLines: 13, afterClear: 14 });
 
 // ---- 구문 나무 읽기 ---------------------------------------------------------------------------------------------------------
 const isFreeze = node => node && node.type === 'CallExpression' && node.callee.type === 'MemberExpression'
@@ -116,11 +116,13 @@ function heroLines(tables, where, push) {
     const labelOf = id => (classes.find(row => row.id === id) || {}).label || id;
     for (const { id, label, origin } of classes) {
         const base = ['STORY_CLASS_ORIGINS', id], hero = { tab: 'hero', group: label, cls: id, speaker: label };
+        push([...base, 'crime'], child(origin, 'crime'), { ...hero, area: where.act(6), place: where.actPlace(6), moment: '추방 기록', when: '6막 정원사를 쓰러뜨린 뒤, 장면과 저널에서' });
         push([...base, 'wakeLine'], child(origin, 'wakeLine'), { ...hero, area: where.act(1), place: where.actPlace(1), moment: MOMENT.wakeLine, when: '루프 1, 1막 입구 방에서 일어날 때' });
         push([...base, 'spotLine'], child(origin, 'spotLine'), { ...hero, area: where.act(1), place: where.actPlace(1), moment: MOMENT.spotLine, when: '루프 1, 하켄이 맞는 모습을 볼 때' });
         push([...base, 'eliteLine'], child(origin, 'eliteLine'), { ...hero, area: AREAS.anywhere, place: '모든 액트', moment: MOMENT.eliteLine, when: '루프마다 처음 보스 문이 열릴 때' });
         for (const [order, node] of entries(child(origin, 'bossLines'))) {
-            push([...base, 'bossLines', order], node, { ...hero, area: where.act(order), place: where.actPlace(order), moment: MOMENT.bossLines, when: `${order}막 보스를 쓰러뜨린 뒤` });
+            const loop = ['2', '5', '6', '10'].includes(order) ? '루프 1' : '매 루프';
+            push([...base, 'bossLines', order], node, { ...hero, area: where.act(order), place: where.actPlace(order), moment: MOMENT.bossLines, when: `${loop}, ${order}막 보스를 쓰러뜨린 뒤` });
         }
     }
     for (const [table, area, placeOf] of encounterTables(where)) {
@@ -131,11 +133,17 @@ function heroLines(tables, where, push) {
                 push([...keys, 'classReplies', cls], node, { tab: 'hero', group: labelOf(cls), cls, speaker: labelOf(cls), area: area(key), place: placeOf(key),
                     moment: MOMENT.classReplies, when: `루프 1, ${npcName}의 첫 인사에 답할 때` });
             }
-            if (table !== 'STORY_ACT_ENCOUNTERS' || key !== '1') continue;
-            const muse = { tab: 'hero', area: area(key), place: placeOf(key), moment: MOMENT.muse };
-            push([...keys, 'loopBark'], child(npc, 'loopBark'), { ...muse, group: '모든 직업', speaker: '주인공', when: '3 이상 홀수 루프, 1막 입구 방에서 일어날 때' });
-            for (const [cls, node] of entries(child(npc, 'classBarks'))) {
-                push([...keys, 'classBarks', cls], node, { ...muse, group: labelOf(cls), cls, speaker: labelOf(cls), when: '짝수 루프, 1막 입구 방에서 일어날 때' });
+            if (table !== 'STORY_ACT_ENCOUNTERS') continue;
+            const fields = [
+                ['npc', 'firstReturnCall', MOMENT.spotLine, '루프 2, 하켄을 먼저 부를 때'],
+                ['boss', 'returnReply', MOMENT.bossLines, '루프 2, 마지막 인사에 답할 때']
+            ];
+            if (key === '1') fields.push(['npc', 'classBarks', MOMENT.muse, '루프 2부터, 우물에서 일어날 때']);
+            for (const [part, field, moment, when] of fields) {
+                for (const [cls, node] of entries(child(child(entry, part), field))) {
+                    push([table, key, part, field, cls], node, { tab: 'hero', group: labelOf(cls), cls,
+                        speaker: labelOf(cls), area: area(key), place: placeOf(key), moment, when });
+                }
             }
         }
     }
@@ -157,11 +165,14 @@ function guideLines(tables, where, push, labelOf) {
 /** how: here (the row's place), greets (an act's first line also greets in the NPC window), heroSays (act 1: from loop 2 the hero's). */
 function guideWords(npc, keys, how, push, labelOf) {
     const here = { ...how.here, speaker: stringOf(child(npc, 'name')) || '안내자' };
-    push([...keys, 'bark'], child(npc, 'bark'), { ...here, moment: MOMENT.bark, when: how.greets ? '루프 1에 만날 때, NPC 창 인사말' : '루프 1에 만날 때' });
+    push([...keys, 'bark'], child(npc, 'bark'), { ...here, moment: MOMENT.bark, when: how.greets ? '루프 1에 만날 때' : '시련에 입장할 때' });
+    push([...keys, 'lateRescue'], child(npc, 'lateRescue'), { ...here, moment: MOMENT.bark, when: '루프 1, 허리띠가 떨어진 뒤 구출할 때' });
     if (how.heroSays) return;
+    const firstReturn = child(npc, 'firstReturn');
+    push([...keys, 'firstReturn'], firstReturn, { ...here, moment: MOMENT.bark, when: '루프 2에 만날 때' });
     push([...keys, 'loopBark'], child(npc, 'loopBark'), { ...here, moment: MOMENT.loopBark, when: '3 이상 홀수 루프에 만날 때' });
     for (const [cls, node] of entries(child(npc, 'classBarks'))) {
-        push([...keys, 'classBarks', cls], node, { ...here, cls, moment: MOMENT.classBarks, when: `짝수 루프에 만날 때, 주인공이 ${labelOf(cls)}` });
+        push([...keys, 'classBarks', cls], node, { ...here, cls, moment: MOMENT.classBarks, when: `${firstReturn ? '4 이상 ' : ''}짝수 루프에 만날 때, 주인공이 ${labelOf(cls)}` });
     }
 }
 /** A stele's words: in a side room, or after the boss falls (afterClear). */
@@ -174,43 +185,50 @@ function steleWords(stele, keys, here, push) {
 function keywordLines(tables, push) {
     for (const [id, npc] of entries(tables.STORY_NPCS)) {
         const speaker = stringOf(child(npc, 'name')) || id, group = `${speaker} 창 키워드`;
+        const here = { tab: 'npc', group, area: AREAS.window, place: 'NPC 목록', speaker, screen: false, moment: MOMENT.keyword };
+        push(['STORY_NPCS', id, 'greeting'], child(npc, 'greeting'), { ...here, when: '루프 1, 목록에서 대화할 때' });
+        push(['STORY_NPCS', id, 'returnGreeting'], child(npc, 'returnGreeting'), { ...here, when: '루프 2부터 목록에서 대화할 때' });
         for (const [index, row] of entries(child(npc, 'dialogues'))) {
             const keys = ['STORY_NPCS', id, 'dialogues', index];
-            const here = { tab: 'npc', group, area: AREAS.window, place: '창 키워드', speaker, screen: false, moment: MOMENT.keyword };
-            push([...keys, 'topic'], child(row, 'topic'), { ...here, kind: 'keyword', when: '키워드 이름' });
+            const labelKey = child(row, 'label') ? 'label' : 'topic';
+            push([...keys, labelKey], child(row, labelKey), { ...here, kind: 'keyword', when: '키워드 이름' });
             push([...keys, 'line'], child(row, 'line'), { ...here, when: `키워드를 누르면 (${opensAt(row)})` });
         }
     }
 }
 /** From when a keyword shows (reqAct, reqLoop; js/content-progression-ui.js npcTopics). */
 function opensAt(row) {
+    if (child(row, 'reqJournal')) return '저널 ' + stringOf(child(row, 'reqJournal')) + ' 획득 뒤';
     const reqAct = child(row, 'reqAct'), reqLoop = child(row, 'reqLoop');
     const opens = [reqAct && `${reqAct.value}막`, reqLoop && `루프 ${reqLoop.value}`].filter(Boolean).join(', ');
     return opens ? `${opens}부터` : '처음부터';
 }
-/** Boss lines: acts and trials (boss intro, half, defeat), the endgame fights (STORY_ENDGAME_ENCOUNTERS by zone id). A line in
- * 「…」 is narration of the fight, one in “…” the boss speaking. */
+// ActTitleCard.queueBossLine treats only a quoted line as speech, including on the chart.
+function bossSpeaker(node, name) {
+    return stringOf(node)?.startsWith('“') ? name : '해설';
+}
+
 function bossLines(tables, where, push, names) {
-    const speakerOf = (node, boss) => (stringOf(node) || '').startsWith('「') ? '해설' : boss;
     for (const [table, area, placeOf] of encounterTables(where)) {
         for (const [key, entry] of entries(tables[table])) {
             const boss = child(entry, 'boss'), name = table === 'STORY_ACT_ENCOUNTERS' ? (names.acts[key] || {}).bossName || '보스' : '보스';
             for (const field of Object.keys(BOSS_WHEN)) {
                 const node = child(boss, field);
-                push([table, key, 'boss', field], node, { tab: 'boss', group: placeOf(key), area: area(key), place: placeOf(key), speaker: speakerOf(node, name),
+                push([table, key, 'boss', field], node, { tab: 'boss', group: placeOf(key), area: area(key), place: placeOf(key), speaker: bossSpeaker(node, name),
                     moment: MOMENT[field], when: BOSS_WHEN[field] });
             }
         }
     }
-    // The atlas and the outside fight share one literal. Offer a single editable copy.
+    const speakers = { outside_chaos_woodsman: 'woodsman', observer_boundary: 'pinnacle_observer', observer_unfinished: 'pinnacle_observer' };
     const seen = new Set();
     for (const [key, entry] of entries(tables.STORY_ENDGAME_ENCOUNTERS)) {
         const lines = entry.type === 'Identifier' ? tables[entry.name] : entry;
         if (!lines || seen.has(lines)) continue;
         seen.add(lines);
+        const name = where.zoneName(speakers[key] || key);
         for (const field of Object.keys(BOSS_WHEN)) {
-            const node = child(lines, field), place = where.zoneName(key);
-            push(['STORY_ENDGAME_ENCOUNTERS', key, field], node, { tab: 'boss', group: place, area: AREAS.endgame, place, speaker: speakerOf(node, '보스'),
+            const node = child(lines, field), place = key === 'observer_unfinished' ? name + ' (시험 진행 중)' : where.zoneName(key);
+            push(['STORY_ENDGAME_ENCOUNTERS', key, field], node, { tab: 'boss', group: place, area: AREAS.endgame, place, speaker: bossSpeaker(node, name),
                 moment: MOMENT[field], when: BOSS_WHEN[field] });
         }
     }
@@ -222,7 +240,7 @@ function boardLines(tables, push) {
     for (const field of Object.keys(BOSS_WHEN)) {
         const node = child(boss, field);
         push(['ATLAS_BOARD', 'text', 'boss', field], node, { tab: 'boss', group: place, area: AREAS.endgame, place,
-            speaker: (stringOf(node) || '').startsWith('「') ? '해설' : name, moment: MOMENT[field], when: BOSS_WHEN[field] });
+            speaker: bossSpeaker(node, name), moment: MOMENT[field], when: BOSS_WHEN[field] });
     }
 }
 function readTexts(root) {

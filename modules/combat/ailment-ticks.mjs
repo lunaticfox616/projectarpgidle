@@ -1,10 +1,13 @@
+import { expiredPoison, echoRecordedHits } from './divine-ailments.mjs';
 import { passEmber } from '../domain/story-growth-effects.mjs';
+import { tickSacredBattle } from '../domain/sacred-battle.mjs';
 import { hitGetEnemyDamageAilmentDps, hitIsDamageAilmentType } from '../domain/ailment-dot-damage.mjs';
 import { effectGetFlameDecayIgniteTakenMultiplier } from '../domain/skill-effect-values.mjs';
 import { hitTickEnemySkillPeriodicEffects } from './skill-periodics.mjs';
 import { takeWholeDotDamage } from '../common/poison-doses.mjs';
 
 export function* hitTickEnemyAilments(env, pStats, dt) {
+    if (env.owner.relicGuard || pStats.sacredRelic || env.owner.sacredBattle) yield* tickEquipment(env,pStats);
     const zone = env.deps.getZone(env.owner.currentZoneId);
     const zoneTier = (zone && zone.tier) || 1;
     const abyssPlayerMul = env.deps.getAbyssMonsterScales(zone).playerDamageMul || 1;
@@ -15,6 +18,12 @@ export function* hitTickEnemyAilments(env, pStats, dt) {
         yield* tickEnemyAilments(env, enemies[i], pStats, { dt, zoneTier, abyssPlayerMul });
     }
     yield* hitTickEnemySkillPeriodicEffects(env, pStats, dt);
+}
+
+function* tickEquipment(env,stats) {
+    const m=env.owner.relicGuard?.offering;
+    if(m?.echo)yield* echoRecordedHits(env,stats,m);
+    if(stats.sacredRelic || env.owner.sacredBattle) yield* tickSacredBattle(env,stats);
 }
 
 function* tickEnemyAilments(env, enemy, pStats, tick) {
@@ -58,7 +67,7 @@ function* tickAilment(env, enemy, ail, pStats, tick) {
     if (previousTime > 0 && hitIsDamageAilmentType(type) && (type !== 'bleed' || ail.time > 0)) {
         const dt=type==='ignite'?igniteTick(env,enemy,ail,pStats,seconds):seconds;
         const { ele, dealt } = applyAilmentTickDamage(env, enemy, ail, pStats, { ...tick, dt });
-        yield* ailmentHitEffect(env, enemy, type, ele, dealt);
+        yield* ailmentHitEffect(env, enemy, type, ele, expiredPoison(env,enemy,ail,pStats,dealt));
     }
     storeExpiredAilment(env, enemy, ail, pStats, previousTime);
     if (type === 'poison' && enemy.hp <= 0) enemy.lastHitElement = 'chaos';

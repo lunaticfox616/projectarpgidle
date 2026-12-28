@@ -1,8 +1,9 @@
 import {workLoops,nativeBaseProtected} from '../data/region-work.mjs';
 export const workReady=(owner,key)=>Number.isSafeInteger(owner.season) && owner.season>=workLoops[key];
-export const plainBaseIndex=item=>(item.baseStats||[]).findIndex(s=>!s.altar&&!s.exceptional&&!s.settled&&!nativeBaseProtected.includes(s.id));
+export const plainBaseIndex=item=>(item.baseStats||[]).findIndex(s=>!s.altar&&!s.exceptional&&!s.settled&&!s.id?.startsWith('sacred_')&&!nativeBaseProtected.includes(s.id));
 export const supportsCraftLine=m=>!m.compound?.length && !m.fixedValue && m.tierValues?.length && (!m.statId || m.id===m.statId) && m.id!=='projectileExtraShots';
-export const uniqueFrame=item=>item.blankBase || item.dualBirth || item.baseStats?.some(s=>s.settled);
+export const ringBaseIndex=item=>item.baseStats?.length>1 ? plainBaseIndex(item) : -1;
+export const uniqueFrame=item=>item.blankBase || item.dualBirth || ['crossGrain','remembrance','votive'].includes(item.regionFind) || item.baseStats?.some(s=>s.settled);
 export const ordinaryPick=s=>s.tier>0 && !s.fixedValue && !s.extraStats?.length && !s.lockedByHoney && !s.lockedByRift && !s.fossilExclusiveDrop && !s.craftSource;
 export const lineText=s=>(s.statName||s.id)+' +'+s.val;
 export function storedPotential(item,mod) {
@@ -27,6 +28,8 @@ export function cleanRegionWork(item,deps) {
     }
 }
 function cleanBase(item) {
+    // The preview marked equipment without changing its stats. Retire only that unused marker.
+    if(item.regionFind==='ringRoute')delete item.regionFind;
     if(item.dualBirth!==true || item.slot!=='무기') delete item.dualBirth;
     if(item.blankBase!==true || item.baseStats?.some(s=>s.settled))delete item.blankBase;
 }

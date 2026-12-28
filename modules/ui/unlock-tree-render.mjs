@@ -36,6 +36,8 @@ export function readPlans(runtime, id) {
 }
 
 function verticalPanel(runtime, root) {
+    const film = root.closest('.loop-cine');
+    if (film && film.clientHeight <= 540) return true;
     return root.clientWidth <= 720 || (runtime.deps.window.innerWidth <= 720 && runtime.deps.document.body.classList.contains('mobile-primary-navigation'));
 }
 
@@ -62,7 +64,7 @@ export function render(runtime) {
     const vertical = verticalPanel(runtime, root);
     const selected = settleSelection(runtime), { plan, goal } = readPlans(runtime, selected.id);
     const states = runtime.state.unlockBoard.rows.map(def => stateOf(runtime, def)).join();
-    const key = JSON.stringify([runtime.deps.i18n.language, runtime.deps.game.season, runtime.deps.contentProgression.balance(), states, runtime.state.view_selectedId, plan, goal, (runtime.deps.game.seenUnlocks || []).length, root.clientHeight, root.clientWidth, vertical]);
+    const key = JSON.stringify([runtime.deps.i18n.language, runtime.deps.game.season, runtime.deps.game.pendingLoopHeroSelection, runtime.deps.contentProgression.balance(), states, runtime.state.view_selectedId, plan, goal, (runtime.deps.game.seenUnlocks || []).length, root.clientHeight, root.clientWidth, vertical]);
     if (runtime.state.view_shownKey === key && root.childNodes.length) return;
     runtime.state.view_shownKey = key;
     const previous = root.querySelector('.unlocks-scroll') || { scrollLeft: 0, scrollTop: 0 };
@@ -116,8 +118,11 @@ function currentCamera(runtime, scroller) {
     const now = nowEntry(runtime, L.board);
     const nodes = [...L.pos.values()].filter(at => at.loop === now.loop);
     const primary = nodes.find(at => !at.step) || nodes[0];
+    const height = scroller.clientHeight;
+    // Leave the whole card on screen above the lower fade even on a short phone.
+    const offset = Math.min(height * .73, Math.max(height / 2, height - L.cardH / 2 - 16));
     return { left: primary ? primary.cx - (scroller.clientWidth + L.ruler) / 2 : 0,
-        top: now.top + now.h / 2 - scroller.clientHeight * 0.73 };
+        top: (primary ? primary.y : now.top + now.h / 2) - offset };
 }
 
 function viewportAxis(L, scroller) {
@@ -194,6 +199,7 @@ export function pin(runtime, id) {
     if (target && !runtime.state.unlockBoard.has(target)) return;
     const keepFocus = runtime.deps.document.activeElement?.matches?.('[data-unlock-goal], [data-unlock-goal-clear]');
     if (!runtime.deps.contentProgression.planTarget(target)) return;
+    runtime.state.view_revealId = target;
     render(runtime);
     if (keepFocus) runtime.deps.document.querySelector('#content-unlock-panel .unlock-pin')?.focus({ preventScroll: true });
     (0, runtime.deps.saveGame)({ skipCloudSync: false });

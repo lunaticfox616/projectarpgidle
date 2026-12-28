@@ -47,7 +47,7 @@ function tierBounds(d,item,s) {
     return s.tier>1 && s.tier<d.findStoredEquipmentAffix(item,s).tierValues.length;
 }
 function countAllowed(d,item) {
-    return d.getItemExplicitOptionCount(item)<7 && !item.seasonSeal && pool(d,item).length;
+    return item.regionFind!=='votive' && d.getItemExplicitOptionCount(item)<7 && !item.seasonSeal && pool(d,item).length;
 }
 function emberOptions(d,item,lines) {
     if(!item.corrupted || item.emberWorked || !d.contentProgression.isUnlocked('emberField',d.game))return [];
@@ -65,7 +65,7 @@ const make={sap:movableBase,birth:otherSide,harvest:harvestOptions,ember:emberOp
 
 function available(d,item,region) {
     if(!region || item?.rarity!=='rare' || !item.baseId || !Array.isArray(item.stats))return false;
-    if(['fusedRelic','uniqueId','hallReplica','locked','imprint'].some(k=>item[k]))return false;
+    if(['fusedRelic','uniqueId','hallReplica','locked','imprint','offeringSealed'].some(k=>item[k]))return false;
     if(d.game.woodsmanBuildLock || d.game.craftChoice || !!item.corrupted!==(region==='ember'))return false;
     return workReady(d.game,region);
 }
@@ -80,17 +80,21 @@ function extraPrice(d,c) {
 }
 
 const insufficient=n=>!Number.isSafeInteger(n)||n<1;
-export function regionPlan(d,item,key,choice,old={options:[],row:undefined,enabled:false}) {
+
+function extraOptions(d,item,key) {
     const region=methods[key];
-    if(!available(d,item,region))return old;
-    const extra=make[region](d,item,usable(d,item));
+    return available(d,item,region) ? make[region](d,item,usable(d,item)) : [];
+}
+
+export function regionPlan(d,item,key,choice,old={options:[],row:undefined,enabled:false}) {
+    const extra=extraOptions(d,item,key);
     if(!extra.length)return old;
     const options=[...old.options,...extra];
     const selected=choice?extra.find(r=>r.choice===choice):options[0];
     if(!selected?.changes.region)return {...old,options};
     const owned=d.game.currencies[key]??0, shortage=insufficient(owned);
     const cost=extraPrice(d,selected.changes);
-    const missing=cost && !(cost.held>=3);
+    const missing=cost && (!Number.isSafeInteger(cost.held) || cost.held<3);
     return {options,row:selected,owned,shortage,cost,missing,enabled:!shortage&&!missing};
 }
 
@@ -152,6 +156,12 @@ function transform(d,item,c) {
     return temper(d,item,c.kind);
 }
 
+function payRegionCost(d,owner,c,key) {
+    if(c.mode)for(let i=0;i<3;i++)d.stumpBox.payHarvestPrice(owner,priceKey(d,c.mode));
+    if(c.region==='sap')owner.currencies.sapElbow-=3;
+    owner.currencies[key]--;
+}
+
 export function applyRegionTool(d,item,snapshot,selected) {
     const owner=d.game;
     if(craftFindCraftItem(owner,item.id)!==item || JSON.stringify(item)!==snapshot)return null;
@@ -160,9 +170,7 @@ export function applyRegionTool(d,item,snapshot,selected) {
     const c=plan.row.changes;
     const draft={...item,stats:item.stats.map(s=>({...s})),baseStats:item.baseStats.slice()};
     const lines=transform(d,draft,c);
-    if(c.mode)for(let i=0;i<3;i++)d.stumpBox.payHarvestPrice(owner,priceKey(d,c.mode));
-    if(c.region==='sap')owner.currencies.sapElbow-=3;
-    owner.currencies[selected.key]--;
+    payRegionCost(d,owner,c,selected.key);
     if(c.region==='sap')delete item.blankBase;
     Object.assign(item,draft);
     return {detail:lines.map(lineText).join(' / ')};

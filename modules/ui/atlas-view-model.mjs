@@ -64,6 +64,26 @@ export function stoneForNode(runtime, node) {
 /** 그 노드에 쓸 수 있는 보관함 지도석: 같은 등급 지도석(어느 지역에서 얻었든), 수호자는 그 수호자의 지도석. */
 export function stonesForNode(runtime, node) { return ledger(runtime).stash.filter(map => runtime.deps.atlas.matchesNode(runtime.deps.game, map, node)); }
 
+/** A result can belong to a separate fight on the same node. Only repeat ordinary chart clears. */
+function previousMap(runtime) {
+    const { atlas, game } = runtime.deps, st = ledger(runtime), result = st.lastResult;
+    if (st.run || result?.outcome !== 'complete' || result.board || result.memory?.foughtTier) return null;
+    const node = atlas.node(result.nodeId);
+    if (node?.kind !== 'map' || atlas.lockReason(game)) return null;
+    return node;
+}
+
+export function repeatPlan(runtime) {
+    const { atlas, game, _t: t } = runtime.deps, node = previousMap(runtime);
+    if (!node || !game.atlas.sextant) return null;
+    const tier = atlas.effectiveTier(game, node);
+    if (ledger(runtime).lastResult.tier !== tier || atlas.status(game, node.id) === 'locked') return null;
+    const stone = stoneForNode(runtime, node);
+    const reason = stone ? atlas.beginReason(game, stone.uid, node.id) || runtime.deps.atlasRun.blockReason()
+        : t('T{tier} 지침이 필요합니다.', { tier });
+    return { id: node.id, tier, title: t(node.name) + ' T' + tier, reason, label: t('다시 준비') };
+}
+
 /** 보관함 줄의 이름: 지도 노드의 지침은 어느 노드에나 쓰므로 노드 이름 대신 지침이라고 쓴다. */
 export function mapLabel(runtime, map) { return runtime.deps.atlas.isMapStone(map) ? (0, runtime.deps._t)('지침') : (0, runtime.deps._t)(nodeName(runtime, map.node)); }
 

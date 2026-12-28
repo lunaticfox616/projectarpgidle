@@ -5,7 +5,7 @@ export function noticeCurrency(runtime, currencyKey, gain) {
     const name=(0, runtime.deps._t)(runtime.deps.ORB_DB[currencyKey].name);
     // 설정 > 아이템 필터의 발견 연출에서 끈 알림은 띄우지 않는다(game.settings.lootFx.notices).
     if(runtime.deps.game.settings.lootFx?.notices?.[chase?'chase':'goldenRule']===false)return;
-    (0, runtime.deps.showGameToast)((0, runtime.deps._t)('{name} 획득했습니다.', { name: (0, runtime.deps.withObjectParticle)(name) }),{tone:chase?'chase':'reward',duration:chase?6000:3600});
+    runtime.deps.rewardToast((0, runtime.deps._t)('{name} 획득했습니다.', { name: (0, runtime.deps.withObjectParticle)(name) }),{tone:chase?'chase':'reward',duration:chase?6000:3600});
 }
 
 export function noticeFirstUse(runtime, currencyKey, gain) {
@@ -18,7 +18,7 @@ export function announce(runtime, event) {
     noticeCurrency(runtime, currencyKey,gain);
     noticeFirstUse(runtime, currencyKey,gain);
     if(currencyKey==='goldenRule' && gain>0) {
-        (0, runtime.deps.addLog)((0, runtime.deps._t)('✨✨ <strong>{name} +{gain}</strong> 획득!', { name: (0, runtime.deps._t)(runtime.deps.ORB_DB.goldenRule.name), gain }),'loot-unique');
+        (0, runtime.deps.addLog)((0, runtime.deps._t)('✨✨ <strong>{name} +{gain}</strong> 획득!', { name: (0, runtime.deps._t)(runtime.deps.ORB_DB.goldenRule.name), gain }),'loot-unique',{noToast:true});
     }
     if(['chaosKey','coreKey'].includes(currencyKey) && gain>0) {
         const name=(0, runtime.deps._t)(runtime.deps.ORB_DB[currencyKey].name);

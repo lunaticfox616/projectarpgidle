@@ -1,3 +1,5 @@
+import { blessings } from '../data/offerings.mjs';
+import { blessingValue } from '../common/offering.mjs';
 import { runeFlowGetSkyEnhancementForSkill } from './rune-engrave-slots.mjs';
 
 export function runeFlowGetGemSkyEnhanceGemLevelBonus(env, owner, skillName) {
@@ -75,6 +77,8 @@ export function runeFlowCollectGemLevelStatLines(stats, ids) {
     const visit = stat => {
         if (!stat || typeof stat !== 'object') return;
         if (ids.has(stat.id)) lines.push({ id: stat.id, val: stat.val });
+        const gift=blessings.get(stat.id);
+        if(gift && ids.has(gift.stat))lines.push({id:gift.stat,val:blessingValue(gift,stat.val)});
         (stat.extraStats || []).forEach(visit);
     };
     stats.forEach(visit);

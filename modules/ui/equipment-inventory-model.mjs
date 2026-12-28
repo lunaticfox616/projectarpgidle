@@ -3,6 +3,10 @@ export function getFocusedKey(runtime) {
 }
 
 export function setFocusedKey(runtime, itemKey) {
+    if (runtime.state.revealedKey && runtime.state.revealedKey !== itemKey) {
+        runtime.state.revealedKey = null;
+        runtime.deps.updateStaticUI();
+    }
     runtime.state.focusedItemKey = itemKey || null;
     if (!runtime.state.focusedItemKey) {
         runtime.state.focusedEquipmentSlot = null;

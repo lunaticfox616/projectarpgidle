@@ -1,6 +1,7 @@
 import { createUnlockTreeView } from './ui/unlock-tree-view.mjs';
 const unlockTabUi = createUnlockTreeView({
     get contentProgression() { return contentProgression; },
+    get statToneText() { return statToneText; },
     get CONTENT_UNLOCK_SERIES() { return CONTENT_UNLOCK_SERIES; },
     get _t() { return _t; },
     get OFFLINE_PROGRESS_RECOGNITION_HOURS() { return OFFLINE_PROGRESS_RECOGNITION_HOURS; },

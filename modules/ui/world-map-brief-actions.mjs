@@ -106,8 +106,16 @@ export function chaos(runtime) {
 /** 아틀라스: 아틀라스 화면 맨 위의 다음 목표 카드(js/atlas-ui.js journey) 한 줄. 단추는 그 화면을 연 뒤 같은 일을 한다. */
 export function atlasNext(runtime) {
     const next = typeof runtime.deps.atlasUi.journey === 'function' ? runtime.deps.atlasUi.journey() : null;
-    if (!next) return [];
-    return [row(runtime, (0, runtime.deps._t)(next.title), next.text ? (0, runtime.deps._t)(next.text) : '', go(runtime, (0, runtime.deps._t)(next.label), `explorationAtlasUi.enter('map-explore-worldtree');${next.action}`, { departure: false }))];
+    const previous = runtime.deps.atlasUi.repeatPlan();
+    const actions = [];
+    const visit = (title, text, label, action, off) => row(runtime, title, text, go(runtime, label,
+        `explorationAtlasUi.enter('map-explore-worldtree');${action}`, { departure: false, off }));
+    if (previous && !previous.reason && next?.mapTier === previous.tier) {
+        return [visit(previous.title, next.title, previous.label, 'atlasUi.prepareRepeat()', false)];
+    }
+    if (previous) actions.push(visit(previous.title, previous.reason, previous.label, 'atlasUi.prepareRepeat()', !!previous.reason));
+    if (next) actions.push(visit(next.title, next.text, next.label, next.action, false));
+    return actions;
 }
 
 /** 우주계: 탐사 중이면 진행, 재도전 대기면 남은 초, 아니면 가장 먼 열린 은하의 탐사 출발(js/cosmos-atlas.js handleCosmosRouteAction). */

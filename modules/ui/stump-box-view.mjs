@@ -100,6 +100,13 @@ function initializeStumpActions1(runtime) {
         'storage-page': data => { runtime.state.storagePage = Number(data.page) || 0; renderStumpBoxTab(runtime, true); },
         deselect: () => selectStumpItem(runtime, null),
         rewards: () => runtime.deps.stumpHarvestUi.openRewards(),
+        'clear-filters': (_, button) => {
+            const storage = button.closest('#stump-box-storage');
+            Object.assign(runtime.state, { colorFilter: 'all', stateFilter: 'all', storagePage: 0 });
+            renderStumpBoxTab(runtime, true);
+            const next = storage?.querySelector('[data-filter="all"]') || runtime.deps.document.querySelector('#tab-stump .stump-frame-button.is-left');
+            next?.focus({ preventScroll: true });
+        },
         filter: data => { runtime.state.colorFilter = data.filter; runtime.state.storagePage = 0; renderStumpBoxTab(runtime, true); },
         'talisman-unseal': data => unsealTalisman(runtime, data.source),
         'talisman-exchange': data => { if (runtime.deps.stumpTalismanUi.exchange(Number(data.index))) commitStumpChange(runtime); },

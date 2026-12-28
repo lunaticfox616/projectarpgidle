@@ -1,3 +1,4 @@
+import { addOfferings } from './offerings.mjs';
 import { createEmptyStatBucket, addStatToBucket, applyStatsToBucket } from '../common/stat-bucket.mjs';
 // Explicit owner and per-evaluation memo: accumulation never swaps the live game or performs equipment validation.
 // Only caller-owned buckets are mutated; authored lines, rounding and source order are preserved.
@@ -209,6 +210,7 @@ class CombatBuildStats {
             }
         }
         applyStatsToBucket(result.gearBase, resolved.baseStats);
+        addOfferings(result,resolved.baseStats,addStatToBucket);
         applyStatsToBucket(result.gearExplicit, resolved.explicitStats);
         this.accumulateCombatItemDefenses(result, slotKey, item, resolved);
         this.accumulateCombatSocketJewels(result, item, owner);

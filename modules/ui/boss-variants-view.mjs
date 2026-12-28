@@ -12,14 +12,23 @@ class BossVariantsView {
     }
 
     announce(detail) {
+        const kind = this.deps.bossVariants.kind(detail.variant);
+        const variant = this.deps._t(kind.name);
+        // The HP bar already names the boss. Prefer the short variant name while the entrance plays.
         if (detail.kind === 'spawn') {
-            const how = detail.recalled ? '기억 속에서 변이체가 다시 불려 나왔습니다' : '변이체가 나타났습니다';
-            this.deps.addLog(`🧬 ${how}: ${this.esc(this.deps._t(detail.name))}`, 'loot-unique', { toast: true });
+            const how = detail.recalled ? this.deps._t('기억 속의 {name}', { name: variant }) : this.deps._t('{name} 출현', { name: variant });
+            this.deps.addLog(this.esc(how), 'loot-unique', { toast: true });
             return;
         }
-        const gift = detail.first ? ` 처음 잡은 변이: ${detail.gift.map(([key, amount]) => `${this.deps._t(this.deps.ORB_DB[key].name)} ${amount}`).join(', ')}.` : '';
-        const memory = detail.memory ? this.deps._t(' {boss}의 기억 {tier}단계를 얻었습니다.', { boss: this.esc(this.deps.atlas.node(detail.memory.node).boss), tier: detail.memory.tier }) : '';
-        this.deps.addLog(this.deps._t('🧬 변이체 처치: {name}. 전리품이 늘었습니다.{gift}{memory}', { name: this.esc(this.deps._t(detail.name)), gift, memory }), 'loot-unique', { toast: !!(detail.first || detail.memory) });
+        // A first kill already announces the currency. Only mark the new record and the memory here.
+        const first = detail.first ? this.deps._t('{name} 첫 처치', { name: variant }) : '';
+        const memory = detail.memory ? this.deps._t('{boss}의 기억 {tier}단계', {
+            boss: this.deps._t(this.deps.atlas.node(detail.memory.node).boss), tier: detail.memory.tier
+        }) : '';
+        const gift = detail.gift.map(([key, amount]) => this.deps._t(this.deps.ORB_DB[key].name) + ' +' + amount);
+        const record = this.deps._t('{name} 처치. 전리품 증가', { name: this.deps._t(detail.name) });
+        const log = [record, ...gift, memory].filter(Boolean).join(', ');
+        this.deps.addLog(this.esc(log), 'loot-unique', { noToast: true, rewardToast: [first, memory].filter(Boolean).join(', ') });
     }
 
     recordHtml() {

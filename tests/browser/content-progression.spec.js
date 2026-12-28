@@ -177,6 +177,8 @@ test('the opening explains equipment on pickup and introduces the other menus se
 });
 
 test('loop two teaches a paid skill tree unlock and a manual first investment', async ({ page }, info) => {
+    // The first map's greeting and the guide share the same space on phones.
+    await page.waitForFunction(() => !actTitleCard.busy() && !actTitleCard.speaking());
     await page.evaluate(() => {
         storyJournalUi.setAutoShow(false);
         game.seenTutorials.push('tutorial_battle_basics', 'unlock_stump_box', 'tutorial_stump_starter');

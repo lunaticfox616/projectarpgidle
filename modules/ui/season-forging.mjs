@@ -1,3 +1,6 @@
+import { offeringTitle, offeringPreview } from './offerings.mjs';
+import { byAffixSide, storedKind, shownAffixes } from './equipment-affix-kind.mjs';
+import { lineText } from '../common/region-work.mjs';
 import { applyRegionTool } from '../domain/region-forging.mjs';
 import { specialTitle,specialPreview,workNotes } from './region-forging.mjs';
 import { cocoonRisk, seasonTools, vacancyPercent } from '../data/season-forge.mjs';
@@ -25,15 +28,25 @@ export function seasonGearLines(item,t) {
 }
 
 export function toolTitle(item,c,t) {
+    if(c.tool==='myrrh') return offeringTitle(item,c,t);
+    if(c.tool==='reversedRing' && !c.region) return Number.isInteger(c.index)?t(item.stats[c.index].statName):t('전체 반전');
+    return regularTitle(item,c,t);
+}
+
+function regularTitle(item,c,t) {
+    if(c.pair)return c.pair.map(index=>{
+        const s=item.stats[index];
+        return t(s.statName||s.id)+' T'+s.tier;
+    }).join(' ↔ ');
     if(c.region)return specialTitle(item,c,t);
     if (c.side) return shape({barkSide:c.side},t);
     if (c.id) return t('후보 추가  {name}',{name:t(invaders[c.id])});
-    if (c.tool==='unfinishedCocoon') return t('{n}번  {name}',{n:c.index+1,name:t(item.stats[c.index].statName||item.stats[c.index].id)});
+    if (c.tool==='unfinishedCocoon') return t(item.stats[c.index].statName||item.stats[c.index].id);
     return t(seasonTools[c.tool].name);
 }
 
 function valueLines(d,item,c,preview) {
-    return c.indexes.map(i=>{
+    return byAffixSide(c.indexes,i=>storedKind(d,item,item.stats[i])).map(i=>{
         const s=item.stats[i],label=d._t(s.statName||d.getStatName(s.id));
         if (c.tool==='emptyGrace' && (preview || item.seasonSeal)) {
             const pct=vacancyPercent[c.count];
@@ -52,7 +65,26 @@ function nextCocoon(t,risk) {
     return t('같은 종류의 후보 3개 중 하나 선택. 실패 {risk}% (해당 줄 삭제, 고치 제련 종료). 성공하면 다음 실패 확률 {next}%.',{risk,next});
 }
 
+function ringComparison(d,item,pair,after) {
+    const lines=pair.map((index,i)=>{
+        const s=item.stats[index];
+        const label=(i?d._t('접미'):d._t('접두'))+' '+d._t(s.statName||s.id);
+        const now=label+' T'+s.tier+' ('+s.val+')';
+        if(after)return [now,now];
+        const tier=item.stats[pair[1-i]].tier;
+        const {min,max}=d.getListedAffixTierRange(d.findStoredEquipmentAffix(item,s),tier);
+        return [now,label+' T'+tier+' ('+(min===max?min:min+'~'+max)+')'];
+    });
+    return [0,1].map(col=>lines.map(line=>line[col]).join(' / '));
+}
+
 export function toolPreview(d,item,c,after=false,twin=null) {
+    if(c.tool==='myrrh') return offeringPreview(d,item,c,after);
+    return regularPreview(d,item,c,after,twin);
+}
+
+function regularPreview(d,item,c,after,twin) {
+    if(c.pair)return ringComparison(d,item,c.pair,after);
     const t=d._t;
     if(c.region)return specialPreview(d,item,c);
     if (c.side) return [shape(item,t),shape({barkSide:c.side},t)];
@@ -81,19 +113,24 @@ function previewNote(c,t) {
 function extraCost(plan,t) {
     return plan.cost?t('추가 소모  {name} 3개',{name:t(plan.cost.name)}):'';
 }
+
+function craftWarning(plan,t) {
+    return plan.row.changes.tool==='myrrh'?t('봉헌 후에는 몰약을 포함한 모든 제작이 영구히 불가능합니다.'):extraCost(plan,t);
+}
+
 export async function craftTool(ctx,item,token,ready,plan) {
     const d=ctx.deps,t=d._t,row=plan.row,c=row.changes;
     const snapshot=JSON.stringify(item), owner=d.game,recipe=ctx.state.recipe,choice=ctx.state.storyChoice;
     const [before,preview]=toolPreview(d,item,c);
     const title=t(d.ORB_DB[c.tool].name);
-    const prompt=[t('{name} 1개를 사용합니다.',{name:title}),extraCost(plan,t),before,preview].join('\n');
+    const prompt=[t('{name} 1개를 사용합니다.',{name:title}),craftWarning(plan,t),before,preview].filter(Boolean).join('\n');
     if (!await d.requestGameConfirmation(prompt,{title:d.getItemDisplayName(item),confirmLabel:t('제작 확정')})) return null;
     if (owner!==d.game || recipe!==ctx.state.recipe || choice!==ctx.state.storyChoice || !ready() ||
         d.getSelectedCraftItem({includeJewel:true})!==item || !d.contentProgression.canOpen('item-tab-craft')) return false;
     const result=(c.region?applyRegionTool:applySeasonTool)(d,item,snapshot,row);
     if (!result) return false;
     const after=outcome(d,item,c,result);
-    Object.assign(token.meta,{storyChanges:c,storyCost:1,toolResult:[before,after]});
+    Object.assign(token.meta,{storyChanges:c,storyCost:1,storyExtra:extraCost(plan,t),toolResult:[before,after]});
     ctx.state.storyChoice='';
     d.playerStatCache.invalidate();
     d.updateStaticUI();
@@ -101,5 +138,6 @@ export async function craftTool(ctx,item,token,ready,plan) {
     return true;
 }
 function outcome(d,item,c,result) {
+    if(c.region && c.kind && c.kind!=='base')return shownAffixes(d,item).map(lineText).join(' / ');
     return result.detail??toolPreview(d,item,c,true,result.twin)[1];
 }

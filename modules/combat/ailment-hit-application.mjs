@@ -1,4 +1,5 @@
 import { hitPassHitAilmentGates } from '../combat/ailment-hit-gates.mjs';
+import { lightFuneralLamp } from '../domain/sacred-battle.mjs';
 import { hitIsDamageAilmentType, hitGetEnemyDamageAilmentDps } from '../domain/ailment-dot-damage.mjs';
 import { hitGetHitAilmentPower, hitGetAilmentDurationMultiplier, hitFillDamageAilmentPayload, hitRefreshAilmentRow } from '../combat/ailment-hit-payload.mjs';
 import { effectGetAilmentTypeFromElement } from '../domain/ailment-probabilities.mjs';
@@ -23,6 +24,7 @@ export function hitApplyHitAilment(env, hit, sourceType, forceChance, manifestat
     if (damageAilment) hitFillDamageAilmentPayload(hit, payload, { type, gate });
     if (!acceptDecoratedPayload(env, payload, row, pStats)) return false;
     storeHitPayload(env, hit, payload, row, damageAilment);
+    if (type === 'ignite' && pStats.sacredRelic === 'funeralLamp') lightFuneralLamp(env, enemy, payload);
     env.deps.trackHiddenJournalAilment(type, enemy);
     env.deps.afterTalentAilmentApplied?.(enemy, sourceType);
     return true;

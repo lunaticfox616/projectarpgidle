@@ -1,3 +1,5 @@
+import { conflictingRelic, isSacredRelic } from '../data/sacred-relics.mjs';
+
 /** Eligibility works on explicit owners. Legacy current-game calculation is injected only by the adapter. */
 class EquipmentRequirements {
     constructor(deps) {
@@ -114,6 +116,8 @@ class EquipmentRequirements {
     }
 
     inspect(item, slot, owner) {
+        const conflict = isSacredRelic(item) && conflictingRelic(owner.equipment, slot);
+        if (conflict) return { ok:false, reason:this.deps.translate('성유물은 한 점만 장착할 수 있습니다. {name} 장착 중', {name:this.deps.translate(conflict.name)}) };
         const current = this.evaluate(owner), key = JSON.stringify([slot, item.baseId, item.baseName, item.rarity, item.name]);
         if (current.inspections.has(key)) return current.inspections.get(key);
         const unmet = this.missing(item, this.vacatedTotals(current, slot, owner), owner, false);
@@ -123,6 +127,8 @@ class EquipmentRequirements {
     }
 
     validateLoadout(equipment, owner) {
+        if (Object.values(equipment).filter(isSacredRelic).length > 1)
+            return { ok:false, reason:this.deps.translate('프리셋에 성유물이 두 점 이상 있습니다. 한 점만 장착할 수 있습니다.') };
         const candidate = { ...owner, equipment }, currentItems = new Set(Object.values(owner.equipment)), view = { ...equipment };
         // Existing gear may maintain itself. New gear must have a valid sequential equip order.
         for (const [slot, item] of Object.entries(view)) if (item && !currentItems.has(item)) view[slot] = null;

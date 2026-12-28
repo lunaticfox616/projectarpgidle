@@ -1,6 +1,6 @@
 import { render } from './atlas-view-screen.mjs';
 import { dewToast } from './atlas-view-announcements.mjs';
-import { viewOpen, ledger, selectedMap, mapName, sortedStash, sumOf, tierCounts, nodeName, heldLate, stoneForNode, dewChoice } from './atlas-view-model.mjs';
+import { viewOpen, ledger, selectedMap, mapName, sortedStash, sumOf, tierCounts, nodeName, heldLate, stoneForNode, dewChoice, repeatPlan } from './atlas-view-model.mjs';
 
 export function openPanel(runtime) {
     if (!runtime.deps.document.getElementById('tab-map').classList.contains('active')) (0, runtime.deps.switchTab)('tab-map');
@@ -49,6 +49,14 @@ export function selectMap(runtime, uid, reveal = false) {
     pickMap(runtime, map);
     render(runtime);
     if (reveal) revealDevice(runtime);
+}
+
+export function prepareRepeat(runtime) {
+    const plan = repeatPlan(runtime);
+    if (!plan || plan.reason) return refresh(runtime);
+    runtime.state.useDew = false;
+    runtime.state.craftOpen = false;
+    selectNode(runtime, plan.id, true);
 }
 
 /** 지도석을 고른다. 고른 노드에 맞으면 노드는 그대로, 아니면 지도석이 갈 곳(js/atlas.js mapDestination)으로 옮긴다.

@@ -17,7 +17,7 @@ export function* clearFinishSeasonBossEncounter(env, zone) {
 export function* clearNoteRivalBladeKill(env, zone, firstRootBossClear) {
     env.deps.markLoopSpecialBossKill(zone.id);
     if (zone.journalId && firstRootBossClear && typeof env.deps.unlockJournalEntry === 'function') env.deps.unlockJournalEntry(zone.journalId);
-    if (zone.capstoneRival) return (yield { kind: 'finishSay', args: [env.deps._t('완성작이 무릎을 꿇었습니다. 고치 안에서 아홉 목소리가 울립니다.'), 'loot-unique'] });
+    if (zone.capstoneRival) return;
     let killedRivals = (env.owner.loopProgressCurrent && Array.isArray(env.owner.loopProgressCurrent.specialBosses)) ? env.owner.loopProgressCurrent.specialBosses : [];
     let remaining = env.deps.SEASON_BOSS_ZONES.filter(rival => rival.rivalBlade && !rival.capstoneRival && !killedRivals.includes(rival.id)).length;
     if (remaining > 0) (yield { kind: 'finishSay', args: [env.deps._t('버려진 낙과 격파! 이번 루프에 남은 낙과 {remaining}명', { remaining }), 'season-up'] });

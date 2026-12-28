@@ -1,4 +1,4 @@
-import { beginWorkspaceCraft, storedAffixBadge } from './equipment-affix-kind.mjs';
+import { beginWorkspaceCraft, storedAffixBadge, shownAffixes, workspaceAffixList } from './equipment-affix-kind.mjs';
 import { isJewel } from '../common/bag-item-shape.mjs';
 import { pickStock, openMaterials, refreshMaterials, wireMaterials } from './crafting-materials.mjs';
 import { defaultStoryKey, craftStory } from './story-gear-actions.mjs';
@@ -167,7 +167,7 @@ export function workspaceShowGoalDialog(ctx) {
     const acceptedSignature=signature(ctx), item=selected(ctx);
     ctx.state.goalDialog.innerHTML=`<header><strong class="cl-goal-match">${(0, ctx.deps._t)('목표 일치')}</strong>
             <h2 id="cl-goal-dialog-title" tabindex="-1">${esc(ctx, (0, ctx.deps.getItemDisplayName)(item))}</h2></header>
-            <ul class="cl-affixes just-crafted">${item.stats.map(ctx.handlers.workspaceAffixHtml).join('')}</ul>
+            <ul class="cl-affixes just-crafted">${workspaceAffixList(ctx,item)}</ul>
             <button type="button" disabled>${(0, ctx.deps._t)('확인했어요')}</button>`;
     const confirm=ctx.state.goalDialog.querySelector('button'), readyAt=ctx.deps.performance.now()+800;
     confirm.addEventListener('click',event=>{
@@ -337,7 +337,7 @@ export function workspaceChooseGoal(ctx, target) {
 export function workspaceChange(ctx, event) {
     if(ctx.state.busy)return;
     if(ctx.state.auto)workspaceStopAuto(ctx, '설정 변경으로 자동 사용을 멈췄어요.');
-    if(event.target.id==='cl-story-option') {
+    if(event.target.id==='cl-story-option' || event.target.id==='cl-offer-line') {
         ctx.state.storyChoice=event.target.value;
         workspaceRender(ctx);
         return;
@@ -415,7 +415,7 @@ export function workspaceShowChoice(ctx, pending) {
 
 export function workspaceChoiceHtml(ctx, option, index, source) {
     const item={...source,...option};
-    const lines=[...option.stats.map(stat=>`${storedAffixBadge(ctx.deps,item,stat)}${ctx.deps.statToneText.statLine(stat.id,`${stat.statName||(0, ctx.deps.getStatName)(stat.id)} +${workspaceAffixValue(ctx, stat,stat.val)}`)}${(0, ctx.deps.getItemAffixTierHtml)(stat)}`),
+    const lines=[...shownAffixes(ctx.deps,item,option.stats).map(stat=>`${storedAffixBadge(ctx.deps,item,stat)}${ctx.deps.statToneText.statLine(stat.id,`${stat.statName||(0, ctx.deps.getStatName)(stat.id)} +${workspaceAffixValue(ctx, stat,stat.val)}`)}${(0, ctx.deps.getItemAffixTierHtml)(stat)}`),
         ...(option.chaosInfusion?[storedAffixBadge(ctx.deps,item,option.chaosInfusion)+(0, ctx.deps._t)('혼돈 주입 {id} +{chaosInfusion}', { id: esc(ctx, (0, ctx.deps.getStatName)(option.chaosInfusion.id)), chaosInfusion: esc(ctx, workspaceAffixValue(ctx, option.chaosInfusion,option.chaosInfusion.val)) })]:[])];
     return `<section class="cl-choice"><h3>${(0, ctx.deps._t)('{value}번 결과', { value: index+1 })}</h3><ul>${lines.map(line=>`<li>${line}</li>`).join('')}</ul><button type="button" data-choice="${index}">${(0, ctx.deps._t)('이 결과로')}</button></section>`;
 }

@@ -42,7 +42,16 @@
 .equipment-just-equipped { animation: equipment-equipped-pulse 1s ease-out; }
 @keyframes equipment-equipped-pulse { from { box-shadow: inset 0 0 0 2px var(--color-accent-gold), 0 0 14px #c6a46580; } to { box-shadow: inset 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .equipment-just-equipped { animation: none; outline: 2px solid var(--color-accent-gold); } }
-.inventory-search-status { margin: 8px 0 0; color: var(--color-text-secondary); font-size: 11px; }
+.inventory-search-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+.inventory-search-status:not(:has(span:not([hidden]), button:not([hidden]))) { display: none; }
+.inventory-search-status > [role="status"] { min-width: 0; overflow-wrap: anywhere; }
 
 :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-triage-controls { grid-row: 1; justify-content: flex-start; gap: 5px; }
 :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-triage-copy strong { display: none; }
@@ -264,13 +273,13 @@
 :is(.equipment-grid-item, .equipment-grid-cursor-item, .salvage-recovery-art).rarity-unique { --item-rarity: #f26a2a; --rarity-fill: 42%; }
 :is(.equipment-grid-item, .equipment-grid-cursor-item, .salvage-recovery-art).rarity-normal { --item-rarity: #7d8996; --rarity-fill: 14%; }
 
-.equipment-grid-item.is-filter-muted {
+.equipment-grid-item.is-filter-muted:not(.selected) {
     opacity: .48;
     filter: grayscale(1) saturate(.08);
 }
 
-.equipment-grid-item.is-filter-muted:hover,
-.equipment-grid-item.is-filter-muted:focus-visible {
+.equipment-grid-item.is-filter-muted:not(.selected):hover,
+.equipment-grid-item.is-filter-muted:not(.selected):focus-visible {
     opacity: .62;
     filter: grayscale(.72) saturate(.35);
 }

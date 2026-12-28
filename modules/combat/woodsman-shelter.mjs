@@ -13,7 +13,7 @@ export function woodShelter(enemy, type, variant, all, box) {
             if (direction === 'west') return c.gx < rect.x0 && c.gy > rect.y0 && c.gy < rect.y1;
             return woodRayBlocked(origin, c, rect);
         });
-        return { direction, cells, origin: woodPoint(origin, box) };
+        return { kind:'cover', direction, cells, origin: woodPoint(origin, box) };
     }
 
 export function woodRayBlocked(from, to, rect) {

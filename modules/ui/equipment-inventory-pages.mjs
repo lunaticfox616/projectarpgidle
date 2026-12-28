@@ -2,6 +2,30 @@ import { cancelCarry } from './equipment-inventory-carry.mjs';
 import { setFocusedKey, getPageIndex, notify } from './equipment-inventory-model.mjs';
 import { getEquipmentBagFootprint } from '../domain/item-footprints.mjs';
 
+/** The tab switch queues a redraw. Resolve the item's location in that draw, never against the old page. */
+export function revealCraftItem(runtime) {
+    const d = runtime.deps, owner = d.game;
+    const item = d.getSelectedCraftItem({ includeJewel: true });
+    if (!item) return notify(runtime, d._t('선택한 아이템을 찾을 수 없습니다.'));
+    d.switchItemSubtab('item-tab-equip');
+    if (owner !== d.game || owner.itemSubtab !== 'item-tab-equip') return;
+    runtime.state.craftTarget = item;
+    d.updateStaticUI();
+}
+
+function locateCraftTarget(runtime, layout, rows) {
+    const item = runtime.state.craftTarget, d = runtime.deps;
+    runtime.state.craftTarget = null;
+    if (d.game.itemSubtab !== 'item-tab-equip') return;
+    const slot = Object.keys(d.game.equipment).find(key => d.game.equipment[key] === item);
+    const entry = slot ? null : layout.entries.find(row => row.item === item);
+    if (!slot && !entry) return notify(runtime, d._t('선택한 아이템을 찾을 수 없습니다.'));
+    if (entry) runtime.state.activePage = Math.floor(entry.row / layout.rowsPerPage);
+    setFocusedKey(runtime, entry ? entry.key : d.equipmentLoadoutRuntime.ensureItemIdentity(item));
+    runtime.state.focusedEquipmentSlot = slot || null;
+    if (entry && rows.some(row => row.item === item && !row.tagMatched)) runtime.state.revealedKey = entry.key;
+}
+
 export function setPage(runtime, pageIndex) {
     let layout = runtime.deps.equipmentInventoryGridRuntime.ensureState(runtime.deps.game);
     let nextPage = Math.max(0, Math.min(layout.pageCount - 1, Math.floor(Number(pageIndex) || 0)));
@@ -44,11 +68,17 @@ export function selectFirstFilterPage(runtime, filter) {
     setFocusedKey(runtime, null);
 }
 
-export function renderPageControls(runtime, layout, rows, filterKey) {
-    let search = getPageFilterSummary(runtime, layout, rows, filterKey);
+function pageForSelection(runtime, layout, rows, search) {
+    if (search.key !== runtime.state.lastPageFilterKey) runtime.state.revealedKey = null;
     if (!search.active) runtime.state.lastPageFilterKey = '';
     else selectFirstFilterPage(runtime, search);
-    let page = getPageIndex(runtime, layout.pageCount);
+    if (runtime.state.craftTarget) locateCraftTarget(runtime, layout, rows);
+    return getPageIndex(runtime, layout.pageCount);
+}
+
+export function renderPageControls(runtime, layout, rows, filterKey) {
+    const search = getPageFilterSummary(runtime, layout, rows, filterKey);
+    const page = pageForSelection(runtime, layout, rows, search);
     let root = runtime.deps.document.getElementById('ui-equipment-inventory-pages');
     let label = runtime.deps.document.getElementById('ui-inventory-page-label');
     let maxPages = typeof runtime.deps.EQUIPMENT_INVENTORY_MAX_PAGES === 'number' ? runtime.deps.EQUIPMENT_INVENTORY_MAX_PAGES : 12;
@@ -56,9 +86,11 @@ export function renderPageControls(runtime, layout, rows, filterKey) {
         ? (0, runtime.deps._t)('{unlockedPageCount}페이지, 최대 확장', { unlockedPageCount: layout.unlockedPageCount })
         : (0, runtime.deps._t)('{unlockedPageCount}페이지, 루프 진행으로 확장', { unlockedPageCount: layout.unlockedPageCount });
     const found = (0, runtime.deps._t)('필터에 맞는 장비');
-    if (search.active) pageLabel = (0, runtime.deps._t)('{found} {totalMatches}개, {matchingPages}페이지', { found, totalMatches: search.totalMatches, matchingPages: search.matchingPages });
+    if (search.active) pageLabel = search.totalMatches
+        ? (0, runtime.deps._t)('{found} {totalMatches}개, {matchingPages}페이지', { found, totalMatches: search.totalMatches, matchingPages: search.matchingPages })
+        : (0, runtime.deps._t)('표시할 장비가 없습니다.');
     if (label) {
-        label.textContent = pageLabel;
+        if (label.textContent !== pageLabel) label.textContent = pageLabel;
         label.hidden = !search.active;
     }
     renderTemporaryStorage(runtime);

@@ -1,4 +1,6 @@
+import { divineContact } from './divine-strikes.mjs';
 import { storyContact } from './story-actions.mjs';
+import { recordObserverStrike } from './sacred-battle.mjs';
 // Ordered combat stages. c is cast-local; h is contact-local; dependencies are explicit at the classic boundary.
 import { afterRelicHit } from './incident-after-hit.mjs';
 import { reactToContact } from './skill-reactions.mjs';
@@ -22,7 +24,12 @@ function dealContactDamage(c, h) {
         ? 0.20 * c.deps.getPreciseTalentRatio('hero3__assassin') : 0;
     h.normalDamage = h.moonShadowRatio > 0 ? Math.floor(h.dmg * (1 - h.moonShadowRatio)) : h.dmg;
     h.normalDamage += atlasContactDamage(c,h);
+    if(c.pStats.divine) {
+        h.fullAtContact=h.targetEnemy.hp===h.targetEnemy.maxHp;
+        h.directExcess=Math.max(0,h.normalDamage-c.deps.getEnemyLifeAndShield(h.targetEnemy));
+    }
     h.dealtToEnemy = c.deps.supports.dealHit(h.targetEnemy, c.pStats, h.normalDamage, c.skillName);
+    if (c.pStats.sacredRelic === 'veilaEye') recordObserverStrike(c, h);
 }
 
 function showConditionalFeedback(c, h) {
@@ -238,6 +245,7 @@ function resolveContactReactions(c,h) {
     dealContactDamage(c, h);
     if (!(h.dealtToEnemy>0)) return;
     storyContact(c,h);
+    if(c.pStats.divine)divineContact(c,h);
     if (actions?.strike) gearContact(c,h,actions.strike);
     if (actions) reactToContact(c,h);
     if (c.pStats.incidentRelics) afterRelicHit(c, h);

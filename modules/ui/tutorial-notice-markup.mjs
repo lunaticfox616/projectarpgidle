@@ -3,6 +3,7 @@ import { renderStoryTutorial } from './story-journal-markup.mjs';
 
 
 export function tutorialNoticeKind(runtime, notice) {
+    if (notice.key === 'woodsman_simulator_loop') return 'story';
     if (runtime.state.TUTORIAL_START_KEYS.has(notice.key)) return 'start';
     if (String(notice.key).startsWith('notice_')) return 'notice';
     return String(notice.key).startsWith('unlock_content_loop_') ? 'loop' : 'content';
@@ -31,7 +32,9 @@ export function tutorialBodyHtml(runtime, body, params) {
 }
 
 export function tutorialOpenLabel(runtime, notice) {
-    if (coachGuideFor(runtime, notice.key)) return (0, runtime.deps._t)('따라 해보기');
+    if (coachGuideFor(runtime, notice.key)) {
+        return runtime.state.TUTORIAL_GUIDED_CONTENT_KEYS.has(notice.key) ? runtime.deps._t('직접 심기') : runtime.deps._t('따라 해보기');
+    }
     if (notice.openLabel) return (0, runtime.deps._t)(notice.openLabel);
     const name = runtime.state.TUTORIAL_TAB_NAMES[notice.tabId];
     return name ? (0, runtime.deps._t)('{name} 열기', { name: (0, runtime.deps._t)(name) }) : (0, runtime.deps._t)('화면 열기');
@@ -89,12 +92,16 @@ export function renderTutorialStep(runtime) {
             if (typeof runtime.deps.queueImportantSave === 'function') (0, runtime.deps.queueImportantSave)(0);
         });
     }
-    const hasShortcut = !!runtime.deps.activeTutorial.tabId || !!runtime.deps.activeTutorial.subtabId;
+    renderTutorialActions(runtime, notice);
+}
+
+function renderTutorialActions(runtime, notice) {
+    const hasShortcut = !!notice.tabId || !!notice.subtabId;
     const openButton = runtime.deps.document.getElementById('tutorial-open-btn');
     const dismissButton = runtime.deps.document.getElementById('tutorial-dismiss-btn');
     openButton.style.display = hasShortcut ? 'inline-block' : 'none';
-    openButton.innerHTML = `<span class="px-center">${(0, runtime.deps.escapeHTML)(tutorialOpenLabel(runtime, runtime.deps.activeTutorial))}</span>`;
-    dismissButton.innerText = (0, runtime.deps._t)('확인');
+    openButton.innerHTML = `<span class="px-center">${(0, runtime.deps.escapeHTML)(tutorialOpenLabel(runtime, notice))}</span>`;
+    dismissButton.innerText = entrySeeds(runtime, notice).length ? runtime.deps._t('자동으로 심기') : runtime.deps._t('확인');
 }
 
 /** 설정으로 가는 길: 휴대폰은 하단 "전체" 서랍, PC는 HUD의 "기타" 목록. */
@@ -102,11 +109,25 @@ export function settingsMenuPath(runtime) {
     return (0, runtime.deps._t)((0, runtime.deps.isMobilePrimaryNavigationEnabled)() ? '전체 → 설정' : '기타 → 설정');
 }
 
+function entrySeeds(runtime, notice) {
+    if (!runtime.state.TUTORIAL_GUIDED_CONTENT_KEYS.has(notice.key) || runtime.deps.contentProgression.opening.applies(runtime.deps.game)) return [];
+    return runtime.deps.stumpBox.storedStarters(runtime.deps.game);
+}
+
+function boxOpening(runtime, notice, text) {
+    const { stumpBox, escapeHTML, _t, uiDisplay } = runtime.deps;
+    const seeds = entrySeeds(runtime, notice).map(item =>
+        `<img width="24" height="24" src="${escapeHTML(stumpBox.iconPath(item))}" alt="${escapeHTML(_t(stumpBox.label(item)))}">`).join('');
+    const motion = uiDisplay.reducedEffects() ? '' : ' opens';
+    return `<div class="tutorial-stump-gift"><div class="tutorial-stump-lid${motion}">${seeds}</div><div>${text}</div></div>`;
+}
+
 export function coachNoticeBody(runtime, notice, controls) {
     const journey = runtime.deps.contentUnlockUi.journeyForNotice(notice);
     const body = runtime.deps.EXPLORATION_REGIONS.guides[journey] ? runtime.deps.contentUnlockUi.journeyNotice(journey)
         : notice.key === 'tutorial_first_passive' ? runtime.state.coachGuides.unlock_char.body : notice.body;
-    return tutorialQuoteHtml(runtime, notice.quote) + tutorialBodyHtml(runtime, body, notice.bodyParams) + controls.trim();
+    const text = tutorialQuoteHtml(runtime, notice.quote) + tutorialBodyHtml(runtime, body, notice.bodyParams);
+    return (runtime.state.TUTORIAL_GUIDED_CONTENT_KEYS.has(notice.key) ? boxOpening(runtime, notice, text) : text) + controls.trim();
 }
 
 export function coachGuideFor(runtime, key) {

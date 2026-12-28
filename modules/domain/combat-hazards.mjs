@@ -1,12 +1,14 @@
 import { advanceHuntFields, huntFieldDamage, huntFieldName } from './hunt-fields.mjs';
 import { activeAtlasRun, advanceAtlasCooldown } from '../common/atlas-hunt.mjs';
 // Current owner and explicit service ports are supplied per call; no game or restored queues are captured.
-/** Existing automatic escape is limited to trial traps and final-boss combos; ordinary warnings only gate the approach. */
-function stateIsApexFight(c) { return c.owner.enemies.some(enemy => enemy.hp > 0 && enemy.patternMode === 'apex'); }
+// Boss telegraphs and arena hazards never steer auto combat. Keep the trial's persistent terrain rule outside boss fights.
+function stateHasLivingBoss(c) { return c.owner.enemies.some(enemy => enemy.isBoss && enemy.hp > 0); }
 
 /** Lasting ground (lava, frost, corrosion, shock): a soft danger. The hero walks around it when it can and fights in it when it must
  * (2026-10-18: as a hard danger a melee hero kept 0-16% of its damage against the final bosses). */
-function stateGroundHazardCells(c) { return (c.deps.trialHazardRuntime.ground || []).flatMap(ground => ground.cells); }
+function stateGroundHazardCells(c) {
+    return stateHasLivingBoss(c) ? [] : (c.deps.trialHazardRuntime.ground || []).flatMap(ground => ground.cells);
+}
 
 /** The trap's name in the log and the defeat line: a trial's '시련 함정', or the zone's own (the atlas late arenas' '바닥 함정'). */
 function stateTrialTrapName(zone) { return zone.trapName || '시련 함정'; }
@@ -82,13 +84,13 @@ function stateIsPlayerInsideCombatHazard(c, hazard) {
 }
 
 function stateIsTrialHazardPositionHeld(c) {
-    let hazard = c.deps.trialHazardRuntime.active;
+    const hazard = stateHasLivingBoss(c) ? null : c.deps.trialHazardRuntime.active;
     return !!(hazard && hazard.shouldAvoid && c.deps.getCombatTime() < hazard.impactAt && !stateIsPlayerInsideCombatHazard(c, hazard));
 }
 
-/** Advance one shared escape timer for all warning cells; never move twice in a combat tick. */
-function stateUpdateCombatHazardEscape(c, hazard, pStats, now, reason = '함정 회피') {
-    if (!hazard.shouldAvoid || !stateIsPlayerInsideCombatHazard(c, hazard)) return false;
+/** Only persistent terrain in ordinary rooms can trigger an automatic step. */
+function stateUpdateCombatHazardEscape(c, hazard, pStats, now) {
+    if (!hazard?.shouldAvoid || !stateIsPlayerInsideCombatHazard(c, hazard)) return false;
     if (c.deps.hasPlayerChannelBreakingAilment()) return true;
     // 공격 후딜이 끝나야 피한다(2026-10-17 사용자 "자동 회피는 경직을 무시하면 안되는거 아니야?"). 그동안 공격도 쉰다.
     if (c.deps.isPlayerAttackRecovering(now)) return true;
@@ -96,26 +98,11 @@ function stateUpdateCombatHazardEscape(c, hazard, pStats, now, reason = '함정 
     let interval = c.deps.COMBAT_GRID_CONFIG.playerMoveIntervalSec * (100 / moveSpeed);
     let result = c.deps.advanceGridHazardEscape(c.owner.gridPlayer, hazard.cells, 0.1, interval);
     if (result.blocked || !result.moved) return true;
-    c.deps.cancelCombatChannel(reason);
+    c.deps.cancelCombatChannel('함정 회피');
     let attackDelayMs = c.deps.getTacticalMoveAttackDelayMs(moveSpeed);
     c.deps.combatTacticsRuntime.attackDelayUntil = Math.max(c.deps.combatTacticsRuntime.attackDelayUntil, now + attackDelayMs);
     c.deps.addBattleFx('playerMobility', { fromCell: result.from, toCell: result.to, duration: 240 });
     return true;
-}
-
-/** Ordinary warnings forbid entry, not all walking. Do not escape an occupied warning or retreat to find a way around it. */
-function stateBossWarningApproach(c, warned) {
-    if (!warned.length || !c.deps.hasGridCell(c.owner.gridPlayer)) return { hold: false, block: [] };
-    const keys = new Set(warned.map(cell => c.deps.gridCellKey(cell.gx, cell.gy)));
-    return { hold: c.deps.isGridUnitInCellSet(c.owner.gridPlayer, keys), block: warned };
-}
-
-function stateHardHazardCells(c) {
-    let cells = [];
-    if (c.deps.trialHazardRuntime.active && c.deps.trialHazardRuntime.active.shouldAvoid) cells.push(...c.deps.trialHazardRuntime.active.cells);
-    // 최종 보스의 연계는 이동 룬이 없어도 걸어서 대응한다. 기존 공격 후딜과 실제 이동 속도는 지킨다.
-    if (stateIsApexFight(c)) cells.push(...c.deps.getBossWarningCells(c.owner, c.deps.pendingEnemyCombatAttacks));
-    return cells;
 }
 
 function stateUpdateCombatHazardEvasion(c, pStats) {
@@ -123,12 +110,12 @@ function stateUpdateCombatHazardEvasion(c, pStats) {
     stateApplyTrialTrapTick(c, pStats, true);
     if (c.owner.season>=10) advanceHuntFields(c.owner,c.deps.getCombatTime(),field=>applyHuntDamage(c,pStats,field));
     if (c.owner.playerHp <= 0) return { avoiding: false, holdPosition: false };
-    const cells = stateHardHazardCells(c), warned = c.deps.getBossWarningCells(c.owner, c.deps.pendingEnemyCombatAttacks);
-    const approach = stateIsApexFight(c) ? { hold: warned.length > 0, block: [] } : stateBossWarningApproach(c, warned);
-    let holdPosition = approach.hold || stateIsTrialHazardPositionHeld(c);
-    let avoiding = stateUpdateCombatHazardEscape(c, { cells, shouldAvoid: true }, pStats, c.deps.getCombatTime(), '위험 범위 회피');
-    let frozen = c.owner.playerAilments.some(ail => ail.type === 'freeze' && ail.time > 0);
-    return { avoiding: avoiding || frozen, holdPosition, warning: warned.length > 0, avoidCells: { hard: cells.concat(approach.block), soft: stateGroundHazardCells(c), warned: approach.block } };
+    const trap = stateHasLivingBoss(c) ? null : c.deps.trialHazardRuntime.active;
+    const hard = trap?.shouldAvoid ? trap.cells : [];
+    const avoiding = stateUpdateCombatHazardEscape(c, trap, pStats, c.deps.getCombatTime());
+    const frozen = c.owner.playerAilments.some(ail => ail.type === 'freeze' && ail.time > 0);
+    return { avoiding: avoiding || frozen, holdPosition: stateIsTrialHazardPositionHeld(c),
+        avoidCells: { hard, soft: stateGroundHazardCells(c) } };
 }
 
 function recordHuntContact(run,kind,lost,now) {
@@ -292,12 +279,10 @@ export function createCombatHazards(deps) {
         buildTrialHazardCells: (owner, zone, origin, sequence) => stateBuildTrialHazardCells({owner, deps}, zone, origin, sequence),
         createTrialHazard: (owner, zone, now) => stateCreateTrialHazard({owner, deps}, zone, now),
         isTrialHazardPositionHeld: (owner) => stateIsTrialHazardPositionHeld({owner, deps}),
-        bossWarningApproach: (owner, warned) => stateBossWarningApproach({owner, deps}, warned),
         updateCombatHazardEvasion: (owner, pStats) => stateUpdateCombatHazardEvasion({owner, deps}, pStats),
         dealTrialTrapDamage: (owner, zone, pStats, hazard, trapDamage) => stateDealTrialTrapDamage({owner, deps}, zone, pStats, hazard, trapDamage),
         resolveTrialHazardImpact: (owner, zone, pStats, hazard, now) => stateResolveTrialHazardImpact({owner, deps}, zone, pStats, hazard, now),
         applyTrialTrapTick: (owner, pStats, deferEscape) => stateApplyTrialTrapTick({owner, deps}, pStats, deferEscape),
-        isApexFight: (owner) => stateIsApexFight({owner, deps}),
         groundHazardCells: (owner) => stateGroundHazardCells({owner, deps}),
     });
 }

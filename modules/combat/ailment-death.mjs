@@ -1,8 +1,10 @@
 import { hitBurstFlameDecayOnDeath } from '../combat/flame-decay.mjs';
 import { hitCloneEnemyAilmentForSpread, hitMergeEnemyAilment } from '../combat/ailment-spread.mjs';
+import { offeringOnDeath } from './divine-ailments.mjs';
 
 /** What a death passes on: the ct3 keystone spread and the region lines (poison, shock and ignite spread, ice shards). */
 export function* hitApplyAilmentEffectsOnDeath(env, enemy, pStats) {
+    if(pStats?.divine)yield* offeringOnDeath(env,enemy,pStats);
     (yield* hitBurstFlameDecayOnDeath(env, enemy, pStats));
     (yield* hitSpreadCatalystAilmentsOnDeath(env, enemy, pStats));
     env.deps.regionAffixEffects.onEnemyDeath(enemy, pStats);

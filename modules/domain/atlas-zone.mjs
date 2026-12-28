@@ -35,7 +35,7 @@ function expeditionZone(env, base, type, state) {
     const bloom=graft && doubleBloom(state.atlas.run,site);
     const name=crown || bloom ? passageName(state.atlas.run,site,rule.name) : rule.name;
     return { ...base, name, pocket: type, graft, crown, bloom, expeditionRegion: region, atlasKind: 'expedition',
-        bossName: captain, bossVisualId: body, atlasStages: null, memoryTier: 0,
+        bossName: captain, bossVisualId: body, atlasStages: null, atlasApostle: null, memoryTier: 0,
         atlasEncounters: [], atlasCleared: [], trialHazard: null,
         exploration: { style: 'act', act: base.exploration.act, seed: base.exploration.seed + '/' + type,
             chain: atlasExpeditions[type].length, bossStages: type === 'convergence' ? 3 : 1, pocket: type } };

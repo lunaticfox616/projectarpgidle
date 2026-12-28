@@ -1,6 +1,7 @@
 // Pictures of the loop cinematic. Loading starts when the loop card shows (or at the latest when the reset runs); a picture that
 // has not arrived is skipped by the scenes, never waited for.
 import { regionUrl, ACT1_REGION } from './loop-cinematic-snapshot.mjs';
+import { MOBILE_ROOT_DIR, mobileRootRevision, stageArtMode } from '../common/stage-art-scale.mjs';
 
 export const BACKDROPS = Object.freeze({ A: 'assets/ui/loop-pixel-abyss.webp', B: 'assets/ui/loop-pixel-rewind.webp' });
 
@@ -27,17 +28,15 @@ export class LoopCinematicAssets {
         return img && img.complete && img.naturalWidth > 0 ? img : null;
     }
 
-    act1Parts() {
-        const biome = this.deps.STAGE_SCENES?.biomes?.root;
-        return biome ? { biome, base: this.deps.STAGE_SCENES.path + biome.dir, query: '?v=' + this.deps.STAGE_SCENES.version } : null;
-    }
-
     loadAct1() {
-        const parts = this.act1Parts();
-        if (!parts) return;
-        this.load('act1:far', parts.base + parts.biome.far.file + parts.query);
-        this.load('act1:back', parts.base + parts.biome.back.file + parts.query);
-        this.load('act1:floor', parts.base + parts.biome.floor.files[0] + parts.query);
+        const { STAGE_SCENES: art, window } = this.deps;
+        const biome = art?.biomes?.root;
+        if (!biome) return;
+        const small = stageArtMode(window.location, window.URLSearchParams, window.document.documentElement.dataset.stageArt) === 'mobile-pixellab';
+        const dir = art.path + (small ? MOBILE_ROOT_DIR : biome.dir);
+        const picture = file => dir + file + '?v=' + art.version + (small ? mobileRootRevision(file) : '');
+        this.load('act1:far', picture(biome.far.rooms.entry));
+        this.load('act1:floor', picture(biome.floor.files[0]));
     }
 
     loadRegion(id) {
@@ -64,12 +63,12 @@ export class LoopCinematicAssets {
 
     hero(sheet) { return sheet ? this.ready('hero:' + sheet.key) : null; }
 
-    /** Act 1's set as one picture (far backdrop, rear strip, floor at the stage's own placing around the ground line). */
+    /** Keep the shaft of light clear at the centre of the well where the core lands. */
     act1() {
         if (this.act1Canvas) return this.act1Canvas;
-        const parts = this.act1Parts(), far = this.ready('act1:far'), back = this.ready('act1:back'), floor = this.ready('act1:floor');
-        if (!parts || !far || !back || !floor) return null;
-        const b = parts.biome, ground = 364, canvas = this.deps.document.createElement('canvas');
+        const far = this.ready('act1:far'), floor = this.ready('act1:floor');
+        if (!far || !floor) return null;
+        const b = this.deps.STAGE_SCENES.biomes.root, ground = 364, canvas = this.deps.document.createElement('canvas');
         canvas.width = b.far.width;
         canvas.height = ground + b.floor.top + b.floor.height;
         const ctx = canvas.getContext('2d');
@@ -77,8 +76,7 @@ export class LoopCinematicAssets {
         ctx.fillStyle = b.sky;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(far, 0, ground + b.far.bottom + 1 - b.far.height);
-        for (let x = b.back.shift - 1; x < canvas.width; x += b.back.width) ctx.drawImage(back, x, ground + b.back.bottom - b.back.height);
-        ctx.drawImage(floor, 0, ground + b.floor.top);
+        ctx.drawImage(floor, 0, ground);
         canvas.groundY = ground;
         this.act1Canvas = canvas;
         return canvas;

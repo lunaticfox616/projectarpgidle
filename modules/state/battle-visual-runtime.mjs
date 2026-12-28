@@ -20,6 +20,9 @@ export function createBattleVisualState() {
         lastNow: 0,
         visualNow: 0,
         lastWallNow: 0,
+        // Only the visible battlefield's finishing shot. Neither value belongs to a save or an offline replay.
+        storyVictory: false,
+        pendingLevel: null,
         frameTimeEma: 16.7,
         vfxDensity: 1,
         hitStopRemainingMs: 0,

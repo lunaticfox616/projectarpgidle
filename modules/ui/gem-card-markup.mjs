@@ -1,3 +1,4 @@
+import { runeName } from './rune-name.mjs';
 import { GEM_TYPE_LABELS } from '../data/gem-presentation.mjs';
 import { listenView, releaseViewTarget } from './view-events.mjs';
 import { getSummonSkillCount } from './../domain/gem-loadout-state.mjs';
@@ -117,7 +118,7 @@ function runeCardFace(runtime, name, highlightedName, art, { kind, reason }) {
     const panel = kind === 'support' ? 'support-board-detail' : 'ui-skill-board';
     const description = reason ? ` aria-description="${deps.escapeHTML(reason)}"` : '';
     return `<button type="button" class="rune-card-pick" data-${kind}-rune-pick aria-controls="${panel}" aria-pressed="false" aria-label="${deps.escapeHTML(label)}"${description}>${art}</button>
-        <button type="button" class="gem-tile-name rune-card-detail" data-${kind}-rune-detail aria-label="${deps.escapeHTML(deps._t('룬 상세') + ', ' + label)}">${highlightedName}</button>`;
+        <button type="button" class="gem-tile-name rune-card-detail" data-${kind}-rune-detail aria-label="${deps.escapeHTML(deps._t('룬 상세') + ', ' + label)}">${runeName(deps, name, kind === 'support', highlightedName)}</button>`;
 }
 
 export function renderAttackGemCard(runtime, name, highlightedName, stats) {
@@ -183,7 +184,7 @@ export function renderGemEnhanceTargetCard(runtime, name, selected, stats) {
     let info = (0, runtime.deps.getUiGemPresentation)(name, false, stats);
     let meta = getGemCardMeta(runtime, def);
     let enhanceCount = (0, runtime.deps.getSkyEnhancementForSkill)(name).length;
-    return `<button class="gem-target-card element-${meta.className} ${selected ? 'selected' : ''}" onclick="selectGemEnhanceTargetSkill('${name}')">${renderSkillGemArt(runtime, name, 'gem-target-icon')}<span><strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(name))}</strong><small>Lv.${(0, runtime.deps.formatValue)('', info.totalLevel)}, 퀄리티 ${rec.quality || 0}%, 각인 ${enhanceCount}/${rec.skyEnhanceCap || 1}${runtime.deps.gemDropRewards.spareCount(runtime.deps.game, name) ? (0, runtime.deps._t)(', 여분 {spareCount}개', { spareCount: runtime.deps.gemDropRewards.spareCount(runtime.deps.game, name) }) : ''}</small></span>${selected ? (0, runtime.deps._t)('<b>선택</b>') : ''}</button>`;
+    return `<button class="gem-target-card element-${meta.className} ${selected ? 'selected' : ''}" onclick="selectGemEnhanceTargetSkill('${name}')">${renderSkillGemArt(runtime, name, 'gem-target-icon')}<span><strong>${runeName(runtime.deps, name)}</strong><small>Lv.${(0, runtime.deps.formatValue)('', info.totalLevel)}, 퀄리티 ${rec.quality || 0}%, 각인 ${enhanceCount}/${rec.skyEnhanceCap || 1}${runtime.deps.gemDropRewards.spareCount(runtime.deps.game, name) ? (0, runtime.deps._t)(', 여분 {spareCount}개', { spareCount: runtime.deps.gemDropRewards.spareCount(runtime.deps.game, name) }) : ''}</small></span>${selected ? (0, runtime.deps._t)('<b>선택</b>') : ''}</button>`;
 }
 
 export function renderGemResourceStrip(runtime, activeGem, condensedPower) {

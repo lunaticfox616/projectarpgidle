@@ -27,7 +27,7 @@ export function* loopFlowFinishWoodsmanEntrance(env, owner) {
     owner.encounterIndex = 0;
     owner.enemies = [];
     owner.inEncounter = true;
-    (yield { kind: 'loopLog', args: [env.deps._t('☠️ 하늘이 갈라지고 도끼날의 그림자가 전장을 뒤덮습니다.'), 'loot-unique'] });
+    (yield { kind: 'loopLog', args: [env.deps._t('☠️ 하늘이 갈라지고 도끼날의 그림자가 전장을 뒤덮습니다.'), 'loot-unique', {noToast:true}] });
     // 방 단위 무대: 입구와 나무꾼의 방, 두 칸의 투기장을 연다. 저주는 나무꾼이 깨어날 때 걸린다(beginRoomBossRules).
     if (env.deps.getZoneExplorationPlan(zone)) env.deps.startEncounterRun();
     else {
@@ -61,7 +61,6 @@ export function* loopFlowEnterOutsideChaos(env, owner) {
     owner.woodsmanEntrancePending = true;
     env.deps.resetWoodsmanCurse();
     env.deps.prepareActExplorationArrival(); // 방 단위 무대: 기다리는 몇 초 동안 투기장의 입구에 서 있다
-    (yield { kind: 'loopLog', args: [env.deps._t('☠️ 금단의 경계 너머로 발을 들였습니다. 혼돈이 몇 초간 숨을 고릅니다.'), 'loot-unique'] });
     (yield { kind: 'loopRefresh', args: [] });
 }
 

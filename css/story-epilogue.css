@@ -1,0 +1,247 @@
+/* The notice and the unlocked reader use the same stage and the same clock.
+   Keep their own close button, focus handling and save/notice lifecycle. */
+@layer overrides {
+:root body #journal-reader.is-epilogue,
+:root body #tutorial-overlay.is-story-scene.is-epilogue {
+    box-sizing:border-box;
+    position:fixed;
+    inset:0;
+    width:calc(100vw / var(--scale-display-factor,1));
+    height:calc(100dvh / var(--scale-display-factor,1));
+    max-width:none;
+    max-height:none;
+    padding:0;
+    margin:0;
+    border:0;
+    background:radial-gradient(ellipse at center,#1d1711 0%,#0c0a0a 75%);
+    border-radius:0;
+    color:var(--color-text);
+    overflow:auto;
+}
+:root body #journal-reader.is-epilogue::backdrop { background:#0c0a0a; }
+:root body #tutorial-overlay.is-story-scene.is-epilogue .tutorial-card,
+#journal-reader.is-epilogue .epilogue {
+    box-sizing:border-box;
+    width:min(100%,1200px);
+    height:100%;
+    min-height:280px;
+    max-width:none;
+    max-height:none;
+    margin:auto;
+    padding:max(10px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom));
+    display:grid;
+    grid-template:44px minmax(0,1fr) 44px / repeat(2,minmax(0,1fr));
+    gap:10px;
+    align-items:center;
+    text-align:center;
+    border:0;
+    border-image:none;
+    background:none;
+    box-shadow:none;
+    overflow:visible;
+    container-type:inline-size;
+}
+:root body #tutorial-overlay.is-epilogue .tutorial-kicker { display:none; }
+:root body #tutorial-overlay.is-epilogue :is(.tutorial-body,.tutorial-actions,.epilogue) { display:contents; }
+:root body #tutorial-overlay.is-epilogue .tutorial-title,
+:root body #journal-reader.is-epilogue h2 {
+    grid-area:1/1/2/3;
+    justify-self:start;
+    margin:0;
+    padding:0;
+    border:0;
+    font:16px/1.4 var(--font-title);
+    color:var(--color-accent-gold);
+    letter-spacing:.06em;
+}
+:root body #tutorial-overlay.is-epilogue .tutorial-title { margin-left:4%; }
+:root body #tutorial-overlay.is-epilogue #tutorial-journal-preference {
+    grid-area:1/1/2/3;
+    justify-self:end;
+    margin:0 4% 0 0;
+    max-width:55%;
+    min-height:44px;
+    color:var(--color-text-secondary);
+}
+:root body #journal-reader.is-epilogue .journal-reader-head {
+    position:absolute;
+    inset:max(10px,env(safe-area-inset-top)) 4% auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0;
+    margin:0;
+    background:none;
+    border:none;
+}
+:root body #journal-reader.is-epilogue .journal-reader-pages {
+    display:block;
+    height:100%;
+    max-height:none;
+    padding:0;
+    margin:0;
+    overflow:visible;
+    background:none;
+}
+:root body :is(#tutorial-overlay, #journal-reader).is-epilogue button {
+    min-width:76px;
+    min-height:44px;
+    padding:2px 12px;
+    color:var(--color-text);
+    font:14px/1.4 var(--font-body);
+    box-shadow:none;
+    border:1px solid var(--color-line-strong);
+    border-radius:3px;
+    background:#171211;
+}
+:root body :is(#tutorial-overlay, #journal-reader).is-epilogue button:is(:hover,:focus-visible) {
+    color:var(--color-accent-gold);
+    border-color:currentColor;
+}
+/* The picture and its caption share a page. Keep controls in the same row on both screens. */
+.epilogue-page {
+    grid-area:2/1/3/3;
+    height:100%;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:safe center;
+    align-items:safe center;
+    gap:clamp(10px,3vh,32px);
+    white-space:normal;
+    overflow:auto;
+}
+.epilogue-stage {
+    position:relative;
+    width:100%;
+    height:min(100cqw,600px);
+    min-height:104px;
+    overflow:hidden;
+    isolation:isolate;
+    container-type:size;
+}
+.epilogue-cut {
+    position:absolute;
+    inset:0;
+    margin:auto;
+    width:min(100cqw,100cqh);
+    height:min(100cqw,100cqh);
+    overflow:hidden;
+    opacity:0;
+}
+.epilogue-stage .epilogue-cut img {
+    display:block;
+    position:absolute;
+    inset:0 auto auto 0;
+    width:200%;
+    max-width:none;
+    height:200%;
+    max-height:none;
+    margin:0;
+    border:0;
+    image-rendering:auto;
+}
+.epilogue-stage :is(.is-seed,.is-return) img { left:-100%; }
+.epilogue-stage :is(.is-well,.is-return) img { top:-100%; }
+.epilogue .is-return { opacity:1; }
+.epilogue-words {
+    display:grid;
+    min-height:4.7em;
+    place-items:center;
+    box-sizing:border-box;
+    width:min(95%,840px);
+    margin:0;
+    flex:none;
+    color:var(--color-text);
+    font:18px/1.75 var(--font-body);
+    text-wrap:balance;
+    word-break:keep-all;
+    overflow-wrap:anywhere;
+}
+.epilogue .epilogue-words p { grid-area:1/1; margin:0; color:inherit; }
+.epilogue-tools { grid-area:3/1/4/3; display:flex; justify-content:center; gap:10px; }
+.epilogue-tools button[hidden], .epilogue.no-art .epilogue-stage { display:none; }
+.epilogue:not(.is-running):not(.is-read) .epilogue-page { visibility:hidden; }
+:root body #tutorial-overlay.is-epilogue #tutorial-dismiss-btn {
+    grid-area:3/2;
+    justify-self:start;
+    border-color:var(--color-accent-gold);
+    color:var(--color-accent-gold);
+}
+#tutorial-overlay.is-epilogue .epilogue-tools { grid-column:1; justify-content:end; }
+:root body #tutorial-overlay.is-epilogue:has(.epilogue:not(.is-read)) #tutorial-dismiss-btn { display:none; }
+#tutorial-overlay.is-epilogue:has(.epilogue:not(.is-read)) .epilogue-tools { grid-column:1/-1; justify-content:center; }
+.epilogue.is-read:not(.is-final) .epilogue-words { display:block; font-size:15px; }
+.epilogue.is-final .epilogue-words p:not(:last-child) { display:none; }
+.epilogue.is-read:not(.is-final) .epilogue-words p + p { margin-top:.32em; }
+.epilogue .epilogue-words p:last-child { color:var(--color-accent-gold); }
+.epilogue.is-running .epilogue-cut { animation:epilogue-cut 4.2s ease both; }
+.epilogue.is-running .is-seed { animation-delay:3.65s; animation-duration:5.3s; }
+.epilogue.is-running .is-well { animation-delay:8.4s; }
+.epilogue.is-running .is-return { animation:epilogue-arrival 1.2s 12.1s ease both; }
+.epilogue.is-running .epilogue-words p { animation:epilogue-line 3.65s ease both; }
+.epilogue.is-running .epilogue-words p:nth-child(2) { animation-delay:3.65s; animation-duration:4.75s; }
+.epilogue.is-running .epilogue-words p:nth-child(3) { animation-delay:8.4s; }
+.epilogue.is-running .epilogue-words p:last-child { animation:epilogue-last 3.6s 12.4s ease both; }
+.epilogue .epilogue-cut::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    mix-blend-mode:screen;
+}
+.epilogue.is-running .is-branch::after {
+    background:linear-gradient(115deg,transparent 34%,#ffd995a6 50%,transparent 68%);
+    animation:epilogue-sun 3.6s ease-out both;
+}
+.epilogue.is-running .is-seed::after {
+    background:radial-gradient(circle at 49% 41%,#fff9cc 0%,#ffcb56a6 6%,transparent 21%);
+    animation:epilogue-sap 4.7s 3.7s ease-in both;
+}
+.epilogue.is-running .is-well::after {
+    background:radial-gradient(circle at 48% 24%,#fffbe1 2%,#ffd064ba 7%,transparent 47%);
+    animation:epilogue-well 3.8s 8.4s ease-out both;
+}
+.epilogue.is-running .is-return::after {
+    background:radial-gradient(circle at 56% 43%,#fffbea 0%,#ffe7968a 2%,transparent 10%);
+    animation:epilogue-last 2.5s 13.4s ease-in-out both;
+}
+.epilogue.is-running.is-paused .epilogue-cut, .epilogue.is-running.is-paused .epilogue-cut::after,
+.epilogue.is-running.is-paused .epilogue-words p { animation-play-state:paused; }
+@keyframes epilogue-cut {
+    0%,100% { opacity:0; }
+    14%,83% { opacity:1; }
+}
+@keyframes epilogue-arrival {
+    from { opacity:0; clip-path:inset(0 5% 0 5%); }
+    to { opacity:1; clip-path:inset(0); }
+}
+@keyframes epilogue-sun {
+    from { transform:translateX(85%); }
+    to { transform:translateX(-80%); }
+}
+@keyframes epilogue-sap {
+    0%,60% { opacity:0; }
+    79% { opacity:1; transform:translateY(0); }
+    100% { opacity:0; transform:translateY(40%); }
+}
+@keyframes epilogue-well { from { opacity:1; } to { opacity:0; } }
+@keyframes epilogue-line {
+    0%, 100% { opacity:0; }
+    15%, 85% { opacity:1; }
+}
+@keyframes epilogue-last {
+    0% { opacity:0; }
+    22%, 100% { opacity:1; }
+}
+@media (max-width:600px), (max-height:550px) {
+    .epilogue .epilogue-words { font-size:15px; line-height:1.6; }
+    .epilogue-page { gap:12px; }
+}
+@media (min-aspect-ratio:3/2) and (max-height:550px) {
+    .epilogue-page { flex-direction:row; }
+    .epilogue-stage { width:48%; height:100%; }
+    .epilogue-words { width:46%; }
+    .epilogue .epilogue-words p { max-width:100%; }
+}
+}

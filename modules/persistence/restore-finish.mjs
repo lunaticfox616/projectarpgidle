@@ -1,4 +1,4 @@
-import { stripBossPatternRuntime } from './saved-woodsman.mjs';
+import { stripBossPatternRuntime, restoreWoodsmanDuel } from './saved-woodsman.mjs';
 import { stripRemovedGrowthBoard, stripRemovedFlasks, stripRemovedStarWedges, stripRetiredSpores, stripRemovedAuxSystems, normalizeContentProgressionSave } from './saved-retired-systems.mjs';
 import { migrateRetiredWoodMonsters, migrateRetiredRealmMonsters, migrateRetiredWispMonsters, migrateRetiredForestMonsters } from './saved-monster-identity.mjs';
 import { reconcileUniqueEquipmentSave, normalizeStoredEquipmentSave, normalizeEquipmentCraftChoiceSave } from './saved-equipment.mjs';
@@ -11,6 +11,7 @@ export function restoreRetiredSystems(deps, context) {
     [context.merged.enemies, ...explorationPacks.map(pack => pack?.waiting)].filter(Array.isArray).flat()
         .forEach(enemy => { if (enemy) { delete enemy.isBountyTarget; delete enemy.bountyId; } });
     [context.merged.enemies, ...explorationPacks.map(pack => pack?.waiting)].filter(Array.isArray).flat().forEach(((...args) => stripBossPatternRuntime(deps, ...args)));
+    restoreWoodsmanDuel(deps, context.merged);
     stripRemovedGrowthBoard(context.merged);
     stripRemovedFlasks(context.merged);
     stripRemovedStarWedges(context.merged);

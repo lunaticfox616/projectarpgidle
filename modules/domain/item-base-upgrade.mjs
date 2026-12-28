@@ -40,7 +40,7 @@ export function itemFlowGetBaseUpgradeRefusal(item, currentBase = null) {
     if (item.locked) return '장비 잠금을 먼저 해제하세요.';
     if (currentBase && currentBase.realmBase) return '계 전용 베이스 장비는 베이스 업그레이드로 변경할 수 없습니다.';
     if (item.hallReplica) return '전당 소장품은 원본 상태를 보존하므로 제작할 수 없습니다.';
-    return item.corrupted ? '타락한 아이템은 더 이상 제작할 수 없습니다.' : '';
+    return item.corrupted ? '타락한 장비는 베이스를 변경할 수 없습니다.' : '';
 }
 
 export function itemFlowGetBaseUpgradeShortfall(env, owner, cost) {

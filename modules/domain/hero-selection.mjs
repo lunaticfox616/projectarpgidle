@@ -1,4 +1,5 @@
 import { isHeroSkinUnlocked } from '../data/hero-skin-unlocks.mjs';
+import { initializeHeroVitals } from './hero-vitals.mjs';
 
 /** Saved class/appearance rules. The caller owns passive refunds, rendering and persistence. */
 export function createHeroSelectionRules(defs) {
@@ -13,10 +14,7 @@ export function createHeroSelectionRules(defs) {
         cosmetic: (owner, id) => heroSelectionCosmetic(defs, owner, id),
         mode: (owner, value) => heroSelectionMode(defs, owner, value),
         markInitialized: owner => { owner.heroSelectionInitialized = true; },
-        initialize: (owner, stats, hpCap) => {
-            owner.playerHp = hpCap;
-            owner.playerEnergyShield = stats.energyShield;
-        }
+        initialize: initializeHeroVitals
     });
 }
 

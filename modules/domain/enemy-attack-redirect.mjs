@@ -1,6 +1,8 @@
 /** Redirect only life damage absorbed by living guards, with per-guard rounding and roster order. */
 export function redirectEnemyHit(c, e, h) {
     h.remaining = h.dmg;
+    // The wearer already carries all summon damage. Sending a share back to a guard would make a loop.
+    if (c.pStats.sacredRelic === 'motherEmbrace') return;
     h.guardRedirectPct = c.deps.getSummonRedirectPct(c.pStats);
     h.soulbinderShare = c.deps.hasKeystone('sb2');
     h.closestSummon = h.soulbinderShare ? c.deps.engagement.getClosestLivingSummonToPlayer(c.owner) : null;

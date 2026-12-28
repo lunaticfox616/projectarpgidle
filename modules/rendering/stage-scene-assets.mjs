@@ -1,3 +1,5 @@
+import { WellLight, wellWall, wellOrigin } from './first-well.mjs';
+import { MOBILE_ROOT_DIR, mobileRootRevision } from '../common/stage-art-scale.mjs';
 /** 무대 조각 묶음으로 방을 조립한다 (2026-10-11 사용자가 이미지 생성으로 만들어 온 "뿌리 성소 무대 조각", 2026-10-30 PixelLab Pro로 다시 그린
  * 액트 1: 먼 배경, 뒤쪽 띠, 바닥 세 가지, 바닥 양옆의 수액 계단, 보스 방의 구조물). 던파의 무대처럼 층과 조각을 겹친다. 규격과 놓는 규칙은
  * data/stage-view.js STAGE_SCENES에 있고, 그 묶음을 만든 쪽의 조립 화면을 따른다.
@@ -13,7 +15,6 @@
  */
 import { stageFloorBounds } from './stage-floor-bounds.mjs';
 
-const MOBILE_ROOT_DIR = 'root-end-16/';
 const MOBILE_TERRACES = ['terrace-left.png', 'terrace-right.png'];
 const ACT_ONE_RIM_FILE = 'act-01-rim.png';
 const ACT_ONE_CONTACT_FILE = 'act-01-contact.png';
@@ -31,12 +32,8 @@ const ACT_ONE_DETAILS = Object.freeze({
 const MOBILE_ROOT_EARTH = '#4d3f35';
 const MOBILE_ROOT_SKY = '#302a33';
 const MOBILE_ROOT_PASSAGE_OPACITY = .86;
-const MOBILE_ROOT_REVISIONS = {
-    'backdrop.png': '-native-pro2', 'backdrop-elite.png': '-native-pro2', 'backdrop-boss.png': '-native-pro2',
-    'floor-a.png': '-native-pro2', 'floor-b.png': '-native-pro2', 'floor-c.png': '-native-pro2'
-};
 const MOBILE_ROOT_FILES = new Set([
-    'backdrop.png', 'backdrop-elite.png', 'backdrop-boss.png',
+    'backdrop.png', 'backdrop-well.png', 'backdrop-elite.png', 'backdrop-boss.png',
     'floor-a.png', 'floor-b.png', 'floor-c.png', ...MOBILE_TERRACES
 ]);
 
@@ -54,7 +51,9 @@ class StageSceneAssets {
         this.filesOf = (kit, mobileRoot) => [kit.far.file, ...Object.values(kit.far.rooms), ...kit.floor.files,
             ...(mobileRoot ? MOBILE_TERRACES : kit.terraces.sides.flatMap(side => this.terraceFiles(kit, side))),
             ...(mobileRoot ? [ACT_ONE_RIM_FILE, ACT_ONE_CONTACT_FILE] : [kit.back.file, ...Object.keys(kit.pieces).map(name => name + '.png')])];
-        this.farFile = (kit, room) => (kit.far.rooms && kit.far.rooms[room.role]) || kit.far.file;
+        this.farFile = (kit, room, map) => room.role === 'entry' && map.act !== 1
+            ? kit.far.file : kit.far.rooms[room.role] || kit.far.file;
+        this.well = new WellLight(deps);
         this.regionState = map => (typeof this.deps.stageRegion === 'object' ? this.deps.stageRegion.status(map) : null);
         this.pending = map => !this.ready(map);
     }
@@ -86,7 +85,7 @@ class StageSceneAssets {
         if (file === ACT_ONE_FLOOR_ATLAS) return stageFloorBounds.floorAtlasRevision;
         if (file === ACT_ONE_WHOLE_FLOOR) return stageFloorBounds.wholeFloorRevision;
         if (dir === 'regions/mobile/') return ACT_ONE_DETAILS[file];
-        return dir === MOBILE_ROOT_DIR ? MOBILE_ROOT_REVISIONS[file] ?? '-pro4' : '';
+        return dir === MOBILE_ROOT_DIR ? mobileRootRevision(file) : '';
     }
 
     picture(kit, file, mobileRoot = false) {
@@ -152,12 +151,22 @@ class StageSceneAssets {
             if (this.fits.size) this.fits.clear();
             return this.deps.stageRegion.drawFar(ctx, view, p, area, terrainZone);
         }
-        const kit = this.kitOf(view.map), far = kit.far, dot = p.tileW / this.WIDE, w = this.deps.stageDots.span(far.width * dot), h = this.deps.stageDots.span(far.height * dot);
-        const y = Math.round(p.mapY + view.room.y0 * p.tileH + far.bottom * dot - h);
+        return this.drawStrip(ctx, view, p, area);
+    }
+
+    drawStrip(ctx, view, p, area) {
+        const kit = this.kitOf(view.map), far = kit.far, dot = p.tileW / this.WIDE;
+        const well = view.room.role === 'entry' && view.map.act === 1;
+        const bottom = p.mapY + view.room.y0 * p.tileH + far.bottom * dot;
+        // Keep the root canopy over the wider establishing shot. Only the scenery above the floor is cropped.
+        const scale = well ? wellWall(far, bottom, area.width, dot) : p.rescue ? Math.max(dot, bottom / far.height) : dot;
+        const w = this.deps.stageDots.span(far.width * scale), h = this.deps.stageDots.span(far.height * scale);
+        const y = Math.round(bottom - h);
         const centre = p.mapX + (view.room.x0 + view.room.x1 + 1) * p.tileW / 2;
-        const origin = (area.width - w) / 2 + (centre - area.width / 2) * far.parallax + far.shift * dot;
+        const origin = well ? wellOrigin(area.width, w, centre, far.parallax)
+            : (area.width - w) / 2 + (centre - area.width / 2) * far.parallax + far.shift * dot;
         const offset = ((origin % w) + w) % w;
-        const mobileRoot = this.usesMobileRoot(view.map), image = this.fitted(kit, this.farFile(kit, view.room), dot, mobileRoot);
+        const mobileRoot = this.usesMobileRoot(view.map), image = this.fitted(kit, this.farFile(kit, view.room, view.map), scale, mobileRoot);
         const earth = mobileRoot ? MOBILE_ROOT_EARTH : kit.fill, sky = mobileRoot ? MOBILE_ROOT_SKY : kit.sky;
         ctx.fillStyle = earth;
         ctx.fillRect(0, 0, area.width, area.height);
@@ -320,7 +329,7 @@ class StageSceneAssets {
         if (mode !== 'scene') return [];
         const kit = this.kitOf(map);
         const names = this.piecesOf(map, room, kit).filter(piece => piece.size).map(piece => piece.name);
-        return [this.farFile(kit, room)].concat(names.map(name => name + '.png'))
+        return [this.farFile(kit, room, map)].concat(names.map(name => name + '.png'))
             .map(file => () => this.fitted(kit, file, dot, this.usesMobileRoot(map)));
     }
 
@@ -331,7 +340,7 @@ export function createStageSceneAssets(deps) {
     const assets = new StageSceneAssets(deps);
     return Object.freeze({
         ready: assets.ready.bind(assets), pending: assets.pending, usesFiniteTerrain: assets.usesFiniteTerrain.bind(assets),
-        coverTile: assets.coverTile.bind(assets), drawFar: assets.drawFar.bind(assets),
+        coverTile: assets.coverTile.bind(assets), drawFar: assets.drawFar.bind(assets), drawWell: assets.well.draw.bind(assets.well),
         paintRoom: assets.paintRoom.bind(assets), fitJobs: assets.sceneFitJobs.bind(assets), floorArtVersion: assets.floorArtVersion.bind(assets),
         kitOf: assets.kitOf.bind(assets), picture: assets.picture.bind(assets),
         fitted: assets.fitted.bind(assets), piecesOf: assets.piecesOf.bind(assets),

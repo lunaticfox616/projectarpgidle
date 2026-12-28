@@ -5,6 +5,7 @@ const playerGuideUi = createPlayerGuideView({
     get document() { return document; },
     get writeHtmlIfChanged() { return writeHtmlIfChanged; },
     get contentProgression() { return contentProgression; },
+    get ORB_DB() { return ORB_DB; },
     get game() { return window.GameModules.state.game; },
     set game(value) { window.GameModules.state.game = value; },
     get createClassStarterWeapon() { return createClassStarterWeapon; },

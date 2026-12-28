@@ -12,7 +12,7 @@ export function render(runtime) {
     runtime.deps.document.getElementById('loop-decision-overlay').classList.toggle('active', decision);
     if (!ready && !decision) { runtime.state.renderedKey = ''; runtime.state.dismissedReadyLoop = 0; return; }
     const preservation = firstPreservationHtml(runtime);
-    const key = `${runtime.deps.game.season}:${ready}:${decision}:${unlockRewardText(runtime)}:${(0, runtime.deps.getHeldGearLoopBlockReason)()}:${runtime.deps.game.settings.autoLoop}:${runtime.deps.game.settings.autoLoopClass}:${runtime.deps.worldTreeBark.barkPoints(runtime.deps.game).free}:${preservation}`;
+    const key = `${runtime.deps.game.season}:${ready}:${decision}:${unlockRewardText(runtime)}:${(0, runtime.deps.getHeldGearLoopBlockReason)()}:${runtime.deps.game.settings.autoLoop}:${runtime.deps.game.settings.autoLoopClass}:${runtime.deps.worldTreeBark.barkPoints(runtime.deps.game).free}:${preservation}:${runtime.deps.game.journalEntries.length}:${runtime.deps.game.atlas.unlocked}`;
     if (key === runtime.state.renderedKey) return;
     // A new loop's summary starts at its top: shown again, the cards came back at the last loop's scroll spot.
     if (!runtime.state.renderedKey.startsWith(`${runtime.deps.game.season}:`)) runtime.deps.document.querySelectorAll('#loop-ready-overlay .tutorial-card, #loop-decision-overlay .tutorial-card').forEach(card => card.scrollTo(0, 0));

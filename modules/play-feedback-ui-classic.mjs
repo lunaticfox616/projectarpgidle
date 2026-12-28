@@ -70,6 +70,7 @@ const reward = new ActRewardView({
     get tutorialActionUi() { return typeof tutorialActionUi === 'undefined' ? undefined : tutorialActionUi; },
     get uiDisplay() { return uiDisplay; },
     get director() { return stageDirector; },
+    get actTitleCard() { return actTitleCard; },
 });
 
 window.GameModules.playFeedback = { death, reward, dispose() { death.dispose(); reward.dispose(); } };

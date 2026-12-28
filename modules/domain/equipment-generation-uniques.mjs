@@ -1,4 +1,5 @@
 import { gearMaybeApplyExceptionalBase } from './equipment-generation-bases.mjs';
+import { conflictingRelic, isSacredRelic } from '../data/sacred-relics.mjs';
 
 /** The values a unique's stat line (data min~max, or base) can roll: tenths for tenth stats, otherwise whole numbers rounded down
  * (data 30.7~34.9 rolls 30~34). Cards that show a unique before it exists (black market, unique codex) show this range.
@@ -44,7 +45,10 @@ export function gearUniqueDropRegionMatches(dropOnly, zone) {
  * 장비 칸과 가방 칸이 어긋났다(2026-10-20 검토: 착용한 허리띠가 방패가 됐다). */
 export function gearGetFairyRingUniquePools(env, item, zone, owner) {
     const tier = Math.max(1, Math.floor(item.hiddenTier || item.itemTier || 1));
-    const fits = unique => unique.slots.includes(item.slot) && gearUniqueDropsInZone(env, unique, zone, owner) && env.deps.uniqueMeetsTier(unique, tier);
+    const worn = Object.keys(owner.equipment).find(slot => owner.equipment[slot] === item);
+    const blocked = worn && conflictingRelic(owner.equipment, worn);
+    const fits = unique => unique.slots.includes(item.slot) && gearUniqueDropsInZone(env, unique, zone, owner)
+        && env.deps.uniqueMeetsTier(unique, tier) && !(blocked && isSacredRelic({ ...unique, rarity:'unique' }));
     return { tier, chase: env.deps.UNIQUE_DB.filter(unique => unique.ultraRare && fits(unique)), normal: env.deps.UNIQUE_DB.filter(unique => !unique.ultraRare && fits(unique)) };
 }
 

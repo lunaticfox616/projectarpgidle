@@ -22,32 +22,31 @@ const STORY = 'data/story-journal.js', MAPS = 'data/maps.js', BIBLE = 'docs/stor
 const PARSE = Object.freeze({ ecmaVersion: 'latest', sourceType: 'script', range: true, loc: true, comment: true });
 // 화면 대사 한 줄: PC 띠 한 줄, 말풍선은 19자마다 접는다(js/canvas-act-title-card.js). 넘으면 경고만 한다.
 const SCREEN_MAX = 50;
-const SCREEN_FIELDS = new Set(['wakeLine', 'spotLine', 'eliteLine', 'bossLines', 'bark', 'loopBark', 'classBarks', 'classReplies', 'intro', 'half', 'defeat', 'quote']);
+const SCREEN_FIELDS = new Set(['wakeLine', 'spotLine', 'eliteLine', 'bossLines', 'bark', 'loopBark', 'classBarks', 'classReplies', 'intro', 'half', 'defeat', 'quote',
+    'firstReturn', 'firstReturnCall', 'greeting', 'returnGreeting', 'ascent', 'farewell', 'returnReply', 'lateRescue', 'caption', 'lines', 'line']);
 // 직업 id로 나뉜 대사: 열쇠가 직업 id가 아니면 그 줄은 게임에 나오지 않는다.
-const CLASS_KEYED = new Set(['classBarks', 'classReplies']);
+const CLASS_KEYED = [['npc', 'classBarks'], ['npc', 'classReplies'], ['npc', 'firstReturnCall'], ['boss', 'returnReply']];
 const BANNED = /[·・—―]/u;
 const HANGUL = /[가-힣]/u;
 const SCENE_TABLES = ['SUPPLIED_STORY_SCENES', 'STORY_BRIDGE_SCENES'];
 const OTHER_TABLES = ['STORY_JOURNAL_SCENES', 'STORY_QUOTE_PLACEMENT', 'STORY_SCENE_QUOTES'];
 // 게임이 읽는 칸(js/canvas-act-title-card.js, js/content-progression-ui.js, js/loop-ui.js, js/loop-cinematic-ui.js). 장면 표는 id와 순서만 본다.
 const FIELDS = Object.freeze({
-    STORY_CLASS_ORIGINS: ['label', 'wakeLine', 'spotLine', 'eliteLine', 'bossLines'],
+    STORY_CLASS_ORIGINS: ['label', 'exileNo', 'crime', 'wakeLine', 'spotLine', 'eliteLine', 'bossLines'],
     STORY_ACT_ENCOUNTERS: ['npc', 'stele', 'boss'], STORY_TRIAL_ENCOUNTERS: ['npc', 'stele', 'boss'],
-    STORY_ENDGAME_ENCOUNTERS: ['intro', 'half', 'defeat'], STORY_LOOP_MILESTONES: ['narration', 'speaker', 'quote'],
-    STORY_NPCS: ['id', 'name', 'title', 'dialogues'],
+    STORY_ENDGAME_ENCOUNTERS: ['intro', 'half', 'defeat', 'caption'], STORY_LOOP_MILESTONES: ['narration', 'speaker', 'quote'],
+    STORY_NPCS: ['id', 'name', 'title', 'dialogues', 'greeting', 'returnGreeting'],
     STORY_LOOP_CINEMATIC: ['speaker', 'lines', 'line'], // voice: speaker and its lines in order; unlock: an NPC id and its one line
-    npc: ['name', 'bark', 'loopBark', 'classBarks', 'classReplies', 'tone'], stele: ['title', 'bark', 'afterClear'], boss: ['intro', 'half', 'defeat']
+    npc: ['name', 'bark', 'lateRescue', 'loopBark', 'classBarks', 'classReplies', 'tone', 'firstReturn', 'firstReturnCall'],
+    stele: ['title', 'bark', 'afterClear'], boss: ['intro', 'half', 'defeat', 'caption', 'ascent', 'farewell', 'returnReply']
 });
 // 게임이 읽지 않아 옮길 때 빼는 표와 칸.
 const DROP = Object.freeze({
     tables: [],
-    STORY_CLASS_ORIGINS: ['crime'], // 추방 죄목: 직업 선택 창은 초상과 이름만 둔다(2026-10-15)
     STORY_ENDGAME_ENCOUNTERS: ['name'], // 띠의 화자는 그 싸움의 보스 이름
     npc: ['bubble'], stele: ['bubble'],
     boss: ['immortalRevive', 'rootBridge', 'handGap'] // 연출 스위치: 그리는 코드가 없다
 });
-// 지역 id가 아닌 열쇠는 옮길 때 지역 id로 바꾼다.
-const RENAME = Object.freeze({ STORY_ENDGAME_ENCOUNTERS: Object.freeze({ woodsman: 'outside_chaos_woodsman' }) });
 const KNOWN_TABLES = new Set([...SCENE_TABLES, ...OTHER_TABLES, ...Object.keys(FIELDS).filter(name => name.startsWith('STORY_'))]);
 // 옮긴 파일의 설명 주석(묶음의 주석은 모두 빼고 이것을 붙인다).
 const COMMENTS = Object.freeze({
@@ -62,19 +61,18 @@ const COMMENTS = Object.freeze({
     STORY_QUOTE_PLACEMENT: ['The spoken lines of each journal entry (data/maps.js JOURNAL_DB) stay with the scene where they are said, before it',
         '(verdicts, last words) or after it (reflections).'],
     STORY_CLASS_ORIGINS: ["Spoken by the hero: wakeLine on getting up in act 1's entry room, spotLine on seeing Haken struck in the room behind",
-        "its door (loop 1), eliteLine at the loop's first opened boss gate, bossLines[act] after the act boss falls."],
+        "its door, bossLines[act] after the act boss falls. The film that follows is shared."],
     STORY_NPCS: ["The story's five NPCs (docs/story-bible.md section 4): id (also the stage art's id, data/stage-view.js STAGE_NPC_ART), name as",
         'the encounters write it, title, and dialogues: the keywords of its window (js/content-progression-ui.js openNpc), each the NPC',
         "alone speaking (line), shown once the hero has reached act reqAct and loop reqLoop (both optional). Each keeps the unlocks whose",
         'loop lines it speaks (STORY_LOOP_MILESTONES speaker): its window sells those buyable now (즉시 해금), and its shop (js/npc-shop.js) one kind of ware.'],
     STORY_ACT_ENCOUNTERS: ['Room-stage lines per act (key: STORY_ACTS order; STORY_TRIAL_ENCOUNTERS below has the same shape per trial zone id): npc on',
         'entering the entry room (loopBark from loop 2 on), stele in a side room (afterClear: after the ending instead), boss intro once the final boss is up,',
-        'half at 55% life, defeat when the map is cleared. Each line 50 characters at most (one line of the band on PC).'],
+        'half at 50% life, defeat when the map is cleared. Each line 50 characters at most (one line of the band on PC).'],
     STORY_ENDGAME_ENCOUNTERS: ["The boss lines of the endgame fights, spoken like an act boss's (key: zone id; an atlas map's apex boss by its",
         'atlasStages id).'],
     STORY_LOOP_MILESTONES: ['One per unlock (data/content-progression.js CONTENT_UNLOCK_CATALOG id); default closes the loop result.'],
-    STORY_LOOP_CINEMATIC: ['The loop transition cinematic (js/loop-cinematic-ui.js): voice is the voice over the abyss on the first loop (four lines in order,',
-        'speaker shown as the subtitle tag), unlock the one line over the unlock step (speaker: a STORY_NPCS id, its portrait and name).']
+    STORY_LOOP_CINEMATIC: ['Four captions precede the rewind. The journal ends with a fifth line after waking in the well.']
 });
 
 function read(file) {
@@ -164,8 +162,9 @@ function gameIds() {
         STORY_CLASS_ORIGINS: matches(block(file('data/passives.js'), 'PLAYER_CLASS_DEFS'), /\n {4}([a-z]+): \{/g),
         STORY_ACT_ENCOUNTERS: matches(block(maps, 'STORY_ACTS'), /\border: (\d+)/g),
         STORY_TRIAL_ENCOUNTERS: matches(block(maps, 'TRIAL_ZONES'), zoneId),
-        STORY_ENDGAME_ENCOUNTERS: [...matches(maps, zoneId), ...matches(file('data/atlas-endgame.js'), zoneId),
-            ...matches(file('modules/data/world-progression-definitions.mjs'), /_ZONE_ID = '([a-z0-9_]+)'/g)],
+        // The regular four-pinnacle visit and an incomplete chart each have a separate Observer scene.
+        STORY_ENDGAME_ENCOUNTERS: [...matches(maps, zoneId), ...matches(file('data/atlas-endgame.js'), /["']?\bid["']?:\s*["']([a-z0-9_]+)["']/g), 'observer_unfinished',
+            'observer_boundary', ...matches(file('modules/data/world-progression-definitions.mjs'), /_ZONE_ID = '([a-z0-9_]+)'/g)],
         STORY_LOOP_MILESTONES: [...matches(file('data/content-progression.js'), /\{"id":"([^"]+)"/g), 'default']
     };
 }
@@ -179,21 +178,35 @@ function makeReport() {
     report.drop = what => report.dropped.set(what, (report.dropped.get(what) || 0) + 1);
     return report;
 }
-const keyOf = (table, key) => (RENAME[table] && RENAME[table][key]) || key;
-/** Lines split by class (an NPC's classBarks, the hero's classReplies) under class ids only. */
+/** The first return needs a line for each class. Optional NPC variants may still cover only some classes. */
 function checkClassLines(story, classes, report) {
     for (const table of ['STORY_ACT_ENCOUNTERS', 'STORY_TRIAL_ENCOUNTERS']) {
         for (const [key, entry] of Object.entries(story.tables[table] || {})) {
-            for (const field of CLASS_KEYED) {
-                const strange = Object.keys((entry.npc || {})[field] || {}).filter(id => !classes.includes(id));
-                if (strange.length) report.error(`${table}.${key}.npc.${field}: 직업 id가 아닌 열쇠 ${strange.join(', ')}`);
+            for (const [part, field] of CLASS_KEYED) {
+                const lines = entry[part]?.[field];
+                const where = `${table}.${key}.${part}.${field}`;
+                const strange = Object.keys(lines || {}).filter(id => !classes.includes(id));
+                if (strange.length) report.error(`${where}: 직업 id가 아닌 열쇠 ${strange.join(', ')}`);
+                if (table !== 'STORY_ACT_ENCOUNTERS' || !['1.classBarks', '3.firstReturnCall', '5.returnReply'].includes(`${key}.${field}`)) continue;
+                const missing = classes.filter(id => typeof lines?.[id] !== 'string' || !lines[id].trim());
+                if (missing.length) report.error(`${where}: 직업 대사 누락 ${missing.join(', ')}`);
             }
         }
     }
 }
 function checkKeys(story, ids, report) {
+    const content = new Set(ids.STORY_LOOP_MILESTONES.filter(id => id !== 'default'));
+    for (const [name, npc] of Object.entries(story.tables.STORY_NPCS || {})) {
+        if (!Array.isArray(npc.dialogues)) continue;
+        for (const row of npc.dialogues) {
+            if (row.requires === undefined) continue;
+            if (!Array.isArray(row.requires) || !row.requires.length || row.requires.some(id => !content.has(id))) {
+                report.error(`STORY_NPCS.${name}: ${row.topic} 대화의 requires에는 해금 항목 id가 필요합니다`);
+            }
+        }
+    }
     for (const [table, known] of Object.entries(ids)) {
-        const keys = Object.keys(story.tables[table] || {}).map(key => keyOf(table, key));
+        const keys = Object.keys(story.tables[table] || {});
         const strange = keys.filter(key => !known.includes(key));
         if (!story.tables[table]) report.warn(`${table} 표가 없다`);
         if (strange.length) report.error(`${table}: 게임에 없는 열쇠 ${strange.join(', ')}`);
@@ -212,7 +225,7 @@ function checkNarration(where, value, report) {
     if (!Array.isArray(lines) || lines.some(line => typeof line !== 'string' || /[<>]/.test(line))) report.error(`${where}: 해설은 글 줄만(<br> 외 마크업 없이)`);
 }
 // NPC 창의 키워드 대화(js/content-progression-ui.js npcTopics): 키워드 이름, NPC 혼자 하는 말, 열리는 액트와 루프(없으면 처음부터).
-const DIALOGUE_FIELDS = new Set(['topic', 'line', 'reqAct', 'reqLoop']);
+const DIALOGUE_FIELDS = new Set(['topic', 'label', 'line', 'reqAct', 'reqLoop', 'reqJournal', 'requires']);
 const wholeFrom = (value, low) => value === undefined || (Number.isInteger(value) && value >= low);
 function checkDialogues(where, value, report) {
     if (!Array.isArray(value) || !value.length) { report.error(`${where}: 키워드 대화는 목록이어야 한다`); return; }
@@ -223,6 +236,8 @@ function checkDialogues(where, value, report) {
         if (typeof row.topic !== 'string' || !row.topic.trim() || topics.has(row.topic)) report.error(`${at}: 키워드가 없거나 겹친다`);
         if (typeof row.line !== 'string' || !HANGUL.test(row.line)) report.error(`${at}: 대사가 없다`);
         if (!wholeFrom(row.reqAct, 1) || row.reqAct > 10 || !wholeFrom(row.reqLoop, 1)) report.error(`${at}: reqAct는 1~10, reqLoop는 1 이상의 정수`);
+        if (row.label !== undefined && (typeof row.label !== 'string' || !row.label.trim())) report.error(`${at}: 대화 주제 표시명이 비었습니다`);
+        if (row.reqJournal !== undefined && !/^act_(?:[1-9]|10)$/.test(row.reqJournal)) report.error(`${at}: reqJournal에 액트 저널 id가 필요합니다`);
         topics.add(row.topic);
     });
 }
@@ -348,8 +363,6 @@ function entryEdits(table, object, edits) {
 }
 function tableEdits(story, table, edits) {
     for (const row of unwrap(story.decls[table].declarations[0].init).properties) {
-        const key = keyName(row), renamed = keyOf(table, key);
-        if (renamed !== key) edits.push({ start: row.key.range[0], end: row.key.range[1], text: /^[A-Za-z_$][\w$]*$/.test(renamed) ? renamed : quote(renamed) });
         entryEdits(table, unwrap(row.value), edits);
     }
 }

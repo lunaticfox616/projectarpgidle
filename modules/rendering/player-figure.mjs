@@ -1,3 +1,4 @@
+import { farewellPose } from './parting-hand.mjs';
 import { clampNumber } from '../common/numbers.mjs';
 import { usesHeldWeaponTrail } from './stage-weapon-trail-owner.mjs';
 import { MOBILE_HERO_ART_DOT } from '../common/stage-art-scale.mjs';
@@ -65,6 +66,13 @@ class PlayerFigureRenderer {
         return air.sky * ((position.y - top) / dot + 170);
     }
 
+    // The 16px portrait is much shorter than the original. Keep the larger sprite clear of adjacent tiles.
+    heroDrawTile({tileW,bossCloseup}) {
+        if (!bossCloseup) return tileW;
+        const size = this.deps.actors.mobileArt ? Math.min(46, tileW * 2.65) : Math.min(32, tileW * 1.3);
+        return Math.max(tileW, size);
+    }
+
     /** The stage hero: timing from the battle effects; spells play the cast clips, a thrown flask the throw. */
     drawStagePlayerBody(ctx, state, position) {
         const motion = state.motionState, stance = this.getStageHeroStance();
@@ -75,13 +83,14 @@ class PlayerFigureRenderer {
         const facing = motion.facingDirection || motion.attackDirection || 'east', timing = this.collectHanaPlayerMotion(motion, state.now);
         if (timing.attack) timing.attack = { ...timing.attack, direction: facing };
         try {
-            return this.drawStageHeroAloft(ctx, position, state.gridProj.tileW, y => this.deps.actors.drawPlayer(ctx, position.x, y, {
-                ...timing, ...this.getStageHeroSwingLook(timing, stance), classId: this.deps.appearance(), stance, tile: state.gridProj.tileW,
+            const tile = this.heroDrawTile(state.gridProj);
+            return this.drawStageHeroAloft(ctx, position, tile, y => this.deps.actors.drawPlayer(ctx, position.x, y, {
+                ...timing, ...this.getStageHeroSwingLook(timing, stance), classId: this.deps.appearance(), stance, tile,
                 volleyLaunches: this.volleyLaunches(stance, timing.attack, state.now),
                 facing, skinId: this.deps.skin?.(),
                 moving: motion.advanceBlend > 0.08, moveDirection: motion.moveDirection,
                 weaponCombat: state.enemyCount > 0 && this.deps.combatRunning(),
-                alpha: getBattleActorDrawAlpha(ctx, 1)
+                alpha: getBattleActorDrawAlpha(ctx, 1), ...farewellPose(state, position)
             }, state.now));
         } finally { ctx.battleActorAlpha = previous; }
     }

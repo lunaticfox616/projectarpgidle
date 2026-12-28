@@ -7,10 +7,9 @@ export function atlasLateBossBoost(env, run) {
     return apostle ? { hp: env.E.blight.hpMul, damage: env.E.blight.damageMul } : { hp: 1, damage: 1 };
 }
 
-export function atlasLateStageName(env, row, stage, echoes) {
-    if (!Number.isInteger(stage.echo)) return stage.name;
-    const echo = echoes[stage.echo];
-    return echo ? env.deps._t('엮인 메아리: {echo}', { echo: echo[0] }) : env.deps._t('엮인 메아리: {name}', { name: row.stages[0].name });
+// Echoes and transformations borrow attacks and artwork, not the name on the life bar.
+export function atlasLifeName(row) {
+    return `👿 ${row.stages[0].name}`;
 }
 
 /** Zone fields an apostle map or a late fight adds (names, art, stage table, floor hazard). */
@@ -20,8 +19,7 @@ export function atlasLateZoneExtras(env, run, node) {
     if (node.kind === 'map' && apostle) return { bossName: apostle.name, bossAct: apostle.bossAct, bossVisualId: null, atlasApostle: apostle.id };
     const row = atlasLateDef(env, node.id);
     if (!row) return {};
-    const echoes = extra.echoes || [], names = row.stages.map(stage => atlasLateStageName(env, row, stage, echoes));
-    const out = { bossName: names[0], bossStageNames: names, atlasStages: row.id, atlasEchoes: echoes };
+    const out = { bossName: row.stages[0].name, atlasStages: row.id, atlasEchoes: extra.echoes || [] };
     // 투기장의 장판: 시련 함정 양식으로 예고한 뒤 그 원소의 지대로 남는다(js/combat-enemy-turn.js resolveTrialHazardImpact, COMBAT_GRID_CONFIG.ground).
     const arena = env.E.arenas[node.id];
     if (arena) Object.assign(out, { trialHazard: { ...env.E.arenaHazard, persistent: true },
@@ -45,21 +43,28 @@ export function atlasLateStageBodyRow(env, row, echo, body) {
     return Number.isInteger(body.bossAct) && body.bossAct !== row.bossAct ? {} : row;
 }
 
-/** A late fight's stage body (js/combat-encounters.js createActExplorationPack): its own name, art and special attack; echoes are weaker copies. */
+/** A late fight's stage body (js/combat-encounters.js createActExplorationPack): its own name, art and special attack; echoes borrow a picture without replacing the life pool. */
 export function atlasLateTuneStage(env, enemy, zone, stage) {
+    const apostle = env.APOSTLES.get(zone.atlasApostle);
+    if (apostle && enemy.isBoss) return Object.assign(enemy, {
+        patternMode: 'apex', apexMechanic: apostle.mechanic, atlasApostle: apostle.id
+    });
+    return tuneLateBody(env, enemy, zone, stage);
+}
+
+function tuneLateBody(env, enemy, zone, stage) {
     const row = atlasLateDef(env, zone.atlasStages), body = row && row.stages[stage];
     if (!body) return enemy;
-    // An echo stage stays an echo (weaker, tinted) even when fewer bosses were witnessed than it has echoes (it copies the weaver then).
+    // An echo stage stays an echo (tinted) even when fewer bosses were witnessed than it has echoes (it copies the weaver then).
     const isEcho = Number.isInteger(body.echo), echo = isEcho ? (zone.atlasEchoes || [])[body.echo] : null;
     const art = echo ? echo[1] : (Number.isInteger(body.bossAct) ? body.bossAct : row.bossAct);
-    enemy.name = `👿 ${zone.bossStageNames[stage]}`;
+    enemy.name = atlasLifeName(row);
     atlasLateApplyStageBody(env, enemy, body.bodyVisual ? body : atlasLateStageBodyRow(env, row, echo, body), art);
     enemy.bossVisualTint = isEcho ? 200 : null;
     enemy.patternMode = 'apex';
     enemy.apexMechanic = body.mechanic;
     enemy.atlasPhase = stage;
     enemy.atlasPhaseCount = row.stages.length;
-    if (isEcho) { enemy.maxHp = Math.max(1, Math.floor(enemy.maxHp * env.E.witness.echoHpMul)); enemy.hp = enemy.maxHp; }
     return enemy;
 }
 
@@ -77,7 +82,7 @@ export function atlasLatePatternState(env, mechanicId, attackNumber, graft) {
 }
 
 function atlasCastPlan(env,mechanicId,rule,n,special) {
-    return { mode: mechanicId, patternMode: 'apex', label: rule.name,
+    return { mode: mechanicId, patternMode: 'apex', label: rule.name, castIndex: Math.floor((n - 1) / rule.every),
         damageMul: special ? rule.damageMul : 1, isSpecial: special, attackNumber: n,
         telegraphKind: rule.telegraph, warningMs: env.deps.COMBAT_GRID_CONFIG.bossPatternWarningMs, recoveryMs: 0,
         ...atlasLateComboState(env, mechanicId, rule, n, special) };
@@ -87,6 +92,7 @@ export function atlasLateComboState(env, id, rule, n, special) {
     const sequence = env.E.sequences[id];
     if (!sequence || !special) return {};
     const step = (Math.floor(n / rule.every) - 1 + 3) % 3, finisher = step === 2, combo = env.E.combo;
-    return { label: `${rule.name}, ${['첫 수', '연계', '마무리'][step]}`, telegraphKind: sequence[step],
+    const beat = ['첫 수', '연계', '마무리'][step];
+    return { label: `${rule.name}, ${beat}`, beat, telegraphKind: sequence[step],
         warningMs: finisher ? combo.finisherWarningMs : combo.warningMs, recoveryMs: finisher ? combo.finisherRecoveryMs : combo.recoveryMs };
 }

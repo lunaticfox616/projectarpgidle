@@ -1,4 +1,4 @@
-
+import { offeringLockReason } from '../common/offering.mjs';
 
 export function oilOpen(env, state) { return env.deps.contentProgression.holds('garden', state); }
 
@@ -37,6 +37,7 @@ export function oilNeeds(bowl) { return (Array.isArray(bowl) ? bowl : []).reduce
 export function oilAnointReason(env, state, item, bowl) {
     if (!oilOpen(env, state)) return '시든 정원 해금 뒤에 바를 수 있습니다.';
     if (!item || item.slot !== '목걸이') return '목걸이에만 바를 수 있습니다.';
+    if (item.offeringSealed) return env.deps._t(offeringLockReason);
     if (oilColorsOf(env, bowl).length !== env.G.perAnoint) return env.deps._t('기름 {perAnoint}개를 고르세요.', { perAnoint: env.G.perAnoint });
     const short = Object.entries(oilNeeds(bowl)).find(([key, need]) => (state.currencies[key] || 0) < need);
     return short ? env.deps._t('{name} 부족합니다.', { name: env.deps.withSubjectParticle(env.BY_KEY.get(short[0]).name) }) : '';

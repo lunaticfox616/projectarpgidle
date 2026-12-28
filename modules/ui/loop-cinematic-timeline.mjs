@@ -8,7 +8,7 @@ const freezeDeep = value => {
     return Object.freeze(value);
 };
 
-export const SHOTS = freezeDeep({
+export const SHOTS = /* @__PURE__ */ freezeDeep({
     world: { w: W, h: H },
     // The hero at two world px per sprite dot, drawn on the screen at a whole device-pixel step (loop-cinematic-hero.mjs).
     hero: { scale: 2, feet: { x: 470, y: 600 }, chestPx: 62 },
@@ -25,7 +25,7 @@ export const SHOTS = freezeDeep({
     // 2026-11-21 사용자: 되감기가 너무 빨리 지나간다 (3.2초, 그림마다 240→100ms였다). 그림 11장이면 4.8초, 한 장도 눈에 남는다.
     rewind: { ms: 6000, coreFlyMs: 700, flashMs: 34, irisOpenMs: 300, firstHoldMs: 620, lastHoldMs: 260, scrollPx: 36, tearMs: 80,
         centre: { x: 688, y: 384 }, driftAt: 0.62, chipGapMs: 320 },
-    // The pool of light is a whole circle inside the scene on a 16:9 desktop and in the phone's camera window (y 40 to 659).
+    // The pool stays completely in view on the desktop and in the portrait crop.
     well: { ms: 2800, closeMs: 500, shaftMs: 400, poolAtMs: 900, poolRevealMs: 200, poolR0: 120, poolR1: 190, poolRimPx: 8, poolCentre: { x: 688, y: 450 },
         fallStartMs: 900, fallMs: 800, shaftThinMs: 300, titleAtMs: 2000, titleFadeMs: 300,
         mouth: { x: 688, y: 72, r: 22 }, hover: { x: 688, y: 476 }, heroFeet: { x: 688, y: 600 }, shaftPx: 6 },
@@ -44,8 +44,8 @@ export const SHOTS = freezeDeep({
     },
     plain: { fadeMs: 500, holdMs: 400, outMs: 500 },
     panelDim: 0.55,
-    // The phone sees a 1100 wide window centred on the ring and the well (x 688), so the title and the pool line up.
-    camera: { phoneViewW: 1100, phoneCentre: { x: 688, y: 350 }, phoneTopBar: 56 },
+    // Portrait crops the sides around the ring; the outgoing hero at x=470 stays in frame even during the push.
+    camera: { minWorldWidth: 700, topBar: 56, captionHeight: 164 },
     audio: { reverseGain: 0.75, duckGain: 0.35, duckMs: 600, rateFrom: 1.0, rateTo: 1.6, sliceEndSec: 70 },
     typing: { autoMinMs: 1800, autoPerCharMs: 70 }
 });

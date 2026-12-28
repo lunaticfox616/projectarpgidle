@@ -2590,15 +2590,15 @@ assert.ok(!ringCells.some(cell => cell.gx === 4 && cell.gy === 3), '고리형은
 // Boss death / interrupted specials leave no later hit, and warning clocks/approach match the real combat route.
 {
   const runtime = buildGameRuntime();
-  const result = JSON.parse(JSON.stringify(vm.runInContext("(() => {\ngame=mergeDefaults({});window.game=game;game.selectedClassId='warrior';game.combatTimeMs=10000;\ngame.gridPlayer={gx:1,gy:3,gridMoveTimer:0};game.enemies=[{id:1,gx:7,gy:3,hp:100}];\nconst stats=getPlayerStats(),target=game.enemies[0],before=JSON.stringify(game.gridPlayer);\nconst distant=[{gx:6,gy:3}],inside=[{gx:1,gy:3}],wall=Array.from({length:getCombatGridSize().rows},(_,gy)=>({gx:2,gy}));\nconst avoid=warned=>({hard:warned,soft:[],warned});\nconst safe=warningAllowsStep(target,avoid(distant)),blocked=warningAllowsStep(target,avoid(wall)),held=bossWarningApproach(inside).hold;\nconst untouched=before===JSON.stringify(game.gridPlayer);\nconst wanted=getGridApproachStep(game.gridPlayer,target,avoid(distant));\nadvanceGridUnitMovement(game.gridPlayer,target,1,.1,avoid(distant));\nconst moved=wanted.gx===game.gridPlayer.gx&&wanted.gy===game.gridPlayer.gy;\ngame.gridPlayer={gx:2,gy:3,gridMoveTimer:0};game.playerHp=1000;\nconst boss=createEnemy(getZone(1),{boss:true},0);Object.assign(boss,{gx:6,gy:3,hp:100,maxHp:100,attackCast:null});\ngame.enemies=[boss];queueEnemyCombatAttack(boss,game.gridPlayer,null,'projectileCell');\nboss.hp=0;retireDeadEnemyAttacks(boss);game.enemies=[];settleLastEnemyAttacks(stats);\nconst death={hp:game.playerHp,pending:window.GameModules.state.combat.pendingEnemyCombatAttacks.length,flights:battleFx.filter(f=>f?.enemyFlight).length};\nObject.assign(boss,{hp:100,attackCast:null,patternMode:'intro',apexRecoveryUntil:20000});game.enemies=[boss];game.combatTimeMs=11000;\nconst area={kind:'line',source:{gx:6,gy:3},cells:[{gx:5,gy:3},{gx:4,gy:3},{gx:3,gy:3},{gx:2,gy:3}]};\nconst pattern={isSpecial:true,telegraphKind:'beam',damageMul:1.15,area,castStartedAt:9000};\nbossMoves.plan(pattern,boss);queueEnemyCombatAttack(boss,game.gridPlayer,pattern,'patternArea');\nboss.ailments=[{type:'freeze',time:2}];takePendingEnemyCombatAttack(boss.id,12000);\nconst cancel={pending:window.GameModules.state.combat.pendingEnemyCombatAttacks.length,live:bossMoves.live(12000).length,recovery:boss.apexRecoveryUntil};\nboss.ailments=[];boss.attackCast=null;boss.patternTelegraphKey=null;\nboss.nextPatternState={isSpecial:true,mode:'intro',attackNumber:2,telegraphKind:'impact',warningMs:1200};boss.attackTimer=.5;\nconst early=updateBossPatternTelegraph(boss,12000,game.gridPlayer,.1);\nboss.attackTimer=.9;updateBossPatternTelegraph(boss,13000,game.gridPlayer,.1);const first=JSON.stringify(boss.patternArea);\nconst during=updateBossPatternTelegraph(boss,14199,{gx:0,gy:0},.01),ready=updateBossPatternTelegraph(boss,14200,{gx:0,gy:0},.01);\nreturn {safe,blocked,held,untouched,moved,death,cancel,early,during,ready,fixed:first===JSON.stringify(boss.patternArea)};\n})()", runtime)));
-  assert.deepStrictEqual(result, {safe:true,blocked:false,held:true,untouched:true,moved:true,
+  const result = JSON.parse(JSON.stringify(vm.runInContext("(() => {\ngame=mergeDefaults({});window.game=game;game.selectedClassId='warrior';game.combatTimeMs=10000;\ngame.gridPlayer={gx:1,gy:3,gridMoveTimer:0};game.enemies=[{id:1,gx:7,gy:3,hp:100}];\nconst stats=getPlayerStats(),target=game.enemies[0];\ngame.playerHp=1000;\nconst wall=Array.from({length:getCombatGridSize().rows},(_,gy)=>({gx:2,gy}));\nObject.assign(target,{isBoss:true,patternMode:'apex',patternArea:{cells:wall}});\nconst step=updateCombatHazardEvasion(stats),held=step.holdPosition;\nfor(let i=0;i<7;i++)updatePlayerGridEngagement(stats,step);\nconst moved=game.gridPlayer.gx>1&&game.gridPlayer.gy===3;\ngame.gridPlayer={gx:2,gy:3,gridMoveTimer:0};game.playerHp=1000;\nconst boss=createEnemy(getZone(1),{boss:true},0);Object.assign(boss,{gx:6,gy:3,hp:100,maxHp:100,attackCast:null});\ngame.enemies=[boss];queueEnemyCombatAttack(boss,game.gridPlayer,null,'projectileCell');\nboss.hp=0;retireDeadEnemyAttacks(boss);game.enemies=[];settleLastEnemyAttacks(stats);\nconst death={hp:game.playerHp,pending:window.GameModules.state.combat.pendingEnemyCombatAttacks.length,flights:battleFx.filter(f=>f?.enemyFlight).length};\nObject.assign(boss,{hp:100,attackCast:null,patternMode:'intro',apexRecoveryUntil:20000});game.enemies=[boss];game.combatTimeMs=11000;\nconst area={kind:'line',source:{gx:6,gy:3},cells:[{gx:5,gy:3},{gx:4,gy:3},{gx:3,gy:3},{gx:2,gy:3}]};\nconst pattern={isSpecial:true,telegraphKind:'beam',damageMul:1.15,area,castStartedAt:9000};\nbossMoves.plan(pattern,boss);queueEnemyCombatAttack(boss,game.gridPlayer,pattern,'patternArea');\nboss.ailments=[{type:'freeze',time:2}];takePendingEnemyCombatAttack(boss.id,12000);\nconst cancel={pending:window.GameModules.state.combat.pendingEnemyCombatAttacks.length,live:bossMoves.live(12000).length,recovery:boss.apexRecoveryUntil};\nboss.ailments=[];boss.attackCast=null;boss.patternTelegraphKey=null;\nboss.nextPatternState={isSpecial:true,mode:'intro',attackNumber:2,telegraphKind:'impact',warningMs:1200};boss.attackTimer=.5;\nconst early=updateBossPatternTelegraph(boss,12000,game.gridPlayer,.1);\nboss.attackTimer=.9;updateBossPatternTelegraph(boss,13000,game.gridPlayer,.1);const first=JSON.stringify(boss.patternArea);\nconst during=updateBossPatternTelegraph(boss,14199,{gx:0,gy:0},.01),ready=updateBossPatternTelegraph(boss,14200,{gx:0,gy:0},.01);\nreturn {held,moved,death,cancel,early,during,ready,fixed:first===JSON.stringify(boss.patternArea)};\n})()", runtime)));
+  assert.deepStrictEqual(result, {held:false,moved:true,
     death:{hp:1000,pending:0,flights:0},cancel:{pending:0,live:0,recovery:12000},early:false,during:false,ready:true,fixed:true});
 }
 
-// A locked approach blocked by a warning must not quietly start a step toward a different enemy.
+// An imminent strike must not stop, divert or switch a locked approach.
 {
   const runtime = buildGameRuntime();
-  const held = vm.runInContext(`(() => {
+  const advanced = vm.runInContext(`(() => {
     game=mergeDefaults({});window.game=game;game.selectedClassId='warrior';game.combatTimeMs=10000;
     const run=createActExplorationEncounter(getZone(0),true);run.rotation=0;game.actExploration=run;
     const map=actExplorationMap.forRun(run),room=map.rooms.find(r=>r.radiusX>=4&&r.radiusY>=2);
@@ -2607,11 +2607,13 @@ assert.ok(!ringCells.some(cell => cell.gx === 4 && cell.gy === 3), '고리형은
     run.discovered=Array.from({length:map.columns*map.rows},(_,i)=>i);run.motion=null;
     actExplorationState.lockOn(run,game.enemies[0]);
     const warned=Array.from({length:map.rows},(_,gy)=>({gx:room.gx-1,gy}));
-    const before=JSON.stringify(game.gridPlayer),stats=getPlayerStats();
-    for(let i=0;i<8;i++)updatePlayerGridEngagement(stats,{avoidCells:{hard:warned,soft:[],warned}});
-    return before===JSON.stringify(game.gridPlayer)&&!actExplorationProgress.moving()&&actExplorationState.lockedEnemy(run).id===9991;
+    game.playerHp=1000;
+    Object.assign(game.enemies[0],{isBoss:true,patternMode:'intro',patternArea:{cells:warned}});
+    const start={...game.gridPlayer},stats=getPlayerStats();
+    for(let i=0;i<8;i++)updatePlayerGridEngagement(stats,updateCombatHazardEvasion(stats));
+    return run.motion?.to.gx===start.gx+1&&run.motion.to.gy===start.gy&&actExplorationState.lockedEnemy(run).id===9991;
   })()`,runtime);
-  assert(held,'blocked locked target must hold both grid position and interpolated movement');
+  assert(advanced,'auto combat must continue straight through the warning toward the locked boss');
 }
 
 // A pursuit is one wave's two extra bees, not a permanent army multiplier or a second payment after loading.
@@ -3143,13 +3145,25 @@ for (const [kind, legacy, waves] of [
   assert.deepStrictEqual(result,{mixed:true,owner:true,held:true,opened:true,unpaid:true},
     'mixed meteor rooms preserve ownership, gate progress and the boss-only encounter settlement across a save');
 }
+// Open the real chart gate and fight its single body on the replay fixture's 9x8 grid.
+const woodArenaSetup = `
+    game=mergeDefaults({season:57,level:110,currentZoneId:OUTSIDE_CHAOS_ZONE_ID});window.game=game;
+    const duel=createEnemy(getZone(OUTSIDE_CHAOS_ZONE_ID),{boss:true,at:0},0);
+    duel.hp=duel.maxHp/2;woodsmanBattle.prepare(duel);
+    if(woodsmanBattle.owns(duel)||duel.woodsmanStumpsDue||duel.patternMode==='woodsman')throw Error('giant outside the chart');
+    game.maxZoneId=29;game.currentZoneId=29;game.loopProgressCurrent.chaos20Cleared=true;
+    atlas.sync(game);game.atlas.completed=['sunBoss','moonBoss'];
+    for(const {id} of ATLAS.lore.bosses)if(id!=='woodsman'&&id!=='pinnacle_observer')game.atlas.endgame.kills[id]=1;
+    const entry=atlasRun.openEndgame('woodsman');if(entry)throw Error(entry);
+    const bodies=game.actExploration.packs.filter(p=>p.stage!==null);
+    if(bodies.length!==1 || bodies[0].waiting.length!==1)throw Error('Expected a single Woodsman');
+    const enemy=bodies[0].waiting[0];
+    game.actExploration=null;game.playerHp=1000;game.gridPlayer={gx:4,gy:5};game.enemies=[enemy];`;
 // Giant Woodsman: element locks at warning; authored waves hit each occupant once, and reload never skips the warning.
 {
   const runtime=buildGameRuntime();
   const result=JSON.parse(JSON.stringify(vm.runInContext(`(()=>{
-    game=mergeDefaults({season:10,level:100,currentZoneId:OUTSIDE_CHAOS_ZONE_ID});window.game=game;
-    const enemy=createEnemy(getZone(OUTSIDE_CHAOS_ZONE_ID),{boss:true,count:1,at:0},0);
-    game.enemies=[enemy];game.gridPlayer={gx:4,gy:5};woodsmanBattle.prepare(enemy);
+    ${woodArenaSetup}
     const elements=[98,90,84,78,72].map(hp=>{enemy.hp=enemy.maxHp*hp/100;woodsmanBattle.prepare(enemy);return enemy.ele;});
     enemy.hp=enemy.maxHp;woodsmanBattle.prepare(enemy);
     const results=[];
@@ -3165,7 +3179,7 @@ for (const [kind, legacy, waves] of [
     }
     enemy.patternAttackCount=0;
     const state=woodsmanBattle.preview(enemy);enemy.patternArea=woodsmanBattle.warning(enemy,state,game.gridPlayer,getCombatTime());
-    enemy.hp=enemy.maxHp*.72;woodsmanBattle.prepare(enemy);
+    enemy.hp=enemy.maxHp*.16;woodsmanBattle.prepare(enemy);
     const held=woodsmanBattle.preview(enemy).attackElement;
     const restored=mergeDefaults(JSON.parse(serializeSaveState(game))).enemies[0];
     const release=Object.entries(WOODSMAN_BATTLE.motions).every(([motion,spec])=>woodsmanView.poseAt({motion,startedAt:1000,releasedAt:1000+spec.release},1000+spec.release)===spec.releaseFrame);
@@ -3178,9 +3192,9 @@ for (const [kind, legacy, waves] of [
 {
   const runtime=buildGameRuntime();
   const result=JSON.parse(JSON.stringify(vm.runInContext(`(()=>{
-    game=mergeDefaults({season:10,level:100,currentZoneId:OUTSIDE_CHAOS_ZONE_ID});window.game=game;
-    game.playerHp=1000;game.gridPlayer={gx:4,gy:5};
-    const enemy=createEnemy(getZone(OUTSIDE_CHAOS_ZONE_ID),{boss:true,at:0},0);game.enemies=[enemy];
+    ${woodArenaSetup}
+    enemy.hp=enemy.maxHp*.61;woodsmanBattle.prepare(enemy);
+    if(woodsmanBattle.preview(enemy).woodsmanType==='stump')throw Error('chest above 60%');
     enemy.hp=enemy.maxHp*.6;woodsmanBattle.prepare(enemy);enemy.hp=enemy.maxHp*.7;
     const pattern=woodsmanBattle.preview(enemy);pattern.area=woodsmanBattle.warning(enemy,pattern,game.gridPlayer,getCombatTime());
     const cast=pattern.area.woodsman;
@@ -3198,10 +3212,10 @@ for (const [kind, legacy, waves] of [
     game.combatTimeMs+=WOODSMAN_BATTLE.stumps.riseMs;woodsmanStumps.tick(enemy);
     const absorbed=game.enemies.filter(e=>e.woodsmanAdd===enemy.id).length===0&&cube.absorbedCount===6;
     game=mergeDefaults(JSON.parse(serializeSaveState(game)));window.game=game;
-    const resumed=game.enemies.find(e=>e.isWoodsman);cube=resumed.woodsmanStumps[0];
+    const resumed=game.enemies.find(e=>woodsmanBattle.owns(e));cube=resumed.woodsmanStumps[0];
     const hp=resumed.hp;
     game.combatTimeMs=cube.phaseAt+WOODSMAN_BATTLE.stumps.absorbMs;woodsmanStumps.tick(resumed);
-    const healed=resumed.hp===Math.min(resumed.maxHp,hp+Math.round(resumed.maxHp*.02));
+    const healed=resumed.hp===Math.min(resumed.maxHp,hp+Math.round(resumed.maxHp*.009));
     const finalHp=resumed.hp;woodsmanStumps.tick(resumed);
     result.absorbReload=absorbed&&healed&&resumed.hp===finalHp&&cube.absorbedCount===0;
     return result;

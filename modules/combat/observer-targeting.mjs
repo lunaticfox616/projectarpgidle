@@ -15,13 +15,16 @@ export function observerArea(env, enemy, state, target) {
             return { kind: 'blast', shape: 'cells', center, source, cells, waves, room, bands, observerMove: kind };
         }
 
+function sealMoved(current, target) {
+    return !current || current.center.gx !== target.gx || current.center.gy !== target.gy;
+}
+
 export function observerFollowSeal(env, enemy, state, now) {
             if (state.observerMove !== 'seal' || !env.deps.hasGridCell(env.owner.gridPlayer)) return;
             const target = env.owner.gridPlayer, current = enemy.patternArea, elapsed = now - enemy.patternTelegraphStartedAt;
-            if (elapsed >= SEAL_CAST_MS - SEAL_LOCK_MS) {
-                if (current) current.sealLocked = true;
-                return;
-            }
-            if (current && current.center.gx === target.gx && current.center.gy === target.gy) return;
-            if (observerArena(env, enemy) === observerArena(env, target)) enemy.patternArea = observerArea(env, enemy, state, target);
+            if (current?.sealLocked) return;
+            // Use the current occupied tile on the lock tick, then freeze that exact area for the final second.
+            if (sealMoved(current, target) && observerArena(env, enemy) === observerArena(env, target))
+                enemy.patternArea = observerArea(env, enemy, state, target);
+            if (enemy.patternArea && elapsed >= SEAL_CAST_MS - SEAL_LOCK_MS) enemy.patternArea.sealLocked = true;
         }

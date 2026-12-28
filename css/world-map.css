@@ -6,9 +6,9 @@
    지도 탭 창은 기본 너비가 860px쯤이라 지도가 제 크기(688px)보다 작게 그려진다(사용자 11-09: 크기는 알맞게). 760px보다 좁은 칸에서는 세로로 쌓는다(아래 @container). */
 #ui-exploration-atlas .world-map { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 10px 12px; align-items: stretch; padding: 12px 14px 14px; }
 /* 설명 칸은 지도 오른쪽(2026-11-10 사용자: 아틀라스 지도의 오른쪽 서랍과 같은 쪽) */
-#ui-exploration-atlas .wm-side-wrap { grid-column: 2; grid-row: 1; min-height: 0; }
+#ui-exploration-atlas .wm-side-wrap { display: flex; flex-direction: column; grid-column: 2; grid-row: 1; min-height: 0; }
 @container (min-width: 761px) { #ui-exploration-atlas .world-map.has-others .wm-side-wrap { grid-row: 1 / span 2; } }
-#ui-exploration-atlas .wm-side { box-sizing: border-box; height: 100%; }
+#ui-exploration-atlas .wm-side { box-sizing: border-box; flex: 1 0 auto; }
 #ui-exploration-atlas .wm-view { grid-column: 1; grid-row: 1; align-self: start; }
 #ui-exploration-atlas .wm-others { grid-column: 1; align-self: start; }
 /* 지도: 688x384 도트 그림을 제 칸 너비에 맞춰 채운다(비율 고정). 표식과 이름표는 % 자리라 함께 움직이고, 표식 크기는 지도 너비 기준(cqw)이라 container-type을 둔다.
@@ -93,18 +93,17 @@
 #ui-exploration-atlas .wm-chip { min-height: 26px; padding: 2px 10px; border: 1px solid #c7ac6355; background: #14110b; color: #dcca9c; font-size: var(--font-size-ui); box-shadow: inset 3px 0 0 #c7ac6380; }
 #ui-exploration-atlas .wm-chip:hover { border-color: #e2c27a; color: #fff1d4; }
 @media (prefers-reduced-motion: reduce) { #ui-exploration-atlas .wm-pin { transition: none; animation: none; } }
-#ui-exploration-atlas .wm-place-picker { display: none; align-items: center; gap: 10px; padding: 2px 0 8px; color: var(--color-text-secondary); }
+#ui-exploration-atlas .wm-place-picker { display: flex; align-items: center; gap: 10px; padding: 2px 0 8px; color: var(--color-text-secondary); }
 #ui-exploration-atlas .wm-place-select { flex: 1; min-width: 0; min-height: 44px; }
-@media (max-width: 1080px) and (any-pointer: coarse) {
-    #ui-exploration-atlas .wm-place-picker { display: flex; }
-    #ui-exploration-atlas .wm-side { height: auto; }
-}
+#ui-exploration-atlas .wm-place-picker .wm-star { min-width: 44px; min-height: 44px; padding: 2px; font-size: var(--font-size-heading); }
+#ui-exploration-atlas .wm-star[aria-pressed="false"] span { opacity: .55; }
+#ui-exploration-atlas .wm-favorites:not(:empty) { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+#ui-exploration-atlas .wm-favorites .wm-chip { flex: 1 1 84px; padding: 3px 6px; min-height: 44px; overflow-wrap: anywhere; white-space: normal; }
+#ui-exploration-atlas .wm-side-wrap .wm-chip[aria-pressed="true"] { color: #fff1d4; border-color: #e2c27a; }
 @container (max-width: 760px) {
     #ui-exploration-atlas .world-map { grid-template-columns: minmax(0, 1fr); }
     #ui-exploration-atlas .wm-view { grid-column: 1; }
     #ui-exploration-atlas .wm-map { min-width: 0; }
-    #ui-exploration-atlas .wm-place-picker { display: flex; }
-    #ui-exploration-atlas .wm-side { height: auto; }
     #ui-exploration-atlas .wm-side-wrap { grid-column: 1; grid-row: 2; }
     #ui-exploration-atlas .wm-others { grid-column: 1; }
     #ui-exploration-atlas .wm-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; background: linear-gradient(115deg, color-mix(in srgb, var(--wm-tone) 20%, #15120b), #0f0d08 75%); }
@@ -187,7 +186,6 @@ body[data-compact-world-map] #map-explore-hunting .map-overview-card { display: 
     padding: 10px;
 }
 #ui-exploration-atlas .world-map.is-compact .wm-side-wrap { grid-column: 1; grid-row: auto; }
-#ui-exploration-atlas .world-map.is-compact .wm-place-picker { display: flex; }
 #ui-exploration-atlas .world-map.is-compact .wm-side { height: auto; }
 #ui-exploration-atlas .world-map.is-compact .wm-chip { min-height: 44px; }
 }

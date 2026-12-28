@@ -1,4 +1,4 @@
-import { takeMenuUnlock, starterWeaponTarget, jewelPanelReady, journalPanelReady, takeBoundaryMenuReveal, takeInfusionUnlock, takeFourthTrialUnlock } from '../domain/content-menu-progress.mjs';
+import { takeMenuUnlock, starterWeaponTarget, journalPanelReady, takeBoundaryMenuReveal, takeInfusionUnlock, takeFourthTrialUnlock } from '../domain/content-menu-progress.mjs';
 
 export function getStarterWeaponTutorialTarget(runtime) { return starterWeaponTarget(runtime.deps.game); }
 export function isJournalTabUnlockReady(runtime) { return journalPanelReady(runtime.deps.game); }
@@ -13,7 +13,8 @@ export function syncMenuUnlocks(runtime) {
     const starter = starterWeaponTarget(owner);
     if (typeof deps.stumpBoxUi === 'object') deps.stumpBoxUi.checkStumpBoxUnlock();
     announceBasicBattle(runtime);
-    unlockInventoryAndJewels(runtime, starter);
+    // Currency can reveal the bag. Only queueStarterGuides has an actual equipment target.
+    takeMenuUnlock(owner, 'items', starter);
     deps.contentProgression.opening.sync(owner);
     runtime.handlers.announceStarterWeapon(starter);
     deps.queueStarterGuides(owner);
@@ -33,18 +34,7 @@ export function syncMenuUnlocks(runtime) {
 function announceBasicBattle(runtime) {
     const { deps } = runtime;
     if (!(deps.game.seenTutorials || []).includes('tutorial_battle_basics')) {
-        deps.queueTutorialNotice('tutorial_battle_basics', deps._t('첫 여정'), deps._t('전투는 자동입니다. 캐릭터가 알아서 걷고 공격합니다.\n지금 할 일은 ‘목표’에 나옵니다.\n생명 구슬이 자주 비면 장비와 저항을 점검하세요.\n장비나 룬을 얻으면 그때마다 조작을 안내합니다.'));
-    }
-}
-
-function unlockInventoryAndJewels(runtime, starter) {
-    const { deps } = runtime;
-    if (takeMenuUnlock(deps.game, 'items', starter)) {
-        deps.queueTutorialNotice('unlock_items', deps._t('첫 장비'), deps._t('장비나 제작 재화를 처음 얻었습니다.\n‘장비’에서 아이템을 눌러 지금 착용한 장비와 비교하고 착용하세요.'), 'tab-items');
-    }
-    if (jewelPanelReady(deps.game, deps.bagItems)) {
-        deps.queueContentNotice('unlock_jewel', '주얼', 'jewel', { open: '주얼을 모을 수 있게 되었습니다.\n장비를 선택해 [소켓]에서 주얼을 끼우세요. 반지, 목걸이, 허리띠에는 소켓이 처음부터 있습니다.',
-            locked: '주얼과 주얼 결정을 모을 수 있게 되었습니다.\n‘해금’에서 주얼을 열면 장비 소켓에 끼울 수 있습니다.' }, 'tab-items');
+        deps.queueTutorialNotice('tutorial_battle_basics', deps._t('첫 여정'), deps._t('지금 할 일은 ‘목표’에서 확인하세요.\n자동 사냥을 켜면 캐릭터가 알아서 걷고 싸웁니다.'));
     }
 }
 
@@ -63,11 +53,11 @@ function unlockCodexAndMap(runtime) {
 function unlockTraitsAndInfusion(runtime) {
     const { deps } = runtime;
     if (takeMenuUnlock(deps.game, 'traits')) {
-        deps.queueContentNotice('unlock_traits', '전직', 'trials', { open: '전직을 고를 수 있게 되었습니다.\n‘스킬트리 → 전직’에서 직업의 전직 셋 중 하나를 고르세요.\n전직 노드 포인트와 키스톤 포인트는 서로 다른 노드에 씁니다.',
-            locked: '전직을 고를 수 있게 되었습니다.\n‘해금’에서 전직을 열면 전직을 고르고 전직 노드를 할당할 수 있습니다.' }, 'tab-traits');
+        deps.queueContentNotice('unlock_traits', '전직', 'trials', { open: '첫 시련을 통과했습니다.\n‘스킬트리 → 전직’에서 전직할 직업을 고르세요.',
+            locked: '‘해금’에서 전직을 먼저 여세요.' }, 'tab-traits');
     }
     if (typeof deps.isChaosInfuserUnlocked === 'function' && takeInfusionUnlock(deps.game, deps.isChaosInfuserUnlocked())) {
-        deps.addLog(deps._t('🧪 규율의 그림자을 해석해 혼돈 주입이 열렸습니다. 장비 상세의 [주입]으로 희귀 장비에 한 줄을 더할 수 있습니다.'), 'loot-unique');
+        deps.addLog(deps._t('혼돈 주입이 열렸습니다. 희귀 장비의 ‘주입’을 눌러 옵션 한 줄을 추가하세요.'), 'loot-unique');
     }
 }
 

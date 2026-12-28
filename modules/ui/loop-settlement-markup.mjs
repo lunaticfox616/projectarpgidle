@@ -1,4 +1,6 @@
 import { storyMaterials } from '../data/story-materials.mjs';
+import { pendingChartBosses } from '../common/atlas-journal.mjs';
+
 export function unlockRewardText(runtime) {
     const points = runtime.deps.contentProgression.points();
     // 넘치는 해금 포인트는 그루터기 함 접붙이기 점수가 된다(contentProgression.overflow, js/stump-box.js graftEarned).
@@ -68,7 +70,24 @@ export function loopPointLockText(runtime) {
 }
 
 export function storyHtml(runtime) {
-    return `<p>${runtime.deps.STORY_LOOP_MILESTONES.default.narration.map(line => (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(line))).join('<br>')}</p>`;
+    return `<p>${loopStory(runtime.deps).map(line => runtime.deps.escapeHTML(line)).join('<br>')}</p>`;
+}
+
+function loopStory({ game, _t, STORY_LOOP_MILESTONES, ATLAS }) {
+    if (game.season === 1) return STORY_LOOP_MILESTONES.default.narration.map(line => _t(line));
+    if (game.atlas.unlocked) {
+        const left = pendingChartBosses(ATLAS.lore.bosses, game);
+        return [_t('천문도 전투 기록 {count}/{total}', { count: ATLAS.lore.bosses.length - left.length, total: ATLAS.lore.bosses.length }), _t('다음 루프에서 혼돈 20층을 돌파하면 천문도에서 이어갈 수 있습니다.')];
+    }
+    const next = game.season + 1;
+    if (next >= ATLAS.unlockLoop) return [_t('다음 루프에서 혼돈 20층을 돌파하면 천문도가 열립니다.')];
+    if (next < 10) return [_t('어머니 나무는 왜 아홉에게 생명을 물려주지 않았을까요?')];
+    const { specialBosses, bestAbyssDepth } = game.loopProgressCurrent;
+    if (specialBosses.includes('woodsman_true')) return [_t('나무꾼의 시험을 통과했습니다. 베일라의 기록에서 어머니 나무가 본 미래를 확인하세요.')];
+    if (game.journalEntries.includes('woodsman_echo') && Number.isSafeInteger(bestAbyssDepth) && bestAbyssDepth > 0) {
+        return [_t('이번 루프에서 혼돈 {depth}층을 돌파했습니다.', { depth: bestAbyssDepth })];
+    }
+    return [_t('다음 루프에서 혼돈 층계를 끝까지 내려가면 혼돈 밖에 도전할 수 있습니다.')];
 }
 
 export function milestoneLines(runtime, next) {

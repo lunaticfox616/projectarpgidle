@@ -53,7 +53,7 @@ export function unlockGuideContentChoiceGuide(env, state) {
     // 글은 목표 창의 문체를 따른다(js/goal-system.js 규칙 머리말).
     return unlockGuideGuide({
         id: 'content-choice', title: ready ? '해금 선택' : '다음 해금',
-        description: ready ? env.deps._t('해금 포인트 {balance}점 사용', { balance: points.balance }) : unlockGuideContentWaitText(env, points, next),
+        description: ready ? env.deps._t('해금 포인트 {balance}점 보유', { balance: points.balance }) : unlockGuideContentWaitText(env, points, next),
         requirements: [unlockGuideRequirement('해금 포인트', ready, points.balance, next ? Math.max(1, next.cost) : 1)],
         actionLabel: state.season >= 2 ? '해금 열기' : '장비 열기', actionTabId: state.season >= 2 ? 'tab-unlocks' : 'tab-items'
     });

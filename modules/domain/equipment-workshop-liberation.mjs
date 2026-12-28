@@ -1,6 +1,9 @@
 
 
+import { offeringLockReason } from '../common/offering.mjs';
+
 export function* workshopLiberateEncroachment(env, owner, item) {
+    if (item?.offeringSealed) return yield { kind:'workshopLog', args:[env.deps._t(offeringLockReason),'attack-monster'] };
     if (!item || !item.encroached) return (yield { kind: 'workshopLog', args: [env.deps._t('잠식된 아이템을 선택하세요.'), 'attack-monster'] });
     if (item.encroached.liberated) return (yield { kind: 'workshopLog', args: [env.deps._t('이미 잠식 해방이 완료된 아이템입니다.'), 'attack-monster'] });
     let options = env.deps.rollEncroachmentLiberationOptions(item);
@@ -9,6 +12,7 @@ export function* workshopLiberateEncroachment(env, owner, item) {
 }
 
 export function* workshopOpenEncroachment(owner, item, options) {
+    if (item.offeringSealed) return;
     owner.pendingEncroachmentLiberation = { itemId: item.id };
     yield { kind: 'workshopShowLiberation', args: [item, options] };
 }
@@ -24,7 +28,7 @@ function findEncroachmentItem(owner, itemId) {
         let equipMatch = Object.entries(owner.equipment || {}).find(([, eq]) => eq && eq.id === itemId);
         if (equipMatch) item = equipMatch[1];
     }
-    return item;
+    return item?.offeringSealed ? null : item;
 }
 
 export function* workshopConfirmEncroachment(env, owner, pickIdx) {

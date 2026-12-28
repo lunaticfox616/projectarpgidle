@@ -45,11 +45,16 @@ export class BossDefeat {
     drawGround(ctx, state, under) {
         const fx = this.active(state.now), at = fx && this.feet(fx);
         if (!at) return;
-        const tile = state.gridProj.tileW;
         ctx.save();
         ctx.globalAlpha = Math.max(0, (this.weight(fx, state.now) * DEFEAT.dim - under) / (1 - under));
         ctx.fillStyle = '#040302';
         ctx.fillRect(-4000, -4000, 8000, 8000);
+        if (!state.storyCue?.parley || state.storyCue.enemy.id !== fx.enemyId) this.shock(ctx, state, fx, at);
+        ctx.restore();
+    }
+
+    shock(ctx, state, fx, at) {
+        const tile = state.gridProj.tileW;
         const rule = DEFEAT.rings, dot = Math.max(1, Math.round(tile / 32));
         for (const delay of [0, rule.gapMs]) {
             const p = (state.now - fx.start - delay) / rule.ms;
@@ -57,7 +62,6 @@ export class BossDefeat {
             ctx.globalAlpha = rule.alpha * (1 - p);
             floorRing(ctx, at, { radius: tile * rule.cells * ease(p), flat: rule.flat, dot: dot * 2, color: fx.color || '#e8d9b2' });
         }
-        ctx.restore();
     }
 
     /** Over the dying boss (enemy-death.mjs): element motes rising from the body while the clip plays. t: 0..1 of the death. */

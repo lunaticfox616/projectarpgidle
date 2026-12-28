@@ -3,7 +3,6 @@ import { createContentUnlockView } from './ui/content-unlock-view.mjs';
 const contentUnlockUi = createContentUnlockView({
     get storyJournalUi() { return storyJournalUi; },
     get stumpBoxUi() { return typeof stumpBoxUi === 'object' ? stumpBoxUi : undefined; },
-    get bagItems() { return bagItems; },
     get queueContentNotice() { return queueContentNotice; },
     get queueStarterGuides() { return queueStarterGuides; },
     get tutorialActionUi() { return tutorialActionUi; },

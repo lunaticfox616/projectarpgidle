@@ -9,12 +9,24 @@ function equipmentSearchStatText(deps, stat, resolveName) {
     return `${value.id || ''} ${name || ''}`;
 }
 
+function craftingTags(item, t) {
+    const tags = [];
+    if (item.regionFind === 'crossGrain') tags.push(['frame:crossGrain', t('엇결 장비')]);
+    if (item.blankBase) tags.push(['frame:blank', t('빈 기본 옵션')]);
+    if (item.dualBirth) tags.push(['frame:dual', t('보스전 접미어')]);
+    if (item.latent?.length) tags.push(['frame:latent', t('잠재 옵션')]);
+    if (item.stats?.some(s => s.lockedByHoney)) tags.push(['frame:honey', t('벌꿀 고정')]);
+    if (item.corrupted) tags.push(['frame:corrupt', t('타락')]);
+    return tags;
+}
+
 export function getEquipmentSearchText(runtime, item) {
     const deps = runtime.deps;
     const base = (item.baseStats || []).map(stat => equipmentSearchStatText(deps, stat, false)).join(' ');
     const stats = (item.stats || []).map(stat => equipmentSearchStatText(deps, stat, true)).join(' ');
     const under = item.underEnchant ? `${equipmentSearchStatText(deps, item.underEnchant, true)} ${item.underEnchant.val || ''}` : '';
-    return `${item.name || ''} ${item.baseName || ''} ${deps.getItemSlotDisplayLabel(item)} ${deps.getWeaponCategoryName(item)} ${item.rarity || ''} ${deps.ITEM_RARITY_LABELS[item.rarity] || ''} ${base} ${stats} ${under}`;
+    const traits = craftingTags(item, deps._t).map(([, name]) => name).join(' ');
+    return `${traits} ${item.name || ''} ${item.baseName || ''} ${deps.getItemSlotDisplayLabel(item)} ${deps.getWeaponCategoryName(item)} ${item.rarity || ''} ${deps.ITEM_RARITY_LABELS[item.rarity] || ''} ${base} ${stats} ${under}`;
 }
 
 function renderTagSelect(runtime, id, allLabel, tags, value) {
@@ -77,6 +89,10 @@ function describeBagRows(runtime) {
         const unique = uniqueName && `name:${uniqueName}`;
         if (unique && !tags.unique.has(unique)) tags.unique.set(unique, deps._t(uniqueName));
         const options = getItemOptions(item).map(stat => collectItemOption(deps, tags.option, stat));
+        craftingTags(item, deps._t).forEach(([key, name]) => {
+            tags.option.set(key, name);
+            options.push(key);
+        });
         return [{ item, idx, options, unique }];
     });
     return { tags, rows };
@@ -106,6 +122,8 @@ function syncBagTagControls(runtime, tags, filters, active) {
     renderTagSelect(runtime, 'ui-equipment-unique-filter', deps._t('모든 고유 장비'), tags.unique, filters.unique);
     const reset = deps.document.getElementById('ui-equipment-tag-reset');
     if (reset) reset.disabled = !active;
+    const quickReset = deps.document.getElementById('ui-equipment-tag-quick-reset');
+    if (quickReset) quickReset.hidden = !active;
     const summary = deps.document.getElementById('ui-equipment-tag-summary');
     if (!summary) return;
     const labels = Object.keys(tags).map(group => tags[group].get(filters[group])).filter(Boolean);
@@ -113,9 +131,9 @@ function syncBagTagControls(runtime, tags, filters, active) {
         const selected = getInventoryRarityFilterKeys().filter(rarity => !filters.hiddenRarities.includes(rarity));
         labels.unshift(...selected.map(rarity => deps._t(deps.ITEM_RARITY_LABELS[rarity])));
     }
-    const text = labels.map(label => `#${label}`).join(' · ') || (active ? deps._t('표시할 장비가 없습니다.') : '');
+    const text = labels.map(label => `#${label}`).join(', ');
     if (summary.textContent !== text) summary.textContent = text;
-    summary.hidden = !active;
+    summary.hidden = !text;
 }
 
 export function getEquipmentInventoryBagView(runtime, isItemRarityVisible, includeItemTags = true) {

@@ -6,7 +6,9 @@ export function incidentDraw(env, tag, key) { return (Math.abs(env.deps.hashSeed
 
 export function incidentQuiet(env, zone) { return !!env.owner.isBackgroundCalculation || !zone || !HUNTING_ZONES.has(zone.type) || (zone.type === 'act' && zone.id === 0 && (env.owner.season || 1) === 1); }
 
-export function* incidentTell(text, tone, chase = false) { return (yield { kind: 'dispatchRuntimeEvent', args: ['incident', { text, tone, chase }] }); }
+export function* incidentTell(text, tone, chase = false, receipt = false) {
+    return yield { kind: 'dispatchRuntimeEvent', args: ['incident', { text, tone, chase, receipt }] };
+}
 
 export function incidentReceipt(env, work) { return env.deps.combatLootReceipts.capture(env.owner, work); }
 
@@ -14,7 +16,7 @@ export function incidentReceipt(env, work) { return env.deps.combatLootReceipts.
 export function* incidentNote(env, kind) {
     const row = incidentRule(env).records.find(([key]) => key === kind), first = !(((env.owner.records || {}).incidents || {})[kind] > 0);
     env.deps.recordIncident(kind, env.owner);
-    if (first && row) (yield* incidentTell(row[2] ? env.deps._t('숨은 사건을 찾았습니다. 「{row}」', { row: row[1] }) : env.deps._t('처음 만난 사건입니다. 「{row}」', { row: row[1] }), row[2] ? 'chase' : 'reward', row[2]));
+    if (first && row) (yield* incidentTell(row[2] ? env.deps._t('숨은 사건을 찾았습니다. 「{row}」', { row: row[1] }) : env.deps._t('처음 만난 사건입니다. 「{row}」', { row: row[1] }), row[2] ? 'chase' : 'reward', row[2], true));
 }
 
 export function incidentOften(env) { return env.deps.colonyWards.incidentMul(env.owner); }

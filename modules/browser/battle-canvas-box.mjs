@@ -76,7 +76,9 @@ class BattleCanvasBox {
             const x = Math.max(0, (rect.left - view.left) * sx), y = Math.max(0, (rect.top - view.top) * sy);
             const right = Math.min(canvas.clientWidth, (rect.right - view.left) * sx);
             const bottom = Math.min(canvas.clientHeight, (rect.bottom - view.top) * sy);
-            return { x, y, w: right - x, h: bottom - y };
+            // Only the actual life track can replace the floating bar. The name or a lone status icon cannot.
+            const lifeFor = element.classList.contains('enemy-health-frame') ? hud.dataset.enemyId?.split('|')[0] : null;
+            return { x, y, w: right - x, h: bottom - y, lifeFor };
         }).filter(rect => rect.w > 0 && rect.h > 0);
     }
 

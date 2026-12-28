@@ -81,7 +81,7 @@ export class EnemyDeathRenderer {
         groundReaction(ctx, enemy, motion, look);
         this.eliteRing(ctx, fx, t, at);
         contactFlash(ctx, enemy, motion, look);
-        this.body(ctx,fx,motion,at,{boss,t});
+        if (!boss || !this.deps.story.holdsFarewell(fx.enemyId, at.now)) this.body(ctx,fx,motion,at,{boss,t});
         this.deps.defeatMotes(ctx, fx, t, at);
         this.deps.feedback.death(ctx, fx, t * fx.duration / 360, enemy);
     }
@@ -128,7 +128,7 @@ export class EnemyDeathRenderer {
 
     authoredDeath(ctx, fx, t, at, boss) {
         const enemy = at.enemy, dead = enemy.enemy || {};
-        const rise = boss ? this.deps.story.revive(dead) : null;
+        const rise = fx.revives ? this.deps.story.revive(dead) : null;
         const fadeFrom = rise ? rise.fadeFrom / rise.total : BOSS_FADE_FROM;
         const pose = { x: enemy.x, y: enemy.y, tile: at.gridProj && at.gridProj.tileW, now: at.now,
             facing: this.deps.facing(enemy, at.playerPos), deathMs: t * fx.duration, deathProgress: t,

@@ -4,6 +4,7 @@
  * (attackPose). 피격은 그림 없이 붉은 외곽선과 밀림이다(규격의 hit).
  * 그림은 지금 쓰는 직업 × 무기 묶음만 들고 있는다. 그리기만 하고 전투 상태는 바꾸지 않는다.
  */
+import { lowerSleeve, offerFrame, offerPalm } from './parting-hand.mjs';
 import { MOBILE_HERO_ART_DOT, scaleForStageArt } from '../common/stage-art-scale.mjs';
 import { drawStageCenser, stageCenserArt, stageCenserSprite, drawStageWeapon, drawStageWeaponGlow, stageWeaponHead, stageWeaponShape, stageWeaponSprite, stageWeaponSpriteFiles, stageWeaponSpriteSpec, STAGE_WEAPON_SPRITE_DIR } from './stage-weapon-art.mjs';
 import { stageWeaponAppearance } from './stage-weapon-appearance.mjs';
@@ -597,6 +598,27 @@ class StageActors {
         else drawStageWeapon(ctx, weapon.appearance, weapon.pose, weapon.dot, weapon.sprite);
     }
 
+    partingPose(set, state) {
+        const since = state.reachMs;
+        if (since === undefined || this.rise || Number.isFinite(state.downProgress)) return;
+        if (this.deps.mobileArt) {
+            const handStep = since < 1260 ? 0 : since < 1470 ? 1 : since < 1720 ? 2 : 3;
+            return { clip: set.idle, frame: 0, handStep, sleeve: state.classId };
+        }
+        const clip = this.setOf(state.classId, 'unarmed').raise;
+        if (!this.hasMotion(clip)) return;
+        return { clip, frame: offerFrame(state.classId, since), sleeve: state.classId, palm: since >= 1720 };
+    }
+
+    partingSheet(pose) {
+        const sheet = this.image(pose.clip.file);
+        if (!pose.palm || !sheet.ready) return sheet;
+        if (this.openHand?.sleeve !== pose.sleeve) this.openHand = lowerSleeve(this.deps.document, sheet.source, pose);
+        pose.clip = { ...pose.clip, w: this.openHand.source.width, frames: 1 };
+        pose.frame = 0;
+        return this.openHand;
+    }
+
     drawFigureLayers(ctx, view) {
         const { bodyPose, sheet, tilt, figure, y, look, weapon } = view;
         ctx.save();
@@ -607,6 +629,7 @@ class StageActors {
         if (tilt) { ctx.translate(figure.axis, y); ctx.rotate(-tilt); ctx.translate(-figure.axis, -y); }
         const bodyX = figure.axis + (bodyPose.shift || 0) * (bodyPose.clip.dot || MOBILE_HERO_ART_DOT) * figure.scale;
         this.drawBody(ctx, sheet, { pose: bodyPose, look, dest: this.cellCorner(bodyPose.clip, bodyX, y, figure.scale) });
+        offerPalm(ctx, figure, y, bodyPose);
         if (weapon) this.drawHeldWeapon(ctx, weapon);
         ctx.restore();
     }
@@ -635,7 +658,7 @@ class StageActors {
      * @param {number} y feet y (CSS px)
      * @param {{classId:string, skinId?:string, stance:string, tile:number, facing:string, moving?:boolean, moveRate?:number, moveDirection?:string,
      *   attack?:?object, spell?:boolean, throwsWeapon?:boolean, motion?:?string, hurtAt?:?number, downProgress?:?number,
-     *   alpha?:number, running?:boolean, weaponCombat?:boolean, weaponStrikeIndex?:number,
+     *   alpha?:number, reachMs?:number, running?:boolean, weaponCombat?:boolean, weaponStrikeIndex?:number,
      *   weaponFollowThrough?:boolean, weaponHoldFinish?:boolean, volleyLaunches?:?import('./stage-weapon-motion.mjs').VolleyLaunches}} state (motion: 그 룬의 동작 이름, motionFor)
      * @param {number} now visual clock
      * @returns {boolean} false when the set is not ready (the caller falls back to the other sprite sets)
@@ -645,9 +668,10 @@ class StageActors {
         if (!set || !this.isReady(state.classId, state.stance)) return false;
         const look = this.hitLook(state, now), pose = this.risePose(state.classId, now) || this.heldPose(look, state) || this.pickPose(set, state, now);
         const figure = this.placeFigure(x, y, state, look);
-        const bodyPose = this.skinBodyPose(this.mobileBodyPose(set, pose, state, now), state, now);
-        const weapon = this.mobileWeapon(figure, y, state, now, bodyPose);
-        const sheet = this.image(bodyPose.clip.file), tilt = this.mobileBodyTilt(pose, state);
+        const offer = this.partingPose(set, state);
+        const bodyPose = this.skinBodyPose(offer || this.mobileBodyPose(set, pose, state, now), state, now);
+        const weapon = offer ? null : this.mobileWeapon(figure, y, state, now, bodyPose);
+        const sheet = this.partingSheet(bodyPose), tilt = this.mobileBodyTilt(pose, state);
         ctx.save();
         this.drawShadow(ctx, x, y, figure.scale, 0.28 * figure.alpha);
         this.drawFigureLayers(ctx, { bodyPose, sheet, tilt, figure, y, look, weapon });

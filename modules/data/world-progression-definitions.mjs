@@ -1,6 +1,7 @@
 /** Authored definitions formerly owned by state.js. Shared once by the runtime entry. */
 const TUTORIAL_SEEN_ALIASES = Object.freeze({
     unlock_items: 'tutorial_first_gear', unlock_char: 'tutorial_first_passive',
+    unlock_content_graft: 'unlock_stump_graft',
     unlock_chaos_realm: 'unlock_content_chaosRealm', unlock_sky_tower: 'unlock_content_sky',
     unlock_underworld: 'unlock_content_underworld', unlock_cosmos: 'unlock_content_cosmos',
     unlock_ocean_fishing: 'unlock_content_ocean', unlock_time_rift: 'unlock_content_timerift',

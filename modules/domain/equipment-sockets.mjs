@@ -147,7 +147,7 @@ class EquipmentSockets {
 
     /** A corruption may open one socket on any socketable item: beside an accessory's void socket, or the only socket elsewhere. */
     canAddCorruptionSocket(item) {
-        return this.isSocketable(item) && !item.corruptionSocket && !item.fusedRelic;
+        return this.isSocketable(item) && !item.corruptionSocket && !item.fusedRelic && !item.offeringSealed;
     }
 
     addCorruptionSocket(item) {
@@ -157,7 +157,7 @@ class EquipmentSockets {
     }
 
     canChisel(item) {
-        return this.isAccessory(item) && !this.hasVoidSocket(item) && !item.fusedRelic;
+        return this.isAccessory(item) && !this.hasVoidSocket(item) && !item.fusedRelic && !item.offeringSealed;
     }
 
     /** Opens the void socket; the caller has already paid for it (the this.chisel here, the cube recipe in stump-cube.js) or it dropped so. */

@@ -1,7 +1,7 @@
 import { createActTitleCard } from './ui/act-title-card.mjs';
 
 const npcArt = globalThis.document?.documentElement?.dataset?.stageArt === '16px'
-    ? Object.freeze({ ...STAGE_NPC_ART, path: 'assets/stage-npcs/16px/', cell: 20, feet: [10, 18], head: 3, scale: 3, interactionScale: 1 })
+    ? Object.freeze({ ...STAGE_NPC_ART, path: 'assets/stage-npcs/16px/', cell: 20, feet: [10, 18], head: 3, rescueHead: [5, 3], scale: 3, interactionScale: 1 })
     : STAGE_NPC_ART;
 const native = createActTitleCard({
     get i18n() { return i18n; },
@@ -31,6 +31,7 @@ const native = createActTitleCard({
     get contentUnlockUi() { return contentUnlockUi; },
     get drawCrispCanvasText() { return drawCrispCanvasText; },
     get battleFx() { return battleFx; },
+    get playUiFeedbackSound() { return playUiFeedbackSound; },
     get stageDots() { return stageDots; },
     get stageActors() { return stageActors; },
     get stageRings() { return stageRings; },
@@ -47,7 +48,6 @@ const native = createActTitleCard({
     get getEnemyFieldBarLift() { return getEnemyFieldBarLift; },
     get bossRevive() { return bossRevive; },
     get WOODSMAN_BATTLE() { return WOODSMAN_BATTLE; },
-    get OUTSIDE_CHAOS_ZONE_ID() { return OUTSIDE_CHAOS_ZONE_ID; },
     get uiDisplay() { return uiDisplay; },
     get stageDirector() { return stageDirector; }
 });
@@ -56,11 +56,13 @@ const actTitleCard = Object.freeze({
     busy: native.busy,
     greeting: native.greeting,
     speaking: native.speaking,
+    storyCue: native.storyCue,
+    endingPending: native.endingPending,
     appendNpc: (actors, state) => native.appendNpc(game, actors, state),
     drawNpc: native.drawNpc,
     npcAt: native.npcAt,
     hover: native.hover,
-    scenery: Object.freeze({ appendNpc: native.appendNpc, drawNpc: native.drawNpc })
+    scenery: Object.freeze({ appendNpc: native.appendNpc, drawNpc: native.drawNpc, storyCue: native.storyCue, sceneryMoment: native.sceneryMoment })
 });
 if (typeof document === 'object' && document.fonts?.load) {
     document.fonts.load("20px 'Galmuri14'").catch(error => console.warn('[actTitleCard] Story font preload failed', error));

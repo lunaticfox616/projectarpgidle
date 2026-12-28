@@ -1,9 +1,9 @@
-
+import { bossLifeRule } from '../data/boss-life.mjs';
 
 // 후반부 싸움(data/atlas-endgame.js, js/atlas-endgame.js): 그래프 밖의 투기장. 지도 장치 런 · 포털 · 정산은 같은 길을 쓴다.
 export function atlasCoreLateNode(row, kind, name) { return Object.freeze({ id: row.id, kind, region: null, regionIndex: -1, slot: -1, name, tier: row.tier,
     boss: row.stages[0].name || row.boss, arena: true, act: row.act, bossAct: row.bossAct, ele: row.ele,
-    rules: Object.freeze({ stages: row.stages.length, hpMul: row.hpMul, damageMul: row.damageMul }) }); }
+    rules: Object.freeze({ stages: bossLifeRule(row.id) ? 1 : row.stages.length, hpMul: row.hpMul, damageMul: row.damageMul }) }); }
 
 /** A node's point on the star chart (percent of the picture); a fight outside the chart has none. */
 export function atlasCorePosition(env, node) {

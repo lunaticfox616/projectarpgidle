@@ -1,3 +1,5 @@
+import { chartChapters } from '../common/atlas-journal.mjs';
+
 const reachedSkyTowerFloor10 = s => !!(s.skyTower && (Math.floor(s.skyTower.highestFloor || 1) >= 11
     || (Array.isArray(s.skyTower.clearedFloors) ? s.skyTower.clearedFloors : []).some(floor => Math.floor(floor || 0) >= 10)));
 const holdsFusedRelic = s => (s.inventory || []).some(item => item && item.fusedRelic)
@@ -29,12 +31,29 @@ export function journalRepairEntriesFromProgress(env, state) {
     const recovered = new Set(Array.isArray(owner.journalEntries) ? owner.journalEntries.filter(id => env.deps.JOURNAL_DB[id]) : []);
     recovered.add('prologue');
     const loopStage = Math.max(Math.floor(owner.season || 1), Math.floor(owner.loopCount || 0));
-    if (loopStage >= 2) Object.keys(env.deps.JOURNAL_DB).filter(id => /^act_/.test(id)).forEach(id => recovered.add(id));
+    if (loopStage >= 2) {
+        Object.keys(env.deps.JOURNAL_DB).filter(id => /^act_/.test(id)).forEach(id => recovered.add(id));
+        recovered.add('first_return');
+    }
     progressRules.forEach(([id, reached]) => { if (reached(owner)) recovered.add(id); });
     addRootBossEntries(env, owner, recovered);
+    recoverChartPages(env, owner, recovered);
     env.deps.memoryLeaves.restoreJournal(owner, recovered);
     owner.journalEntries = Array.from(recovered).filter(id => env.deps.JOURNAL_DB[id]);
     return owner.journalEntries;
+}
+
+// Restore earned chapters across eras. Region clears, echoes and open gates do not count.
+function recoverChartPages(env, owner, recovered) {
+    for (const id of chartChapters(env.deps.ATLAS.lore.bosses, owner.atlas?.endgame?.kills, owner.journalEntries)) {
+        if (!env.deps.JOURNAL_DB[id] || recovered.has(id)) continue;
+        recovered.add(id);
+        if (id === 'atlas_chapter_ending') archivePastEnding(owner.seenTutorials);
+    }
+}
+
+function archivePastEnding(seen) {
+    if (Array.isArray(seen) && !seen.includes('story_atlas_epilogue')) seen.push('story_atlas_epilogue');
 }
 
 function addRootBossEntries(env, owner, recovered) {

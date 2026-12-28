@@ -1,4 +1,4 @@
-import { setPage, renderPageControls, renderTemporaryStorage, restoreTemporaryItem, createPageButtonHtml } from './equipment-inventory-pages.mjs';
+import { setPage, revealCraftItem, renderPageControls, renderTemporaryStorage, restoreTemporaryItem, createPageButtonHtml } from './equipment-inventory-pages.mjs';
 import { dropOnChat, dropOnSocket, dropOnStumpCube, cancelCarry, createInitializeCarry } from './equipment-inventory-carry.mjs';
 import { hoverEquipment, leaveEquipment, startPointer, updatePointer, finishPointer, cancelPointer, handleKeydown, dropOnEquipmentSlot, moveFocusedTo, handleItemClick, handleItemDoubleClick, handleEquippedItemClick, autoArrange, notifyBagRepacked, bindPointerEvents } from './equipment-inventory-input.mjs';
 import { positionInspector, focus, setManualArrange, finishManualArrangeTap } from './equipment-inventory-inspector.mjs';
@@ -9,13 +9,14 @@ import { releaseInspectorGuard } from './equipment-inventory-inspector.mjs';
 /** Owns this screen's transient state. deps reads the current game after save replacement. */
 export function createEquipmentInventoryView(deps) {
     const runtime = { deps, state: {}, handlers: {}, api: null, active: true, listeners: [], bound: false };
-    const handlers = { hoverEquipment, leaveEquipment, startPointer, updatePointer, finishPointer, cancelPointer, handleKeydown, positionInspector, dropOnChat, dropOnSocket, dropOnEquipmentSlot, dropOnStumpCube, getFocusedKey, getFocusedEquipmentSlot, setFocusedKey, isCarrying, isCarryingKey, getPageIndex, setPage, renderPageControls, renderTemporaryStorage, restoreTemporaryItem, focus, moveFocusedTo, handleItemClick, handleItemDoubleClick, handleEquippedItemClick, cancelCarry, autoArrange, setManualArrange, finishManualArrangeTap, notifyBagRepacked, bindPointerEvents };
+    const handlers = { revealCraftItem, hoverEquipment, leaveEquipment, startPointer, updatePointer, finishPointer, cancelPointer, handleKeydown, positionInspector, dropOnChat, dropOnSocket, dropOnEquipmentSlot, dropOnStumpCube, getFocusedKey, getFocusedEquipmentSlot, setFocusedKey, isCarrying, isCarryingKey, getPageIndex, setPage, renderPageControls, renderTemporaryStorage, restoreTemporaryItem, focus, moveFocusedTo, handleItemClick, handleItemDoubleClick, handleEquippedItemClick, cancelCarry, autoArrange, setManualArrange, finishManualArrangeTap, notifyBagRepacked, bindPointerEvents };
     for (const [name, handler] of Object.entries(handlers)) runtime.handlers[name] = handler.bind(undefined, runtime);
     initialize(runtime);
     runtime.handlers.pageButtonHtml = createPageButtonHtml(runtime);
     runtime.handlers.initializeCarry = createInitializeCarry(runtime);
     runtime.api = Object.freeze({
         getFocusedKey: runtime.handlers.getFocusedKey,
+        getRevealedKey: () => runtime.state.revealedKey,
         getFocusedEquipmentSlot: runtime.handlers.getFocusedEquipmentSlot,
         positionInspector: runtime.handlers.positionInspector,
         setFocusedKey: runtime.handlers.setFocusedKey,
@@ -23,6 +24,7 @@ export function createEquipmentInventoryView(deps) {
         isCarryingKey: runtime.handlers.isCarryingKey,
         getPageIndex: runtime.handlers.getPageIndex,
         setPage: runtime.handlers.setPage,
+        revealCraftItem: runtime.handlers.revealCraftItem,
         renderPageControls: runtime.handlers.renderPageControls,
         renderTemporaryStorage: runtime.handlers.renderTemporaryStorage,
         restoreTemporaryItem: runtime.handlers.restoreTemporaryItem,
@@ -44,6 +46,8 @@ export function createEquipmentInventoryView(deps) {
 }
 
 function initialize(runtime) {
+    runtime.state.craftTarget = null;
+    runtime.state.revealedKey = null;
     runtime.state.focusedItemKey = null;
     runtime.state.focusedEquipmentSlot = null;
     runtime.state.carryState = null;
@@ -75,5 +79,5 @@ function disposeEquipmentInventory(runtime) {
     runtime.deps.clearTimeout(runtime.state.swallowTimer);
     releaseInspectorGuard(runtime);
     Object.assign(runtime.state, { carryFrame: 0, pendingPointer: null, pointerState: null,
-        swallowTimer: 0, swallowClick: false, focusedItemKey: null, focusedEquipmentSlot: null });
+        swallowTimer: 0, swallowClick: false, focusedItemKey: null, focusedEquipmentSlot: null, craftTarget: null, revealedKey: null });
 }

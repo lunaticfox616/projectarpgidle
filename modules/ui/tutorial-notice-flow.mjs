@@ -33,15 +33,28 @@ export function openMapTutorialTarget(runtime, subtabId) {
     (0, runtime.deps.switchMapExploreSubtab)(subtabId);
 }
 
-function nextReadyIndex({ deps }) {
-    return deps.tutorialQueue.findIndex(notice => !storyIntroWaiting(deps.game, notice.key));
+// The closing scene and its reward can become ready on the same tick. Keep any earlier
+// story beats in order, including on reload, but let the next map's notices wait.
+export function closingStoryIndex({ deps }) {
+    const { game, tutorialQueue } = deps;
+    if (game.settings.showActJournal === false || game.isGuideReplay) return -1;
+    if (!tutorialQueue.some(row => /^story_act_\d+_end$/.test(row.key))) return -1;
+    return tutorialQueue.findIndex(row => row.key.startsWith('story_') && !storyIntroWaiting(game, row.key));
+}
+
+function nextReadyIndex(runtime) {
+    const index = closingStoryIndex(runtime);
+    const { deps } = runtime;
+    return index >= 0 ? index : deps.tutorialQueue.findIndex(notice => !storyIntroWaiting(deps.game, notice.key));
 }
 
 /** A guide card waits while the act title card is on screen (a story scene does not: the title card waits for it). */
 export function tutorialWaitsForTitleCard(runtime) {
+    const { game, actTitleCard } = runtime.deps;
+    if (game.woodsmanEntrancePending || actTitleCard?.endingPending()) return true;
     const next = runtime.deps.tutorialQueue[nextReadyIndex(runtime)];
     if (!next || String(next.key).startsWith('story_')) return false;
-    return typeof runtime.deps.actTitleCard === 'object' && typeof runtime.deps.actTitleCard.busy === 'function' && runtime.deps.actTitleCard.busy();
+    return !!actTitleCard && (actTitleCard.busy() || actTitleCard.speaking());
 }
 
 /** 루프 정산과 직업 선택, 루프 연출 중의 알림(연출 속 해금 카드 포함)은 그것이 끝난 뒤에 뜬다. */
@@ -161,7 +174,9 @@ export function applySkippedGuide(runtime, key) {
 /** 그루터기 함 시작 선물 안내를 닫으면 받은 씨앗을 판의 가운데부터 대신 놓는다(첫 무기와 같은 이유). */
 export function plantSkippedStumpStarter(runtime, key) {
     if (!runtime.state.TUTORIAL_GUIDED_CONTENT_KEYS.has(key) || !runtime.deps.game.stumpBox || !runtime.deps.game.stumpBox.acquired) return;
-    if (runtime.deps.stumpBox.plantStored(runtime.deps.game) > 0) (0, runtime.deps.showGameToast)((0, runtime.deps._t)('그루터기 함: 받은 씨앗을 배치했습니다'), { tone: 'success' });
+    if (runtime.deps.stumpBox.plantStarters(runtime.deps.game) > 0) {
+        runtime.deps.rewardToast(runtime.deps._t('그루터기 함: 받은 씨앗을 배치했습니다'), { tone: 'success' });
+    }
 }
 
 /** A loaded save owns its pending/displayed records. Discard the old foreground without acknowledging it. */
@@ -170,7 +185,15 @@ export function discardQueuedNotices(runtime) {
     runtime.deps.window.GameModules.state.tutorials.reset();
     coachFinish(runtime, false, true);
     if (!runtime.deps.activeTutorial) return;
-    runtime.deps.document.getElementById('tutorial-overlay').classList.remove('active');
+    hideNotice(runtime);
+}
+
+function hideNotice(runtime) {
+    const overlay = runtime.deps.document.getElementById('tutorial-overlay');
+    overlay.classList.remove('active', 'is-epilogue');
+    if (runtime.deps.activeTutorial.key === 'story_act_10_end') {
+        runtime.deps.document.getElementById('tutorial-body').replaceChildren();
+    }
     runtime.deps.activeTutorial = null;
     runtime.deps.activeTutorialStep = 0;
 }
@@ -179,9 +202,7 @@ export function dismissTutorial(runtime, openTarget, status = 'read') {
     if (!runtime.deps.activeTutorial) return;
     const notice = runtime.deps.activeTutorial, tabId = notice.tabId;
     runtime.deps.window.GameModules.state.tutorials.transition(runtime.deps.game, notice.key, status);
-    runtime.deps.document.getElementById('tutorial-overlay').classList.remove('active');
-    runtime.deps.activeTutorial = null;
-    runtime.deps.activeTutorialStep = 0;
+    hideNotice(runtime);
     runtime.deps.window.GameModules.state.session.lastTime = runtime.deps.Date.now();
     setTutorialCallout(runtime, openTarget ? null : tabId, 6000);
     // Phone notices held while the card was up: after the next card (if any) has had its turn.
@@ -249,7 +270,7 @@ export function coachAnnounceRune(runtime) {
     const key = 'unlock_skills';
     if (runtime.deps.game.seenTutorials.includes(key) || runtime.deps.game.tutorialHistory.some(row => row.key === key) || !coachGuideFor(runtime, key)) return;
     runtime.deps.game.noti.skills = true;
-    (0, runtime.deps.queueTutorialNotice)(key, (0, runtime.deps._t)('새 스킬룬'), (0, runtime.deps._t)('새 룬을 얻었습니다.\n‘스킬룬’에서 룬을 눌러 효과를 보고 공격 룬을 바꿔 보세요.'), 'tab-skills');
+    (0, runtime.deps.queueTutorialNotice)(key, (0, runtime.deps._t)('새 스킬룬'), (0, runtime.deps._t)('새 룬을 얻었습니다.\n‘스킬룬’에서 룬을 눌러 효과와 장착할 자리를 확인하세요.'), 'tab-skills');
 }
 
 export function coachStart(runtime, notice, open = true) {
@@ -384,7 +405,7 @@ export function coachCompleteGuideAction(runtime, action) {
 export function coachDismissGuideAction(runtime, action) {
     if (!runtime.active || runtime.deps.game !== action.owner) return;
     if (action.guide.view) runtime.deps.game.seenTutorials.push('dismiss_' + action.notice.key);
-    else applySkippedGuide(runtime, action.notice.key);
+    else if (!runtime.state.TUTORIAL_GUIDED_CONTENT_KEYS.has(action.notice.key)) applySkippedGuide(runtime, action.notice.key);
 }
 
 export function coachFinish(runtime, completed, withoutSkip = false) {

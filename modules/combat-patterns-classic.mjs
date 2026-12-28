@@ -12,8 +12,7 @@ const deps = {
     get woodsmanBattle() { return woodsmanBattle; },
     get enemyAttackRules() { return enemyAttackRules; },
     get getCombatTime() { return getCombatTime; },
-    get getClosestGridUnitCell() { return getClosestGridUnitCell; },
-    get getSkillStageFootprint() { return getSkillStageFootprint; }
+    get getClosestGridUnitCell() { return getClosestGridUnitCell; }
 };
 const env = { deps };
 const bossPatternBridge = {

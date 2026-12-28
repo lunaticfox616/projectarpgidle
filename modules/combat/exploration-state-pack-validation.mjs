@@ -91,7 +91,8 @@ export function stateValidateEnemyBody(env, map,enemy) {
 function stateValidateCerberusRewards(env, map,enemy,pack) {
     const parts=enemy.cerberusRewards;
     if(parts===undefined)return;
-    if(!Array.isArray(parts)||pack.stage===null||parts.length>2-pack.stage)
+    const limit=enemy.bossLifeId==='s6_beast_cerberus' && pack.stage===0 ? 3 : 2-pack.stage;
+    if(!Array.isArray(parts)||pack.stage===null||parts.length>limit)
         throw Error('케르베로스의 남은 보상 기록이 잘못되었습니다.');
     const ids=new Set([enemy.id]);
     parts.forEach(part=>{

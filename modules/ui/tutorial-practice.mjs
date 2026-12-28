@@ -2,7 +2,7 @@ export function practiceGearStep(runtime, before) {
     if (!before.keys.length) return runtime.handlers.practiceStep(1, 1, '빛나는 착용 장비를 눌러 어떤 능력치가 붙어 있는지 확인하세요.', ['#ui-equip-list .equipment-slot:not(.equipment-slot-empty):not([data-slot="무기"])', '#ui-equip-list .equipment-slot:not(.equipment-slot-empty)']);
     if (before.keys.includes(runtime.deps.equipmentInventoryInteraction.getFocusedKey()) && !practiceWorn(runtime)) {
         return {
-            ...runtime.handlers.practiceStep(2, 2, '장비를 더블클릭, 혹은 장착 위치에 드래그 앤 드롭하거나 장착 버튼을 눌러서 장착하세요.',
+            ...runtime.handlers.practiceStep(2, 2, '‘장착’을 누르세요. 장비를 끌어다 놓거나 두 번 눌러도 됩니다.',
                 runtime.state.practiceEquipButton, '#ui-equipment-inventory-inspector .eqw-pick'),
             dock: true
         };
@@ -12,7 +12,7 @@ export function practiceGearStep(runtime, before) {
 
 export function practiceRuneStep(runtime, before) {
     if (before.cards.some(selector => runtime.deps.document.querySelector(selector + '.is-gem-selected')) && runtime.deps.document.querySelector(runtime.state.practiceRuneEquipButton)) {
-        return runtime.handlers.practiceStep(2, 2, '룬을 더블클릭하거나 장착 버튼을 눌러 장착하세요.', runtime.state.practiceRuneEquipButton, '#gem-selection:popover-open .gem-selection-actions');
+        return runtime.handlers.practiceStep(2, 2, '‘장착’을 누르거나 룬을 두 번 누르세요.', runtime.state.practiceRuneEquipButton, '#gem-selection:popover-open .gem-selection-actions');
     }
     const kind = runtime.deps.skillGemBoardUi.currentKind();
     const picker = before.kinds.includes(kind) ? [] : before.kinds.map(type => `#ui-skill-picker-tabs [data-picker-kind="${type}"]`);
@@ -33,7 +33,7 @@ export function practiceSeedStep(runtime, before) {
     }
     if (before.cards.some(selector => runtime.deps.document.querySelector(selector + '.is-selected'))) {
         if (runtime.deps.document.querySelector(runtime.state.practicePlacement)) return runtime.handlers.practiceStep(3, 3, '미리보기에서 ‘배치’를 눌러 씨앗을 심으세요.', runtime.state.practicePlacement);
-        return runtime.handlers.practiceStep(2, total, '그루터기 함의 빈 칸을 누르거나 씨앗을 더블클릭하여 장착하세요. 장착한 씨앗은 적을 처치하면 성장합니다.',
+        return runtime.handlers.practiceStep(2, total, '빈칸을 눌러 씨앗을 심으세요. 적을 처치하면 씨앗이 자랍니다.',
             runtime.state.practiceEmptyCell, '#stump-box-detail:popover-open .stump-detail-head');
     }
     return runtime.handlers.practiceStep(1, total, '그루터기 보관함에서 빛나는 씨앗을 고르세요.', before.cards);
@@ -75,7 +75,12 @@ export function practiceRuneChoices(runtime) {
 
 export function practiceRuneCards(runtime, names) { return practiceSelectors(runtime, '#ui-skills-list .gem-library-card:not(.active,.equipment-blocked)', 'data-attack-rune', names); }
 
-export function practiceSeedIds(runtime) { return runtime.deps.stumpBox.storage(runtime.deps.game).filter(item => item.family === 'seed' && !runtime.deps.stumpBox.isMature(item) && !item.locked).map(item => item.id); }
+export function practiceSeedIds(runtime) {
+    const { game, stumpBox } = runtime.deps;
+    const starters = stumpBox.storedStarters(game);
+    if (starters.length) return starters.map(item => item.id);
+    return stumpBox.storage(game).filter(item => item.family === 'seed' && !stumpBox.isMature(item) && !item.locked).map(item => item.id);
+}
 
 export function practiceEmptyStumpCell(runtime) { return runtime.deps.game.stumpBox.board.some((id, cell) => id === null && runtime.deps.stumpBox.isOpen(runtime.deps.game, cell)); }
 

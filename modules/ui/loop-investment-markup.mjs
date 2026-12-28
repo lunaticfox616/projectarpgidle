@@ -33,8 +33,8 @@ export function loopNodeActionsHtml(runtime, id, node, lv) {
 
 export function loopNodeDetailHtml(runtime, id, node) {
     const lv = runtime.handlers.getSeasonNodeLevel(id);
-    return `<strong>${runtime.deps.escapeHTML(runtime.deps._t(node.name))}</strong><small>${runtime.deps.statToneText.html(runtime.deps._t(node.desc))}</small>
-        ${lv > 1 ? `<em style="color:${runtime.deps.getItemStatToneColor(node.stat)}">${runtime.deps._t('지금 {node}', { node: runtime.deps.escapeHTML(loopNodeValueText(runtime, node, lv)) })}</em>` : ''}<b>${loopNodeStateText(runtime, id, node, lv)}</b>${loopNodeActionsHtml(runtime, id, node, lv)}`;
+    return `<strong>${runtime.deps.statToneText.statLine(node.stat, runtime.deps._t(node.name))}</strong><small>${runtime.deps.statToneText.progress(runtime.deps._t(node.desc))}</small>
+        ${lv > 1 ? `<em style="color:${runtime.deps.getItemStatToneColor(node.stat)}">${runtime.deps._t('지금 {node}', { node: runtime.deps.escapeHTML(loopNodeValueText(runtime, node, lv)) })}</em>` : ''}<b>${runtime.deps.statToneText.progress(loopNodeStateText(runtime, id, node, lv))}</b>${loopNodeActionsHtml(runtime, id, node, lv)}`;
 }
 
 export function loopOrbitTotalsHtml(runtime) {

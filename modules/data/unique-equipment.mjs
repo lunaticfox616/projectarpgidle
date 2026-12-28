@@ -1,4 +1,5 @@
 import { incidentPrizes } from './incident-prizes.mjs';
+import { sacredFinds } from './sacred-relics.mjs';
 import { UNIQUE_DB } from './items.mjs';
 // Authored unique identity/requirements, independent of drop tier and rolled affixes.
 // Columns: name, baseId, required level, strength, dexterity, intelligence.
@@ -307,6 +308,7 @@ const UNIQUE_EQUIPMENT_RULES = Object.freeze(Object.fromEntries([
     ['편린을 꿴 허리띠','vine_chain_belt',53,60,0,0],
     ['가장 낮은 가지','woven_guard',20,0,0,0],
     ['놓지 않은 손','hunting_gauntlets',48,0,0,0],
+    ...sacredFinds.map(row=>[row.name,row.baseId,row.level,0,0,0]),
     ...Object.values(incidentPrizes).map(row=>[row.name,row.baseId,row.level,0,0,0])
 ].map(([name, baseId, level, strength, dexterity, intelligence, slot]) => [name, Object.freeze({
     baseId, level, slot, attributes: Object.freeze(Object.fromEntries(Object.entries({strength, dexterity, intelligence}).filter(([,value]) => value > 0)))

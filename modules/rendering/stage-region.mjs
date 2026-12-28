@@ -12,6 +12,9 @@
 import { atlasChallenges, challengeType } from '../data/atlas-challenges.mjs';
 import { COSMOS_PLANET_TERRAIN } from './cosmos-planet-terrain.mjs';
 import { stageFloorBounds } from './stage-floor-bounds.mjs';
+import { drawAncientWall, ancientBackdrop } from './ancient-walls.mjs';
+import { courtSap } from './rival-parting.mjs';
+import { drawTrial } from './trial-remains.mjs';
 import { TRIAL_TERRAIN } from './stage-trial-terrain.mjs';
 
 const MOBILE_ACT_PROPS = /^A(?:0[2-9]|10)\/prop-[23]$/;
@@ -309,11 +312,48 @@ class StageRegion {
         if (mobile) this.drawMobileLayers(ctx, view, p, fit, { x, y, w, h, area });
         else if (native) shadedFront = this.drawNativeTerrain(ctx, view, p, fit, { x, y, w, area, native });
         else this.drawClassicTerrain(ctx, fit, { x, y, w, h }, area);
+        const far = p.giantFrame && y > 0 && room.role === 'boss'
+            ? this.raiseGiantBackdrop(ctx, fit, { x, y, w, h }, native, mobile) : { x, y, w, h };
+        courtSap(ctx, far, area.moment, fit.file);
         if (typeof this.deps.stageOcean === 'object') this.deps.stageOcean.light(ctx, view.map.region, { x, y, w, h }); // 심해 띠의 빛줄기, 같은 뒤집기
         if (room.mirror) ctx.restore();
-        this.deps.woodsmanView.body(ctx, view, p, { x, y, w, h });
-        this.blendPictureEdges(ctx, region, { x, y, w, h: Math.round(region.ground * scale), reach: Math.round(this.BLEND_DOTS * dot) }, area);
+        this.drawTrialScene(ctx, { room, fit, native, ground: y + Math.round(region.ground * scale) }, p, area);
+        this.drawAncientSky(ctx, view, p, area, terrainZone);
+        far.moment = area.moment;
+        this.deps.woodsmanView.body(ctx, view, p, far);
+        this.blendPictureEdges(ctx, region, { ...far, h: Math.round(region.ground * scale) + y - far.y, reach: Math.round(this.BLEND_DOTS * dot) }, area);
         return shadedFront;
+    }
+
+    drawTrialScene(ctx, { room, fit, native, ground }, p, area) {
+        if (!area.moment?.trial || room.role !== 'boss') return;
+        const sheet = this.terrainDetail('trial-pieces.png');
+        const { region } = fit;
+        if (sheet) drawTrial(ctx, sheet, { room, moment: area.moment }, p, {
+            wall: native ? native.far : this.roomPictureSource(fit), small: !!native,
+            ground: region.ground / region.height, y: ground, width: area.width, height: area.height
+        });
+    }
+
+    drawAncientSky(ctx, view, p, area, terrainZone) {
+        const scene = ancientBackdrop(terrainZone, view, this.deps.mobileArt);
+        if (!scene) return;
+        const image = scene.file && this.terrainDetail(scene.file);
+        const detail = scene.detail && this.terrainDetail(scene.detail);
+        drawAncientWall(ctx, { image, detail }, view, p, area);
+    }
+
+    // Centre-crop only the art above the ledge when fitting the entire arena would expose blank sky.
+    raiseGiantBackdrop(ctx, fit, picture, native, mobile) {
+        const image = native?.far || this.regionPicture(fit.file).image;
+        const { region, scale } = fit;
+        const rows = mobile ? Math.round(region.ground / 4) : Math.round(image.naturalHeight * region.ground / region.height);
+        const cut = native ? image.naturalHeight : rows;
+        const bottom = picture.y + Math.round(region.ground * scale);
+        const w = Math.round(bottom * region.width / region.ground);
+        const x = Math.round(picture.x + (picture.w - w) / 2);
+        ctx.drawImage(image, 0, mobile ? image.naturalHeight - cut : 0, image.naturalWidth, cut, x, 0, w, bottom);
+        return { x, y: 0, w, h: bottom };
     }
 
     drawClassicTerrain(ctx, fit, { x, y, w, h }, viewport) {
@@ -362,7 +402,10 @@ class StageRegion {
 
     /** 네이티브 16px 지형(원경·바닥)이 아직 로딩 중인지 확인하고 미리 불러온다. 실패한 이미지는 대기하지 않고 기존 그림으로 폴백한다. */
     nativeTerrainPending(view, terrainZone) {
-        const ready = this.deps.mobileArt && view?.map && view?.room && this.regionOfMap(view.map);
+        const scene = ancientBackdrop(terrainZone, view, this.deps.mobileArt);
+        if (scene?.detail) this.regionPicture(scene.detail);
+        if (scene?.file) return this.pictureInFlight(this.regionPicture(scene.file));
+        const ready = this.deps.mobileArt && this.regionOfMap(view.map);
         const terrain = ready ? this.nativeTerrainFor(view, terrainZone) : null;
         if (!terrain || terrain.region !== view.map.region) return false;
         this.keepNativeTerrain(terrain.name);

@@ -116,7 +116,9 @@ export class BattlefieldBossBanner {
 
     /** The band's line is found among the drawn bodies (world px); while the stage camera is zoomed it moves with them, kept on the
      * frame (area.project: world point to screen, 2026-11-19). */
-    screenY(area, y) {
+    screenY(area, y, rows) {
+        // On a short stage the ornamental target bar already occupies the top of the canvas.
+        if (area.height < 420 || area.width < 600) return Math.round(area.height - 42 - (rows - 1) * 14);
         const shown = area.project ? area.project({ x: 0, y }).y : y;
         // Below the zone title (the same top limit the entrance's band line keeps), above the HUD.
         return shown === y ? y : Math.round(Math.max(area.height * 0.18 + 38, Math.min(area.height * 0.8, shown)));
@@ -134,12 +136,14 @@ export class BattlefieldBossBanner {
         this.deps.entrance.drawScreen(ctx, area);
         if (!banner) return;
         const { width } = area, lines = this.subLines(ctx, banner.boss, width);
-        const cy = this.screenY(area, this.y(area, banner, 32 + (lines.length - 1) * 14));
+        const cy = this.screenY(area, this.y(area, banner, 32 + (lines.length - 1) * 14), lines.length);
         ctx.save();
         ctx.globalAlpha = bannerAlpha(banner.age);
         ctx.textAlign = 'center';
         ctx.font = `700 24px ${this.text.font()}`;
         const name = this.displayName(banner.boss);
+        if (ctx.measureText(name).width > width - 30) ctx.font = `700 18px ${this.text.font()}`;
+        if (ctx.measureText(name).width > width - 30) ctx.font = `700 15px ${this.text.font()}`;
         const half = Math.min(width * 0.42, ctx.measureText(name).width / 2 + 60), mid = Math.round(width / 2);
         bannerPlate(ctx, mid, cy, Math.round(half + 36));
         bannerRule(ctx, Math.round(mid - half), Math.round(mid + half), cy + 10);

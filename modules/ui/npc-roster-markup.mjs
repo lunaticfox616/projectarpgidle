@@ -1,6 +1,7 @@
 export function rosterTagsHtml(runtime, npc) {
     const stock = runtime.deps.npcShop.stock(npc.id), shop = runtime.deps.NPC_SHOPS[npc.id];
-    const talk = runtime.deps.contentUnlockUi.npcTopics(npc).open.some(row => !runtime.deps.contentUnlockUi.npcHeard(npc, row.topic)) ? `<em class="is-talk">${(0, runtime.deps._t)('새 이야기')}</em>` : '';
+    const news = runtime.deps.contentUnlockUi.npcNews(npc);
+    const talk = news ? `<em class="is-talk">${news === 'memory' ? runtime.deps._t('지난 대화') : runtime.deps._t('새 이야기')}</em>` : '';
     const wares = stock && stock.offers.length ? `<em class="is-shop">${(0, runtime.deps._t)('{label} {count}개', { label: (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(shop.label)), count: stock.offers.length })}</em>` : '';
     return talk + wares;
 }

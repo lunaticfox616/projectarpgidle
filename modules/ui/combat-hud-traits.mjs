@@ -146,17 +146,23 @@ function rotateTraitLabels(runtime, traitEl, track, labels) {
 }
 
 /** Use the existing information line for the special currently preparing/releasing; ordinary attacks retain traits. */
+function bossAction(deps, enemy, pending) {
+    const now = deps.getCombatTime();
+    const cast = deps.enemyAttackRules.castBar(enemy, now, pending);
+    return cast?.label || (!pending && enemy.counterUntil > now ? deps._t('빈틈') : '');
+}
+
 export function updateFocusedEnemyTraitPanel(runtime, traitEl, enemy, tags) {
     const isBoss = !!(enemy.isBoss || enemy.bossPhase);
     const pending = runtime.deps.window.GameModules.state.combat.pendingEnemyCombatAttacks.find(attack => attack.enemyId === enemy.id);
-    const cast = isBoss ? runtime.deps.enemyAttackRules.castBar(enemy, (0, runtime.deps.getCombatTime)(), pending) : null;
+    const cue = isBoss ? bossAction(runtime.deps, enemy, pending) : '';
     const traits = getUiEnemyTraitLabels(runtime, tags);
-    const labels = cast?.label ? [cast.label] : traits;
+    const labels = cue ? [cue] : traits;
     const display = getUiEnemyTraitDisplayText(runtime, labels);
     const pattern = enemy.noAttack ? '' : (0, runtime.deps.getBossPatternDescription)(enemy.patternMode);
-    const tooltip = [cast?.label, traits.join(', '), pattern].filter(Boolean).join('\n');
-    traitEl.classList.toggle('is-casting', !!cast?.label);
+    const tooltip = [cue, traits.join(', '), pattern && runtime.deps._t(pattern)].filter(Boolean).join('\n');
+    traitEl.classList.toggle('is-casting', !!cue);
     runtime.handlers.updateUiEnemyTraitPanel(traitEl, labels, display, tooltip, isBoss);
-    if (cast?.label) setElementAttribute(runtime, traitEl, 'data-enemy-trait-kind', '보스 행동');
+    if (cue) setElementAttribute(runtime, traitEl, 'data-enemy-trait-kind', '보스 행동');
     traitEl.closest('.enemy-card').classList.toggle('has-trait-line', labels.length > 0);
 }

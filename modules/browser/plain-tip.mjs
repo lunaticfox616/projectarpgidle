@@ -42,9 +42,7 @@ class PlainTip {
 
     accentLines(text, accent) {
         const [title, ...body] = text.split('\n');
-        const lines = body.join('\n').split(/(\d+(?:\.\d+)?[%P]?)/).map((part, i) =>
-            i % 2 ? `<strong style="color:#ffe3a0">${escapeHTML(part)}</strong>` : escapeHTML(part));
-        return `<strong style="color:${accent}">${escapeHTML(title)}</strong>\n${lines.join('')}`;
+        return `<strong style="color:${accent}">${escapeHTML(title)}</strong>\n${this.inputs.formatAccent(body.join('\n'))}`;
     }
 
     hidePlainTip() {

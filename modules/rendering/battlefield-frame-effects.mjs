@@ -20,15 +20,18 @@ export class BattlefieldFrameEffects {
             },
             treeBreath: (ctx, fx, t, v) => events.breath(ctx, t, v.playerPos),
             oldStep: (ctx, fx, t, v) => events.footsteps(ctx, t, combatScreenPoint(v.gridProj, fx.cell, v.playerPos)),
-            levelUp: (ctx, fx, t, v) => events.levelUp(ctx, fx, t, v.playerPos, v.now),
+            levelUp: (ctx, fx, t, v) => this.drawLevel(ctx, fx, t, v),
             objectReward: (ctx, fx, t, v) => deps.tree.feedback.object(ctx, fx, t, v.gridProj),
             phaseBreak: (ctx, fx, t, v) => this.phaseFlash(ctx,t,v),
             skillReaction: (ctx,fx,t,v) => drawSkillReaction(ctx,fx,t,v.gridProj,deps.tree.feedback.reduced()),
             emberCell: (ctx,fx,t,v) => drawEmberCell(ctx,fx,t,v.gridProj),
             ambushBlink: (ctx, fx, t, v) => deps.ambush.draw(ctx, fx, v.now, v.gridProj),
             enemySpawn: (ctx, fx, t, v) => events.spawn(ctx, fx, t, v.enemyPosMap[fx.enemyId]),
-            enemyDeath: (ctx, fx, t, v) => deps.director.silhouette(ctx, fx.enemyId,
-                target => death.draw(target, fx, t, { enemy: v.enemyPosMap[fx.enemyId], playerPos: v.playerPos, gridProj: v.gridProj, now: v.now })),
+            enemyDeath: (ctx, fx, t, v) => {
+                if (v.storyCue?.parley && v.storyCue.enemy.id === fx.enemyId) return;
+                deps.director.silhouette(ctx, fx.enemyId,
+                    target => death.draw(target, fx, t, { enemy: v.enemyPosMap[fx.enemyId], playerPos: v.playerPos, gridProj: v.gridProj, now: v.now }));
+            },
             bossAreaImpact: (ctx, fx, t, v) => telegraphs.trap(ctx, fx, t, v.gridProj, false),
             trialTrapWarning: (ctx, fx, t, v) => telegraphs.trap(ctx, fx, t, v.gridProj, true),
             trialTrap: (ctx, fx, t, v) => telegraphs.trap(ctx, fx, t, v.gridProj, false),
@@ -157,7 +160,30 @@ export class BattlefieldFrameEffects {
         view.enemyPosMap[fx.enemyId] = { enemy: ghost.enemy || { id: fx.enemyId, hp: 0, maxHp: 1 }, x: ghost.x, y: ghost.y, actualAim: ghost.actualAim };
     }
 
+    // A fast kill can grant several levels in one tick. Preserve just the final number for the next open frame.
+    // The original event has already played its sound and changed the HUD. Never enqueue a second effect.
+    drawLevel(ctx, fx, t, view) {
+        const scene = this.deps.visual();
+        if (view.jarDrop || view.storyCue?.run.status === 'cleared') {
+            if (scene.pendingLevel?.fx.id !== fx.id) scene.pendingLevel = { fx, start: null };
+            return;
+        }
+        if (scene.pendingLevel?.fx.id === fx.id) return;
+        scene.pendingLevel = null;
+        this.parts.events.levelUp(ctx, fx, t, view.playerPos, view.now);
+    }
+
+    releaseLevel(ctx, view) {
+        const scene = this.deps.visual(), pending = scene.pendingLevel;
+        if (!pending || scene.storyVictory || view.storyCue || view.jarDrop) return;
+        pending.start ??= view.now;
+        const t = (view.now - pending.start) / pending.fx.duration;
+        if (t >= 1) { scene.pendingLevel = null; return; }
+        this.parts.events.levelUp(ctx, pending.fx, t, view.playerPos, view.now);
+    }
+
     draw(ctx, view) {
+        this.releaseLevel(ctx, view);
         const effects = this.deps.effects().filter(fx => !this.parts.travel.isGround(fx) && !fx.loot && !fx.groundLoot);
         for (const fx of effects) {
             if (view.now < fx.start) continue;

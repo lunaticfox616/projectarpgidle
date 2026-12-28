@@ -20,6 +20,8 @@ const atlasUi = createAtlasView({
     get withSubjectParticle() { return withSubjectParticle; },
     get getCurrencyInfo() { return getCurrencyInfo; },
     get ORB_DB() { return ORB_DB; },
+    get BASE_ITEM_DB() { return BASE_ITEM_DB; },
+    get renderInventoryItemVisual() { return renderInventoryItemVisual; },
     get payCurrencyCosts() { return payCurrencyCosts; },
     get STUMP_BOX_COLORS() { return STUMP_BOX_COLORS; },
     get lootOmens() { return lootOmens; },

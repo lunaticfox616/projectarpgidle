@@ -47,6 +47,14 @@ class StageView {
         return width >= this.deps.STAGE_VIEW.minColumns.narrowBelow ? Math.min(share.wide, 1 - this.deps.STAGE_ROOMS.hudClear / height) : share.narrow;
     }
 
+    // A side HUD leaves the front of the arena clear. Size the giant against this same floor line.
+    roomFloorShare(width, height) {
+        const { uiDisplay, STAGE_VIEW, STAGE_ROOMS } = this.deps;
+        if (!uiDisplay?.battleHudAtSide || uiDisplay.mobileSplitBattle) return this.floorShare(width, height);
+        const gap = STAGE_VIEW.heroTile * STAGE_VIEW.minDot + STAGE_ROOMS.sideHudGap;
+        return Math.max(0, Math.min(STAGE_ROOMS.floorBottom.sideHud, 1 - gap / height));
+    }
+
     /** 16px판의 짧은 가로 전장은 탐험 칸과 뒷벽이 함께 보이도록 높이에 맞춘다. */
     shortSplit() { return !!this.deps.uiDisplay?.mobileSplitBattle && this.deps.uiDisplay.battleHudAtSide; }
 
@@ -91,6 +99,7 @@ export function createStageView(deps) {
     return Object.freeze({
         trial: view.trial.bind(view), rooms: view.rooms.bind(view), depth: view.depth.bind(view),
         tile: view.tile.bind(view), steppedTile: view.steppedTile.bind(view), floorShare: view.floorShare.bind(view),
+        roomFloorShare: view.roomFloorShare.bind(view),
         stacked: view.stacked.bind(view), phonePortrait: view.phonePortrait.bind(view), tallestTile: view.tallestTile.bind(view),
         portraitCameraEnabled: view.portraitCameraEnabled.bind(view), portraitRoomTile: view.portraitRoomTile.bind(view),
         anchorY: view.anchorY.bind(view), facing: view.facing.bind(view)

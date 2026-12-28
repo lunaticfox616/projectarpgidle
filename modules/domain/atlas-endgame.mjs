@@ -6,7 +6,7 @@
  */
 import { atlasLateDefaults, atlasLateMoveAltarMaterials, atlasLateAwakened, atlasLateKills, atlasLateCount, atlasLateDef } from './atlas-endgame-ledger.mjs';
 import { atlasLateNormalize, atlasLateReset } from './atlas-endgame-restore.mjs';
-import { atlasLateNormalizeRun, atlasLateRunExtra } from './atlas-endgame-run.mjs';
+import { atlasLateApostleChance, atlasLateNormalizeRun, atlasLateRunExtra } from './atlas-endgame-run.mjs';
 import { atlasLateAncientDone, atlasLateAncientGate, atlasLateEntryReason, atlasLateOfferingReason, atlasLateSpend, atlasLateRefund } from './atlas-endgame-access.mjs';
 import { atlasLateLoopKeptCurrencies, atlasLateOverview } from './atlas-endgame-overview.mjs';
 import { atlasLateBossBoost, atlasLateZoneExtras, atlasLateTuneStage, atlasLatePatternState } from './atlas-endgame-boss-stage.mjs';
@@ -40,6 +40,7 @@ function createAtlasEndgameLedgerApi(env) {
         reset: (...args) => atlasLateReset(env, ...args),
         loopKeptCurrencies: (...args) => atlasLateLoopKeptCurrencies(env, ...args),
         awakened: atlasLateAwakened,
+        apostleChance: (state, node) => atlasLateApostleChance(env, state, node),
         kills: atlasLateKills,
         count: (...args) => atlasLateCount(env, ...args),
         def: (...args) => atlasLateDef(env, ...args),

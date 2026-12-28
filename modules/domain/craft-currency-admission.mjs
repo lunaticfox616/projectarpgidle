@@ -1,3 +1,4 @@
+import { offeringLockReason } from '../common/offering.mjs';
 import { craftHarvestBlockReason, hasCraftHarvestCost, isCraftHarvestEquipment } from './craft-harvest.mjs';
 
 const RELIC_ACTIONS = Object.freeze(['divine', 'tainted', 'blessing']);
@@ -37,11 +38,12 @@ export function createCurrencyChecks(deps) {
 }
 
 export function currencyBlockReason(env, owner, item, action) {
+    if (item.offeringSealed) return offeringLockReason;
     const locked = env.deps.equipmentCrafting.buildLockReason(owner);
     if (locked) return locked;
     const waiting = env.deps.equipmentCrafting.choiceWaitReason(owner);
     if (waiting) return waiting;
-    if (item.corrupted && action !== 'tainted') return '타락한 아이템은 더 이상 제작할 수 없습니다.';
+    if (item.corrupted && action !== 'tainted') return '타락한 아이템에는 사용할 수 없습니다.';
     if (item.fusedRelic && !RELIC_ACTIONS.includes(action)) return '융합 유물은 황금률, 잿불가지, 축복의 꽃잎만 사용할 수 있습니다.';
     return Object.hasOwn(env.checks, action) ? env.checks[action](item, owner) : env.deps._t('지원하지 않는 재화');
 }

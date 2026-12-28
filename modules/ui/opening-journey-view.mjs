@@ -1,11 +1,11 @@
 import { listenView, releaseViewEvents } from './view-events.mjs';
 import { dropIntro } from './opening-intro.mjs';
-import { mark, onBattlefieldPress, holds, hushes, lying, active, lesson, fresh, coarse } from './opening-lessons.mjs';
+import { mark, onBattlefieldPress, hushes, lying, active, lesson, fresh, coarse } from './opening-lessons.mjs';
 import { onKey, tick, afterStartPick, init } from './opening-flow.mjs';
 
 export function createOpeningJourneyView(deps) {
     const runtime = { deps, state: {}, handlers: {}, api: null, active: true, listeners: [], frames: new Set() };
-    const handlers = { mark, onKey, tick, onBattlefieldPress, holds, hushes, lying, afterStartPick, active, lesson, init };
+    const handlers = { mark, onKey, tick, onBattlefieldPress, hushes, lying, afterStartPick, active, lesson, init };
     for (const [name, handler] of Object.entries(handlers)) runtime.handlers[name] = (...args) => runtime.active ? handler(runtime, ...args) : undefined;
     initialize(runtime);
 
@@ -45,7 +45,7 @@ function initialize(runtime) {
         go: side => (0, runtime.deps._t)('{SIDES} 문으로 나아가세요', { SIDES: runtime.state.SIDES[side] ? (0, runtime.deps._t)(runtime.state.SIDES[side]) : (0, runtime.deps._t)('앞쪽') }),
         pickup: () => (0, runtime.deps._t)('떨어진 무기를 누르거나 그 위로 걸어가 주우세요'),
         equip: () => (0, runtime.deps._t)('장비 창에서 주운 무기를 장착하세요'),
-        auto: () => (0, runtime.deps._t)('아래의 ‘자동’ 단추를 눌러 자동 사냥을 켜세요')
+        auto: () => (0, runtime.deps._t)('‘자동’을 눌러 자동 사냥을 켜세요')
     };
     runtime.state.SYSTEM_CUES = Object.freeze({
         'tab-map': '다음 지역 지도 보기',
@@ -69,7 +69,6 @@ function holdingFirstEquipmentLesson(runtime) {
 
 function OpeningJourneyViewApi(runtime) {
     const api = {
-        holds: runtime.handlers.holds,
         equipmentPrompt: () => holdingFirstEquipmentLesson(runtime),
         hushes: runtime.handlers.hushes,
         lying: runtime.handlers.lying,

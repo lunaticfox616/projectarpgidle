@@ -384,7 +384,7 @@
     #tab-char :is(#passive-preset-drawer > summary, #passive-search-drawer > summary, .passive-investment-summary-toggle, .passive-mobile-camera button, #btn-passive-tree-reset),
     #passive-mobile-detail :is(header button, footer button), #passive-search-panel button,
     #tab-stump :is(.stump-rules-button, .stump-rules-close, .stump-filters button, .stump-storage-tools :is(button, select), .stump-cube-quick > button, .stump-frame-action, .stump-more-tab, .stump-fold, .cl-exchange > summary, .stump-actions button:not([data-stump-action$="discard"])),
-    #crafting-workspace :is(.craft-target-actions button, .cl-imprint-actions button, .cl-fold-toggle, #cl-inventory-open, .cl-primary:not(.cl-stop), [data-command="auto"], .cl-study-controls button),
+    #crafting-workspace :is(.craft-target-actions button, .cl-locate-item, .cl-imprint-actions button, .cl-fold-toggle, #cl-inventory-open, .cl-primary:not(.cl-stop), [data-command="auto"], .cl-study-controls button),
     #cl-materials :is(button:not(.cl-material-slot,.cl-pair,[data-fossil-method],[data-harvest-tab]), select), #crafting-workspace :is(.craft-actions > button, #craft-target-inventory-open, .cl-tools button, .cl-active-plant button),
     .cl-catalog :is([data-close], [data-apply]),
     #item-tab-knitting :is(.knit-toolbar button, .knit-card button)

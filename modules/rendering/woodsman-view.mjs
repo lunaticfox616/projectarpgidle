@@ -1,7 +1,17 @@
+import { woodsmanArena } from '../common/atlas-hunt.mjs';
 import { woodEffectLayout, woodGroundRegions, woodTravels } from '../common/woodsman-effect-layout.mjs';
 
 const CASKET_IMAGE = 'stump-hypercube-loop-v10.png?v=07f8ce21';
 const CELL_SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+// Only a prop drawn in front of the hero can hide them. Use the projected
+// torso, so walking behind cover and the box lifting off both fade smoothly.
+function coverOpacity(pose, hero, height) {
+    const dx = Math.abs(hero.x - pose.x) / pose.size;
+    const dy = Math.abs(hero.y - height * .45 - (pose.y - pose.size * .43)) / pose.size;
+    const edge = Math.max(dx, dy);
+    return .34 + .66 * Math.min(1, Math.max(0, (edge - .33) / .22));
+}
 
 /** Read-only giant boss drawing. Fixed-canvas sheets work without video codecs/autoplay and follow combat time.
  * Three 7.9 MiB motion sheets plus only the current six 1.5 MiB FX sheets; released on leaving the encounter. */
@@ -10,6 +20,9 @@ class WoodsmanView {
         this.deps = deps;
         this.images = new Map();
         this.lastEnemy = null;
+        this.farewell = null;
+        this.openings = new WeakMap();
+        this.frameArt = null;
         this.bodyRect = null;
         this.warmElement = null;
         this.floor = null;
@@ -32,16 +45,18 @@ class WoodsmanView {
 
     /** Reserve the giant's head above the ledge while retaining the complete walkable floor below it. */
     fitTile(owner, map, width, height, normal) {
-        if (owner.currentZoneId !== this.deps.OUTSIDE_CHAOS_ZONE_ID || !map.rooms) return normal;
+        if (!woodsmanArena(owner) || !map.rooms) return normal;
         const room = this.deps.actExplorationRooms.roomAt(map, owner.gridPlayer), region = this.deps.stageRegionFit.of(map.region);
         if (room?.role !== 'boss' || !region) return normal;
         const scale = this.deps.stageRegionFit.scale(region, map.frame.columns, map.frame.rows);
         const rise = 372 * scale / 64, rows = room.y1 - room.y0 + 1;
-        return Math.min(normal, Math.floor((height * this.deps.stageView.floorShare(width, height) - 80) / (rows * this.deps.STAGE_VIEW.depth + rise)));
+        const top = Math.min(80, height * .18);
+        const available = height * this.deps.stageView.roomFloorShare(width, height) - top;
+        return Math.max(1, Math.min(normal, Math.floor(available / (rows * this.deps.STAGE_VIEW.depth + rise))));
     }
 
     currentEnemy(owner) {
-        const enemy = owner.currentZoneId === this.deps.OUTSIDE_CHAOS_ZONE_ID
+        const enemy = woodsmanArena(owner)
             ? owner.enemies.find(row => row.hp > 0 && this.deps.woodsmanBattle.owns(row)) || this.deps.woodsmanBattle.introduction()?.enemy : null;
         if (!enemy && this.lastEnemy) { this.images.clear(); this.bodyRect = null; this.warmElement = null; this.floor = null; this.marks = null; }
         this.lastEnemy = enemy || null;
@@ -52,6 +67,8 @@ class WoodsmanView {
         const element = cast?.element || enemy.ele;
         if (this.warmElement === element) return;
         this.warmElement = element;
+        this.farewell ??= this.deps.stageAssetRetry.image(this.deps.WOODSMAN_BATTLE.path + 'parting.png');
+        this.boardFrame();
         // All three recur within one rotation. Evicting between warning/recovery repeatedly decoded the same large PNG.
         const keep = new Set(['idle.png', 'cast.png', 'command.png', 'weapon.png',
             CASKET_IMAGE, 'stump-cosmic-flow-v10.png']);
@@ -80,21 +97,42 @@ class WoodsmanView {
 
     drawWoodsmanBody(owner, ctx, view, p, picture) {
         const enemy = this.currentEnemy(owner);
-        if (!enemy || this.deps.actExplorationRooms.roomAt(view.map, enemy) !== view.room && view.map.rooms.length > 1) return;
+        if (!enemy) return this.layDownAxe(ctx, view, p, picture);
+        if (this.deps.actExplorationRooms.roomAt(view.map, enemy) !== view.room && view.map.rooms.length > 1) return;
         const cast = this.deps.woodsmanBattle.current(enemy);
         const { source, frame } = this.motionFrame(owner, enemy, cast);
         if (!source) return;
-        const scale = picture.w / 1672, ground = p.mapY + view.room.y0 * p.tileH;
+        const ground = p.mapY + view.room.y0 * p.tileH, scale = picture.w / 1672;
         const veil = this.deps.bossEntranceView.stageLook(enemy, this.deps.performance.now());
+        this.paintGiant(ctx, picture, ground, { source, frame, alpha: veil ? veil.alpha : 1 });
+        this.bodyRect = { enemy, at: this.deps.performance.now(), x: picture.x + 588 * scale, y: ground - 260 * scale,
+            w: 496 * scale, h: 260 * scale };
+    }
+
+    // The farewell is scenery only. Clear the hit box and attack sheets on death as usual.
+    layDownAxe(ctx, view, p, picture) {
+        if (!this.farewell) return;
+        const moment = picture.moment;
+        if (moment?.ancient !== 'woodsman' || !Number.isFinite(moment.end)) {
+            this.farewell = null;
+            return;
+        }
+        if (moment.end < 0 || !this.farewell.naturalWidth || view.room.role !== 'boss') return;
+        const { end, duration, still } = moment;
+        const frame = still ? 3 : Number(end >= 280) + Number(end >= 490) + Number(end >= 1170);
+        const alpha = duration ? this.easeCube((duration - end) / 570) : 1;
+        this.paintGiant(ctx, picture, p.mapY + view.room.y0 * p.tileH, { source: this.farewell, frame, alpha });
+    }
+
+    paintGiant(ctx, picture, ground, { source, frame, alpha }) {
+        const scale = picture.w / 1672;
         ctx.save();
         ctx.beginPath(); ctx.rect(picture.x, picture.y, picture.w, ground - picture.y + 2); ctx.clip();
-        ctx.globalAlpha = veil ? veil.alpha : 1;
+        ctx.globalAlpha *= alpha;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(source, frame % 8 * 480, Math.floor(frame / 8) * 270, 480, 270,
             Math.round(picture.x + 452 * scale), Math.round(ground - 372 * scale), Math.round(768 * scale), Math.round(432 * scale));
         ctx.restore();
-        this.bodyRect = { enemy, at: this.deps.performance.now(), x: picture.x + 588 * scale, y: ground - 260 * scale,
-            w: 496 * scale, h: 260 * scale };
     }
 
     hitAt(owner, point) {
@@ -230,10 +268,57 @@ class WoodsmanView {
     }
 
     foreground(owner, ctx, projection) {
+        if (!projection) return;
         const enemy = this.currentEnemy(owner);
-        if (!enemy || !projection) return;
+        if (!enemy) return;
         ctx.save();
         for (const row of this.deps.woodsmanStumps.rows()) this.drawCubeFlow(owner, ctx, projection, row);
+        ctx.restore();
+    }
+
+    boardFrame() {
+        this.frameArt ??= this.deps.stageAssetRetry.image('assets/ui/grove/stump-gems/dark/normal.png');
+        return this.frameArt.complete && this.frameArt.naturalWidth ? this.frameArt : null;
+    }
+
+    // This seal belongs to the first opening, not to each landing after a harvest.
+    openingAge(row, now, start) {
+        if (!this.openings.has(row)) {
+            this.openings.set(row, start);
+            if (!row.lastSpawnAt && now - start < 600 && !this.deps.isForegroundGameplayPausedForBackground()) {
+                this.deps.playUiFeedbackSound('stumpFrameSwitch');
+            }
+        }
+        return now - this.openings.get(row);
+    }
+
+    // Match the front aperture in the authored 256px sheet. Both shutters use
+    // its own wood grain. The hinge medallion is the player's actual tree crest.
+    boxSeal(ctx, art, pose, age) {
+        if (age < 0 || age >= 1640) return;
+        const board = this.boardFrame();
+        if (!board) return;
+        const reduced = this.deps.uiDisplay.reducedEffects();
+        const open = this.easeCube((age - 850) / 790);
+        const span = reduced ? 48 : 48 * (1 - open);
+        ctx.save();
+        ctx.translate(Math.round(pose.x - pose.size / 2), Math.round(pose.y - pose.size * .93));
+        ctx.scale(pose.size / 256, pose.size / 256);
+        ctx.globalAlpha *= 1 - open;
+        ctx.drawImage(art, 210, 135, 27, 66, 62, 130, span, 80);
+        ctx.drawImage(art, 210, 135, 27, 66, 158 - span, 130, span, 80);
+        ctx.translate(110, 170);
+        if (!reduced) ctx.rotate(open * Math.PI / 2);
+        const r = reduced ? 48 : 48 * (1 - open * .8);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, 2 * Math.PI);
+        ctx.clip();
+        ctx.drawImage(board, 212, 8, 88, 88, -r, -r, 2*r, 2*r);
+        if (!reduced) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha *= .53 * Math.sin(Math.PI * age / 1640);
+            ctx.drawImage(board, 212, 8, 88, 88, -r, -r, 2*r, 2*r);
+        }
         ctx.restore();
     }
 
@@ -347,7 +432,7 @@ class WoodsmanView {
         const burst = row.lastSpawnAt > 0 && spawnAge < 900;
         const frame = Math.floor(Math.max(0, now - row.plantedAt) / 160) % 6;
         ctx.save(); ctx.imageSmoothingEnabled = false;
-        if (art) {
+        if (art && !(row.suppressedUntil > now)) {
             ctx.globalAlpha = active ? .7 : burst ? .7 : .24;
             // Authored plume travels away from each aperture. Origins, scale and phase stay steady (no rocking halo).
             this.drawCubePlume(ctx, art, frame, pose, false);
@@ -386,12 +471,14 @@ class WoodsmanView {
         const closureView = this;
         for (const row of this.deps.woodsmanStumps.rows()) {
             const now = this.viewTime(owner), pose = this.cubePose(row, projection, now);
-            actors.push({ kind: 'woodsmanStump', id: -2000 - actors.length, y: pose.ground, draw(ctx) {
+            const age = this.openingAge(row, now, row.plantedAt);
+            actors.push({ kind: 'woodsmanStump', id: -2000 - actors.length, y: pose.ground, draw(ctx, hero, height) {
                 const art = closureView.image(CASKET_IMAGE); if (!art) return;
                 const frame = Math.floor(Math.max(0, now - row.plantedAt) / 180) % 6;
                 ctx.save(); ctx.imageSmoothingEnabled = false;
-                ctx.globalAlpha = Math.min(1, Math.max(0, now - row.plantedAt) / 90);
+                ctx.globalAlpha = Math.min(1, Math.max(0, now - row.plantedAt) / 90) * coverOpacity(pose, hero, height);
                 closureView.cubeStamp(ctx, art, frame, pose);
+                closureView.boxSeal(ctx, art, pose, age);
                 ctx.restore();
             } });
         }

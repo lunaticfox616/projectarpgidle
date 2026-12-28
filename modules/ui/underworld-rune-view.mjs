@@ -1,5 +1,6 @@
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
 import { UNDERWORLD_GEAR_SLOTS } from '../data/underworld-crafting.mjs';
+import { offeringLockReason } from '../common/offering.mjs';
 import { underworldEnchantCost, underworldLimitBreakCost,
     underworldGrowthCost, ownedUnderworldRuneNumbers } from '../domain/underworld-crafting.mjs';
 
@@ -136,6 +137,7 @@ class UnderworldRuneView {
 
     gearFailure(result, limitBreak) {
         const t = this.deps._t, cost = result.cost;
+        if (result.reason === 'offeringSealed') return this.deps.addLog(t(offeringLockReason),'attack-monster',{toast:true});
         if (result.reason === 'item') return this.deps.addLog(t('해당 부위 장비가 없습니다.'),'attack-monster');
         if (result.reason === 'quality') return this.deps.addLog(t('한계돌파는 퀄리티 {quality}% 장비만 가능합니다(지금 {q}%).', {quality:result.required,q:result.before}),'attack-monster',{toast:true});
         if (result.reason === 'locked') return this.deps.addLog(t('이미 한계돌파를 시도한 장비입니다. 퀄리티 재부여 불가 상태입니다.'),'attack-monster');
@@ -285,7 +287,7 @@ class UnderworldRuneView {
         return `<article class="underworld-enchant-card"><header><strong>${slot}</strong><span>${item ? this.deps.escapeHTML(this.deps.getItemDisplayName(item)) : this.deps._t('장비 없음')}</span></header>`
             + `<p class="${now ? 'is-on' : ''}">${now ? this.deps._t('지금 {id}', { id: this.statText(now.id, now.val) }) : this.deps._t('인챈트 없음')}</p>`
             + `<ul><li class="is-head"><span>${this.deps._t('나올 수 있는 효과')}</span><small><i class="is-underCopper">${this.deps._t('구리')}</i>/<i class="is-underSilver">${this.deps._t('은')}</i>/<i class="is-underGold">${this.deps._t('금')}</i></small></li>${rows}</ul>`
-            + `<button type="button" data-underworld-command="enchant" data-underworld-value="${this.deps.escapeHTML(slot)}" ${item ? '' : 'disabled'}>${this.deps._t('인챈트')}</button></article>`;
+            + `<button type="button" data-underworld-command="enchant" data-underworld-value="${this.deps.escapeHTML(slot)}" ${item && !item.offeringSealed ? '' : 'disabled'}>${item?.offeringSealed ? this.deps._t('봉헌 완료  제작 불가') : this.deps._t('인챈트')}</button></article>`;
     }
 
     limitBreakHtml() {
@@ -293,7 +295,9 @@ class UnderworldRuneView {
         const costs = [['무기', 'weapon'], ['방어구', 'armour'], ['장신구', 'accessory']]
             .map(([name, key]) => `<span>${name} ${this.costHtml({underCopper: rule.costs[key][0], underSilver: rule.costs[key][1], underGold: rule.costs[key][2]})}</span>`).join('');
         const ready = Object.entries(this.deps.game.equipment || {}).filter(([, item]) => item && Math.floor(item.quality || 0) === rule.quality && !item.qualityLockedByLimitBreak);
-        const buttons = ready.length ? ready.map(([slot, item]) => `<button type="button" data-underworld-command="limit-break" data-underworld-value="${this.deps.escapeHTML(slot)}">${slot}, ${this.deps.escapeHTML(this.deps.getItemDisplayName(item))}</button>`).join('')
+        const buttons = ready.length ? ready.map(([slot, item]) => item.offeringSealed
+            ? `<button type="button" disabled>${slot}, ${this.deps._t('봉헌 완료  제작 불가')}</button>`
+            : `<button type="button" data-underworld-command="limit-break" data-underworld-value="${this.deps.escapeHTML(slot)}">${slot}, ${this.deps.escapeHTML(this.deps.getItemDisplayName(item))}</button>`).join('')
             : `<span>${this.deps._t('퀄리티 {quality}%인 장착 장비가 없습니다', { quality: rule.quality })}</span>`;
         return `<section class="underworld-upgrade-card underworld-limit-break"><div><strong>${this.deps._t('한계돌파')}</strong>`
             + `<span>${this.deps._t('퀄리티 {quality}% 장비의 퀄리티가 −{swing}~+{swing2}%(최대 {cap}%), 그 뒤로 고정', { quality: rule.quality, swing: rule.swing, swing2: rule.swing, cap: rule.cap })}</span>`

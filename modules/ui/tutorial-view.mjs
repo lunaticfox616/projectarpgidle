@@ -1,4 +1,4 @@
-import { tutorialNoticeAllowed, showNextTutorial, openTutorialTarget, isTutorialPresentationBlocked, yieldTutorialCardToResult, refreshTutorialCardPlacement, tutorialQueueIsHeld, saveTutorialHistoryChange, ownsWeaponBlockedRune, queueStarterGuides, advanceTutorial, equipSkippedStarterWeapon, applySkippedGuide, discardQueuedNotices, dismissTutorial, coachWaitBetweenNotices, coachRequiresAttention, coachExpireNotice, coachAnnounceRune, coachStart, coachFollowOpeningTab, coachFollowOpeningGuide, coachLeaveContextualGuide, coachOpenTarget, coachOpenGuidePane, coachOpenEquipment, coachCurrentTarget, coachRefresh, coachReposition, coachHoldsQueue, coachCompleteGuideAction, coachDismissGuideAction, coachFinish } from './tutorial-notice-flow.mjs';
+import { closingStoryIndex, tutorialNoticeAllowed, showNextTutorial, openTutorialTarget, isTutorialPresentationBlocked, yieldTutorialCardToResult, refreshTutorialCardPlacement, tutorialQueueIsHeld, saveTutorialHistoryChange, ownsWeaponBlockedRune, queueStarterGuides, advanceTutorial, equipSkippedStarterWeapon, applySkippedGuide, discardQueuedNotices, dismissTutorial, coachWaitBetweenNotices, coachRequiresAttention, coachExpireNotice, coachAnnounceRune, coachStart, coachFollowOpeningTab, coachFollowOpeningGuide, coachLeaveContextualGuide, coachOpenTarget, coachOpenGuidePane, coachOpenEquipment, coachCurrentTarget, coachRefresh, coachReposition, coachHoldsQueue, coachCompleteGuideAction, coachDismissGuideAction, coachFinish } from './tutorial-notice-flow.mjs';
 import { tutorialShown, clearTutorialCallout, rectsOverlap, tutorialSamePlacement, tutorialRectOf, tutorialRectFits, tutorialVisibleRects, tutorialCardSpots, revealTutorialTarget, setTutorialCallout, placeTutorialCard } from './tutorial-placement.mjs';
 import { practiceGearStep, practiceEquippedKeys, practiceRuneStep, practiceEquippedRunes, practiceSeedStep, practicePassiveStep, createPracticeStep, practiceGearChoices, practiceGearCards, practiceWorn, practiceRuneChoices, practiceRuneCards, practiceEmptyStumpCell, practiceSeedIds, practiceSeedCards } from './tutorial-practice.mjs';
 import { tutorialMarkup, tutorialQuoteHtml, tutorialBodyHtml, renderTutorialStep, settingsMenuPath, coachNoticeBody, coachGuideFor } from './tutorial-notice-markup.mjs';
@@ -159,7 +159,7 @@ function initializeTutorialNotices(runtime) {
         'tab-char': ['tutorial_first_passive'],
         'tab-stump': ['unlock_stump_box', 'tutorial_stump_starter']
     });
-    runtime.state.TUTORIAL_KIND_LABELS = Object.freeze({ start: '시작 안내', content: '새 콘텐츠', loop: '새 루프', notice: '알림' });
+    runtime.state.TUTORIAL_KIND_LABELS = Object.freeze({ start: '시작 안내', content: '새 콘텐츠', loop: '새 루프', notice: '알림', story: '이야기' });
     runtime.state.TUTORIAL_TAB_NAMES = Object.freeze({
         'tab-character': '캐릭터', 'tab-char': '스킬트리', 'tab-items': '장비', 'tab-skills': '스킬룬', 'tab-map': '지도', 'tab-unlocks': '해금',
         'tab-season': '루프 패시브', 'tab-traits': '전직', 'tab-talent': '재능', 'tab-codex': '도감',
@@ -176,13 +176,13 @@ function initializeTutorialNotices(runtime) {
 function initializeTutorialStarterGuides(runtime) {
     runtime.state.TUTORIAL_STARTER_GUIDES = Object.freeze([
         { key: 'tutorial_first_gear', seenAs: 'unlock_items', tabId: 'tab-items', title: '첫 장비',
-            body: '장비를 얻었습니다. 자동 장착이 켜져 있으면 빈 칸에 맞는 장비를 바로 착용합니다.\n‘장비’에서 착용한 장비의 효과를 확인하고, 보관 중인 장비와 비교하세요.\n바꿔 입으면 전투 화면의 생명 구슬 위에 DPS 변화가 뜹니다.',
+            body: '‘장비’에서 가방의 장비를 눌러 착용 중인 장비와 비교하세요.\n자동 장착을 켜 두면 빈자리에 맞는 장비를 바로 착용합니다.',
             // 빈 칸에 바로 입은 장비도 첫 장비다: 초반 드랍은 가방을 거치지 않아 안내가 끝내 뜨지 않았다(검토 7차). 무기 칸은 세지 않는다:
             // 첫 처치가 떨어뜨리는 직업 무기(js/combat-kill-rewards.js grantLoopStarterWeaponOnFirstKill)는 제 장착 안내가 맡는다(2026-11-09).
             starterDue: state => (state.inventory || []).some(item => item && item.id !== state.starterWeaponTutorialPending)
                 || Object.entries(state.equipment || {}).some(([slot, item]) => item && slot !== '무기') },
         { key: 'tutorial_weapon_rune', seenAs: 'tutorial_weapon_rune', tabId: 'tab-skills', title: '무기와 스킬룬',
-            body: '스킬룬마다 쓸 수 있는 무기가 있습니다. 지금 무기로 쓸 수 없는 룬은 흐리게 보이고, 카드에 필요한 무기가 적혀 있습니다.\n장착한 룬을 쓸 수 없는 무기로 바꾸면 기본 공격으로 싸우다가, 맞는 무기를 들면 그 룬으로 돌아갑니다.',
+            body: '지금 무기로 쓸 수 없는 룬은 흐리게 보입니다.\n룬을 눌러 필요한 무기를 확인하세요.',
             starterDue: state => ownsWeaponBlockedRune(runtime, state) }
     ]);
 }
@@ -377,6 +377,9 @@ function tutorialCoachActivityFields(runtime) {
         },
         get noticeUntil() { return runtime.state.coachNoticeUntil; },
         set noticeUntil(value) { runtime.state.coachNoticeUntil = value; },
+        get closingStory() {
+            return runtime.deps.activeTutorial?.key.startsWith('story_') || closingStoryIndex(runtime) >= 0;
+        },
         get quietUntil() { return runtime.state.coachQuietUntil; },
         set quietUntil(value) { runtime.state.coachQuietUntil = value; },
         get active() { return runtime.state.coachActive; },

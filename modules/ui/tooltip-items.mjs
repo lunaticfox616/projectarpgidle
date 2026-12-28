@@ -1,4 +1,7 @@
-import { storedAffixBadge } from './equipment-affix-kind.mjs';
+import { offeringTooltip } from './offerings.mjs';
+import { blessings } from '../data/offerings.mjs';
+import { shownAffixes, storedAffixBadge } from './equipment-affix-kind.mjs';
+import { isSacredRelic } from '../data/sacred-relics.mjs';
 import { storyItemLine } from './story-gear-lines.mjs';
 import { finishEffectText } from '../data/equipment-finishes.mjs';
 import { getItemSlotDisplayLabel, getItemDropRegionLineHtml, getUniqueEffectApplicationHint, getItemStatRollRangeHtml, getHoneyLockBadgeHtml } from './tooltip-item-details.mjs';
@@ -103,7 +106,7 @@ function appendItemExplicitStats(runtime, html, context) {
     if (explicitStats.length > 0) {
         explicitStats.sort(runtime.deps.itemTooltipRules.compareStats);
         html += itemExplicitAffixHeaderHtml(runtime, item, explicitStats.length);
-        explicitStats.forEach(stat => {
+        shownAffixes(runtime.deps, item, explicitStats).forEach(stat => {
             let statKey = stat && (stat.id || stat.stat);
             const side = storedAffixBadge(runtime.deps, item, stat);
             let tierText = getItemAffixTierHtml(runtime, stat);
@@ -145,6 +148,7 @@ function appendItemBaseStats(runtime, html, context) {
     if ((item.baseStats || []).length > 0) {
         html += `<div class="tooltip-line tooltip-section tooltip-section-base"><span class="px-center">${(0, runtime.deps._t)('베이스 옵션')}</span></div>${runtime.deps.colonyWardsUi.beltLineHtml(item)}`;
         item.baseStats.forEach(stat => {
+            if (blessings.has(stat.id)) { html+=offeringTooltip(runtime.deps,stat); return; }
             let statKey = stat && (stat.id || stat.stat);
             if (statKey === 'armor' || statKey === 'evasion' || statKey === 'energyShield') return;
             let cur = Number(stat.val || 0);
@@ -194,6 +198,8 @@ function itemTooltipAffixLabel(runtime, stat, statKey) {
 
 function appendItemUniqueEffect(runtime, html, context) {
     const { item, isEquip, idx } = context;
+    if (isSacredRelic(item)) html += `<div class="tooltip-line loot-unique">${runtime.deps._t('성유물  한 점만 장착 가능')}</div>`;
+    if (item.offeringSealed) html += `<div class="tooltip-line loot-unique">${runtime.deps._t('봉헌 완료  제작 불가')}</div>`;
     html+=storyItemLine(item,runtime.deps._t);
     if (item.rarity === 'unique' && item.uniqueEffect) {
         let uniqueGlow = 'display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid rgba(198,162,255,0.55);background:linear-gradient(135deg, rgba(73,52,108,0.45) 0%, rgba(31,23,56,0.5) 100%);color:#f0dcff;font-weight:700;text-shadow:0 0 6px rgba(196,154,255,0.8),0 0 12px rgba(142,109,214,0.55);box-shadow:0 0 10px rgba(140,94,220,0.4),inset 0 0 10px rgba(229,205,255,0.2);';

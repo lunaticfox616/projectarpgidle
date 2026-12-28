@@ -430,7 +430,11 @@
   #tab-stump .stump-pages [aria-pressed="true"] { color: #120d07; background: #dcb968; }
   .stump-storage-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 0; }
   .stump-storage-tools .stump-bulk { display: contents; }
-  .stump-storage-tools .stump-hint { margin: 0 0 0 auto; }
+  .stump-filter-status { display: flex; gap: 6px; align-items: center; margin-inline-start: auto; }
+  .stump-filter-status .stump-hint { margin: 0; }
+  @media (pointer: coarse) {
+    #tab-stump .stump-filter-status button { min-height: 44px; }
+  }
   .stump-compare-choice { display: grid; gap: 4px; min-width: 0; color: #c9bda5; font-size: 12px; line-height: 1.5; }
   #tab-stump :is(.stump-storage-tools, .stump-compare-choice) select { min-width: 0; font: inherit; }
   #tab-stump .stump-compare-choice select { width: 100%; min-height: 36px; padding: 6px 8px; }

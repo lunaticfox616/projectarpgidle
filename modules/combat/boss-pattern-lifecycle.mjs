@@ -4,6 +4,7 @@ import { bossBuildPatternState } from './boss-pattern-states.mjs';
 import { bossNoteBossSpecial } from './boss-special-plan.mjs';
 import { BOSS_ATTACK_IMPACT_DELAY_MS } from './core-values.mjs';
 import { signaturePreview } from './atlas-signature.mjs';
+import { phaseStrikePreview } from './boss-strikes.mjs';
 
 export function bossGetOwnPatternState(env, mode, enemy, attackNumber) {
         if (mode === 'rootGrinder') return env.deps.roomInvaders.patternState(attackNumber);
@@ -11,7 +12,7 @@ export function bossGetOwnPatternState(env, mode, enemy, attackNumber) {
             return typeof env.deps.cosmosBossPattern === 'function' ? env.deps.cosmosBossPattern(enemy.cosmosBossId, attackNumber) : null;
         }
         const plan=env.deps.authoredAtlas?.patternState(enemy.apexMechanic,attackNumber,enemy.graftMechanic);
-        return signaturePreview(enemy,plan);
+        return signaturePreview(enemy,plan,env.deps._t);
     }
 
 export function bossAuthoredBossPattern(env, enemy, attackNumber) { return env.deps.bossMoves.observer.pattern(enemy, attackNumber) || env.deps.bossMoves.shiftPattern(enemy, attackNumber); }
@@ -20,7 +21,8 @@ export function bossGetBossPatternPreview(env, enemy) {
         if (env.deps.woodsmanBattle.owns(enemy)) return env.deps.woodsmanBattle.preview(enemy);
         if (!enemy || !enemy.isBoss || !enemy.patternMode) return null;
         let attackNumber = bossNormalizeAttackCount(enemy) + 1;
-        return bossAuthoredBossPattern(env, enemy, attackNumber) || bossModePatternState(env, enemy, attackNumber);
+        const authored = bossAuthoredBossPattern(env, enemy, attackNumber);
+        return authored || phaseStrikePreview(enemy, bossModePatternState(env, enemy, attackNumber), env.deps._t);
     }
 
 /** The boss's own pattern mode when no authored cast (Veila, the woodsman's blink) takes this attack. */
@@ -33,13 +35,10 @@ export function bossGetBossPatternPreview(env, enemy) {
             let resolvedMode = cycle[(attackNumber - 1) % cycle.length];
             let state = bossBuildPatternState(env, resolvedMode, enemy, attackNumber, true);
             if (!state) return null;
-            state.patternMode = mode;
-            state.label = `${BOSS_PATTERN_NAMES[mode]}, ${state.label}`;
-            return state;
+            return Object.assign(state, { patternMode: mode, label: `${BOSS_PATTERN_NAMES[mode]}, ${state.label}` });
         }
         let state = bossBuildPatternState(env, mode, enemy, attackNumber, false);
-        if (state) state.patternMode = mode;
-        return state;
+        return state && Object.assign(state, { patternMode: mode });
     }
 
 export function bossConsumeBossPatternAttack(env, enemy) {
@@ -56,10 +55,11 @@ export function bossConsumeBossPatternAttack(env, enemy) {
         }
         state.castStartedAt = enemy.patternTelegraphStartedAt;
         enemy.patternAttackCount = bossNormalizeAttackCount(enemy) + 1;
-        enemy.nextPatternState = bossGetBossPatternPreview(env, enemy);
+        if (state.phaseTurn != null) enemy.lifeCastStep = (state.phaseTurn + 1) % 8;
         enemy.patternTelegraphKey = null;
         enemy.patternTelegraphStartedAt = 0;
         enemy.patternArea = null;
+        enemy.nextPatternState = bossGetBossPatternPreview(env, enemy);
         return state;
     }
 

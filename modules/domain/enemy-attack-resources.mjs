@@ -141,6 +141,14 @@ function recordReceivedHit(c, e, h) {
     if (c.deps.hasKeystone('a2')) c.owner.assassinBlurred = false;
 }
 
+// The summons have rolled evasion and mitigation already. A shared hit still consumes the wearer's
+// shields, wards and life, but cannot roll another ailment, double strike, guard share or counter.
+export function commitSummonTransfer(c, e, h) {
+    consumeHitShields(c, e, h);
+    losePlayerLife(c, e, h);
+    recordReceivedHit(c, e, h);
+}
+
 export function commitEnemyHit(c, e, h) {
     protectRelicHit(c, e.enemy, h);
     consumeHitShields(c, e, h);

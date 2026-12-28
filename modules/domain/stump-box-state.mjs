@@ -5,11 +5,12 @@ export function stumpEmptyHarvest(env) {
 }
 
 export function stumpEmpty(env) {
-    return { version: env.BOX_VERSION, acquired: false, via: null, starter: { seed: false, second: false }, nextId: 1, items: [], board: Array(env.CELLS).fill(null),
+    return { version: env.BOX_VERSION, acquired: false, via: null, starter: { seed: false, second: false }, starterIds: [], nextId: 1, items: [], board: Array(env.CELLS).fill(null),
         graft: Array(env.CELLS).fill(0), harvest: stumpEmptyHarvest(env), sealed: [], pouches: { opened: [], offers: {} }, codex: [], scarGift: false, wallet: {}, nursery: Array(env.CELLS).fill(null) };
 }
 
 export function stumpFillLaterShapes(env, box) {
+    if (!Array.isArray(box.starterIds)) box.starterIds = [];
     if (!Array.isArray(box.codex)) box.codex = [];
     if (!box.wallet || typeof box.wallet !== 'object') box.wallet = {};
     if (!Array.isArray(box.nursery)) box.nursery = Array(env.CELLS).fill(null);

@@ -19,7 +19,7 @@ function initialize(ctx) {
             { label: '수치', cols: 3, keys: ['goldenRule', 'blessing','reversedRing'] },
             { label: '제거', cols: 2, keys: ['blightSpore', 'pruningShears'] },
             { label: '진화', cols: 1, keys: ['fairyRing'] },
-            { label: '재련', cols: 1, keys: ['unfinishedCocoon'] }] },
+            { label: '재련', cols: 2, keys: ['unfinishedCocoon','interlockedRings'] }] },
         { id: 'special', label: '특수', icon: 'emberBranch', groups: [
             { label:'장비 세공', cols:4, keys:finishKeys },
             { label: '타락', cols: 3, keys: ['emberBranch', 'burningEmberBranch','twistedEmber'] },
@@ -27,7 +27,7 @@ function initialize(ctx) {
             { label: '분할', cols: 1, keys:['twinSeed'] },
             { label: '고정', cols: 1, keys: ['ouroboros', 'enchantedHoney'] },
             { label: '부여', cols: 2, keys: ['venomStinger', 'voidChisel', 'oceanRerollShard','rootInvasion'] },
-            { label: '제단', cols: 1, keys: ['altarEmber', 'altarIchor'] }] },
+            { label: '제단', cols: 2, keys: ['altarEmber', 'altarIchor','myrrh'] }] },
         { id: 'quality', label: '강화', icon: 'catalystFire', groups: [
             { label: '퀄리티', cols: 3, keys: ['deepWhetstone', 'rootIron', 'jewelPolish'] },
             { label:'무기 손금', cols:3, keys:[...palmKeys,'firstPalm'] },

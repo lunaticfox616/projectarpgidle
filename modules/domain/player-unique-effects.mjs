@@ -1,4 +1,5 @@
 import { incidentPrizes } from '../data/incident-prizes.mjs';
+import { sacredFinds } from '../data/sacred-relics.mjs';
 import { gearReactions } from '../data/gear-reactions.mjs';
 import { addIncidentStrike } from './incident-strikes.mjs';
 import { addStatToBucket } from '../common/stat-bucket.mjs';
@@ -40,6 +41,7 @@ const DEFAULT_EFFECTS = Object.freeze({
 });
 
 const EFFECTS = Object.freeze({
+    ...Object.fromEntries(sacredFinds.map(({uniqueEffectKey}) => [uniqueEffectKey, result => { result.sacredRelic = uniqueEffectKey; }])),
     incidentRelic(result, context, params) {
         const kind = params.kind;
         if (!Object.hasOwn(incidentPrizes, kind)) return;
@@ -178,7 +180,9 @@ const EFFECTS = Object.freeze({
     "cosmosBossDamageMore": (result, context, ep) => { result.cosmosBossDamageMorePct = Math.max(result.cosmosBossDamageMorePct, Number(ep.morePct || 25)); },
     "cosmosCometChillNoFreeze": (result) => { result.cosmosCometChillNoFreeze = true; },
     "fixedAllMaxRes": (result, context, ep) => { result.fixedAllMaxRes = Math.max(1, Math.min(90, Number(ep.max || 82))); },
-    "stealEliteTrait": (result, context, ep) => { result.uniqueStealEliteTrait = { duration: Number(ep.duration || 30) }; },
+    "stealEliteTrait": (result, context, ep) => {
+        if (!result.uniqueStealEliteTrait?.collect) result.uniqueStealEliteTrait = { duration: Number(ep.duration || 30), collect: !!ep.collect };
+    },
     "thousandBottles": (result, context, ep, effect, deps) => { deps.bottleStats(context.reward); },
     "cosmosStatBundle": (result, context, ep) => {
         addStatToBucket(context.reward, 'pctDmg', Number(ep.pctDmg || 0));
