@@ -133,6 +133,13 @@ export function stumpRestoreItems(env, raw, box, cap) {
     stumpEnforceAlbinoLimit(box);
 }
 
+function restoredStarterIds(env, ids, box) {
+    if (!Array.isArray(ids) || ids.length > env.STARTER_SLOTS.length) return [];
+    const received = env.STARTER_SLOTS.filter(slot => box.starter[slot]).length;
+    // Item numbers never repeat. Keep the receipt even after the seed is composted or lost on returning.
+    return [...new Set(ids)].filter(id => Number.isSafeInteger(id) && id > 0 && id < box.nextId).slice(0, received);
+}
+
 /** An old journal or wallet key in today's words: 호박석 became 뿌리 (2026-11-04). */
 export function stumpCurrentKey(key) { return String(key).replace(/^amber(?=-|$)/, 'root'); }
 
@@ -201,6 +208,7 @@ export function stumpRestore(env, state) {
         box.storyCenter=storyCell(raw.storyCenter,env.CELLS);
         stumpRestoreItems(env, raw, box, stumpRollCeiling(env, state));
         box.nextId = Math.max(Number.isSafeInteger(raw.nextId) ? raw.nextId : 1, ...box.items.map(item => item.id + 1), 1);
+        box.starterIds = restoredStarterIds(env, raw.starterIds, box);
         stumpRestoreHarvest(env, raw.harvest, box, raw.version);
         box.codex = stumpRestoreCodex(env, raw.codex, box);
         box.pouches = stumpRestorePouches(env, raw.pouches);

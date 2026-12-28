@@ -27,6 +27,8 @@ const deps={
     get gridCellKey(){return gridCellKey;},
     get STORY_ACTS(){return STORY_ACTS;},
     get ATLAS(){return ATLAS;},
+    get atlasEndgame(){return atlasEndgame;},
+    get bossVariants(){return bossVariants;},
     get explorationLayouts(){return explorationLayouts;},
     get actExplorationLoot(){return actExplorationLoot;},
     get groundLoot(){return actExplorationState.groundLoot;},

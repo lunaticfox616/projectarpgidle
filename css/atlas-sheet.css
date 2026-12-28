@@ -276,6 +276,9 @@
 #ui-atlas .as-check{display:inline-flex;align-items:center;gap:5px;min-height:20px;cursor:pointer;white-space:nowrap}
 #ui-atlas .as-check input{width:14px;height:14px;margin:0;accent-color:var(--atlas-gold)}
 #ui-atlas .as-result{display:grid;gap:4px}
+#ui-atlas .as-tribute{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere;line-height:1.4}
+#ui-atlas .as-tribute strong{color:var(--atlas-gold-hi)}
+#ui-atlas .as-tribute .atlas-find-icon{width:32px;height:32px;flex:none}
 #ui-atlas .as-result-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:0}
 #ui-atlas .as-result-head strong{color:#f0dfb4;font-size:12px;font-weight:700}
 #ui-atlas .as-result-head small{flex-basis:100%;color:var(--atlas-muted);white-space:normal}

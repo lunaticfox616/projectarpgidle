@@ -63,6 +63,7 @@ export class BattlefieldRenderer {
         ctx.imageSmoothingQuality = view.density < .7 ? 'medium' : 'high';
         const zone = this.deps.zone(this.deps.game().currentZoneId), theme = this.deps.theme(zone);
         view.gridProj = this.deps.projection(width, height, 'grid-contain');
+        view.storyCue = this.deps.titleCard.storyCue();
         this.deps.bossMoves.observerCamera(ctx, view.observerScene, width, height, view.gridProj);
         view.camera = this.deps.director.apply(ctx, view);
         view.closeUp = !!view.observerScene || view.camera.zoom > 1;
@@ -115,7 +116,6 @@ export class BattlefieldRenderer {
     }
 
     actors(view, player) {
-        view.ascent = this.deps.titleCard.ascentCue();
         view.ctx = this.deps.loot.actorContext(view.canvas, view.ctx, view.now, view.gridProj, this.deps.titleCard.endingPending());
         const { ctx, gridProj, now, playerPos, enemyPosMap } = view;
         (this.deps.visual().projectiles || []).forEach(projectile => this.deps.projectile(ctx, projectile, now));
@@ -124,11 +124,11 @@ export class BattlefieldRenderer {
         const enemyAttackMotions = this.deps.bossAttacks.addMotions(motions, view.layout, playerPos, now, gridProj.tileW);
         const returnWarp = this.returnPosition(returnArrival(this.deps.effects(), now), gridProj);
         const returnDepartureEffect = this.returnPosition(returnDeparture(this.deps.effects(), now), gridProj);
-        this.parts.actors.draw(ctx, view.layout, {
+        view.jarDrop = this.parts.actors.draw(ctx, view.layout, {
             now, width: view.width, height: view.height, gridProj, gridUnitScale: view.gridUnitScale,
             enemyHitFlashes: view.enemyHitFlashes, enemyCount: view.layout.length,
             playerPos, currentTargets: player.targets, enemyPosMap, playerFlash: player.flash,
-            ascent: view.ascent,
+            storyCue: view.storyCue,
             swingPower: view.swingPower, currentSkillVisual: view.currentSkillVisual, motionState: view.motionState,
             enemyAttackMotions, returnWarp, returnDeparture: returnDepartureEffect
         });
@@ -145,8 +145,8 @@ export class BattlefieldRenderer {
         const targets = player.targets.map(hit => hit.enemy && hit.enemy.id).filter(Boolean);
         this.parts.frameEffects.draw(ctx, view);
         return { width: view.width, height: view.height, light: view.playerPos, hpPct, now,
-            layout: view.layout, targets, tileW: gridProj.tileW, projection: gridProj,
-            enemyOverlays: view.box.enemyOverlays, renderScale: view.renderScale,
+            layout: view.layout, targets, tileW: gridProj.tileW, projection: gridProj, storyCue: view.storyCue,
+            dialogue: this.deps.titleCard.greeting(), enemyOverlays: view.box.enemyOverlays, renderScale: view.renderScale,
             pending: this.deps.pending(), observerScene: view.observerScene };
     }
 
@@ -162,14 +162,15 @@ export class BattlefieldRenderer {
             target.setTransform(renderScale, 0, 0, renderScale, 0, 0);
             target.translate(cameraShake.x, cameraShake.y);
         });
-        const storyVictory = this.deps.titleCard.draw(ctx, scene);
+        const storyVictory = this.deps.titleCard.draw(ctx, scene) || view.jarDrop;
+        this.deps.visual().storyVictory = storyVictory;
         ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
         // The impact frame stays flat black and white: no hurt edge, entrance flash, red veil, defeat flash or bars over it. Their own
         // clocks run on, so they carry on from where they are on the next frame.
         const banner = this.parts.banner.update(view.enemies, now);
         if (!impact) this.parts.screen.hurtEdge(ctx, width, height, now);
         if (!storyVictory) this.deps.tree.feedback.screen(ctx, { width, height, now });
-        if (!impact && !view.ascent) this.parts.banner.draw(ctx, { width, height, now, project: this.deps.director.project }, banner);
+        if (!impact && !view.storyCue) this.parts.banner.draw(ctx, { width, height, now, project: this.deps.director.project }, banner);
         if (typeof this.deps.rooms === 'object') this.deps.rooms.drawOverlay(ctx, view.box, this.deps.director.projection(gridProj));
         this.deps.bossMoves.drawObserverTransition(ctx, view.observerScene, width, height);
     }
@@ -196,7 +197,6 @@ export class BattlefieldRenderer {
     caption() {
         const game = this.deps.game();
         if (game.isTownReturning && game.moveTimer > 0) return '마을로 귀환 중...';
-        if (game.woodsmanEntrancePending) return '혼돈 밖이 침묵합니다… 나무꾼이 다가옵니다.';
         if (game.moveTimer > 0) return '';
         // The boss name occupies this strip on narrow screens. Keep the actual map count intact.
         const left = game.enemies.some(enemy => enemy.isBoss && enemy.hp > 0) ? null : this.monstersLeft();

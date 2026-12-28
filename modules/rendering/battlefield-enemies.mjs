@@ -48,6 +48,12 @@ export class BattlefieldEnemies {
         ctx.restore();
     }
 
+    storyProps(enemy, state, sheet) {
+        if (state.cargo?.enemy === enemy) sheet.cargo = state.cargo;
+        if (state.siphon?.id === enemy.id) sheet.siphon = state.siphon;
+        if (state.cradle?.id === enemy.id) sheet.cradle = state.cradle;
+    }
+
     sprite(ctx, entry, state, pose) {
         const enemy = entry.enemy, veil = veilPose(pose.veil), facing = this.facing.direction(entry, state.playerPos);
         const flash = Math.max(state.enemyHitFlashes.get(enemy.id) || 0, veil.flash);
@@ -55,6 +61,7 @@ export class BattlefieldEnemies {
         const x = entry.x + recoil.x, y = pose.y + recoil.y, boss = this.actorScale(enemy);
         const sheet = { x, y, tile, now: state.now, facing, flash, spawnScale: pose.spawnScale * boss, moving: entry.moving === true,
             shade: veil.shade, rim: veil.rim, awakened: pose.awakened, openingFrame: pose.openingFrame, projection:state.gridProj };
+        if (enemy.isBoss) this.storyProps(enemy, state, sheet);
         if (this.deps.wisps.draw(ctx, enemy, sheet) || this.deps.monsters.draw(ctx, enemy, sheet)) return;
         this.facing.note(enemy, entry, state.playerPos, tile);
         this.deps.drawSprite(ctx, enemy, x, y, pose.scale * boss, flash, state.now, entry.moving, state.enemyAttackMotions[enemy.id], facing);

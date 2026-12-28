@@ -23,7 +23,7 @@ export function idleFrame(sheet, ms) {
 
 /** World point -> top left device pixel of the sprite (feet at the sheet's anchor). */
 function spriteOrigin(proj, sheet, feet) {
-    const f = proj.toScreen(feet.x, feet.y), k = proj.heroK;
+    const f = proj.toScreen(feet.x, feet.y), k = proj.heroDot(sheet);
     return { x: Math.round(f.x - sheet.ax * k), y: Math.round(f.y - sheet.ay * k), k };
 }
 
@@ -42,7 +42,7 @@ function thresholdsOut(sheet, fp) {
 
 function thresholdsIn(sheet, fp) {
     if (fp.th.in) return fp.th.in;
-    const cx = sheet.ax, cy = sheet.ay - SHOTS.hero.chestPx;
+    const cx = sheet.ax, cy = sheet.ay - sheet.chest;
     let maxD = 1;
     fp.px.forEach(q => { maxD = Math.max(maxD, Math.hypot(q.x - cx, q.y - cy)); });
     const th = new Float32Array(fp.px.length);
@@ -93,11 +93,12 @@ function motePath(k, start, ring, u) {
 
 /** The motes leaving the body toward the ring (timing: start, dur, now, life [min, max] ms). */
 export function drawMotesOut(ctx, proj, hero, { frame, feet }, timing) {
-    const fp = hero.pixels(frame), th = thresholdsOut(hero.sheet, fp), s = hero.sheet, size = proj.heroK;
+    const fp = hero.pixels(frame), th = thresholdsOut(hero.sheet, fp), s = hero.sheet, size = proj.heroDot(s);
+    const step = proj.worldStep(size);
     for (let k = 0; k < fp.px.length; k += 2) {
         const age = timing.now - (timing.start + th[k] * timing.dur), life = lerp(timing.life[0], timing.life[1], hash(k * 0.37 + 5.1));
         if (age < 0 || age >= life) continue;
-        const q = fp.px[k], u = age / life, start = { x: feet.x + (q.x - s.ax) * HS(), y: feet.y + (q.y - s.ay) * HS() };
+        const q = fp.px[k], u = age / life, start = { x: feet.x + (q.x - s.ax) * step, y: feet.y + (q.y - s.ay) * step };
         const m = motePath(k, start, SHOTS.ring, u), at = proj.toScreen(m.x, m.y);
         ctx.globalAlpha = 1 - smooth((u - SHOTS.scatter.moteFadeFrom) / (1 - SHOTS.scatter.moteFadeFrom));
         ctx.fillStyle = moteColour(fp, q.i, Math.min(3, Math.floor(u * 4)) / 3);
@@ -108,12 +109,13 @@ export function drawMotesOut(ctx, proj, hero, { frame, feet }, timing) {
 
 /** The motes leaving the core for their place in the forming body (timing: start, dur, now, moteMs). */
 export function drawMotesIn(ctx, proj, hero, { feet, core }, timing) {
-    const fp = hero.pixels(0), th = thresholdsIn(hero.sheet, fp), s = hero.sheet, size = proj.heroK;
+    const fp = hero.pixels(0), th = thresholdsIn(hero.sheet, fp), s = hero.sheet, size = proj.heroDot(s);
+    const step = proj.worldStep(size);
     for (let k = 0; k < fp.px.length; k += 3) {
         const arrive = timing.start + th[k] * timing.dur, u = (timing.now - (arrive - timing.moteMs)) / timing.moteMs;
         if (u < 0 || u >= 1) continue;
         const q = fp.px[k], e = easeOutCubic(u), curl = (1 - e) * 10 * (hash(k) - 0.5);
-        const tx = feet.x + (q.x - s.ax) * HS(), ty = feet.y + (q.y - s.ay) * HS();
+        const tx = feet.x + (q.x - s.ax) * step, ty = feet.y + (q.y - s.ay) * step;
         const at = proj.toScreen(lerp(core.x, tx, e) + curl, lerp(core.y, ty, e));
         ctx.fillStyle = u < 0.6 ? '#fff4d6' : moteColour(fp, q.i, 0);
         ctx.fillRect(Math.round(at.x), Math.round(at.y), size, size);

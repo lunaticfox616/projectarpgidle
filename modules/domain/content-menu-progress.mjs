@@ -27,10 +27,6 @@ export function starterWeaponTarget(owner) {
     return (owner.inventory || []).find(item => item && item.id === id) || null;
 }
 
-export function jewelPanelReady(owner, bagItems) {
-    return (owner.season || 1) >= 5 || bagItems.jewels(owner).length > 0 || ((owner.currencies || {}).jewelShard || 0) > 0;
-}
-
 export function journalPanelReady(owner) {
     const entries = Array.isArray(owner.journalEntries) ? owner.journalEntries : [];
     return entries.some(id => id && id !== 'prologue') || !!(owner.unlocks && owner.unlocks.codex);

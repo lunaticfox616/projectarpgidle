@@ -41,6 +41,16 @@ assert.deepStrictEqual(json('stumpBox.nextOpening(game)'), { loop: 2, cells: 10 
 const seed = run('stumpBox.claimStarter(game, "seed", "fire").id');
 const sap = run('stumpBox.claimStarter(game, "second", "cold").id');
 assert.strictEqual(run('stumpBox.claimStarter(game, "seed", "cold")'), null, 'each starter gift is given once');
+assert.deepStrictEqual(json(`(() => {
+    const copy = mergeDefaults(JSON.parse(serializeSaveState(game)));
+    const extra = stumpBox.createItem(copy, { family: 'seed', color: 'fire', roll: 1 });
+    stumpBox.itemById(copy, ${sap}).locked = true;
+    const old = JSON.parse(JSON.stringify(copy));
+    delete old.stumpBox.starterIds;
+    stumpBox.restore(old);
+    return [stumpBox.plantStarters(copy), copy.stumpBox.board.filter(Boolean), stumpBox.plantStarters(copy),
+        stumpBox.storage(copy).some(item => item.id === extra.id), stumpBox.plantStarters(old), stumpBox.starterOwed(old)];
+})()`), [1, [seed], 0, true, 0, false], 'gift placement survives a save and respects locks, other seeds and older receipts');
 assert.strictEqual(run(`stumpBox.itemById(game, ${seed}).path`), null, 'a seed does not know what it grows into (2026-11-04)');
 assert.strictEqual(run('stumpBox.createItem(game, { family: "seed", color: "cold", roll: 1, path: "fruit" }).path'), null, 'not even when asked for a kind');
 run('game.stumpBox.items.pop();');

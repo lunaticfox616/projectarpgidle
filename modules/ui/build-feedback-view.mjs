@@ -55,13 +55,15 @@ export class BuildFeedbackView {
         }, 3200);
     }
 
-    reportDpsChange(before, after) {
-        if (!(0, this.deps.isMobilePrimaryNavigationEnabled)() || this.visibleRect('#ui-hp-bar')) return this.showDpsDelta(before, after);
-        this.heldDelta = { before: this.heldDelta ? this.heldDelta.before : before, after };
-    }
-
+    // Keep a single net change while the character is off screen or the boss has the floor.
     showHeldDelta() {
-        if (!this.heldDelta || !this.visibleRect('#ui-hp-bar')) return;
+        if (!this.heldDelta && !this.chip) return;
+        if (this.deps.actTitleCard.endingPending()) {
+            if (this.chip) this.releaseChip();
+            return;
+        }
+        if (!this.heldDelta) return;
+        if ((0, this.deps.isMobilePrimaryNavigationEnabled)() && !this.visibleRect('#ui-hp-bar')) return;
         const held = this.heldDelta;
         this.heldDelta = null;
         this.showDpsDelta(held.before, held.after);
@@ -73,7 +75,9 @@ export class BuildFeedbackView {
         const game = this.deps.game;
         if (game.isBackgroundCalculation || stats.__uiFallbackStats) return;
         const signature = JSON.stringify([game.equipment, game.activeSkill, game.mobilitySkill, game.equippedSupports, game.equippedSummonSkills, game.summonSkillCounts]);
-        if (this.previousStats && this.previousSignature !== signature) this.reportDpsChange(this.previousStats.dps, stats.dps);
+        if (this.previousStats && this.previousSignature !== signature) {
+            this.heldDelta = { before: this.heldDelta?.before ?? this.previousStats.dps, after: stats.dps };
+        }
         this.showHeldDelta();
         this.previousSignature = signature;
         this.previousStats = { dps: stats.dps };

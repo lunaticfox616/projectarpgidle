@@ -79,14 +79,15 @@ function strikeCells(floor, free, rows, turn) {
 }
 
 // Try another facing only if the wall cut away a beat. Ties keep the scheduled direction.
-function fitStrike(env, floor, rows, turn, blocked) {
+function fitStrike(env, floor, strike, turn, blocked) {
+    const {rows,beats:expected} = strike;
 
     const free = floor.filter(c => Math.abs(c.x) + Math.abs(c.y) === 1 && !blocked.has(env.deps.gridCellKey(c.gx, c.gy)));
     let best = [], count = 0;
     for (let i = 0; i < 4; i++) {
         const cells = strikeCells(floor, free, rows, (turn + i) % 4);
         const beats = new Set(cells.map(cell => cell.beat)).size;
-        if (beats === 3) return cells;
+        if (beats === expected) return cells;
         if (beats > count || (beats === count && cells.length > best.length)) {
             best = cells;
             count = beats;
@@ -95,22 +96,37 @@ function fitStrike(env, floor, rows, turn, blocked) {
     return best;
 }
 
-export function lockPhaseStrike(env, target, source, state, enemy) {
-    const { rows, gapMs } = phaseStrike(state.strikeId, state.phase);
+export function lockBossArea(env, target, source, state, enemy) {
+    if (state.strikeId) return lockPhaseStrike(env, target, source, state, enemy);
+    const allowed = strikeTerrain(env, target);
+    const area = lockStandardArea(env, target, source, state, allowed);
+    if (enemy.bossLifeId === 'apex_weaver' && state.phaseTurn % 2 && enemy.previousThread?.length)
+        weavePrevious(env, enemy.previousThread, area, target, allowed);
+    return area;
+}
+
+// Only the boss footprint is clipped. Player spells share the grid profile builder.
+export function lockStandardArea(env, target, source, state, allowed = strikeTerrain(env, target)) {
+    const gridProfile = env.deps.COMBAT_GRID_CONFIG.bossPatternProfiles[state.telegraphKind];
+    const area = env.deps.getSkillStageFootprint('', {}, { aimCell: target, gridProfile }, source);
+    return { ...area, source, cells: area.cells.filter(allowed) };
+}
+
+function lockPhaseStrike(env, target, source, state, enemy) {
+    const strike = phaseStrike(state.strikeId, state.phase);
+    const { rows, gapMs } = strike;
     const center = { gx: target.gx, gy: target.gy };
     const floor = strikeFloor(strikeTerrain(env, center), center, rows.length >> 1);
     const blocked = env.deps.getGridBlockedCells(env.owner.gridPlayer);
-    const cells = fitStrike(env, floor, rows, state.phaseTurn / 2, blocked);
+    const cells = fitStrike(env, floor, strike, state.phaseTurn / 2, blocked);
     const area = { kind: 'blast', cells, center, source, strikeGapMs: gapMs };
     area.response = layEncounter(env, enemy, area, floor, blocked);
     return area;
 }
 
-export function weavePrevious(env, enemy, area, target, state) {
-    if (enemy.bossLifeId !== 'apex_weaver' || !(state.phaseTurn % 2) || !enemy.previousThread?.length) return;
-    const allowed = strikeTerrain(env, target);
+function weavePrevious(env, previousThread, area, target, allowed) {
     const blocked = env.deps.getGridBlockedCells(env.owner.gridPlayer);
-    const response = echoTrail(enemy.previousThread.filter(allowed), area, strikeFloor(allowed, target, 1), blocked, env.deps.gridCellKey);
+    const response = echoTrail(previousThread.filter(allowed), area, strikeFloor(allowed, target, 1), blocked, env.deps.gridCellKey);
     if (!response) return;
     area.response=response;
     area.primaryCells=area.cells;
@@ -119,10 +135,10 @@ export function weavePrevious(env, enemy, area, target, state) {
 }
 
 export function strikeStages(area, plan, firstMs) {
-    const groups = [[], [], []];
-    for (const cell of area.cells) groups[cell.beat - 1].push(cell);
+    const groups = [];
+    for (const cell of area.cells) (groups[cell.beat - 1] ??= []).push(cell);
     // The copied spell always resolves last, including in a reversed sequence.
     if (plan.rewind && area.response?.kind === 'mirror') [groups[0], groups[1]] = [groups[1], groups[0]];
     else if (plan.rewind) groups.reverse();
-    return groups.filter(group => group.length).map((cells, i) => ({ ms: firstMs + i * area.strikeGapMs, cells }));
+    return groups.filter(group => group?.length).map((cells, i) => ({ ms: firstMs + i * area.strikeGapMs, cells }));
 }

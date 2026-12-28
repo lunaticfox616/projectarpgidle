@@ -1155,7 +1155,7 @@
             session.pTimer -= 1;
         }
         w.mobilitySkill.cast({ blocked: castBlocked, inRange: inSkillRange,
-            auto: !w.actExplorationProgress.holdPosition(hazardEvasion.holdPosition || hazardEvasion.warning), stats: pStats });
+            auto: !w.actExplorationProgress.holdPosition(hazardEvasion.holdPosition), stats: pStats });
         w.runSummonAttackTick(pStats);
         w.performMonsterAttacks(pStats);
     };

@@ -18,10 +18,14 @@ export function offerings(d,item,key,owner) {
 
 export function offerLine(item,change,random) {
     const patron=patrons.find(p=>p.boss===change.boss);
+    item.baseStats[change.base]=divineLine(rollGift(patron,random),item.regionFind==='votive'?1.5:1);
+}
+
+export function rollGift(patron,random) {
     const roll=random();
     if(!Number.isFinite(roll) || roll<0 || roll>=1)throw new RangeError('Invalid offering roll');
     const [id]=patron.gifts[Math.floor(roll*patron.gifts.length)];
-    item.baseStats[change.base]=divineLine('sacred_'+id,item.regionFind==='votive'?1.5:1);
+    return 'sacred_'+id;
 }
 
 // The resolved base already includes the mirror and local quality multiplier. No character-wide limit.

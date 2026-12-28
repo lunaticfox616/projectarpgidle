@@ -1,3 +1,5 @@
+import { STUMP_BOX_INTRO, STUMP_GRAFT_INTRO } from '../data/stump-notices.mjs';
+
 export function noticeRecordText(value, limit) { return typeof value === 'string' ? value.slice(0, limit) : ''; }
 
 export function noticeRecordKeyOf(value) { return typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,119}$/.test(value) ? value : null; }
@@ -28,20 +30,23 @@ export function noticeRecordSubtabOf(value) {
     return prefix && route.startsWith(prefix) ? route : null;
 }
 
+function noticeMessage(env, key, tabId, body) {
+    if (key === 'unlock_stump_graft') {
+        return { tabId: 'tab-stump', body: STUMP_GRAFT_INTRO, bodyParams: { pct: env.deps.STUMP_BOX_GRAFT.pctPerRank } };
+    }
+    // Older floor-five records pointed at Loop Passives, still locked on the first descent.
+    return { tabId: key === 'woodsman_simulator_loop' ? null : noticeRecordRouteOf(tabId), body };
+}
+
 export function noticeRecordRecordOf(env, value) {
     if (!value || typeof value !== 'object' || !noticeRecordKeyOf(value.key)) return null;
     const title = noticeRecordText(value.title, 180), body = noticeRecordText(value.body, 5000);
     if (!title || !body) return null;
     const key = noticeRecordCanonicalKey(env, value.key);
-    const graft = env.deps.STUMP_BOX_GRAFT;
-    // This stored notice uses live rule values; also repair older records that omitted its parameters.
-    const bodyParams = key === 'unlock_stump_graft' ? {
-        loop: graft.startLoop, points: graft.pointsPerLoop,
-        maxRank: graft.maxRank, pct: graft.pctPerRank
-    } : undefined;
-    return { key, title, body, bodyParams, status: noticeRecordStatusOf(env, value),
+    const message = noticeMessage(env, key, value.tabId, body);
+    return { key, title, ...message, status: noticeRecordStatusOf(env, value),
         queuedAt: noticeRecordTimeOf(env, value.queuedAt), displayedAt: noticeRecordTimeOf(env, value.displayedAt), readAt: noticeRecordTimeOf(env, value.readAt),
-        tabId: noticeRecordRouteOf(value.tabId), subtabId: noticeRecordSubtabOf(value), contentId: noticeRecordKeyOf(value.contentId),
+        subtabId: noticeRecordSubtabOf(value), contentId: noticeRecordKeyOf(value.contentId),
         openLabel: noticeRecordText(value.openLabel, 100), atlasView: ['maps', 'passives', 'epoch', 'late', 'memory', 'board'].includes(value.atlasView) ? value.atlasView : null,
         quote: value.quote && typeof value.quote === 'object'
             ? { speaker: noticeRecordText(value.quote.speaker, 80), quote: noticeRecordText(value.quote.quote, 1000) } : null };
@@ -64,14 +69,29 @@ export function noticeRecordNormalize(env, state) {
     const records = new Map();
     for (const value of rows) {
         const row = noticeRecordRecordOf(env, value);
-        if (!row) continue;
+        // The obsolete loop-5 hint is independent of the real unlock_content_jewel notice.
+        if (!row || row.key === 'unlock_jewel') continue;
         records.set(row.key, noticeRecordPreferredRecord(records.get(row.key), row));
     }
     state.tutorialHistory = noticeRecordRetain(env, [...records.values()]);
+    restoreStumpIntro(env, state);
     const starter = state.tutorialHistory.find(row => row.key === 'tutorial_starter_gem_equip');
     // The legacy unfinished-equip migration clears delivery flags, but cannot undo a durable acknowledgement.
     if (starter && starter.status !== 'pending' && !noticeRecordLegacySeen(env, state, starter.key)) state.seenTutorials.push(starter.key);
     return state.tutorialHistory;
+}
+
+/** Older saves queued the entire unlock list before the planting lesson. Keep the rewards and archive only that list. */
+function restoreStumpIntro(env, state) {
+    const waiting = state.tutorialHistory.filter(row => row.status === 'pending' || row.status === 'displayed');
+    const intro = waiting.find(row => row.key === 'unlock_stump_box');
+    if (!intro) return;
+    intro.body = STUMP_BOX_INTRO;
+    for (const row of waiting) {
+        if (env.deps.STUMP_BOX_UNLOCKS.some(reward => row.key === `unlock_stump_${reward.id}`)) {
+            noticeRecordTransition(env, state, row.key, 'unread');
+        }
+    }
 }
 
 export function noticeRecordBindQueue(env, state) {

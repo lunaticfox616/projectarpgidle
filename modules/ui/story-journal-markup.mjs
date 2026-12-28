@@ -1,7 +1,16 @@
 import { playEpilogue } from './story-epilogue.mjs';
 
 function narration(deps, scene) {
-    return scene.lines.map(line => `<p>${deps.escapeHTML(deps._t(line))}</p>`).join('');
+    const paragraphs = scene.lines.map(line => `<p>${deps.escapeHTML(deps._t(line))}</p>`);
+    if (scene.id === 'act_6_end') {
+        const origin = deps.STORY_CLASS_ORIGINS[deps.game.selectedClassId];
+        if (origin?.crime && origin.exileNo) {
+            const source = deps._t('(중정 판결록 제{number}호)', { number: origin.exileNo });
+            paragraphs.splice(-1, 0, `<p>${deps.escapeHTML(deps._t('그가 남긴 판결록에 당신의 이름도 있었습니다.'))}</p>
+                <blockquote class="story-scene-quote"><p>${deps.escapeHTML(deps._t(origin.crime))}</p><p class="story-scene-source">${deps.escapeHTML(source)}</p></blockquote>`);
+        }
+    }
+    return paragraphs.join('');
 }
 
 export function sceneCopy({ deps }, scene) {

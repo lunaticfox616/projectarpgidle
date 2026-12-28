@@ -76,15 +76,11 @@ export function bossBossWarningArea(env, enemy, state, target, now) {
         if (observer) return observer;
         const shift = env.deps.bossMoves.prepareShift(enemy, state, target, now);
         if (shift) return shift;
-        const profile = env.deps.COMBAT_GRID_CONFIG.bossPatternProfiles[state.telegraphKind], from = env.deps.getClosestGridUnitCell(target, enemy);
-        const area = state.strikeId ? env.deps.bossMoves.phaseArea(target, from, state, enemy)
-            : env.deps.getSkillStageFootprint('', {}, { aimCell: target, gridProfile: profile }, from);
-        if (!area) return null;
-        const locked = { ...area, source: from };
-        env.deps.bossMoves.threadEcho(enemy, locked, target, state);
+        const from = env.deps.getClosestGridUnitCell(target, enemy);
+        const locked = env.deps.bossMoves.lockArea(target, from, state, enemy);
         if (state.actBeat) locked.actStages = actBlastStages(locked,state);
         const stages = state.signature ? signatureStages(locked,state,enemy) : locked.actStages;
-        locked.firstWaveCells = stages?.[0]?.cells ?? bossWarningFirstWaveCells(area,state.telegraphKind);
+        locked.firstWaveCells = stages?.[0]?.cells ?? bossWarningFirstWaveCells(locked,state.telegraphKind);
         return locked;
     }
 

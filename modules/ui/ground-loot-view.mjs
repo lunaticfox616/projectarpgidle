@@ -147,8 +147,8 @@ class GroundLootView {
 
     /** The floor item name switch (settings.showFloorLootNames, its hotkey Z): off hides every name and keeps the piles, which a walk
      * or a tap on the picture still picks up. Shown again, the names are measured anew (a hidden name measured zero). */
-    syncNames(quiet) {
-        const shown = !quiet && this.deps.viewSettings().showFloorLootNames !== false;
+    syncNames() {
+        const shown = this.deps.viewSettings().showFloorLootNames !== false;
         if (this.namesShown === shown) return;
         this.namesShown = shown;
         this.ground.classList.toggle('hides-names', !shown);
@@ -336,7 +336,7 @@ class GroundLootView {
         const pickup = marker.querySelector('.battle-loot-flight');
         pickup.setAttribute('role', 'button'); pickup.tabIndex = 0;
         const rest = names.length > 3 ? this.deps._t(' 외 {value}개', { value: names.length - 3 }) : '';
-        pickup.setAttribute('aria-label', this.deps._t('이 칸 줍기') + ' · ' + names.slice(0, 3).join(', ') + rest);
+        pickup.setAttribute('aria-label', this.deps._t('이 칸 줍기') + ' ' + names.slice(0, 3).join(', ') + rest);
         place(marker, originFor(entry.cell, projection), this.canvasBox(this.canvas), this.entries);
         // The permanent marker shows the best item in the pile, but only newly landed rows choose the landing sound/pop.
         if (fresh.length) {
@@ -436,7 +436,16 @@ class GroundLootView {
     }
 
     projectLoot({ now, projection, transform, quiet }) {
-        this.resize(); this.syncNames(quiet);
+        // No floating pickup, beam or landing accent over the actor's last line. Ground
+        // items remain in the run. Reconcile against that same floor when play resumes.
+        if (this.ground.hidden !== quiet) {
+            this.ground.hidden = quiet;
+            this.air.hidden = quiet;
+            this.edge.hidden = quiet;
+            this.floorChanged = true;
+        }
+        if (quiet) return;
+        this.resize(); this.syncNames();
         const view = this.canvasBox(this.canvas);
         // The actor canvas already includes shake, the observer close-up and the director shot.
         // Convert that same frame from backing pixels to CSS pixels. Only the names' anchors move.
@@ -490,7 +499,11 @@ class GroundLootView {
         return next;
     }
 
-    onIncident({ detail }) { return this.presentation.notice(detail.chase ? 'chase' : 'treasure', detail.text, detail.tone, detail.chase ? 6000 : 3200); }
+    onIncident({ detail }) {
+        // Timed challenges and warnings need their full lead time. Only receipts wait for the story.
+        const { chase, text, tone, receipt } = detail;
+        this.presentation.notice(chase ? 'chase' : 'treasure', text, tone, chase ? 6000 : 3200, !!receipt);
+    }
 
     onAtlasFind({ detail }) {
         if (detail.kind !== 'treasure') return;

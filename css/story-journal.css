@@ -14,6 +14,24 @@ body #tutorial-overlay.is-story-scene.is-story-text .tutorial-body { grid-templa
 /* A story scene is read, not skimmed: toasts raised in the same moment (journal bonus, unlock notes) would sit on the
    illustration or the continue button on a phone. They stay in the combat log and the journal. */
 body.shows-story-scene :is(#mobile-toast-root, #game-toast-region) { visibility:hidden; }
+.tutorial-stump-gift { display:grid; grid-template-columns:72px minmax(0,1fr); align-items:center; gap:14px; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+.tutorial-stump-lid {
+    display:flex; align-items:flex-end; justify-content:center; height:96px; box-sizing:border-box; padding-bottom:15px;
+    image-rendering:pixelated; background:url("../assets/stage-story/stump-lid.png") no-repeat -216px 0 / 288px 96px;
+}
+.tutorial-stump-lid img { image-rendering:pixelated; }
+.tutorial-stump-gift .story-scene-quote { margin-bottom:8px; }
+@media (prefers-reduced-motion:no-preference) {
+    .tutorial-stump-lid.opens { animation:stump-uncover 540ms steps(1,end) both; }
+    .tutorial-stump-lid.opens img { animation:stump-unveil 200ms 420ms ease-out both; }
+}
+@keyframes stump-uncover {
+    0% { background-position-x:0; }
+    26% { background-position-x:-72px; }
+    48% { background-position-x:-144px; }
+    77%,100% { background-position-x:-216px; }
+}
+@keyframes stump-unveil { from { opacity:0; } to { opacity:1; } }
 .story-scene-quote { margin:0 0 14px; padding:2px 0 2px 12px; border-left:2px solid var(--color-accent-gold); color:var(--color-accent-gold); }
 .story-scene-quote p { margin:0 0 6px; }
 .story-scene-quote .story-scene-source { margin:8px 0 0; font-size:0.86em; color:var(--color-text-secondary); text-align:right; }

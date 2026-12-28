@@ -25,7 +25,7 @@ const view = createStageSceneView(assets, {
 });
 const stageScene = Object.freeze({
     ready: assets.ready, pending: assets.pending, coverTile: assets.coverTile, usesFiniteTerrain: assets.usesFiniteTerrain,
-    drawFar: assets.drawFar, paintRoom: assets.paintRoom, fitJobs: assets.fitJobs,
+    drawFar: assets.drawFar, drawWell: assets.drawWell, paintRoom: assets.paintRoom, fitJobs: assets.fitJobs,
     append: (actors, state) => view.append(game, actors, state),
     draw: (ctx, actor, state) => view.draw(game, ctx, actor, state),
     drawMarks: (ctx, p) => view.drawMarks(game, ctx, p),

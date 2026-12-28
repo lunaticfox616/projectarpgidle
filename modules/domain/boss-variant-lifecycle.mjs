@@ -36,11 +36,12 @@ export function variantAtlasChance(owner, zone) {
     return (Number(run && run.bonus && run.bonus.variantChance) || 0) / 100;
 }
 
-export function* variantMaybeApply(env, enemy, zone, random = Math.random) {
+export function* variantMaybeApply(env, enemy, zone, random = Math.random, waitForEntrance = false) {
     if (!variantOpen(env, env.owner) || !variantEligible(enemy, zone)
         || random() >= env.catalog.rules.chance + variantAtlasChance(env.owner, zone)) return enemy;
     variantApply(env.catalog, enemy, variantPick(env.catalog, random));
-    yield* variantAnnounce(enemy, false);
+    // Room bosses are rolled with the map, long before the player can see them.
+    if (!waitForEntrance) yield* variantAnnounce(enemy, false);
     return enemy;
 }
 

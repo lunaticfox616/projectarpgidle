@@ -88,7 +88,7 @@ export function atlasCoreComplete(env, state) {
     const node = env.BY_ID.get(id), memory = env.deps.memoryDungeon.settle(state, node, run.map, Math.random, run.bonus);
     const endgame = recalled ? null : env.deps.atlasEndgame.onComplete(state, node, run);
     const spoils = recalled ? {} : atlasCoreBossSpoils(env, state, node);
-    Object.assign(state.atlas.lastResult, { seed: spoils.seed === true, seeds: state.atlas.seeds, endgame: atlasCoreNormalizeResultEndgame(env, endgame),
+    Object.assign(state.atlas.lastResult, { seed: spoils.seed === true, seeds: state.atlas.seeds, endgame: atlasCoreNormalizeResultEndgame(env, endgame, node.id),
         memory: atlasCoreCompletedMemoryResult(env, run.map, memory) });
     // The event keeps its payout contract; only lastResult stores the bounded presentation receipt above.
     return { ...state.atlas.lastResult, ...spoils, endgame, memory, returnZoneId: run.returnZoneId, gearBoxes: boxes.count, gearFine: boxes.fine,

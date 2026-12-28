@@ -142,10 +142,10 @@ const systemUnlocks = [
     { id: 'nursery', name: '묘목장', gain: '지역 색 씨앗', art: 'items/thorn-growth-v3.png', group: '아틀라스', minLoop: 44, loopV18: 39, cost: 1, since: 11, after: 'ringRoute', description: '그 지역 색의 씨앗과 불씨의 흉터를 얻을 수 있습니다.' },
     { id: 'roomOne', name: '콘텐츠 방 +1', gain: '지도마다 방 +1', art: 'ui/pixel/buttons/map.png', group: '아틀라스', minLoop: 50, cost: 1, since: 11, after: 'nursery', description: '지도마다 콘텐츠 방이 하나 늘어납니다.' },
     { id: 'roomTwo', name: '콘텐츠 방 +2', gain: '지도마다 방 +2', art: 'ui/pixel/buttons/map.png', group: '아틀라스', minLoop: 75, cost: 1, since: 11, after: 'roomOne', description: '지도마다 콘텐츠 방이 하나 더 늘어납니다.' },
-    { id: 'rootMemory', name: '뿌리 기억', gain: '봉인 칸 +1', art: 'ui/currency/memory-imprint-v4.png', group: '그루터기', minLoop: 32, loopV18: 22, loopV17: 12, cost: 1, since: 11, after: 'deepTree', description: '그루터기 함의 봉인 칸이 1칸 늘어납니다.' },
-    { id: 'stumpNursery', name: '생육함', gain: '효과 없이 경험치', art: 'items/stump-pixel-v1/sprout-fire.png', group: '그루터기', minLoop: 34, loopV18: 49, loopV17: 13, cost: 2, addedIn: 12, after: 'deepTree',
+    { id: 'rootMemory', name: '뿌리 기억', gain: '봉인 칸 +1', art: 'ui/currency/memory-imprint-v4.png', group: '그루터기', action: { tab:'tab-stump' }, minLoop: 32, loopV18: 22, loopV17: 12, cost: 1, since: 11, after: 'deepTree', description: '그루터기 함의 봉인 칸이 1칸 늘어납니다.' },
+    { id: 'stumpNursery', name: '생육함', gain: '효과 없이 경험치', art: 'items/stump-pixel-v1/sprout-fire.png', group: '그루터기', action: { tab:'tab-stump' }, minLoop: 34, loopV18: 49, loopV17: 13, cost: 2, addedIn: 12, after: 'deepTree',
         description: '그루터기 함 틀의 아래 보석으로 생육함을 엽니다. 생육함에 놓은 그루터기 아이템은 효과 없이 경험치만 받습니다.' },
-    { id: 'graft', name: '접붙이기', gain: '루프마다 3점', art: 'ui/currency/pruning-shears.png', group: '그루터기', minLoop: 33, loopV18: 23, loopV17: 18, cost: 1, since: 11, after: 'rootMemory', description: '루프마다 3점을 받아 그루터기 아이템을 접붙일 수 있습니다.' },
+    { id: 'graft', name: '접붙이기', gain: '루프마다 3점', art: 'ui/currency/pruning-shears.png', group: '그루터기', action: { tab:'tab-stump' }, minLoop: 33, loopV18: 23, loopV17: 18, cost: 1, since: 11, after: 'rootMemory', description: '그루터기 함의 칸을 강화합니다. 아이템을 바꿔도 강화는 칸에 남습니다.' },
     { id: 'ancientSeed', name: '고대 씨앗', gain: '공명, 규율에서 어느 색이든', art: 'items/flower-growth-v3.png', group: '그루터기', minLoop: 53, loopV18: 42, cost: 1, since: 11, after: 'nursery', requires: ['stumpQuality1'], description: '공명과 규율에서 어느 색이든 되고 이웃 접붙이기가 +1 되는 씨앗이 묘목장과 최종 보스에서 나옵니다.' }
 ];
 

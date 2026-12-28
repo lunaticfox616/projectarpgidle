@@ -75,18 +75,19 @@ export function storyHtml(runtime) {
 
 function loopStory({ game, _t, STORY_LOOP_MILESTONES, ATLAS }) {
     if (game.season === 1) return STORY_LOOP_MILESTONES.default.narration.map(line => _t(line));
-    if (game.season + 1 === ATLAS.unlockLoop && !game.atlas.unlocked) {
-        return [_t('“당신을 우물로 돌려보낸 건 나무꾼이에요.”'), _t('“천문도를 따라가면 그가 사는 곳에 닿아요.”'),
-            _t('루프 {loop}부터 혼돈 20을 클리어하면 세계수 아틀라스가 열립니다.', { loop: ATLAS.unlockLoop })];
-    }
     if (game.atlas.unlocked) {
         const left = pendingChartBosses(ATLAS.lore.bosses, game);
         return [_t('천문도 전투 기록 {count}/{total}', { count: ATLAS.lore.bosses.length - left.length, total: ATLAS.lore.bosses.length }), _t('다음 루프에서 혼돈 20층을 돌파하면 천문도에서 이어갈 수 있습니다.')];
     }
-    const goal = game.season >= ATLAS.unlockLoop || game.journalEntries.includes('woodsman_echo')
-        ? _t('시간을 되돌리는 나무꾼을 찾아라.')
-        : _t('이 지긋지긋한 순환에서 벗어나라.');
-    return [goal, _t('루프 {loop}부터 혼돈 20을 클리어하면 세계수 아틀라스가 열립니다.', { loop: ATLAS.unlockLoop })];
+    const next = game.season + 1;
+    if (next >= ATLAS.unlockLoop) return [_t('다음 루프에서 혼돈 20층을 돌파하면 천문도가 열립니다.')];
+    if (next < 10) return [_t('어머니 나무는 왜 아홉에게 생명을 물려주지 않았을까요?')];
+    const { specialBosses, bestAbyssDepth } = game.loopProgressCurrent;
+    if (specialBosses.includes('woodsman_true')) return [_t('나무꾼의 시험을 통과했습니다. 베일라의 기록에서 어머니 나무가 본 미래를 확인하세요.')];
+    if (game.journalEntries.includes('woodsman_echo') && Number.isSafeInteger(bestAbyssDepth) && bestAbyssDepth > 0) {
+        return [_t('이번 루프에서 혼돈 {depth}층을 돌파했습니다.', { depth: bestAbyssDepth })];
+    }
+    return [_t('다음 루프에서 혼돈 층계를 끝까지 내려가면 혼돈 밖에 도전할 수 있습니다.')];
 }
 
 export function milestoneLines(runtime, next) {

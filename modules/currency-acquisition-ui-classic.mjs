@@ -9,7 +9,7 @@ const combatCurrencyHud = createCombatReceiptView({
     get _t() { return _t; },
     get i18n() { return i18n; },
     get lootMoments() { return lootMoments; },
-    get showGameToast() { return showGameToast; },
+    rewardToast(text, options) { enqueueMobileToast(text, 'loot-unique', options); },
     get withObjectParticle() { return withObjectParticle; },
     get CRAFT_OMENS() { return CRAFT_OMENS; },
     get queueTutorialNotice() { return queueTutorialNotice; },

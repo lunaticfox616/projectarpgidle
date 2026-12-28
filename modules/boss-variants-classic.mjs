@@ -13,7 +13,7 @@ const env = { get owner() { return game; }, catalog, deps: {
 
 const bossVariants = Object.freeze({
     open(state) { return variantOpen(env, state); },
-    maybeApply(enemy, zone, random) { return runRuntimeEventCommands(variantMaybeApply(env, enemy, zone, random), dispatchRuntimeEvent); },
+    maybeApply(enemy, zone, random, waitForEntrance) { return runRuntimeEventCommands(variantMaybeApply(env, enemy, zone, random, waitForEntrance), dispatchRuntimeEvent); },
     recall(enemy, tier, random) { return runRuntimeEventCommands(variantRecall(env, enemy, tier, random), dispatchRuntimeEvent); },
     dress(enemy) { return variantDress(catalog, enemy); },
     apply(enemy, kind) { return variantApply(catalog, enemy, kind); },

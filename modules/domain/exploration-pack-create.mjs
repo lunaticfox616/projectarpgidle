@@ -45,7 +45,8 @@ export function packCreateActExplorationPack(c, zone, room, stage, {encounter = 
     const cast=(formation && formation.cast) || [];
     const roster=c.deps.formation.roster(zone,stage,encounter,shape,formation);
     cells.forEach((cell,index)=>{
-        const marker={at,count:1,boss:stage!==null,elite:elite && index===0,storyStage:stage,ownLook:c.deps.atlasEncounters.hasOwnLook(encounter),packVisualId:roster[index]};
+        const marker={at,count:1,boss:stage!==null,elite:elite && index===0,storyStage:stage,waitForEntrance:stage!==null,
+            ownLook:c.deps.atlasEncounters.hasOwnLook(encounter),packVisualId:roster[index]};
         const enemy=packCreateExplorationPackEnemy(c, zone,marker,index,cast[index]);
         tuneExpeditionMember(c,enemy,zone,encounter,guestOfRoom(zone,room,stage,index,cells));
         if (room.host && index === 0) {

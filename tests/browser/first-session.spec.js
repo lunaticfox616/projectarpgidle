@@ -42,6 +42,11 @@ for (const [classId, label] of [['occultist', '비술사'], ['warrior', '전사'
         expect(resource.hp).toBe(resource.cap);
         expect(Number(await page.locator('#ui-hp').innerText())).toBe(Number(await page.locator('#ui-maxhp').innerText()));
         expect(await page.evaluate(()=>game.loopKills)).toBe(0);
+        const position = await page.evaluate(() => {
+            const { gx, gy } = actExplorationDoors.stageMap(game.actExploration).entry;
+            return { entry: [gx, gy], hero: [game.gridPlayer.gx, game.gridPlayer.gy] };
+        });
+        expect(position.hero).toEqual(position.entry);
     });
 }
 

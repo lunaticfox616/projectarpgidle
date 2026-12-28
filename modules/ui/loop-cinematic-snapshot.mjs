@@ -1,5 +1,6 @@
 // What the loop cinematic shows, read from the real game. A snapshot is taken when 'loop-rewrite-started' fires: the loop record is
 // closed by then (records.loops[0]) and the level, zone, class and kept things are still those of the ending loop.
+import { SHOTS } from './loop-cinematic-timeline.mjs';
 
 const CHIP_ICONS = /* @__PURE__ */ Object.freeze({
     unlock: 'assets/ui/pixel/buttons/loop.png', loopPoint: 'assets/ui/loop-passive-ouroboros-v3.png', sealed: 'assets/items/root-sword-v3.png',
@@ -47,7 +48,8 @@ export function rewindRegions(deps, record) {
 export function heroSheet(deps, classId, stance) {
     const table = deps.STAGE_CHARACTERS, clip = deps.stageActors?.clipOf(classId, stance, 'idle') || deps.stageActors?.clipOf(classId, 'unarmed', 'idle');
     if (!table || !clip) return null;
-    return { ...clip, key: clip.file, url: table.path + clip.file + (table.version ? `?v=${table.version}` : '') };
+    return { ...clip, chest: deps.stageActors.mobileArt ? clip.ay * .56 : SHOTS.hero.chestPx,
+        key: clip.file, url: table.path + clip.file + (table.version ? `?v=${table.version}` : '') };
 }
 
 export function currentHeroSheet(deps) {

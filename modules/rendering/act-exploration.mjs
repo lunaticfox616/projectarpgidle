@@ -1,5 +1,6 @@
 import { woodsmanArena } from '../common/atlas-hunt.mjs';
 import { isProgressionBoss } from '../common/boss-role.mjs';
+import { TRIAL_TERRAIN } from './stage-trial-terrain.mjs';
 // Read-only large-map rendering. The player's saved fractional position also owns the camera.
 class ActExplorationView {
     constructor(deps) {
@@ -33,19 +34,38 @@ class ActExplorationView {
         const run=this.deps.actExplorationState.current(owner),map=this.deps.actExplorationMap.forRun(run);
         const cell=this.deps.actExplorationMotion.position(run,owner.gridPlayer),natural=this.stageTile(owner,run,map,width,height);
         const room=woodsmanArena(owner) && this.deps.actExplorationState.bossRoomAt(run,owner.gridPlayer);
+        const stacked=this.deps.stageView.stacked();
+        /** @type {{tile: number, gx?: number, rescue?: boolean} | null} */
         const frame=room ? {gx:(room.x0+room.x1+1)/2,tile:Math.min(natural,Math.max(1,Math.floor(width/(room.x1-room.x0+2))))}
             : this.objectiveFrame(run,owner,{cell,width,natural});
-        const tile=frame?.tile ?? natural;
+        const {tile = natural, gx, rescue = false} = frame ?? {};
         const deep=tile*this.deps.stageView.depth(),centre=this.cameraCentre(owner, run,cell,{columns:width/tile,rows:height/deep,width,height});
-        if (frame) centre.gx=frame.gx;
-        const mapX=this.snap(width/2-centre.gx*tile),mapY=this.snap(height*this.deps.stageView.anchorY()-centre.gy*deep);
-        const stacked=this.deps.stageView.stacked();
+        if (gx != null) centre.gx=gx;
+        const mapX=this.snap(width/2-centre.gx*tile),mapY=this.stageOriginY(room,centre,deep,height);
         const p={width,tileW:tile,tileH:deep,bossCloseup:stacked && !!this.focusBoss(owner,run),
-            giantFrame:stacked && !!room,actorGroundOffsetY:deep/6,unitScaleCap:tile/46,mapX,mapY,
+            giantFrame:!!room && (stacked || height < 420),rescue,actorGroundOffsetY:deep/6,unitScaleCap:tile/46,mapX,mapY,
             mapWidth:map.columns*tile,mapHeight:map.rows*deep,
             cellToScreen:(gx,gy)=>({x:mapX+(gx+.5)*tile,y:mapY+(gy+.5)*deep})};
         this.shiftActors(run,{x:mapX,y:mapY,tile,deep});
         return p;
+    }
+
+    // A giant arena must keep its last row above the words as well as its head above the ledge.
+    // Use the same origin during combat and the farewell, so neither the field nor its warning cells jump.
+    stageOriginY(giant, centre, deep, height) {
+        const y = height * this.deps.stageView.anchorY() - centre.gy * deep;
+        if (!giant || height >= 420) return this.snap(y);
+        const bottom = height - Math.min(height * .235, 72);
+        return this.snap(Math.min(y, bottom - (giant.y1 + 1) * deep));
+    }
+
+    // At the first doorway Haken stands nine columns away from the hero, with an attacker two more beyond.
+    // Keep this framing for the visit, including the moment he gets up, without overriding manual zoom.
+    rescueShot(owner, run, width, natural) {
+        if (run.act !== 1 || Number(owner.settings.stageZoom) || width / natural >= 14.5) return null;
+        const room = this.deps.actExplorationDoors.room(run);
+        if (!room || !run.packs.some(pack => pack.rescue && pack.roomId === room.id)) return null;
+        return { rescue: true, tile: Math.max(1, Math.floor(width / 14.5)) };
     }
 
     // Keep the complete attack (including its return wave) and the player on screen.
@@ -55,7 +75,7 @@ class ActExplorationView {
             const boss=owner.enemies.find(e=>e.atlasPhase!=null && e.hp>0);
             if (boss) range=this.deps.bossMoves.castRange(boss);
         }
-        if (!range) return null;
+        if (!range) return this.rescueShot(owner, run, width, natural);
         const min=Math.min(range.min,cell.gx),max=Math.max(range.max,cell.gx);
         return {gx:(min+max+1)/2,tile:Math.min(natural,Math.max(1,Math.floor(width/(max-min+2.8))))};
     }
@@ -65,7 +85,8 @@ class ActExplorationView {
      * 채워라 — 그림이 짧은 지역은 위에 어두운 띠가 남았다. 그만큼 가로 칸이 조금 준다). PC 창은 stageView.tile이 고른 칸 그대로 두고,
      * 테스트 패널에서 고른 배율도 그대로다. */
     stageTile(owner, run,map,width,height) {
-        const tile=this.deps.stageView.tile(owner.settings,width,height,this.stageRoomRows(run));
+        const normal=this.deps.stageView.tile(owner.settings,width,height,this.stageRoomRows(run));
+        const tile=this.storyTile(owner,run,height,normal);
         const giant=this.deps.woodsmanView.fitTile(map,width,height,tile);
         if(giant<tile)return giant;
         if(Number(owner.settings.stageZoom)||typeof this.deps.stageScene!=='object'||!(this.deps.stageView.phonePortrait(width,height)||this.deps.stageView.stacked()))return tile;
@@ -74,13 +95,30 @@ class ActExplorationView {
         return room?this.deps.stageView.portraitRoomTile(covered,width,height,room.y1-room.y0+1):covered;
     }
 
+    // A shallow split canvas also needs the top of the room: the boughs, altar and cocoon live above the grid.
+    // Keep one scale for the whole visit, even when combat ends or dialogue is disabled.
+    storyTile(owner, run, height, normal) {
+        if (Number(owner.settings.stageZoom) || !this.needsStoryFrame(run, height)) return normal;
+        const room = this.deps.actExplorationDoors.room(run);
+        if (room?.role !== 'boss' && !(run.act && room?.role === 'entry')) return normal;
+        const rows = room.y1 - room.y0 + 1;
+        return Math.min(normal, Math.max(16, Math.floor(height / (rows * this.deps.stageView.depth() + 5.5))));
+    }
+
+    needsStoryFrame(run, height) {
+        const display = this.deps.uiDisplay;
+        if (!display?.mobileSplitBattle && !(display?.battleHudAtSide && height < 420)) return false;
+        if (run.zoneId === 'pinnacle_observer' || Object.hasOwn(TRIAL_TERRAIN, run.zoneId)) return true;
+        return run.source ? !!run.source.arena : !!run.act;
+    }
+
     /** 보스 관문부터 격파 뒤까지 넓게 보고, 군락지·대균열 등 전용 투기장도 기존 구도를 쓴다. */
     portraitZoomRoom(owner,run,map) {
         const closeRange=run.source ? !run.source.arena : map.act>=1 && map.act<=10;
         if(!this.deps.stageView.portraitCameraEnabled() || !map.stage || !closeRange)return null;
-        const room=this.deps.actExplorationDoors.room(run);
-        if(!room || room.role==='boss' || this.deps.actExplorationState.bossRoomAt(run,owner.gridPlayer) || this.focusBoss(owner,run))return null;
-        return room;
+        const room = this.deps.actExplorationDoors.room(run);
+        if (!room || room.role === 'boss') return null;
+        return this.deps.actExplorationState.bossRoomAt(run,owner.gridPlayer) || this.focusBoss(owner,run) ? null : room;
     }
 
     /** 방 단위 무대에서 그 지도의 기준 방의 깊이(칸): 칸 크기가 화면 높이에 맞게 줄어들 기준이다(방마다 깊이가 달라도 칸 크기는
@@ -103,6 +141,8 @@ class ActExplorationView {
      * entrance and while its name band is up (canvas-battlefield.js updateBossAnnouncement, a frame behind), when that leaves the
      * boss less than ENTRANCE_MARGIN_TILES inside the view, onto the boss (story bosses are wide). */
     leanTarget(owner, run,cell,view) {
+        const parting = this.partingLead(run, cell, view);
+        if (parting) return parting;
         const boss=this.focusBoss(owner, run),center=boss&&this.deps.hasGridCell(boss)?this.deps.getGridUnitCenter(boss):null;
         if(!center)return this.packLean(owner, cell,view);
         const clamp=value=>Math.max(-this.BOSS_LEAD_TILES,Math.min(this.BOSS_LEAD_TILES,value));
@@ -110,6 +150,17 @@ class ActExplorationView {
         const reach=Math.abs(dx)-(view.columns/2-this.ENTRANCE_MARGIN_TILES);
         const shown=this.deps.actExplorationState.entrance(run) || this.deps.battleVisualState.bossBannerFor===boss.id;
         return shown && reach>Math.abs(half.gx) ? {gx:dx,gy:half.gy} : half;
+    }
+
+    // Once the boss has left the roster, finish the same camera move toward its last cell.
+    // Keep the player in shot and give back control immediately on a manual move.
+    partingLead(run, cell, view) {
+        if (run.status !== 'cleared' || run.destination || view.columns >= this.NARROW_VIEW_COLUMNS) return null;
+        const cue = this.deps.actTitleCard.storyCue();
+        if (!cue || cue.run !== run || cue.reduced) return null;
+        // Leave room for the director's slight close-up as well as the hero's silhouette.
+        const dx = cue.gx - cell.gx, room = Math.max(0, view.columns * .5 - 1.6);
+        return { gx: Math.sign(dx) * Math.min(room, Math.abs(dx) * .53), gy: 0 };
     }
 
     /** The lean of a narrow view toward the fighting monsters within PACK_LEAN_RANGE columns (see NARROW_VIEW_COLUMNS). */
@@ -174,7 +225,12 @@ class ActExplorationView {
     drawRoomStage(owner, ctx,run,p,area) {
         ctx.save();
         const drawn=this.deps.stageRoomsView.background(owner,ctx,run,p,area);
-        if(drawn){this.deps.objects.drawGround(owner,ctx,run,p,area);this.drawRoomFog(owner, ctx,run,p);this.drawCommand(ctx,run,p,area);}
+        if (drawn) {
+            this.deps.stageStory.ground(ctx, run, p, area.moment);
+            this.deps.objects.drawGround(owner, ctx, run, p, area);
+            this.drawRoomFog(owner, ctx, run, p);
+            this.drawCommand(ctx, run, p, area);
+        }
         ctx.restore();
         return drawn;
     }
@@ -194,7 +250,9 @@ class ActExplorationView {
      * dark): the continuous maps' brick terrain and painted ground were removed on 2026-11-11 (사용자: 구버전 맵 방식은 쓰지 않는다). */
     background(owner, ctx,width,height,p) {
         const run=this.deps.actExplorationState.current(owner);
-        return !!run && this.drawRoomStage(owner, ctx,run,p,{width,height});
+        if (!run) return false;
+        const moment = this.deps.actTitleCard.sceneryMoment(run);
+        return this.drawRoomStage(owner, ctx, run, p, { width, height, moment });
     }
 
     /** A thin pale-gold ring marks the command's floor cell, or the current-room doorstep of its known open route door.
@@ -302,7 +360,7 @@ class ActExplorationView {
     appendScenery(owner,actors,state) {
         this.deps.objects.append(owner,actors,state);
         this.deps.stageScene.append(owner,actors,state); // 조각 묶음의 소품과 문(js/canvas-stage-scene.js)
-        this.deps.stageStory.append(owner,actors,state); // 이야기 액트 보스 방의 구조물(js/canvas-stage-story.js)
+        this.deps.stageStory.append(owner,actors,state); // 이야기 구조물과 비문(js/canvas-stage-story.js)
         this.deps.actTitleCard.appendNpc(owner,actors,state); // 입구 방의 이야기 NPC(js/canvas-act-title-card.js)
     }
 

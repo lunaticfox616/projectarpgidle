@@ -17,6 +17,13 @@ export const canOffer = s=>!!s?.id && !nativeBaseProtected.includes(s.id) && !s.
 export const blessingValue=(row,value)=>row.stat?.endsWith('GemLevel') || row.key==='chain' || row.key==='venom'
     ? Math.round(value) : Number(value.toFixed(3));
 
+// 정산에는 옵션 키 하나만 남긴다. 다른 보스의 기록으로 장비를 표시하지 않는다.
+export function tributeBase(boss,giftId) {
+    if (typeof giftId!=='string') return;
+    const patron=patrons.find(p=>p.boss===boss);
+    if (patron?.gifts.some(([key])=>'sacred_'+key===giftId)) return patron.tributeBase;
+}
+
 export function divineLine(id,scale=1) {
     const row=blessings.get(id);
     if (!row) return null;

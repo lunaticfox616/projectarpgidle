@@ -35,6 +35,7 @@ const battleGroundLoot = createGroundLootView({
     get playLootDropSound() { return typeof playLootDropSound === 'undefined' ? undefined : playLootDropSound; },
     get renderPixelIcon() { return typeof renderPixelIcon === 'undefined' ? undefined : renderPixelIcon; },
     setTimeout: setTimeout.bind(window),
+    rewardToast(text, options) { enqueueMobileToast(text, 'loot-unique', options); },
     get showGameToast() { return typeof showGameToast === 'undefined' ? undefined : showGameToast; },
     get stumpBox() { return typeof stumpBox === 'undefined' ? undefined : stumpBox; },
     get styledCurrency() { return window.getStyledOrbName; },

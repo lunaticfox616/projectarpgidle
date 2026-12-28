@@ -19,6 +19,20 @@ export function doorStageMap(env, run) {
     return map && map.stage ? map : null;
 }
 
+// The first visited side room owns the object, its caption and the discovery together.
+// Saves from before the journal entries existed can discover it where the player resumes.
+export function doorInscriptionHere(env, run, room) {
+    if (room?.role !== 'optional') return false;
+    const places = env.memo.inscriptionRooms;
+    if (!places.has(run)) {
+        const known = env.owner.journalEntries.includes('inscription_' + run.zoneId);
+        const rooms = known ? doorStageMap(env, run).rooms : null;
+        const first = rooms && run.visitedRooms.find(id => rooms.some(r => r.id === id && r.role === 'optional'));
+        places.set(run, first ?? room.id);
+    }
+    return places.get(run) === room.id;
+}
+
 /** 지금 걸어갈 칸: 같은 방이면 목표 그대로, 다른 방이면 그 방으로 가는 문 칸. 이어진 지도에서는 언제나 목표 그대로다. */
 export function doorToward(env, run, target) {
     const map = doorStageMap(env, run);

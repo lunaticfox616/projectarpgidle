@@ -1,7 +1,5 @@
-import { bossLifeRule } from '../data/boss-life.mjs';
 import { pendingChartBosses } from '../common/atlas-journal.mjs';
 import { wellTrail } from './atlas-well-trail.mjs';
-import { tacticHint } from './boss-tactics.mjs';
 
 export function setFilter(runtime, value) {
     if (!['all', 'ready', 'undefeated'].includes(value)) return;
@@ -38,7 +36,7 @@ export function showFight(runtime, id) {
 function questHint(_t, boss) {
     if (boss.path === 'sun') return _t('태양의 길에서 검은 불꽃이 태어난 곳을 찾으세요.');
     if (boss.path === 'moon') return _t('달의 길에서 시간이 돌아가도 기억이 남는 이유를 알아내세요.');
-    if (boss.id === 'woodsman') return _t('규율의 수확지에서 시간을 돌린 나무꾼을 만나세요.');
+    if (boss.id === 'woodsman') return _t('규율의 수확지에서 나무꾼을 만나세요.');
     return _t('최초의 경계에서 베일라의 시험을 치르세요.');
 }
 
@@ -60,7 +58,7 @@ function chapterGoal(runtime, view) {
         <button type="button" onclick="storyJournalUi.openEntry('atlas_chapter_ending')">${_t('최초의 경계')}</button>
         <button type="button" onclick="atlasUi.setView('memory')">${_t('기억 전투 보기')}</button></div>`;
     const goal = view.awakened ? nextChapter(runtime, view, missing)
-        : escapeHTML(_t('태양과 달의 고대 존재 여섯을 넘어 시간을 돌리는 나무꾼을 찾으세요.'));
+        : escapeHTML(_t('태양과 달의 고대 존재 여섯을 꺾고 나무꾼을 만나세요.'));
     return `<div class="atlas-ancient-order"><strong>${escapeHTML(title)}</strong>${goal}</div>`;
 }
 
@@ -98,19 +96,12 @@ export function fightHtml(runtime, fight, block) {
     const row = fight.row, tier = runtime.deps.atlas.effectiveTier(runtime.deps.game, runtime.deps.atlas.node(row.id)), why = fight.reason || block, [who, where] = titleOf(runtime, row);
     const lockId = `atlas-late-lock-${row.id}`;
     const { _t, escapeHTML } = runtime.deps;
-    const cuts = bossLifeRule(row.id)?.cuts.map(cut => Math.round(cut * 100) + '%').join(' / ');
     return `<div class="atlas-late-card${why ? '' : ' is-ready'}${fight.unlocked ? '' : ' is-locked'}" data-atlas-fight="${row.id}" tabindex="-1">
-            <strong>${escapeHTML(_t(who))}</strong><small>${escapeHTML(_t(where))}, ${_t('{tier}등급', { tier })}, ${_t('{n}단계', { n: row.stages.length })}${cuts ? ` (${cuts})` : ''}${fight.kills ? (0, runtime.deps._t)(', 처치 {kills}회', { kills: fight.kills }) : ''}</small>
-            ${tacticHtml(runtime.deps,row.id)}
+            <strong>${escapeHTML(_t(who))}</strong><small>${escapeHTML(_t(where))}, ${_t('{tier}등급', { tier })}${fight.kills ? (0, runtime.deps._t)(', 처치 {kills}회', { kills: fight.kills }) : ''}</small>
             ${powerHtml(runtime, row, tier)}<div class="atlas-late-entry">${entryHtml(runtime, fight.entry)}</div>
             ${sourcesHtml(runtime, fight)}${fight.lock ? `<p class="atlas-lock" id="${lockId}">${(0, runtime.deps.escapeHTML)(fight.lock)}</p>` : ''}
             <button class="atlas-primary" data-exploration-departure onclick="atlasEndgameUi.challenge('${row.id}')" aria-label="${(0, runtime.deps._t)('{who} 도전', { who: escapeHTML(_t(who)) })}"
                 ${fight.lock ? `aria-describedby="${lockId}"` : ''} ${why ? `disabled data-tip="${(0, runtime.deps.escapeHTML)(why)}"` : ''}>${(0, runtime.deps._t)('도전')}</button></div>`;
-}
-
-function tacticHtml({ _t, escapeHTML },id) {
-    const hint=tacticHint(id,_t);
-    return hint ? `<small>${escapeHTML(hint)}</small>` : '';
 }
 
 /** Why no late fight can depart right now (said once): the atlas's own lock, an open map, or another content's run. */

@@ -1,4 +1,4 @@
-import { npcHeard, view_npcHeardKey, npcTopics, npcModeBody } from './content-npc-markup.mjs';
+import { npcHeard, view_npcHeardKey, npcTopics, npcModeBody, npcReachedAct } from './content-npc-markup.mjs';
 import { listenView, releaseViewTarget } from './view-events.mjs';
 
 export function hearNpcTopic(runtime, npc, topic) {
@@ -65,10 +65,11 @@ function syncNpcOwner(runtime) {
 
 export function renderNpc(runtime, dialog, view) {
     const npc = view.npc;
+    const title = npc.id === 'bern' && npcReachedAct(runtime) < 7 && !runtime.deps.game.journalEntries.includes('act_6') ? '' : npc.title;
     dialog.classList.toggle('is-shop', view.mode !== 'talk');
     dialog.innerHTML = `<figure class="npc-dialog-figure"><img class="npc-dialog-portrait" src="${runtime.deps.STAGE_NPC_ART.path}${npc.id}-portrait.webp" alt=""></figure>
             <div class="npc-dialog-main"><header class="npc-dialog-head"><div class="npc-dialog-who">
-            <h2 id="npc-dialog-name">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(npc.name))}</h2><p class="npc-dialog-title">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(npc.title || ''))}</p></div>
+            <h2 id="npc-dialog-name">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(npc.name))}</h2>${title ? `<p class="npc-dialog-title">${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(title))}</p>` : ''}</div>
             <button type="button" class="npc-dialog-close" data-npc-close>${(0, runtime.deps._t)('닫기')}</button></header>
             ${npcModeBody(runtime, view)}</div>`;
 }

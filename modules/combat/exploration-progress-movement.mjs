@@ -1,4 +1,5 @@
 import { isProgressionBoss } from '../common/boss-role.mjs';
+import { variantAnnounce } from '../domain/boss-variant-lifecycle.mjs';
 import { progressCanMove, progressCollectingLoot, progressWalkStep, progressWalkToLoot, progressPickUp } from './exploration-progress-loot.mjs';
 import { progressRecordVisitedInscription } from './exploration-progress-lifecycle.mjs';
 import { progressRunMode, progressWaitsForAutoGrace, COMMAND_GIVE_UP_STEPS } from './exploration-progress-rules.mjs';
@@ -159,6 +160,8 @@ function* progressWatchEntrance(env, run,opened) {
     env.deps.roomInvaders.onBossEntrance(run,pack); // 보스 방의 불청객: 같은 보스가 하나 더 서면 함께 떠오른다
     const holdMs=env.deps.woodsmanBattle.introduction()?env.deps.WOODSMAN_BATTLE.intro.revealMs:entrance.holdMs;
     const phaseChange=pack.waiting.some(enemy=>enemy.atlasPhase>0);
+    const variant=pack.waiting.find(enemy=>enemy.bossVariant && isProgressionBoss(enemy));
+    if (variant && !phaseChange) yield* variantAnnounce(variant, false);
     (yield {kind:'addBattleFx',args:['bossEntrance',{enemies:pack.waiting,enemyIds:pack.waiting.map(enemy=>enemy.id),holdMs,duration:holdMs+600,red:pack.waiting.some(enemy=>enemy.redEntrance),phaseChange}]});
     return entrance;
 }

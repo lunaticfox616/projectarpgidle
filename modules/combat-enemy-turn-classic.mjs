@@ -141,9 +141,6 @@ export const hazards = createCombatHazards({
     get cancelCombatChannel() { return cancelCombatChannel; },
     get getTacticalMoveAttackDelayMs() { return getTacticalMoveAttackDelayMs; },
     get combatTacticsRuntime() { return window.GameModules.state.combat.combatTacticsRuntime; },
-    get isGridUnitInCellSet() { return isGridUnitInCellSet; },
-    get getBossWarningCells() { return getBossWarningCells; },
-    get pendingEnemyCombatAttacks() { return window.GameModules.state.combat.pendingEnemyCombatAttacks; },
     get floorIncomingDamage() { return floorIncomingDamage; },
     get triggerUniqueEnergyShieldBreakRecharge() { return triggerUniqueEnergyShieldBreakRecharge; },
     get absorbDamageWithTalentStoneShield() { return absorbDamageWithTalentStoneShield; },
@@ -288,13 +285,11 @@ function getBloomTrialRegenSuppressNext(zone, currentSuppress) { return hazards.
 function buildTrialHazardCells(zone, origin, sequence) { return hazards.buildTrialHazardCells(game, zone, origin, sequence); }
 function createTrialHazard(zone, now) { return hazards.createTrialHazard(game, zone, now); }
 function isTrialHazardPositionHeld() { return hazards.isTrialHazardPositionHeld(game); }
-function bossWarningApproach(warned) { return hazards.bossWarningApproach(game, warned); }
 function updateCombatHazardEvasion(pStats) { return hazards.updateCombatHazardEvasion(game, pStats); }
 function dealTrialTrapDamage(zone, pStats, hazard, trapDamage) { return hazards.dealTrialTrapDamage(game, zone, pStats, hazard, trapDamage); }
 function resolveTrialHazardImpact(zone, pStats, hazard, now) { return hazards.resolveTrialHazardImpact(game, zone, pStats, hazard, now); }
 function applyTrialTrapTick(pStats, deferEscape) { return hazards.applyTrialTrapTick(game, pStats, deferEscape); }
 function defeatReturnZone(returnZoneId) { return defeat.defeatReturnZone(game, returnZoneId); }
-function isApexFight() { return hazards.isApexFight(game); }
 function groundHazardCells() { return hazards.groundHazardCells(game); }
 
 /*! @dev-only */
@@ -303,4 +298,4 @@ function setCombatTestImmortal(on) { combatTestImmortal = !!on; }
 safeExposeGlobals({ setCombatTestImmortal });
 /*! @end-dev-only */
 
-safeExposeGlobals({ defeatReturnZone, isApexFight, groundHazardCells, noteCampaignResistPenalty, holdActRetreat, applyActRestRecovery, handlePlayerDefeat, holdAfterDefeat, defeatInOceanDive, clearDefeatedEncounter, defeatInGrandBreach, defeatBeyondBoundary, defeatAtMeteor, defeatInTimeRift, defeatInRootBossFight, defeatInTrial, defeatOnUnderworldFloor, getPlayerAilmentResistChance, applyPlayerAilment, tickAilments, isEnemyInGridAttackRange, canEnemyAttackFromHere, advanceEnemyGridApproach, getSummonRespawnAt, getClosestLivingSummonToPlayer, applyMonsterDamageToSummon, queueEnemyCombatAttack, announceEnemyAttackRelease, retireDeadEnemyAttacks, dropEnemyAttack, settleLastEnemyAttacks, takePendingEnemyCombatAttack, getEnemyCombatImpactTargets, getMonsterBaseHitDamage, performMonsterAttacks, calculateTrialTrapDamage, getBloomTrialRegenSuppressNext, buildTrialHazardCells, createTrialHazard, isTrialHazardPositionHeld, bossWarningApproach, updateCombatHazardEvasion, dealTrialTrapDamage, resolveTrialHazardImpact, applyTrialTrapTick });
+safeExposeGlobals({ defeatReturnZone, groundHazardCells, noteCampaignResistPenalty, holdActRetreat, applyActRestRecovery, handlePlayerDefeat, holdAfterDefeat, defeatInOceanDive, clearDefeatedEncounter, defeatInGrandBreach, defeatBeyondBoundary, defeatAtMeteor, defeatInTimeRift, defeatInRootBossFight, defeatInTrial, defeatOnUnderworldFloor, getPlayerAilmentResistChance, applyPlayerAilment, tickAilments, isEnemyInGridAttackRange, canEnemyAttackFromHere, advanceEnemyGridApproach, getSummonRespawnAt, getClosestLivingSummonToPlayer, applyMonsterDamageToSummon, queueEnemyCombatAttack, announceEnemyAttackRelease, retireDeadEnemyAttacks, dropEnemyAttack, settleLastEnemyAttacks, takePendingEnemyCombatAttack, getEnemyCombatImpactTargets, getMonsterBaseHitDamage, performMonsterAttacks, calculateTrialTrapDamage, getBloomTrialRegenSuppressNext, buildTrialHazardCells, createTrialHazard, isTrialHazardPositionHeld, updateCombatHazardEvasion, dealTrialTrapDamage, resolveTrialHazardImpact, applyTrialTrapTick });

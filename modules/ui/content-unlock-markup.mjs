@@ -41,8 +41,8 @@ export function journeyPath(runtime, route) {
 
 export function journeyNotice(runtime, route) {
     const guide = runtime.deps.EXPLORATION_REGIONS.guides[route];
-    const line = guide.notice || guide.reward;
-    return [(0, runtime.deps._t)(line), (0, runtime.deps._t)('입장 경로 · {path}', { path: journeyPath(runtime, route) })].join('\n');
+    const line = guide.notice || guide.goal || guide.reward;
+    return [(0, runtime.deps._t)(line), journeyPath(runtime, route)].join('\n');
 }
 
 export function noticeContentId(runtime, notice) {

@@ -1,9 +1,9 @@
-import { gothicPixelRoster } from './rendering/gothic-pixel-roster.mjs';
+import { stageArtRoster } from './rendering/gothic-pixel-roster.mjs';
 import { createStageRoster } from './rendering/stage-roster.mjs';
 import { stageArtMode } from './common/stage-art-scale.mjs';
 
 const hasStoryMonsterArt = stageArtMode(window.location, window.URLSearchParams, window.document?.documentElement?.dataset?.stageArt) === 'mobile-pixellab';
-const roster = hasStoryMonsterArt ? gothicPixelRoster(MONSTER_STAGE_ROSTER) : MONSTER_STAGE_ROSTER;
+const roster = stageArtRoster(MONSTER_STAGE_ROSTER, hasStoryMonsterArt);
 const native = createStageRoster({
     useObjectMonsterArt: () => hasStoryMonsterArt,
     useStoryMonsterArt(owner, enemy) {
@@ -51,7 +51,7 @@ const stageRoster = Object.freeze({
     chorusMouth: native.chorusMouth,
     bodySize: (enemy, tile) => native.bodySize((typeof game === 'undefined' ? undefined : game), enemy, tile),
     actorFor: enemy => native.actorFor((typeof game === 'undefined' ? undefined : game), enemy),
-    renderer: Object.freeze({ draw: native.draw, drawClip: native.drawClip, drawDeath: native.drawDeath, bodySize: native.bodySize }),
+    renderer: Object.freeze({ actorFor: native.actorFor, draw: native.draw, drawClip: native.drawClip, drawDeath: native.drawDeath, bodySize: native.bodySize }),
     preparation: Object.freeze({ keepFor: native.keepFor })
 });
 safeExposeGlobals({ stageRoster });

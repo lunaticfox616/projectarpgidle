@@ -13,13 +13,10 @@ export function buildAdvancePlayerExplorationFrame(env, now, pStats) {
  */
 export function buildContinuePlayerExplorationApproach(env, pStats) {
     if (env.deps.actExplorationProgress.holdPosition(false) || env.deps.hasPlayerChannelBreakingAilment()) return;
-    const warned = env.deps.getBossWarningCells(env.owner, env.runtime.pendingEnemyCombatAttacks);
-    if (env.deps.isTrialHazardPositionHeld() || (warned.length && env.deps.isApexFight())) return;
-    const approach = env.deps.bossWarningApproach(warned);
-    if (approach.hold) return;
+    if (env.deps.isTrialHazardPositionHeld()) return;
     if (env.deps.getCombatChannelGate(pStats, env.deps.getCombatTime()).locked) return;
     if (buildGetSkillTargets(env, pStats).length > 0) return;
-    buildUpdatePlayerGridEngagement(env, pStats, { avoidCells: { hard: approach.block, soft: env.deps.groundHazardCells(), warned: approach.block } });
+    buildUpdatePlayerGridEngagement(env, pStats, { avoidCells: { hard: [], soft: env.deps.groundHazardCells() } });
 }
 
 /**
@@ -64,36 +61,23 @@ function engageTargetInRange(env, pStats, config, target) {
  * the target. @returns {boolean} whether a step began */
 export function buildApproachPlayerTarget(env, pStats, alive, target, avoidCells) {
     const stepSec = buildGetPlayerGridStepSec(env, pStats), cell = buildGetPlayerApproachCell(env, pStats, target);
-    if (!buildWarningAllowsStep(env, cell, avoidCells)) return false;
     if (env.deps.advanceGridUnitMovement(env.owner.gridPlayer, cell, 0.1, stepSec, avoidCells)) return true;
     const canStep = enemy => env.deps.canGridUnitStepToward(env.owner.gridPlayer, buildGetPlayerApproachCell(env, pStats, enemy), avoidCells);
     if (canStep(target)) return false;
     const open = env.deps.findNearestGridEnemy(env.owner.gridPlayer, alive.filter(enemy => enemy !== target && canStep(enemy)));
-    if (!open || !buildWarningAllowsStep(env, buildGetPlayerApproachCell(env, pStats, open), avoidCells)) return false;
+    if (!open) return false;
     env.runtime.combatTacticsRuntime.approachTargetId = open.id;
     return env.deps.advanceGridUnitMovement(env.owner.gridPlayer, buildGetPlayerApproachCell(env, pStats, open), 0, stepSec, avoidCells);
 }
 
 /** A locked-on monster (js/act-exploration-state.js lockOn) that this attack does not reach: the hero steps toward it instead.
- * When no step toward it is free, the hero fights whatever it reaches. A warning blocks fallback walking to another target.
- * @returns {boolean} whether this tick is held for the locked approach (walking, or waiting outside a warning) */
+ * When no step toward it is free, the hero fights whatever it reaches.
+ * @returns {boolean} whether a step toward the locked enemy began */
 export function buildApproachLockedEnemy(env, pStats, targets, avoidCells) {
     const locked = env.deps.actExplorationState.lockedEnemy(env.deps.actExplorationState.current(env.owner));
     if (!locked || !env.owner.enemies.includes(locked) || targets.some(hit => hit.enemy === locked) || env.deps.isPlayerAttackRecovering()) return false;
     const cell = buildGetPlayerApproachCell(env, pStats, locked);
-    if (!buildWarningAllowsStep(env, cell, avoidCells)) return targets.length === 0;
     return env.deps.advanceGridUnitMovement(env.owner.gridPlayer, cell, 0.1, buildGetPlayerGridStepSec(env, pStats), avoidCells);
-}
-
-/** A warning may stop the ordinary approach, but never redirects it into an automatic dodge or a different target. */
-export function buildWarningAllowsStep(env, target, avoidCells) {
-    const warned = avoidCells?.warned;
-    if (!warned?.length) return true;
-    const keys = new Set(warned.map(cell => env.deps.gridCellKey(cell.gx, cell.gy)));
-    const baseHard = avoidCells.hard.filter(cell => !keys.has(env.deps.gridCellKey(cell.gx, cell.gy)));
-    const ordinary = env.deps.getGridApproachStep(env.owner.gridPlayer, target, { ...avoidCells, hard: baseHard });
-    const safe = env.deps.getGridApproachStep(env.owner.gridPlayer, target, avoidCells);
-    return !!ordinary && !!safe && ordinary.gx === safe.gx && ordinary.gy === safe.gy;
 }
 
 /** 다가갈 자리: 옆으로만 치는 룬(js/combat-grid.js getSkillBand)이면 그 적이 띠 안에 드는 가장 가까운 자리(줄을 맞춘다), 아니면 그 적. */

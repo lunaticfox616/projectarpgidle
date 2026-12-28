@@ -54,6 +54,7 @@ export function relayout(runtime) {
     const { deps } = runtime, root = play.root, ratio = Math.min(3, (deps.window.devicePixelRatio || 1) * (deps.uiDisplay.factor || 1));
     const box = runtime.scene.resize(root.clientWidth || 1, root.clientHeight || 1, ratio);
     root.classList.toggle('is-phone', box.phone);
+    root.classList.toggle('has-caption-band', box.band);
     [['--sx', box.x], ['--sy', box.y], ['--sw', box.w], ['--sh', box.h]].forEach(([name, value]) => root.style.setProperty(name, value + 'px'));
 }
 
@@ -66,6 +67,10 @@ export function beginPlay(runtime, mode, options = {}) {
         blocking: !options.preview && BLOCKING.has(mode), returnFocus: deps.document.activeElement, graftSheet: null, refreshPanel: false };
     runtime.state.play = play;
     runtime.assets.preload(snap, startSheets(deps));
+    if (mode === 'full') {
+        runtime.assets.load('motherTree', 'assets/background/title-worldtree-v1.webp');
+        runtime.assets.load('burningTree', 'assets/ui/loop-mother-fire.webp');
+    }
     runtime.sound.load();
     runtime.sound.hush(true);
     mountOverlay(runtime, play);

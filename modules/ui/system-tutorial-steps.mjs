@@ -13,7 +13,7 @@ export function supportStep(runtime, before) {
         return runtime.handlers.step(1, 2, '빛나는 빈 보조스킬룬 칸을 누르세요.', ['#tab-skills .support-slot.is-empty[data-board-pick="support"]', '#tab-skills[data-rune-pane="library"] #btn-rune-board']);
     }
     const buttons = before.choices.map(name => `${runtime.state.slotDialog} [data-slot-action="choose"][data-name="${runtime.deps.CSS.escape(name)}"]:not(:disabled)`);
-    return runtime.handlers.step(2, 2, '적용되는 스킬과 필요한 공명력을 확인한 뒤 ‘장착’을 누르세요.', buttons, `${runtime.state.slotDialog} .gem-slot-list-head`);
+    return runtime.handlers.step(2, 2, '적용할 스킬과 공명력을 확인하고 ‘장착’이나 ‘바꾸기’를 누르세요.', buttons, `${runtime.state.slotDialog} .gem-slot-list-head`);
 }
 
 /** Phones show owned and equipped runes as two panes; a rune board guide offered on the owned pane opens the equipped one. */

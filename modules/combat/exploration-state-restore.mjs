@@ -1,5 +1,5 @@
 import { beastForms } from '../data/boss-life.mjs';
-import { mergeBossLives } from './exploration-boss-life.mjs';
+import { mergeBossLives, restoreAtlasLifeName } from './exploration-boss-life.mjs';
 import { resumeStoryHunt } from './story-hunt-restore.mjs';
 import { stateValidate, stateValidSource, stateValidateDeparture } from './exploration-state-validation.mjs';
 import { releaseReserve, stateArrive, stateValidCell } from './exploration-state-rules.mjs';
@@ -120,6 +120,7 @@ export function stateRestore(env, state) {
         stateValidate(env, run,state.enemies);
     }
     mergeBossLives(state,run);
+    restoreAtlasLifeName(env.deps, state, run);
     resumeStoryHunt(env,run);
     env.deps.groundLoot.validate(run,state.combatTimeMs);
     resumeBossLoot(env,state,run);

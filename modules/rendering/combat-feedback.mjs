@@ -1,3 +1,4 @@
+import { JAR_IMPACT_MS } from './courier-jar.mjs';
 import { clampNumber } from '../common/numbers.mjs';
 import { elementContact } from './element-contact.mjs';
 import { drawRemains } from './defeat-pixels.mjs';
@@ -179,6 +180,10 @@ class CombatFeedbackRenderer {
     }
 
     deathNotice(fx, now) {
+        if (fx.carrier) {
+            this.deps.playUiFeedbackSound('potBreak', .88, this.reduced() ? 0 : Math.max(0, JAR_IMPACT_MS - (now - fx.start)));
+            return;
+        }
         if (!fx.boss || fx.encounterBoss || fx.revives) return;
         const name = this.deps._t(this.deps.stripDecorativeEmoji(fx.name || ''));
         this.notice = { text: name ? this.deps._t('{name} 처치', { name }) : this.deps._t('보스 처치'), start: now, duration: 1850 };

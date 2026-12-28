@@ -34,7 +34,9 @@ class FeedbackAudio {
     }
 
     async fetchFile(path) {
-        const response = await this.environment.fetch(path + '?v=rignin-cues-1'); // 묶음(bank.json)이나 소리 파일이 바뀌면 올린다
+        // 목록만 교체할 때 이미 받은 효과음은 계속 쓴다.
+        const version = path.endsWith('/bank.json') ? 'rignin-cues-3' : 'rignin-cues-1';
+        const response = await this.environment.fetch(path + '?v=' + version);
         if (!response.ok) throw Error(`Audio fetch failed: ${response.status} ${path}`);
         return response;
     }

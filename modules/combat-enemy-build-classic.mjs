@@ -44,10 +44,7 @@ const deps = {
     get hasGridCell() { return hasGridCell; },
     get actExplorationProgress() { return actExplorationProgress; },
     get hasPlayerChannelBreakingAilment() { return hasPlayerChannelBreakingAilment; },
-    get getBossWarningCells() { return getBossWarningCells; },
     get isTrialHazardPositionHeld() { return isTrialHazardPositionHeld; },
-    get isApexFight() { return isApexFight; },
-    get bossWarningApproach() { return bossWarningApproach; },
     get getCombatChannelGate() { return getCombatChannelGate; },
     get groundHazardCells() { return groundHazardCells; },
     get mobilitySkill() { return mobilitySkill; },
@@ -56,8 +53,6 @@ const deps = {
     get advanceGridUnitMovement() { return advanceGridUnitMovement; },
     get canGridUnitStepToward() { return canGridUnitStepToward; },
     get findNearestGridEnemy() { return findNearestGridEnemy; },
-    get gridCellKey() { return gridCellKey; },
-    get getGridApproachStep() { return getGridApproachStep; },
     get getGridBandApproachCell() { return getGridBandApproachCell; },
     get getChaosRealmAffixScale() { return getChaosRealmAffixScale; },
     get getChaosRealmAffixes() { return getChaosRealmAffixes; },
@@ -97,6 +92,7 @@ const deps = {
     get loopMutation() { return loopMutation; },
     get levelProgression() { return levelProgression; },
     get getAbyssMonsterScales() { return getAbyssMonsterScales; },
+    get ATLAS() { return ATLAS; },
     get pickEnemyElement() { return pickEnemyElement; },
     get getBossNameForZone() { return getBossNameForZone; },
     get getChaosBossElements() { return getChaosBossElements; },
@@ -112,8 +108,7 @@ const deps = {
     get bossVariants() { return typeof bossVariants === 'undefined' ? undefined : bossVariants; }
 };
 const runtime = {
-    get combatTacticsRuntime() { return window.GameModules.state.combat.combatTacticsRuntime; },
-    get pendingEnemyCombatAttacks() { return window.GameModules.state.combat.pendingEnemyCombatAttacks; }
+    get combatTacticsRuntime() { return window.GameModules.state.combat.combatTacticsRuntime; }
 };
 const env = { get owner() { return game; }, runtime, memory: createEnemyWardMemory(), deps };
 const presentation = {
@@ -145,7 +140,6 @@ const api = {
     advancePlayerExplorationFrame(now, pStats) { return part2.buildAdvancePlayerExplorationFrame(env, now, pStats); },
     continuePlayerExplorationApproach(pStats) { return part2.buildContinuePlayerExplorationApproach(env, pStats); },
     updatePlayerGridEngagement(pStats, options) { return part2.buildUpdatePlayerGridEngagement(env, pStats, options); },
-    warningAllowsStep(target, avoidCells) { return part2.buildWarningAllowsStep(env, target, avoidCells); },
     maybeUnlockChaosRealmFromWoodsman(enemy, options) { return runCommands(part3.buildMaybeUnlockChaosRealmFromWoodsman(env, enemy, options)); },
     applyZoneEnemyMods(enemy, zone) { return part4.buildApplyZoneEnemyMods(env, enemy, zone); },
     grantChaosRealmFloorBonus(floor) { return runCommands(part3.buildGrantChaosRealmFloorBonus(env, floor)); },

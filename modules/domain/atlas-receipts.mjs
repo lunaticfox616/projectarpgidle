@@ -1,4 +1,5 @@
 
+import { tributeBase } from '../common/offering.mjs';
 
 /** Lifetime counts the away result compares (js/away-settlement-ui.js getBackgroundAtlasGains): maps finished, treasure packs and golden ones. */
 export function atlasCoreNormalizeTally(raw) {
@@ -26,10 +27,11 @@ export function atlasCoreNormalizeResultMaterials(env, raw, cap) {
 }
 
 /** Presentation-only progress receipt. Restoring it never grants materials or advances progression. */
-export function atlasCoreNormalizeResultEndgame(env, raw) {
+export function atlasCoreNormalizeResultEndgame(env, raw, nodeId) {
     if (!raw || typeof raw !== 'object') return null;
     const count = value => Math.max(0, Math.min(env.deps.ATLAS_ENDGAME.itemCap, Math.floor(Number(value) || 0)));
-    return { items: atlasCoreNormalizeResultMaterials(env, raw.items, env.deps.ATLAS_ENDGAME.itemCap), invite: count(raw.invite), awakened: raw.awakened === true };
+    const gift = tributeBase(nodeId, raw.giftId) ? { giftId: raw.giftId } : {};
+    return { ...gift, items: atlasCoreNormalizeResultMaterials(env, raw.items, env.deps.ATLAS_ENDGAME.itemCap), invite: count(raw.invite), awakened: raw.awakened === true };
 }
 
 export function atlasCoreNormalizeResultMemoryTicket(env, raw) {
@@ -96,7 +98,7 @@ export function atlasCoreNormalizeResult(env, raw) {
         first: raw.first === true, bonus: raw.bonus === true, drops: count(raw.drops), lost: count(raw.lost), fragments: count(raw.fragments),
         lostFragments: Math.min(env.deps.ATLAS.fragmentRules.held, count(raw.lostFragments)),
         lostMaterials: failed ? atlasCoreNormalizeResultMaterials(env, raw.lostMaterials, env.deps.ATLAS_ENDGAME.itemCap * 10) : [],
-        seed: !failed && raw.seed === true, seeds: Math.min(env.deps.ATLAS.seeds.max, count(raw.seeds)), endgame: failed ? null : atlasCoreNormalizeResultEndgame(env, raw.endgame),
+        seed: !failed && raw.seed === true, seeds: Math.min(env.deps.ATLAS.seeds.max, count(raw.seeds)), endgame: failed ? null : atlasCoreNormalizeResultEndgame(env, raw.endgame, raw.nodeId),
         loot: atlasCoreNormalizeLoot(env, raw.loot), memory: atlasCoreNormalizeResultMemory(env, raw.memory, failed), ...normalizeGiven(env, raw, failed),
         board: raw.board === true };
 }

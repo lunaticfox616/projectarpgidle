@@ -96,7 +96,18 @@ export class BattlefieldBars {
     enemies(ctx, layout, targetIds, scene) {
         this.dispose();
         this.placeBossBars(ctx, layout, scene);
-        layout.forEach(entry => this.enemy(ctx, entry, targetIds.includes(entry.enemy.id), scene.tileW));
+        for (const entry of layout) {
+            if (this.singleLifeBar(entry.enemy, scene)) this.cast(ctx, entry, entry.enemy);
+            else this.enemy(ctx, entry, targetIds.includes(entry.enemy.id), scene.tileW);
+        }
+    }
+
+    singleLifeBar(enemy, scene) {
+        if (!enemy.isBoss) return false;
+        if (scene.dialogue) return true;
+        if (scene.layout.length !== 1) return false;
+        const id = String(enemy.id);
+        return scene.enemyOverlays.some(rect => rect.lifeFor === id && rect.w >= 96);
     }
 
     placeBossBars(ctx, layout, scene) {

@@ -261,12 +261,17 @@ class BossAttacks {
     }
 
     /** Struck-cell damage art replaces the warning on the battlefield clock (held back by hit stops). */
+    // Authored strikes already draw the matching impact on every tile.
+    pendingFlash(fx,now) {
+        return fx?.type==='bossAreaImpact' && !fx.footprint?.strikeGapMs && now>=fx.start;
+    }
+
     drawImpactFlashes(ctx, projection) {
         const now = Number.isFinite(this.deps.battleVisualState.visualNow) ? this.deps.battleVisualState.visualNow : this.deps.performance.now();
         const reduced = this.deps.reduced();
         this.drawRootletScars(ctx, projection, now);
         for (const fx of this.deps.battleFx) {
-            if (!fx || fx.type !== 'bossAreaImpact' || now < fx.start) continue;
+            if (!this.pendingFlash(fx,now)) continue;
             const ms = now - fx.start, rootlet = this.rootletRing(fx.element, fx.footprint);
             if (ms >= (rootlet ? ROOTLET_CONTACT_MS : this.IMPACT_FLASH_MS)) continue;
             if (rootlet) this.drawRootletContact(ctx, fx, projection, { age: ms, reduced, outer: fx.wave > 1 });

@@ -133,10 +133,40 @@
   };
 
 
-export function gothicPixelRoster(origRoster) {
+// Both modes use the same painted bosses. Only the six ancients change sheet geometry.
+// Keep the original animation clocks, impact frame and combat data.
+const ANCIENT_POSES = {
+  apex_archbishop: { width: 76, height: 82, gait: 'legs', idleMs: [450, 220, 240, 320, 260, 220] },
+  apex_devourer: { width: 58, height: 82, gait: 'legs', idleMs: [340, 160, 180, 220, 150, 230] },
+  pinnacle_underking: { width: 51, height: 82, gait: 'legs', idleMs: [480, 220, 320, 370, 260, 260] },
+  pinnacle_leviathan: { width: 98, height: 60, gait: 'swim', idleMs: [210, 180, 210, 220, 180, 200] },
+  pinnacle_sky: { width: 72, height: 82, gait: 'legs', idleMs: [340, 160, 220, 290, 190, 160] },
+  cosmos_astra: { width: 55, height: 82, gait: 'float', idleMs: [280, 200, 240, 340, 210, 230] }
+};
+const PAINTED_BOSSES = [
+  ...Object.keys(ANCIENT_POSES), 'apex_weaver', 'apex_gardener', 'apex_compost', 'apex_compost-stage3',
+  'pinnacle_observer', 'atlas_pinnacle', 'league_breach', 'league_treasure', 'league_ember', 'league_sap',
+  'league_withered', 'league_nursery', 'league_nursery-stage2', 'league_meteor', 'league_meteor-stage2',
+  'league_hive-stage2', 's6_beast_cerberus'
+];
+
+function paintedBoss(orig) {
+  const id = orig.id;
+  const art = { ...orig, sheetPath: 'assets/enemies/atlas-pixel/', version: 'atlas-ink-1' };
+  const pose = ANCIENT_POSES[id];
+  if (!pose) return Object.freeze(art);
+  const meta = MANIFEST_ACTORS[id];
+  return Object.freeze({
+    ...art, ...pose, w: 144, h: 112, feet: Object.freeze([72, 100]),
+    version: 'atlas-ink-2', still: false, idleCols: pose.idleMs.length, idleMs: Object.freeze(pose.idleMs),
+    dotScale: meta.height * meta.dotScale / pose.height
+  });
+}
+
+export function stageArtRoster(origRoster, simplified) {
   const nextActors = { ...origRoster.actors };
 
-  for (const [id, meta] of Object.entries(MANIFEST_ACTORS)) {
+  for (const [id, meta] of Object.entries(simplified ? MANIFEST_ACTORS : {})) {
     const orig = nextActors[id];
     if (!orig) continue;
 
@@ -163,5 +193,8 @@ export function gothicPixelRoster(origRoster) {
 
   }
 
+  for (const id of PAINTED_BOSSES) {
+    if (origRoster.actors[id]) nextActors[id] = paintedBoss(origRoster.actors[id]);
+  }
   return Object.freeze({ ...origRoster, actors: Object.freeze(nextActors) });
 }

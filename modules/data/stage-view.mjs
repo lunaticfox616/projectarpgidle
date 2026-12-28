@@ -182,12 +182,17 @@ const STAGE_OBJECTS = Object.freeze({
 //   아닌 지도는 root), names 물체 그림 이름 → [묶음 앞머리, 프레임], scale 도트 배율.
 // 다시 일어나는 보스(액트 2 부제녀: "황금 수액관이 맥동하자 상처는 순식간에 다시 붙었고")는 STAGE_STORY_ART.revives가 정한다.
 const STAGE_STORY = Object.freeze({
+    // inscriptions.png 4×4. 지역 저장 키 → 그림 칸. 마지막 칸은 3막에서 끊긴 수액관이다.
+    inscriptions: Object.freeze({
+        0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9,
+        trial_1: 10, trial_2: 11, trial_3: 12, trial_4: 13, trial_5: 14
+    }),
     pieces: Object.freeze({
         // 2026-11-06: 보스방 뒤쪽에서 떠 있는 막대처럼 보이던 액트 2·4 수액관 배치를 제거했다. 전투·이야기 진행은 그대로다.
         // 하켄이 처음 뻗은 뿌리가 전투를 거쳐 위쪽 중정으로 이어진다.
         5: Object.freeze({ ascent: true, after: 0 }),
-        // 액트 9: "고치를 지키던 비탄의 어머니가 쓰러지자, 고치의 외피에 금이 가며". 갈라지고 빈 고치가 된다.
-        9: Object.freeze({ clip: 'mother-cocoon', after: 0, scale: 1, depth: 2 })
+        // 고치는 10막 마지막 가지를 끊을 때 열린다. 9막에서는 전투 뒤에도 첫 장을 유지한다.
+        9: Object.freeze({ clip: 'mother-cocoon', scale: .51, depth: -12, narrowDepth: -92 })
     }),
     objects: Object.freeze({
         themes: Object.freeze({ 1: 'root', 2: 'court', 3: 'root', 4: 'root', 5: 'root', 6: 'court', 7: 'canopy', 8: 'canopy', 9: 'canopy', 10: 'canopy' }),
@@ -218,7 +223,7 @@ const STAGE_SCENES = Object.freeze({
     biomes: Object.freeze({
         root: Object.freeze({
             dir: 'root-end-v5/', fill: '#644241', sky: '#644d45', beyond: 0.26,
-            far: Object.freeze({ file: 'backdrop.png', rooms: Object.freeze({ elite: 'backdrop-elite.png', boss: 'backdrop-boss.png' }),
+            far: Object.freeze({ file: 'backdrop.png', rooms: Object.freeze({ entry: 'backdrop-well.png', elite: 'backdrop-elite.png', boss: 'backdrop-boss.png' }),
                 width: 1536, height: 384, bottom: 19, parallax: 0.4, shift: 0 }),
             back: Object.freeze({ file: 'rear-strip.png', width: 1024, height: 192, bottom: 20, shift: -207 }),
             floor: Object.freeze({ files: Object.freeze(['floor-a.png', 'floor-b.png', 'floor-c.png']), width: 1536, height: 320, top: -24 }),
@@ -256,16 +261,16 @@ const STAGE_INKED_LOOKS = Object.freeze(['league_nursery', 'pinnacle_leviathan',
 /** 방 단위 무대의 입구 방에 서는 이야기 NPC(js/canvas-act-title-card.js). 이야기 액트와 시련에서 그 대사의 NPC(data/story-journal.js
  * STORY_NPCS, 이름으로 찾는다)가 입구 방에 선다. 엔드게임 콘텐츠 지도에는 서지 않는다(2026-10-15 사용자: "콘텐츠 지도 입구 NPC도 빼줘",
  * 지도마다 같은 NPC가 앞질러 서 있는 게 어색했다). 누르면 그 NPC의 창(대사, 상점)이 열린다(js/content-progression-ui.js openNpc).
- * 그림은 assets/stage-npcs/<id>-idle.png(대기 6프레임 한 줄, 칸 cell, 발 feet, 머리 꼭대기 head, 프레임마다 frameMs)와
+ * 그림은 assets/stage-npcs/<id>-idle.png(대기 5프레임 한 줄, 칸 cell, 발 feet, 머리 꼭대기 head, 프레임마다 frameMs)와
  * <id>-portrait.webp(일러스트, 480×720, scripts/build-portraits.cjs). scripts/build-stage-npcs.cjs가 그림 도구의 시트를 검사해 옮긴다. 그림이 없으면 NPC는 서지 않고
  * 대사만 띠에 나온다. 2026-10-21 새 주인공 비율로 다시 그린 판(artifacts/npc-idle-revision-20261021, 키 112~120도트, 머리 23~25도트)이라
  * scale은 1(그림의 도트 = 주인공의 도트)이다. 예전 판은 몸이 89도트로 주인공(97도트)보다 작아 1.15배로 그렸다. head는 가장 큰 오르가의
  * 머리 꼭대기다. version은 그림을 바꿀 때 올린다(브라우저가 예전 시트를 쥐고 새 칸으로 자르지 않게).
  * 2026-10-15 사용자: "하켄부터 세워봐", 이어서 NPC 도트와 일러스트 다섯을 만들어 줬다. 하켄은 액트 5에서 쓰러지므로 엔드게임 자리는 없다. */
-/** 쓰러진 자리에서 이야기가 다시 일으키는 보스(act bossId, js/canvas-boss-revive.js): 처치 대사가 나오는 동안 황금 수액 기둥과 다시 차오르는
- * 체력바를 그린다(2026-10-15: 2막 부제녀의 처치 대사는 "다시 일으킨다!"인데 화면에는 아무 일도 없었다). fillMs: 막대가 다 차는 데 걸리는 시간. */
-const STAGE_BOSS_REVIVAL = Object.freeze({ bosses: Object.freeze(['gardener_immortal']), fillMs: 1400 });
+/** 2막에서 발밑의 수액이 부제녀를 일으킨다. fillMs는 수액이 차오르는 시간이다. */
+const STAGE_BOSS_REVIVAL = Object.freeze({ bosses: Object.freeze(['gardener_immortal']), fillMs: 1400, beatMs: 1110 });
 const STAGE_NPC_ART = Object.freeze({ path: 'assets/stage-npcs/', version: '20261102-1', cell: 160, feet: Object.freeze([80, 144]), head: 24, scale: 1,
+    rescueHead: Object.freeze([55, 36]), // 하켄의 구출 전과 일어설 때의 이름표 위치
     frameMs: Object.freeze([260, 460, 280, 140, 720]) });
 
 /** 판(9×8)에서 싸우던 콘텐츠가 방 단위 무대에서 걷는 지도(2026-10-13 밤 사용자: "그거 포함해서 아틀라스도, 옮겨줘". js/content-maps.js withRooms).
@@ -279,9 +284,9 @@ const STAGE_BOARD_ROOMS = Object.freeze({
 });
 
 /** 처음 장면의 쓰러진 주인공이 일어나는 동작: 맨손 사망(9장)을 거꾸로 이은 <직업>/unarmed/rise.png(scripts/import-stage-characters.cjs가
- * 만든다, 칸과 발 기준점은 사망과 같다). 0번이 쓰러진 모습(처음 850ms는 쓰러진 채 머문다), 마지막은 사망의 0번(선 자세)이다.
+ * 만든다, 칸과 발 기준점은 사망과 같다). 0번이 쓰러진 모습(입력을 기다리는 동안 유지하고 누르면 바로 다음 자세로 넘어간다), 마지막은 사망의 0번(선 자세)이다.
  * 2026-10-20 새 주인공에는 따로 그린 일어나기가 없어 사망을 거꾸로 쓴다. 쓰는 곳은 js/canvas-stage-actors.js setRise(js/opening-journey-ui.js가 정한다). */
-const STAGE_HERO_RISE = Object.freeze({ file: 'unarmed/rise.png', ms: Object.freeze([850, 170, 190, 210, 230, 240, 220, 200, 650]) });
+const STAGE_HERO_RISE = Object.freeze({ file: 'unarmed/rise.png', ms: Object.freeze([80, 135, 155, 205, 225, 190, 175, 145, 240]) });
 
 /** 심해 무대의 물속 신호(js/canvas-stage-ocean.js, 2026-10-20 GPT 심해 그림 2차, 요청문 artifacts/ocean-art-request-20261019). 그림은 path 아래에
  * 있고, 1px이 캐릭터 도트 하나다(빛줄기 겹침은 방 그림과 같은 크기). 방 그림은 수심 띠마다 다르다(data/stage-room-plans.js regions.ocean).

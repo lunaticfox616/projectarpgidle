@@ -9,11 +9,11 @@ import { packCreateActExplorationPack } from './exploration-pack-create.mjs';
 // All three head records remain separate for experience and loot, but never take turns as bodies.
 
 /** 판의 표식 하나가 부르던 적들(spawnEncounterMarker와 같은 표식, 같은 차례로 만든다): 보스 표식은 곁의 정예들과 보스. */
-export function packCreateMarkerEnemies(c, zone, marker) {
+export function packCreateMarkerEnemies(c, zone, marker, waitForEntrance) {
     const count=marker.count||1;
     if(marker.boss){
         const adds=Array.from({length:count-1},(_,index)=>c.deps.createEnemy(zone,{...marker,boss:false,elite:true},index));
-        return adds.concat(c.deps.createEnemy(zone,{...marker,count:1,storyStage:c.owner.killsInZone},count));
+        return adds.concat(c.deps.createEnemy(zone,{...marker,count:1,storyStage:c.owner.killsInZone,waitForEntrance},count));
     }
     const escort=zone.type==='cosmos' && zone.cosmosHabitat==='guard' && marker.elite && count===2;
     return Array.from({length:count},(_,index)=>c.deps.createEnemy(zone,
@@ -28,7 +28,7 @@ export function packCreateMarkerRoomPacks(c, zone, map) {
     markers.forEach((marker,index)=>groups[index===markers.length-1?last:Math.min(index,last-1)].push(marker));
     const packs=rooms.map((room,index)=>{
         if(!groups[index].length && index!==last)return packEmptiedExplorationPack(room);
-        const enemies=groups[index].flatMap(marker=>packCreateMarkerEnemies(c, zone,marker));
+        const enemies=groups[index].flatMap(marker=>packCreateMarkerEnemies(c, zone,marker,room.role==='boss'));
         // 끝 방의 무리(보스가 있으면 보스 둘레)는 방 가운데에, 그 앞의 방들은 방마다 다른 자리에 선다
         const pack=packCreateRoomPackOf(c, map,room,enemies,index===last?null:arranger.cells(room,0,enemies.length));
         // Only a new two-member guard marker trades its existing cells; saved packs and boss escorts keep their placement.

@@ -3,7 +3,7 @@ import * as part1 from './combat/exploration-door-locks.mjs';
 import * as part2 from './combat/exploration-door-crossing.mjs';
 import * as part3 from './combat/exploration-door-guides.mjs';
 // Session caches are shared by all calls; weak keys follow restored run ownership and never enter saves.
-const memo={guideKeys:new WeakMap()};
+const memo={guideKeys:new WeakMap(),inscriptionRooms:new WeakMap()};
 // Existing consumers and late-loaded extensions keep these bindings until the application entry is migrated.
 const deps={
     roomStageEnabled:()=>typeof stageView==='object' && stageView.rooms(),
@@ -30,6 +30,7 @@ const actExplorationDoors=Object.freeze({
     session() {return part0.doorSession({owner:game,deps,memo});},
     planKey(zone,where) {return part0.doorPlanKey({owner:game,deps,memo}, zone,where);},
     stageMap(run) {return part0.doorStageMap({owner:game,deps,memo}, run);},
+    inscriptionHere(run,room) {return part0.doorInscriptionHere({owner:game,deps,memo},run,room);},
     cross(run) {return part2.doorCross({owner:game,deps,memo}, run);},
     startAtGate(run) {return part2.doorStartAtGate({owner:game,deps,memo}, run);},
     toward(run,target) {return part0.doorToward({owner:game,deps,memo}, run,target);},

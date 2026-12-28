@@ -7,10 +7,9 @@ export function atlasLateBossBoost(env, run) {
     return apostle ? { hp: env.E.blight.hpMul, damage: env.E.blight.damageMul } : { hp: 1, damage: 1 };
 }
 
-export function atlasLateStageName(env, row, stage, echoes) {
-    if (!Number.isInteger(stage.echo)) return stage.name;
-    const echo = echoes[stage.echo];
-    return echo ? env.deps._t('엮인 메아리: {echo}', { echo: echo[0] }) : env.deps._t('엮인 메아리: {name}', { name: row.stages[0].name });
+// Echoes and transformations borrow attacks and artwork, not the name on the life bar.
+export function atlasLifeName(row) {
+    return `👿 ${row.stages[0].name}`;
 }
 
 /** Zone fields an apostle map or a late fight adds (names, art, stage table, floor hazard). */
@@ -20,8 +19,7 @@ export function atlasLateZoneExtras(env, run, node) {
     if (node.kind === 'map' && apostle) return { bossName: apostle.name, bossAct: apostle.bossAct, bossVisualId: null, atlasApostle: apostle.id };
     const row = atlasLateDef(env, node.id);
     if (!row) return {};
-    const echoes = extra.echoes || [], names = row.stages.map(stage => atlasLateStageName(env, row, stage, echoes));
-    const out = { bossName: names[0], bossStageNames: names, atlasStages: row.id, atlasEchoes: echoes };
+    const out = { bossName: row.stages[0].name, atlasStages: row.id, atlasEchoes: extra.echoes || [] };
     // 투기장의 장판: 시련 함정 양식으로 예고한 뒤 그 원소의 지대로 남는다(js/combat-enemy-turn.js resolveTrialHazardImpact, COMBAT_GRID_CONFIG.ground).
     const arena = env.E.arenas[node.id];
     if (arena) Object.assign(out, { trialHazard: { ...env.E.arenaHazard, persistent: true },
@@ -60,7 +58,7 @@ function tuneLateBody(env, enemy, zone, stage) {
     // An echo stage stays an echo (tinted) even when fewer bosses were witnessed than it has echoes (it copies the weaver then).
     const isEcho = Number.isInteger(body.echo), echo = isEcho ? (zone.atlasEchoes || [])[body.echo] : null;
     const art = echo ? echo[1] : (Number.isInteger(body.bossAct) ? body.bossAct : row.bossAct);
-    enemy.name = `👿 ${zone.bossStageNames[stage]}`;
+    enemy.name = atlasLifeName(row);
     atlasLateApplyStageBody(env, enemy, body.bodyVisual ? body : atlasLateStageBodyRow(env, row, echo, body), art);
     enemy.bossVisualTint = isEcho ? 200 : null;
     enemy.patternMode = 'apex';

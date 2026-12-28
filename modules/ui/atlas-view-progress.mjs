@@ -4,6 +4,8 @@ import { ledger, nodeName, tierLabel, repeatPlan } from './atlas-view-model.mjs'
 import { highlightStrip } from '../rendering/loot-highlights.mjs';
 import { givenHtml, boxesHtml, receiptHtml, overflowHtml, failureHtml, resultMemoryHtml, resultMaterialsHtml, resultNotes } from './atlas-view-results.mjs';
 import { esc } from './atlas-view-pick.mjs';
+import { divineLine, divineText, tributeBase } from '../common/offering.mjs';
+import { equipmentAffixUpdateItemName } from '../domain/equipment-affix-identity.mjs';
 
 /** 보이는 쪽: 고른 쪽, 고른 적이 없거나 새 결과가 생겼으면(처음 볼 때) 지난 결과. 결과가 없으면 진행. */
 export function progressFace(runtime) {
@@ -49,16 +51,36 @@ function repeatHtml(runtime) {
     return `<button type="button" class="as-mini as-repeat" onclick="atlasUi.prepareRepeat()">${esc(runtime, plan.label)}</button>`;
 }
 
+function rewardSummary(runtime, result) {
+    const summary = { tribute: '', highlights: runtime.deps.game.sessionHighlights, loot: result.loot };
+    const gift = result.endgame?.giftId;
+    if (!gift) return summary;
+    const id = tributeBase(result.nodeId, gift);
+    const base = runtime.deps.BASE_ITEM_DB.find(row => row.id === id);
+    if (!base) return summary;
+    const { _t, renderInventoryItemVisual } = runtime.deps;
+    const item = { baseId:id, baseName:base.name, name:base.name, slot:base.slot, rarity:'rare' };
+    equipmentAffixUpdateItemName(item);
+    const icon = renderInventoryItemVisual(item, 'equipment', 'atlas-find-icon');
+    summary.tribute = `<div class="as-tribute">${icon}<div><strong>${esc(runtime,_t(base.name))}</strong><br>${esc(runtime,divineText(divineLine(gift),_t))}</div></div>`;
+    summary.highlights = summary.highlights?.filter(row => row.kind !== 'gear' || row.name !== item.name);
+    const index = result.loot?.items.findLastIndex(row => row.rarity === item.rarity && row.name === item.name);
+    if (index >= 0) summary.loot = { ...result.loot, items: result.loot.items.filter((_, i) => i !== index) };
+    return summary;
+}
+
 /** 지난 결과 쪽: 머리 줄(지도와 등급, 완료나 실패, 첫 완료 같은 표시), 받은 지침, 장비 상자, 기억, 후반 재료, 이번 판의 발견과 재화. */
 export function resultBodyHtml(runtime) {
     const result = ledger(runtime).lastResult, done = result.outcome === 'complete', node = runtime.deps.atlas.node(result.nodeId);
+    const summary = rewardSummary(runtime, result);
     const triad = result.triad === 3 ? runtime.deps._t('세 별의 약속 완성! 상급 장비 상자 2개 추가') + ' / ' + runtime.deps._t('세 별의 심판')
         : result.triad ? runtime.deps._t('세 별의 약속 {n}/3', {n:result.triad}) : '';
     const tier = resultTierHtml(runtime, result, node), notes = resultNotes(runtime, result), plate = done ? '완료' : RESULT_PLATES[result.closeReason] || '실패';
     return `<div class="as-result${done ? '' : ' is-failed'}"><p class="as-result-head"><strong>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(nodeName(runtime, result.nodeId)))}${tier}</strong>
             <span class="as-plate is-${done ? 'complete' : 'failed'}">${esc(runtime, runtime.deps._t(plate))}</span>${repeatHtml(runtime)}${notes ? `<small>${(0, runtime.deps.escapeHTML)(notes)}</small>` : ''}</p>
             ${triad ? `<p class="as-line as-triad"><b>${esc(runtime,triad)}</b></p>` : ''}
-            ${highlightStrip(runtime.deps.game.sessionHighlights,runtime.deps)}${done ? overflowHtml(runtime, result) : failureHtml(runtime, result)}${givenHtml(runtime, result)}${boxesHtml(runtime, result.boxes)}${resultMemoryHtml(runtime, result)}${resultMaterialsHtml(runtime, result)}${receiptHtml(runtime, result.loot)}</div>`;
+            ${summary.tribute}
+            ${highlightStrip(summary.highlights,runtime.deps)}${done ? overflowHtml(runtime, result) : failureHtml(runtime, result)}${givenHtml(runtime, result)}${boxesHtml(runtime, result.boxes)}${resultMemoryHtml(runtime, result)}${resultMaterialsHtml(runtime, result)}${receiptHtml(runtime, summary.loot)}</div>`;
 }
 
 export function progressCardHtml(runtime) {

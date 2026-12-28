@@ -237,6 +237,11 @@ class StageDirector {
 
     desired(shot, view, wallNow) {
         if (!shot) return IDENTITY;
+        // Keep the roof and the speaker in frame when the opponent yields instead of falling at their feet.
+        if (view.storyCue?.parley && shot.kind !== 'story') {
+            const zoom = Math.min(1.06, this.zoomOf(shot, wallNow, view.width));
+            return this.framing(zoom, { x: view.width / 2, y: view.height / 3 }, view);
+        }
         const focus = this.anchor(shot.focus, view) || shot.lastFocus || null;
         if (focus) shot.lastFocus = focus;
         return this.framing(this.zoomOf(shot, wallNow, view.width), focus, view);

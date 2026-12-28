@@ -14,6 +14,16 @@ export function isActStoryBoss(owner, enemy) {
     return run.packs.some(pack => pack.stage !== null && pack.key === enemy.explorationPack);
 }
 
+export function isSapCarrier(owner, enemy) {
+    return enemy?.bossAssetKey === 'bossAct4_1' && owner.actExploration?.act === 4 && isActStoryBoss(owner, enemy);
+}
+
+/** Sun and moon trials have a single named guardian. The two final encounters use their own rules. */
+export function ancientArenaId(atlas, id) {
+    const boss = atlas.lore.bosses.find(row => row.id === id);
+    return boss && (boss.path === 'sun' || boss.path === 'moon') ? boss.id : null;
+}
+
 // The deacon's second life belongs to the courtyard, even when a different map borrows her art.
 export function storyRevival(owner, enemy, rules) {
     if (owner.actExploration?.act !== 2 || !isActStoryBoss(owner, enemy)) return null;

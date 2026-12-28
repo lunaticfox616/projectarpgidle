@@ -17,6 +17,6 @@ export function* incidentNoteDamage(env, enemy, dealt) {
     env.runtime.luckyAt = now;
     const rows = incidentRule(env).lucky.rewards, [key, count] = rows[Math.min(rows.length - 1, hit.length - 3)];
     incidentReceipt(env, () => env.deps.keepCurrencyDrop(enemy, key, count * hit.mul));
-    (yield* incidentTell(env.deps._t('행운의 숫자 {number}{particle} 나왔습니다.', { number: dealt.toLocaleString(env.deps.i18n.locale), particle: env.deps.pickParticle(String(hit.digit), '이', '가') }), 'reward'));
+    (yield* incidentTell(env.deps._t('행운의 숫자 {number}{particle} 나왔습니다.', { number: dealt.toLocaleString(env.deps.i18n.locale), particle: env.deps.pickParticle(String(hit.digit), '이', '가') }), 'reward', false, true));
     (yield* incidentNote(env, 'lucky'));
 }

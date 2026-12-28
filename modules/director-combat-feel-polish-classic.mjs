@@ -1051,10 +1051,11 @@
         [120_000, '크윽… 거기 서 있지만 말고, 좀 도와주게…!'],
         [300_000, '숨이… 점점 가빠지는군… 정말 보고만 있을 셈인가…'],
         [480_000, '더는… 버티기 힘들어… 다리에 힘이 풀려…'],
-        [570_000, '…차가워지는군… 뿌리들이 나를 끌어내려…']
+        [570_000, '조금만 더 버티면… 자네, 아직 거기 있나?']
     ];
     const firstActLoop = owner => owner?.currentZoneId === 0 && (owner.season || 1) === 1;
-    const isHakenHiddenDeadInCurrentRoom = owner => firstActLoop(owner) && owner.hakenHiddenDead === true;
+    // Old saves used hakenHiddenDead for the same once-only belt drop. Haken lives until act 5.
+    const beltAlreadyDropped = owner => owner?.hakenBeltDropped || owner?.hakenHiddenDead;
     function isHakenBeltItem(item) {
         return !!item && (item.hakenBeltNoRecovery === true || item.uniqueEffectParams?.hakenNoRecovery === true || item.name === HAKEN_BELT_NAME);
     }
@@ -1069,7 +1070,7 @@
             reqStr: 0, reqDex: 0, reqInt: 0, quality: 0,
             baseStats: [{ id: 'flatHp', statName: '최대 생명력', val: 16, originalVal: null }], stats: [], uniqueStats: [],
             uniqueEffect: hakenEffect, uniqueEffectKey: 'flatDmgPerLevel', uniqueEffectParams: { perLevel: 5, hakenNoRecovery: true },
-            flavor: '“구해줄 손이 닿지 않은 자리에는 낡은 허리띠만 남았다.”', hakenBeltNoRecovery: true,
+            flavor: '“나도 참, 허리띠가 풀린 줄도 몰랐군.”', hakenBeltNoRecovery: true,
             icon: 'assets/items/pixel-v1/base/base-rope_belt.png'
         };
     }
@@ -1154,18 +1155,14 @@
         const cell = target || w.actExplorationRooms?.npcPost?.(room);
         return cellOK(cell) ? { gx: cell.gx, gy: cell.gy } : { gx: 5, gy: 3 };
     }
-    function hakenLine(owner, room, cell, text, death) {
-        hakenSpeech = { owner, roomId: room.id, cell, text, death, start: performance.now(), duration: death ? 6000 : 4800 };
-        w.addBattleFx?.('npcStruck', { ...cell, duration: death ? 900 : 320 });
+    function hakenLine(owner, room, cell, text) {
+        hakenSpeech = { owner, roomId: room.id, cell, text: w._t(text), start: performance.now(), duration: 4800 };
+        w.addBattleFx?.('npcStruck', { ...cell, duration: 320 });
     }
-    function triggerHakenHiddenDeath(owner, run, room, rescuePack) {
-        if (owner.hakenHiddenDead || owner.hakenBeltDropped) return false;
+    function dropHakenBelt(owner, run, room, rescuePack) {
+        if (beltAlreadyDropped(owner)) return false;
         const cell = hakenCell(owner, room), belt = createHakenBeltItem(owner);
         const options = { highlight: true, guaranteed: true, filterOnPickup: false, ignoreAutoSalvage: true };
-        owner.hakenHiddenDead = owner.hakenBeltDropped = true;
-        owner.hakenHiddenWatchMs = HAKEN_WATCH_DURATION_MS;
-        owner.hakenDeathCell = cell;
-        owner.hakenDeathRoomId = room.id;
         for (const enemies of [owner.enemies, rescuePack.waiting]) {
             for (const enemy of enemies || []) if (enemy?.rescue) delete enemy.rescue;
         }
@@ -1177,18 +1174,20 @@
             const row = run.groundLoot?.find(entry => entry.item === belt);
             if (row) Object.assign(row, cell);
         } else (run.groundLoot ||= []).push({ ...cell, kind: 'equipment', item: belt, ...options });
-        hakenHead = watchClock = null;
+        owner.hakenBeltDropped = true;
+        owner.hakenHiddenWatchMs = HAKEN_WATCH_DURATION_MS;
+        watchClock = null;
         invalidateLoot();
-        hakenLine(owner, room, cell, '…결국, 끝까지 지켜보기만 했군…', true);
-        w.addLog?.('하켄이 몬스터의 공격을 견디지 못하고 쓰러졌습니다… 고유 아이템 [하켄의 허리띠]가 바닥에 떨어졌습니다!', 'unique');
-        (w.showGameToast || w.pushGameToast)?.('고유 아이템 [하켄의 허리띠] 드랍!', { tone: 'unique' });
+        hakenLine(owner, room, cell, '“아직 버틸 만하네. 저놈들부터 좀 떼어 주게!”');
+        w.addLog?.(w._t('하켄의 허리띠가 바닥에 떨어졌습니다.'), 'unique');
+        (w.showGameToast || w.pushGameToast)?.(w._t('고유 아이템 [하켄의 허리띠] 드랍!'), { tone: 'unique' });
         w.queueImportantSave?.();
         w.updateCombatUI?.(w.getPlayerStats?.(false));
         return true;
     }
     function advanceHakenWatch(owner, dtMs, fastForward = false) {
         if (!firstActLoop(owner) || owner.isBackgroundCalculation || owner.pendingLoopHeroSelection ||
-            owner.hakenHiddenDead || owner.hakenBeltDropped || owner.loopStarterWeaponGranted || (!fastForward && document.hidden)) {
+            beltAlreadyDropped(owner) || owner.loopStarterWeaponGranted || (!fastForward && document.hidden)) {
             watchClock = null;
             return;
         }
@@ -1212,38 +1211,14 @@
         owner.hakenHiddenWatchMs = Math.min(HAKEN_WATCH_DURATION_MS, previous + delta);
         for (const [at, line] of hakenMilestones) {
             if (previous < at && owner.hakenHiddenWatchMs >= at) {
-                w.addLog?.(line, 'story');
-                hakenLine(owner, room, hakenCell(owner, room), line, false);
+                w.addLog?.(w._t(line), 'story');
+                hakenLine(owner, room, hakenCell(owner, room), line);
                 w.queueImportantSave?.();
             }
         }
-        if (owner.hakenHiddenWatchMs >= HAKEN_WATCH_DURATION_MS) triggerHakenHiddenDeath(owner, run, room, pack);
+        if (owner.hakenHiddenWatchMs >= HAKEN_WATCH_DURATION_MS) dropHakenBelt(owner, run, room, pack);
     }
 
-    function drawHakenMemorial(ctx, point, elapsed) {
-        ctx.save();
-        try {
-            ctx.translate(Math.round(point.x), Math.round(point.y));
-            ctx.fillStyle = 'rgba(22, 15, 18, 0.82)';
-            ctx.beginPath(); ctx.ellipse(0, 1, 17, 5, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#533538';
-            ctx.beginPath(); ctx.moveTo(-14, 1); ctx.lineTo(-5, -5); ctx.lineTo(4, -3);
-            ctx.lineTo(13, 2); ctx.lineTo(3, 4); ctx.lineTo(-3, 2); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = '#9e5d49';
-            ctx.fillRect(-3, -2, 3, 1);
-            if (elapsed >= 0 && elapsed < 900) {
-                const t = elapsed / 900;
-                ctx.globalAlpha *= 1 - t;
-                ctx.strokeStyle = '#d55a56';
-                ctx.beginPath(); ctx.ellipse(0, 0, 5 + 28*t, 3 + 10*t, 0, 0, Math.PI * 2); ctx.stroke();
-                for (let i = 0; i < 13; i++) {
-                    const angle = i * 2.4;
-                    ctx.fillStyle = i % 3 ? '#c97b6b' : '#c1aba0';
-                    ctx.fillRect(Math.cos(angle) * (4 + t*25), Math.sin(angle) * t*9 - t*25, 2, 2);
-                }
-            }
-        } finally { ctx.restore(); }
-    }
     let lastDialogueBubble = null;
     function computeDialogueSafeTop(scene) {
         const h = Math.max(120, Number(scene?.height) || 360);
@@ -1335,12 +1310,12 @@
             const width = Math.ceil(Math.max(...lines.map(s => ctx.measureText(s).width))) + 16;
             const height = 10 + lines.length * 19;
             const x = Math.round(clamp(point.x - width / 2, 8, Math.max(8, scene.width - width - 8)));
-            const bubbleTop = point.y - height - 8 - (speech.death ? 46 : 0);
+            const bubbleTop = point.y - height - 8;
             const y = Math.round(clamp(bubbleTop, safeTop, Math.max(safeTop, scene.height - height - 8)));
             lastDialogueBubble = { at: performance.now(), rawY: bubbleTop, drawnY: y, x, w: width, h: height,
                 dy: y - bubbleTop, safeTop, sceneWidth: scene.width, sceneHeight: scene.height };
             ctx.fillStyle = 'rgba(12, 10, 12, 0.94)';
-            ctx.strokeStyle = speech.death ? '#d95b5b' : '#e8b878';
+            ctx.strokeStyle = '#e8b878';
             ctx.lineWidth = 1;
             ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, width, height, 4); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#fff6e3';
@@ -1348,55 +1323,33 @@
         } finally { ctx.restore(); }
     }
     function drawHakenScene(ctx, scene) {
-        const owner = liveOwner(), dead = isHakenHiddenDeadInCurrentRoom(owner);
-        const elapsed = hakenSpeech ? performance.now() - hakenSpeech.start : Infinity;
-        if (hakenSpeech && elapsed >= hakenSpeech.duration) hakenSpeech = null;
+        const owner = liveOwner();
+        if (hakenSpeech && performance.now() - hakenSpeech.start >= hakenSpeech.duration) hakenSpeech = null;
         const speech = hakenSpeech?.owner === owner ? hakenSpeech : null;
-        if ((!dead && !speech) || !firstActLoop(owner) || scene.observerScene) return;
+        if (!speech || !firstActLoop(owner) || scene.observerScene) return;
         const run = w.actExplorationState?.current?.(owner);
         const room = run && w.actExplorationDoors?.room?.(run);
-        if (!room || room.id !== (dead ? owner.hakenDeathRoomId : speech.roomId)) return;
-        const cell = dead ? owner.hakenDeathCell : speech.cell;
+        if (!room || room.id !== speech.roomId || !run.packs.some(pack => pack.rescue && pack.aliveIds.length)) return;
+        const cell = speech.cell;
         if (!cellOK(cell)) return;
         const center = w.getGridUnitCenter?.(cell);
         const point = projectCell(scene.projection || scene.gridProj, cellOK(center) ? center : cell);
         if (!point) return;
-        if (dead) drawHakenMemorial(ctx, point, speech?.death ? elapsed : Infinity);
-        if (speech) {
-            const head = !dead && hakenHead?.owner === owner ? hakenHead : { x: point.x, y: point.y - (dead ? 12 : 44) };
-            drawHakenBubble(ctx, scene, head, speech);
-        }
+        const head = hakenHead?.owner === owner ? hakenHead : { x: point.x, y: point.y - 44 };
+        drawHakenBubble(ctx, scene, head, speech);
     }
     function installHakenScenery() {
         const card = w.actTitleCard;
         if (!card?.scenery) return;
         const speaking = () => !!(card.speaking?.() || (hakenSpeech && performance.now() - hakenSpeech.start < hakenSpeech.duration));
-        function removeHaken(owner, actors) {
-            if (!isHakenHiddenDeadInCurrentRoom(owner)) return;
-            for (let i = actors.length - 1; i >= 0; i--) if (actors[i]?.npc?.id === 'haken') actors.splice(i, 1);
-        }
         const wrapDraw = source => function (ctx, actor, state) {
             const owner = liveOwner(), haken = actor?.npc?.id === 'haken';
-            if (haken && isHakenHiddenDeadInCurrentRoom(owner)) return null;
             const head = source.drawNpc(ctx, actor, state);
             if (haken) hakenHead = { owner, x: actor.x, y: head?.y ?? actor.y - 44 };
             return head;
-        };
-        const scenery = Object.freeze({ ...card.scenery, drawNpc: wrapDraw(card.scenery), appendNpc(owner, actors, state) {
-            const result = card.scenery.appendNpc(owner, actors, state);
-            removeHaken(owner, actors);
-            return result;
-        } });
-        replaceBinding(w, 'actTitleCard', Object.freeze({ ...card, scenery, drawNpc: wrapDraw(card),
-            appendNpc(actors, state) {
-                const result = card.appendNpc(actors, state);
-                removeHaken(liveOwner(), actors);
-                return result;
-            },
-            npcAt(point) {
-                const npc = card.npcAt(point);
-                return npc?.id === 'haken' && isHakenHiddenDeadInCurrentRoom(liveOwner()) ? null : npc;
-            },
+    };
+    const scenery = Object.freeze({ ...card.scenery, drawNpc: wrapDraw(card.scenery) });
+    replaceBinding(w, 'actTitleCard', Object.freeze({ ...card, scenery, drawNpc: wrapDraw(card),
             draw(ctx, scene) {
                 if (speaking()) syncStorySpeakingAttr(true);
                 const origScreen = scene?.screen || null;
@@ -1455,15 +1408,27 @@
                 count: isHeavy ? 9 : isCrit ? 7 : 5, seed: seed * 71 }, pos);
             if (isCrit || isHeavy) microHitStop(visual, 175, 36, isHeavy ? 28 : 18);
         }
-        function registerDeath(fx, visual, pos, seed, reduced) {
-            const direction = knockDirection(visual?.playerPos, pos);
-            const isBoss = !!(fx.boss || pos?.enemy?.isBoss), isElite = !!(fx.elite || pos?.enemy?.isElite);
+        function yieldsToHero(fx) {
+            const cue = fx.boss && w.actTitleCard?.storyCue();
+            return cue?.parley && cue.enemy.id === fx.enemyId;
+        }
+        function defeatLook(fx, enemy) {
+            const isBoss = !!(fx.boss || enemy?.isBoss), isElite = !!(fx.elite || enemy?.isElite);
             const color = fx.color || (isBoss ? '#e8b468' : isElite ? '#ffd97a' : '#d8cab4');
+            if (isBoss) return { isBoss, isElite, color, duration: 680, count: 22 };
+            if (isElite) return { isBoss, isElite, color, duration: 520, count: 15 };
+            return { isBoss, isElite, color, duration: 440, count: 10 };
+        }
+        function registerDeath(fx, visual, pos, seed, reduced) {
+            if (yieldsToHero(fx)) return;
+            const direction = knockDirection(visual?.playerPos, pos);
+            const { x, y, enemy } = pos || {};
+            const { isBoss, isElite, color, duration, count } = defeatLook(fx, enemy);
             deathStates.set(fx.enemyId, { ...direction, start: fx.start, duration: Math.max(400, Number(fx.duration) || 520),
-                isBoss, isElite, color, seed: seed * 53, x: pos?.x, y: pos?.y, tile: lastProjection?.tileW });
+                isBoss, isElite, color, seed: seed * 53, x, y, tile: lastProjection?.tileW });
             if (reduced) return;
-            if (pointOK(pos)) addBurst(deathBursts, 22, { ...direction, start: fx.start, duration: isBoss ? 680 : isElite ? 520 : 440,
-                x: pos.x, y: pos.y, isBoss, isElite, color, count: isBoss ? 22 : isElite ? 15 : 10, seed: seed * 97 }, pos);
+            if (pointOK(pos)) addBurst(deathBursts, 22, { ...direction, start: fx.start, duration,
+                x, y, isBoss, isElite, color, count, seed: seed * 97 }, pos);
             if (!isBoss) microHitStop(visual, 140, 34, isElite ? 28 : 18);
         }
         function pruneStates(states, now, tail) {
@@ -1779,7 +1744,7 @@
         }
         wrap('strikeRescueTarget', original => function (enemy) {
             const owner = liveOwner();
-            if (owner?.hakenHiddenDead) {
+            if (beltAlreadyDropped(owner) && firstActLoop(owner)) {
                 if (enemy?.rescue) delete enemy.rescue;
                 return false;
             }

@@ -16,7 +16,7 @@
 // 장비 분석 캐시가 깨지지 않고, 다 자라 능력치가 바뀌는 순간만 ripe가 바뀌어 캐시가 새로 계산된다.
 import { stumpEmpty, stumpOf, stumpInvalidatePlacementUndo, stumpCellOf, stumpEditable, stumpIsPlaced, stumpInNursery, stumpFindItem } from './stump-box-state.mjs';
 import { stumpRestore, stumpCurrentSocketItem } from './stump-box-restore.mjs';
-import { stumpSync, stumpEligible, stumpClaimStarter, stumpStarterChoice, stumpStarterOwed, stumpGrantStarter, stumpPlantStored } from './stump-box-starter.mjs';
+import { stumpSync, stumpEligible, stumpClaimStarter, stumpStarterChoice, stumpStarterOwed, stumpGrantStarter, stumpStoredStarters, stumpPlantStarters } from './stump-box-starter.mjs';
 import { stumpCreateItem, stumpAddTalisman, stumpDiscard } from './stump-box-items.mjs';
 import { stumpStorage, stumpSettleStorageSlots, stumpOrderStorage, stumpMoveInStorage } from './stump-box-storage.mjs';
 import { stumpPlace, stumpMove, stumpPreviewMove, stumpUnplace, stumpOnePerBoardReason, stumpWornAlbinoId, stumpWornOneId, stumpUnplaceAll, stumpUnplaceAllReason, stumpCanUndoPlacement, stumpUndoPlacement, stumpFirstNurseryCell, stumpNurseryMove, stumpNurseryUnplace, stumpNurseryClearReason, stumpNurseryClear } from './stump-box-placement.mjs';
@@ -101,7 +101,8 @@ function createStumpBoardApi(env) {
         starterChoice: (...args) => stumpStarterChoice(env, ...args),
         starterOwed: (...args) => stumpStarterOwed(env, ...args),
         grantStarter: (...args) => stumpGrantStarter(env, ...args),
-        plantStored: (...args) => stumpPlantStored(env, ...args),
+        storedStarters: (...args) => stumpStoredStarters(env, ...args),
+        plantStarters: (...args) => stumpPlantStarters(env, ...args),
         createItem: (...args) => stumpCreateItem(env, ...args),
         addTalisman: (...args) => stumpAddTalisman(env, ...args),
         discard: (...args) => stumpDiscard(env, ...args),

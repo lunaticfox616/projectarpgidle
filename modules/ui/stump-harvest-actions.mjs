@@ -1,4 +1,4 @@
-import { rewardsBody, pendingRewardCount, unlockWhen } from './stump-harvest-markup.mjs';
+import { rewardsBody, pendingRewardCount } from './stump-harvest-markup.mjs';
 import { listenView, releaseViewTarget } from './view-events.mjs';
 
 /** Opens (or redraws) the rewards window. Pouch offers rolled just now are saved at once, so a reload shows the same three. */
@@ -31,18 +31,22 @@ export function onRewardClick(runtime, event) {
 
 export function describeUnlock(runtime, row) {
     const text = runtime.state.UNLOCK_TEXTS.find(([test]) => test(row));
-    return `${text ? text[1](row) : row.label} (${unlockWhen(runtime, row, true)})`;
+    return text ? text[1](row) : row.label;
 }
 
-/** Unlocks that opened since they were last announced, on one card (a veteran's first load opens several at once). */
+/** 처음 함을 받을 때 이미 열린 보상은 '함 해금'에만 표시한다. 이후에 얻는 보상만 한 번 안내한다. */
 export function announceUnlocks(runtime) {
     if (runtime.deps.game.isBackgroundCalculation || !runtime.deps.game.stumpBox.acquired) return;
     const seen = runtime.deps.game.seenTutorials = runtime.deps.game.seenTutorials || [];
     const fresh = runtime.deps.stumpBox.openUnlocks(runtime.deps.game).filter(row => !seen.includes(`unlock_stump_${row.id}`));
     if (!fresh.length) return;
-    fresh.slice(1).forEach(row => seen.push(`unlock_stump_${row.id}`));
+    const firstVisit = !seen.includes('unlock_stump_box');
+    fresh.slice(firstVisit ? 0 : 1).forEach(row => seen.push(`unlock_stump_${row.id}`));
     runtime.deps.game.noti.stump = true;
-    (0, runtime.deps.queueTutorialNotice)(`unlock_stump_${fresh[0].id}`, (0, runtime.deps._t)('그루터기 함 해금'), `${fresh.map(runtime.handlers.describeUnlock).join('\n')}\n‘그루터기 함’의 함 해금에서 볼 수 있습니다.`, 'tab-stump');
+    if (firstVisit) return;
+    const body = fresh.length === 1 ? runtime.handlers.describeUnlock(fresh[0])
+        : (0, runtime.deps._t)('보상 {count}개가 열렸습니다. ‘함 해금’에서 확인하세요.', { count: fresh.length });
+    (0, runtime.deps.queueTutorialNotice)(`unlock_stump_${fresh[0].id}`, (0, runtime.deps._t)('그루터기 함 해금'), body, 'tab-stump');
 }
 
 /** New recipes in the cube's book (조합법 발견): a toast and a log line. The first call on a save records silently. */

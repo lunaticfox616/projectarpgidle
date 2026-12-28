@@ -48,6 +48,7 @@ function addLog(runtime, message, kind, options) {
 }
 
 function showLogToast(runtime, message, kind, options) {
+    if (options.rewardToast) return enqueueMobileToast(runtime, options.rewardToast, kind, { tone: 'success' });
     if (options.toast && typeof runtime.deps.showGameToast === 'function') {
         const tone = options.toastTone || (kind === 'loot-unique' ? 'success' : (kind === 'attack-monster' ? 'warning' : 'info'));
         runtime.deps.showGameToast(stripHtmlMessage(runtime, message) || String(message || ''), { tone });

@@ -1,4 +1,15 @@
-import { isEncounterBoss } from '../common/boss-role.mjs';
+import { ActGround } from './act-ground.mjs';
+import { CrossingCocoon } from './crossing-cocoon.mjs';
+import { HeraldScar } from './act-scars.mjs';
+import { CourierJar, drawJar } from './courier-jar.mjs';
+import { drawShadow } from './chaos-shadow.mjs';
+import { hasRivalPose, rivalFall } from './rival-parting.mjs';
+import { isEncounterBoss, storyRevival } from '../common/boss-role.mjs';
+import { share } from './entrance-timing.mjs';
+import { ActPassages, cocoonLight } from './act-passages.mjs';
+import { appendOfferings, drawOffering } from './ancient-offerings.mjs';
+import { drawRemains } from './act-remains.mjs';
+import { InscriptionProps, drawInscription } from './inscription-props.mjs';
 import { HakenAscent } from './haken-ascent.mjs';
 /** 장면 상태 그림(GPT가 만든 묶음, data/stage-story-art.js)을 옆에서 보는 무대에 그린다. 어디에 언제는 data/stage-view.js STAGE_STORY
  * (2026-10-18 사용자: GPT가 새로 뽑은 그림을 "일단 넣고 어느 장면에 넣었는지 보여줘").
@@ -17,9 +28,16 @@ class StageStory {
         this.DEEP = 32;
         this.APPEAR_MS = 300;
         this.sheets = new Map();
+        this.art = this.sheet.bind(this);
         this.rims = new Map();
         this.fallen = new WeakMap();
         this.ascent = new HakenAscent(deps);
+        this.passages = new ActPassages(deps, this.art);
+        this.inscriptions = new InscriptionProps(deps);
+        this.soil = new ActGround(this.art, deps.STAGE_BOSS_REVIVAL);
+        this.herald = new HeraldScar();
+        this.crossing = new CrossingCocoon();
+        this.jar = new CourierJar(deps, this.art);
     }
 
     // 탐험 판 → Map(액트 → 정한 보스가 쓰러진 것을 본 때, 처음부터 쓰러져 있었으면 -Infinity)
@@ -71,28 +89,170 @@ class StageStory {
         return { index: this.frameAfter(order, clip.ms, elapsed), alpha: rule.hidden ? Math.min(1, elapsed / this.APPEAR_MS) : 1 };
     }
 
-    /** 전장 그리기의 배우 목록에 이 방의 구조물을 끼운다(이야기 액트의 보스 방일 때만, 깊이 순서는 발 자리의 화면 y). */
+    ground(ctx, run, p, moment) {
+        if (run.source) return;
+        const room = this.deps.actExplorationDoors.room(run);
+        if (room?.role !== 'boss') return;
+        if (run.act === 4) this.jar.drain(ctx, run, p, moment);
+        this.soil.draw(ctx, run, p, moment);
+        if (run.act === 7) this.herald.draw(ctx, this.art, p, run, moment);
+        if (run.act === 9) this.crossing.observe(run, moment);
+        if (run.act === 10) this.passages.observe(run, moment);
+    }
+
+    /** 방문한 곁방의 기록물과 보스 방의 구조물을 발 자리의 깊이 순으로 그린다. */
     append(owner, actors, state) {
-        const run = this.deps.actExplorationState.current(owner), map = run ? this.deps.actExplorationDoors.stageMap(run) : null;
-        const room = map ? this.deps.actExplorationDoors.room(run) : null, rule = room && room.role === 'boss' ? this.deps.STAGE_STORY.pieces[run.act] : null;
+        const run = this.deps.actExplorationState.current(owner);
+        const room = this.deps.actExplorationDoors.room(run);
+        if (room?.role === 'optional') return this.inscriptions.append(run, room, actors, state);
+        if (room?.role !== 'boss') return;
+        this.bossRemnant(owner, run, room, actors, state);
+        const rule = !run.source && this.deps.STAGE_STORY.pieces[run.act];
         if (rule?.ascent) return this.ascent.append(run, room, actors, state, this.fallenAt(run, run.act, rule.after));
+        if (!run.source) this.passages.append(run, room, actors, state);
+        else appendOfferings(this.deps, owner, room, actors, state);
+        if (hasRivalPose(owner.currentZoneId)) this.rivalSheet();
+        this.appendFarewell(run, actors, state);
+        this.appendPiece(run, room, actors, state, rule);
+    }
+
+    bossRemnant(owner, run, room, actors, state) {
+        if (run.act === 3) this.soil.feed(run, state);
+        if (run.act === 4 && !run.source) {
+            if (!this.jar.append(owner, run, room, actors, state)) this.inscriptions.append(run, room, actors, state);
+        } else if (run.status === 'cleared') this.inscriptions.append(run, room, actors, state);
+    }
+
+    rivalSheet() {
+        return this.sheet(this.deps.stageActors.mobileArt ? 'fallen-fruit-16' : 'fallen-fruit');
+    }
+
+    appendFarewell(run, actors, state) {
+        const cue = state.storyCue;
+        // Leave the normal death animation intact when the last shot belongs to a prop.
+        if (cue?.trial || ['apex_archbishop', 'apex_devourer', 'woodsman'].includes(cue?.ancient)) return;
+        if (cue?.shadow) {
+            actors.push({ kind: 'scenery', id: -3012, y: state.playerPos.y - .05, storyPiece: { shadow: cue } });
+            return;
+        }
+        if (cue && cue.run === run && run.status === 'cleared') {
+            const { x, y } = state.gridProj.cellToScreen(cue.gx, cue.gy);
+            const foot = y + state.gridProj.actorGroundOffsetY;
+            actors.push({ kind: 'scenery', id: -3011, y: foot - .02, storyPiece: { farewell: cue, x, y: foot } });
+        }
+    }
+
+    appendPiece(run, room, actors, state, rule) {
         const clip = rule ? this.clipOf(rule.clip) : null;
         if (!clip) return;
         const shown = this.pieceFrame(run, run.act, rule, clip), p = state.gridProj;
         if (!shown) return;
-        const dot = p.tileW / this.WIDE, x = p.mapX + (room.x0 + room.x1 + 1) / 2 * this.WIDE * dot, y = p.mapY + (room.y0 * this.DEEP + rule.depth) * dot;
-        actors.push({ kind: 'scenery', id: -3000 - run.act, y, storyPiece: { clip: rule.clip, scale: rule.scale, ...shown }, point: { x, y } });
+        const depth = this.deps.stageActors.mobileArt ? rule.narrowDepth ?? rule.depth : rule.depth;
+        const dot = p.tileW / this.WIDE, x = p.mapX + (room.x0 + room.x1 + 1) / 2 * this.WIDE * dot, y = p.mapY + (room.y0 * this.DEEP + depth) * dot;
+        const home = { x, y, scale: rule.scale, alpha: 1 };
+        const lift = run.act === 9 ? this.crossing.pose(run, state, actors, {
+            ...home, image: this.sheet(rule.clip), h: this.deps.stageActors.scaleFor(p.tileW) * rule.scale * clip.h,
+            anchor: clip.feet[1] / clip.h - .5
+        }) : home;
+        if (lift.alpha) actors.push({ kind: 'scenery', id: -3000 - run.act, y: lift.depth ?? lift.y,
+            storyPiece: { clip: rule.clip, scale: lift.scale, index: shown.index, light: lift.light, alpha: shown.alpha * lift.alpha },
+            point: { x: lift.x, y: lift.y } });
     }
 
     draw(owner, ctx, actor, state) {
+        if (actor.storyPiece.jar) return drawJar(ctx, this.sheet('sap-jar'), actor.storyPiece.jar);
+        if (actor.storyPiece.shadow) return drawShadow(ctx, this.sheet('black-fire'), actor.storyPiece.shadow, state);
+        if (actor.storyPiece.offering) {
+            const file = this.deps.stageActors.mobileArt ? 'ancient-offerings-16' : 'ancient-offerings';
+            return drawOffering(ctx, this.sheet(file), actor.storyPiece.offering);
+        }
+        if (actor.storyPiece.inscription !== undefined) return drawInscription(ctx, this.sheet('inscriptions'), actor.storyPiece, state.gridProj.tileW);
+        if (actor.storyPiece.passage) return this.passages.draw(ctx, actor.storyPiece);
+        if (actor.storyPiece.farewell) return this.drawFarewell(owner, ctx, actor.storyPiece, state);
         if (actor.storyPiece.ascent) return this.ascent.draw(owner, ctx, actor.storyPiece, state);
+        this.drawClip(ctx, actor, state.gridProj.tileW);
+    }
+
+    drawClip(ctx, actor, tile) {
         const piece = actor.storyPiece, sourceClip = this.clipOf(piece.clip), image = this.sheet(piece.clip);
         if (!sourceClip || !image) return;
         const clip = image.naturalHeight === sourceClip.h ? sourceClip : { ...sourceClip, h: image.naturalHeight };
         ctx.save();
         ctx.globalAlpha *= piece.alpha;
-        this.blit(ctx, { image, clip, index: piece.index }, { x: actor.point.x, y: actor.y, dot: this.deps.stageActors.scaleFor(state.gridProj.tileW) * piece.scale });
+        const dot = this.deps.stageActors.scaleFor(tile) * piece.scale;
+        this.blit(ctx, { image, clip, index: piece.index }, { x: actor.point.x, y: actor.point.y, dot });
+        if (piece.light) cocoonLight(ctx, actor.point.x, actor.point.y - clip.feet[1] * dot * .49, clip.w * dot * .64, piece.light);
         ctx.restore();
+    }
+
+    holdsFarewell(id, now) {
+        return (this.portrait?.id === id && this.portrait.now === now) || this.ascent.holdsFarewell(id, now);
+    }
+
+    // Hold the authored poses through the exchange. A skipped fight can still have two lines before the fall.
+    poseTime(cue, rise) {
+        if (!cue.ended || !['defeat', 'class'].includes(cue.key)) return 0;
+        const age = cue.key === 'defeat' ? cue.age : Infinity;
+        if (rise && age >= 1050) return rise.start + Math.min(rise.total - rise.start, age - 1050);
+        // The gardener stays on one knee until he finishes addressing Bern.
+        if (cue.run.act === 6 && cue.key === 'defeat') return Math.min(460, age * .48) + Math.max(0, age - cue.duration + 630);
+        return Math.min(1200, age * .55);
+    }
+
+    // The second heartbeat is at the same instant as the resurrection in act 2.
+    // Reuse this sheet's actual kneeling frames. The second attempt never reaches standing.
+    lastBreath(owner, cue, pose) {
+        if (cue.reduced || !cue.ended || cue.enemy.bossAssetKey !== 'bossAct4_2') return;
+        if (cue.key === 'class') pose.glaze = { color: '#24172a', alpha: .39 };
+        if (cue.key !== 'defeat') return;
+        const death = this.deps.stageRoster.actorFor(owner, cue.enemy)?.death;
+        if (!death) return;
+        const t = cue.age - this.deps.STAGE_BOSS_REVIVAL.beatMs;
+        const lift = share(t, -60, 330) * (1 - share(t, 558, 785));
+        const moving = death.ms.slice(0, -1).reduce((sum, ms) => sum + ms, 0);
+        pose.deathMs = moving * (share(cue.age, 0, 740) - lift * .53);
+        const heat = share(t, -190, 54) * (1 - share(t, 85, 565));
+        if (heat > 0) pose.glaze = { color: '#ffdb83', alpha: heat * .5 };
+        if (t > 560) pose.glaze = { color: '#24172a', alpha: share(t, 560, 1010) * .39 };
+    }
+
+    partingPose(cue, pose, width) {
+        if (cue.rival) { pose.parting = { step: 0 }; return; }
+        if (!cue.ancient && !cue.aside) return;
+        const step = cue.aside ? share(cue.age, 85, 810) : 0;
+        pose.parting = { step: cue.reduced && step ? 1 : step };
+        if (!step) return;
+        const right = pose.facing === 'west', space = (right ? width - pose.x : pose.x) - 1.6 * pose.tile;
+        const distance = Math.max(0, Math.min(space, pose.tile * 1.36));
+        const t = pose.parting.step;
+        pose.x += (right ? 1 : -1) * Math.round(distance * t * t * (3 - 2 * t));
+    }
+
+    drawFarewell(owner, ctx, { farewell: cue, x, y }, state) {
+        // Atlas enemies can borrow the deacon's base sprite without inheriting her resurrection.
+        const { enemy } = cue, rise = storyRevival(owner, enemy, this.deps.STAGE_STORY_ART.revives);
+        const pose = { x, y, tile: state.gridProj.tileW, now: state.now, facing: x > state.playerPos.x ? 'west' : 'east',
+            spawnScale: this.deps.bossScale, deathMs: this.poseTime(cue, rise) };
+        ctx.save();
+        if (cue.run.act === 4 && !cue.run.source) this.lastBreath(owner, cue, pose);
+        this.partingPose(cue, pose, state.gridProj.width);
+        if (cue.last) ctx.globalAlpha *= Math.max(0, Math.min(1, (cue.duration - cue.age) / 550));
+        if (cue.run.act !== 1) drawRemains(ctx, cue, pose);
+        if (this.drawParting(owner, ctx, cue, pose, rise)) {
+            this.portrait = { id: enemy.id, now: state.now };
+            if (cue.run.act === 1) drawRemains(ctx, cue, pose);
+        }
+        ctx.restore();
+    }
+
+    drawParting(owner, ctx, cue, pose, rise) {
+        const { enemy } = cue, roster = this.deps.stageRoster;
+        if (cue.rival) {
+            const clip = rivalFall(cue, this.rivalSheet(), this.deps.stageActors.mobileArt);
+            if (clip) return roster.drawClip(owner, ctx, enemy, pose, clip);
+        }
+        if (rise && pose.deathMs >= rise.start && this.drawRevive(owner, ctx, enemy, pose, rise)) return true;
+        return roster.drawDeath(owner, ctx, enemy, pose) || roster.draw(owner, ctx, enemy, pose);
     }
 
     /** 그 보스의 일어남 { clip, start, fadeFrom, total }(ms, 쓰러짐 효과 기준), 없으면 null. */
@@ -105,6 +265,13 @@ class StageStory {
     /** 쓰러짐 효과가 rise.start를 지난 뒤: 일어나는 그림을 보스 자리에 그린다(p는 js/canvas-stage-roster.js drawDeath와 같다). 그림이
      * 아직 풀리지 않았으면 false: 부른 쪽이 쓰러짐의 마지막 장을 그대로 그린다. */
     drawRevive(owner, ctx, enemy, p, rise) {
+        const actor = this.deps.stageRoster.actorFor(owner, enemy);
+        if (actor?.mobileBoss && actor.death) {
+            // The pixel deaconess has her own kneeling frames. Stand her back up in the same robes.
+            const frame = Math.max(0, 1 - (p.deathMs - rise.start - 270) / 850);
+            const movingMs = actor.death.ms.slice(0, -1).reduce((total, ms) => total + ms, 0);
+            return this.deps.stageRoster.drawDeath(owner, ctx, enemy, { ...p, deathMs: movingMs * Math.min(1, frame) });
+        }
         const clip = this.clipOf(rise.clip), image = this.sheet(rise.clip);
         if (!clip || !image) return false;
         const order = [...Array(clip.frames).keys()];
@@ -160,5 +327,5 @@ class StageStory {
 
 export function createStageStory(deps) {
     const instance = new StageStory(deps);
-    return Object.freeze({ append: instance.append.bind(instance), draw: instance.draw.bind(instance), holdsFarewell: instance.ascent.holdsFarewell.bind(instance.ascent), revive: instance.revive.bind(instance), drawRevive: instance.drawRevive.bind(instance), drawObject: instance.drawObject.bind(instance), outlineObject: instance.outlineObject.bind(instance), objectTop: instance.objectTop.bind(instance) });
+    return Object.freeze({ ground: instance.ground.bind(instance), append: instance.append.bind(instance), draw: instance.draw.bind(instance), holdsFarewell: instance.holdsFarewell.bind(instance), revive: instance.revive.bind(instance), drawRevive: instance.drawRevive.bind(instance), drawObject: instance.drawObject.bind(instance), outlineObject: instance.outlineObject.bind(instance), objectTop: instance.objectTop.bind(instance) });
 }

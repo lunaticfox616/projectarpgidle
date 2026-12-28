@@ -100,8 +100,8 @@ export class ActRewardView {
     }
 
     actRewardWaitsForGuide() {
-        return typeof this.deps.tutorialActionUi === 'object'
-            && (this.deps.tutorialActionUi.holdsQueue() || Date.now() < this.deps.tutorialActionUi.quietUntil);
+        const guide = this.deps.tutorialActionUi;
+        return !!guide && (guide.closingStory || guide.holdsQueue() || Date.now() < guide.quietUntil);
     }
 
     promptActReward(zoneId) {

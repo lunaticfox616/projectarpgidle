@@ -944,7 +944,7 @@ body[data-ui-skin] :where(*), body[data-ui-skin] :where(*)::before, body[data-ui
 /* 전투 기록(PC는 창 밖)과 안내 카드 */
 :root body[data-ui-skin] #log .log-msg { font-size: 12px; }
 :root body[data-ui-skin] #tutorial-overlay #tutorial-title { font-size: var(--font-size-heading); }
-:root body[data-ui-skin] #tutorial-overlay :is(#tutorial-open-btn, #tutorial-dismiss-btn) { font-size: 12px; }
+:root body[data-ui-skin] #tutorial-overlay:where(:not(.is-epilogue)) :is(#tutorial-open-btn, #tutorial-dismiss-btn) { font-size: 12px; }
 }
 
 @layer components {

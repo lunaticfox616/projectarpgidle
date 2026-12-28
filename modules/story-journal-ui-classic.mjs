@@ -17,6 +17,7 @@ const storyJournalUi = createStoryJournalView({
     get tutorialQueue() { return tutorialQueue; },
     get JOURNAL_DB() { return JOURNAL_DB; },
     get STORY_JOURNAL_SCENES() { return STORY_JOURNAL_SCENES; },
+    get STORY_CLASS_ORIGINS() { return STORY_CLASS_ORIGINS; },
     get STORY_SCENE_QUOTES() { return typeof STORY_SCENE_QUOTES === 'undefined' ? undefined : STORY_SCENE_QUOTES; },
     get hasCurrentLoopChaosAccess() { return typeof hasCurrentLoopChaosAccess === 'undefined' ? undefined : hasCurrentLoopChaosAccess; },
     get getCosmosCapstoneProgress() { return window.getCosmosCapstoneProgress; },

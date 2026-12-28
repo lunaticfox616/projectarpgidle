@@ -1,4 +1,4 @@
-import { isEncounterBoss, isProgressionBoss, storyRevival } from '../common/boss-role.mjs';
+import { isEncounterBoss, isProgressionBoss, isSapCarrier, storyRevival } from '../common/boss-role.mjs';
 import { killResolveEnemyDeath, killGrantLoopStarterWeaponOnFirstKill, killTickTalentKillRuntime, killClearDotFxThrottleForEnemy } from '../combat/kill-state.mjs';
 import { killTransferSkillDotOnDeath } from '../combat/kill-dot-transfer.mjs';
 import { killCountKillForContent } from '../combat/kill-counters.mjs';
@@ -97,7 +97,7 @@ function defeatStyle(enemy) {
 
 function* announceKilledEnemy(env, enemy) {
     if (!enemy.bossLifeId && enemy.atlasPhase+1<enemy.atlasPhaseCount) return;
-    const mainBoss = isProgressionBoss(enemy);
+    const carrier = isSapCarrier(env.owner, enemy);
     const storyRevive = enemy.isBoss ? storyRevival(env.owner, enemy, env.deps.STAGE_STORY_ART.revives) : null;
     yield { kind: 'addBattleFx', args: ['enemyDeath', {
         enemyId: enemy.id, name: enemy.name, color: env.deps.getElementColor(enemy.ele),
@@ -105,13 +105,14 @@ function* announceKilledEnemy(env, enemy) {
         // Reviving bosses keep their standing fade until the story animation ends.
         duration: enemy.isBoss ? (storyRevive?.total || 1600) : (enemy.isElite ? 500 : 340),
         boss: !!enemy.isBoss, elite: !!enemy.isElite, encounterBoss: isEncounterBoss(enemy), revives: !!storyRevive,
-        finisher: mainBoss && isBossFinisher(env, enemy)
+        carrier, finisher: isBossFinisher(env, enemy, carrier)
     }] };
 }
 
 /** The stage camera's full boss finisher (2026-11-19): a boss fought for at least 6 s of combat time since it joined, or any boss
  * in a zone with no clear record yet (the record the boss entrance reads for a first sighting). Drawing reads only this flag. */
-function isBossFinisher(env, enemy) {
+function isBossFinisher(env, enemy, carrier) {
+    if (carrier || !isProgressionBoss(enemy)) return false;
     if (!Object.hasOwn((env.owner.records && env.owner.records.actBest) || {}, env.owner.currentZoneId)) return true;
     const joined = env.deps.actExplorationState.joinedAt(enemy);
     return joined !== null && env.deps.getCombatTime() - joined >= 6000;

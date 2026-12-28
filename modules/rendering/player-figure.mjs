@@ -1,3 +1,4 @@
+import { farewellPose } from './parting-hand.mjs';
 import { clampNumber } from '../common/numbers.mjs';
 import { usesHeldWeaponTrail } from './stage-weapon-trail-owner.mjs';
 import { MOBILE_HERO_ART_DOT } from '../common/stage-art-scale.mjs';
@@ -89,7 +90,7 @@ class PlayerFigureRenderer {
                 facing, skinId: this.deps.skin?.(),
                 moving: motion.advanceBlend > 0.08, moveDirection: motion.moveDirection,
                 weaponCombat: state.enemyCount > 0 && this.deps.combatRunning(),
-                alpha: getBattleActorDrawAlpha(ctx, 1)
+                alpha: getBattleActorDrawAlpha(ctx, 1), ...farewellPose(state, position)
             }, state.now));
         } finally { ctx.battleActorAlpha = previous; }
     }

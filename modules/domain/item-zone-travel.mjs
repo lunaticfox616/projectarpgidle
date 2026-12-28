@@ -16,7 +16,7 @@ export function itemFlowGetZoneTravelBlockReason(env, owner, id) {
     const atlasReason = env.deps.atlas.travelReason(owner, id);
     if (atlasReason) return atlasReason;
     if (env.deps.getZone(id)?.type === 'trial' && !env.deps.contentProgression.isUnlocked('battleTrials')) {
-        return '루프 5부터 전직을 해금한 뒤 시련에 도전할 수 있습니다.';
+        return '‘해금’에서 전직을 먼저 여세요.';
     }
     if (owner.pendingLoopReady) {
         return '⏸️ 루프 진행 대기 중에는 사냥터로 이동할 수 없습니다. [루프 진행] 버튼으로 다음 루프를 시작하세요.';

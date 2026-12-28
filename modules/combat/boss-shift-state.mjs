@@ -1,6 +1,7 @@
 import { SHIFT_TIMING } from './boss-move-values.mjs';
 import { moveShiftContext, moveShiftLanding, moveLegalLanding } from './boss-shift-placement.mjs';
 import { moveCellOf } from './boss-move-geometry.mjs';
+import { lockStandardArea } from './boss-strikes.mjs';
 
 export function moveWoodsmanShiftKind(env, enemy, attackNumber) {
         if (!enemy.isWoodsman || env.owner.currentZoneId !== env.deps.OUTSIDE_CHAOS_ZONE_ID || attackNumber % 4) return null;
@@ -32,8 +33,7 @@ export function movePrepareShift(env, enemy, state, target, now) {
         const run = env.deps.actExplorationState.current(env.owner), key = enemy.patternTelegraphKey;
         if (!to) { env.memory.shifts.set(enemy, { run, key, stationary: true }); return null; } // cast in place if no safe landing exists
         const source = env.deps.getClosestGridUnitCell(target, { ...to, isBoss: true, footprint: context.footprint });
-        const area = { ...env.deps.getSkillStageFootprint('', {}, { aimCell: target,
-            gridProfile: env.deps.COMBAT_GRID_CONFIG.bossPatternProfiles[state.telegraphKind] }, source), source };
+        const area = lockStandardArea(env, target, source, state);
         env.memory.shifts.set(enemy, { kind: state.shiftKind, key, run,
             from: moveCellOf(enemy), to, target: moveCellOf(target), startedAt: now, landAt: now + SHIFT_TIMING[state.shiftKind].land,
             element: env.deps.woodsmanAttackFxElement(enemy), landed: false, cancelled: false, released: false });

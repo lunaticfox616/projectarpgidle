@@ -16,7 +16,8 @@ function* progressRecordInscription(env, run,completed) {
     const id='inscription_'+run.zoneId,entry=env.deps.JOURNAL_DB[id];
     if(!entry || entry.afterClear!==completed || env.owner.journalEntries.includes(id))return;
     if(!env.deps.actExplorationDoors.stageMap(run))return;
-    if(!completed && env.deps.actExplorationDoors.room(run)?.role!=='optional')return;
+    const doors=env.deps.actExplorationDoors;
+    if(!completed && !doors.inscriptionHere(run,doors.room(run)))return;
     env.deps.unlockJournalEntry(id);
     if(!env.owner.isBackgroundCalculation)(yield {kind:'queueImportantSave',args:[220]});
 }

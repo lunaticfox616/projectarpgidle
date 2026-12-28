@@ -1522,6 +1522,30 @@
     "priority": 1,
     "enabled": true
   },
+  "sapBeat": {
+    "label": "중정의 수액관",
+    "files": [
+      "rignin-heartwood.wav"
+    ],
+    "gain": 0.54,
+    "rate": 0.86,
+    "group": "sapBeat",
+    "cooldown": 1600,
+    "priority": 1,
+    "enabled": true
+  },
+  "trialThaw": {
+    "label": "혹한의 미궁, 얼음 밑의 물소리",
+    "files": [
+      "rignin-thaw.wav"
+    ],
+    "gain": 0.45,
+    "rate": 1,
+    "group": "trialThaw",
+    "cooldown": 2700,
+    "priority": 1,
+    "enabled": true
+  },
   "fieldReward": {
     "label": "사건 보상",
     "files": [

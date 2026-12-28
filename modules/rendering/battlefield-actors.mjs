@@ -68,6 +68,7 @@ export class BattlefieldActors {
         }
         if (state.eventLabels) this.deps.exploration.objects.drawLabels(ctx, state);
         this.deps.readability.begin(state, visible);
+        return !!state.jarDrop;
     }
 
     drawActor(ctx, actor, state, dim) {
@@ -78,9 +79,14 @@ export class BattlefieldActors {
         if (actor.kind !== 'gate' && actor.kind !== 'scenery' && actor.kind !== 'object')
             return this.deps.director.silhouette(ctx, actor.entry.enemy.id, target => this.deps.drawEnemy(target, actor.entry, state));
         ctx.save();
-        if (dim && !actor.npc) ctx.filter = `brightness(${1 - dim})`;
+        // A speaking boss leaves the combat roster but stays in the same light as the hero.
+        if (dim && this.dimsWithRoom(actor)) ctx.filter = `brightness(${1 - dim})`;
         this.deps.exploration.drawScenery(ctx, actor, state);
         ctx.restore();
+    }
+
+    dimsWithRoom(actor) {
+        return !actor.npc && !actor.storyPiece?.farewell && !actor.storyPiece?.shadow;
     }
 
     player(ctx, input) {

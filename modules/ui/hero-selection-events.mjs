@@ -60,6 +60,9 @@ function requestSelection(runtime, event) {
 function completeSelection({ deps }, event) {
     const detail = event?.detail;
     if (!detail) return;
-    if (detail.changed) deps.addLog(deps._t('루프 전환 직업: {label}', { label: deps.rules.definition(detail.classId).label }), 'season-up');
-    deps.switchTab('tab-character');
+    deps.updateCombatUI(deps.getUiPlayerStats());
+    if (detail.changed) deps.addLog(deps._t('루프 전환 직업: {label}', { label: deps.rules.definition(detail.classId).label }), 'season-up', { noToast: true });
+    // Manual choices rejoin the hero at the well. An unattended loop leaves the current tab alone.
+    const settings = deps.game.settings;
+    if (!settings.autoLoop || settings.autoLoopClass !== 'keep') deps.switchTab('tab-battle');
 }

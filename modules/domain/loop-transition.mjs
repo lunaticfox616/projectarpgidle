@@ -4,6 +4,7 @@ import { loopFlowCloseLoopMap, loopFlowResetLoopProgress, loopFlowResetLoopBuild
 import { loopFlowGetLoopCodexReveal, loopFlowCaptureLoopKeptState } from './loop-preservation.mjs';
 import { loopFlowAdvanceLoopCounters, loopFlowQueueLoopArrivalNotices, loopFlowGetLoopSettleLogLine } from './loop-arrival.mjs';
 import { loopFlowRequestLoopHeroSelection } from './loop-hero-selection.mjs';
+import { initializeHeroVitals } from './hero-vitals.mjs';
 
 export function* loopFlowTriggerSeasonReset(env, owner, options) {
     let loopPath = loopFlowResolveLoopAdvancePath(env, owner, typeof options === 'string' ? options : (options && options.path));
@@ -47,8 +48,9 @@ export function* loopFlowTriggerSeasonReset(env, owner, options) {
     (yield { kind: 'loopPassiveVisibility', args: [] });
     let presetInvest = typeof env.deps.runPassiveTreeAutoInvest === 'function' ? env.deps.runPassiveTreeAutoInvest() : { nodes: 0 };
     if (presetInvest.nodes > 0) (yield { kind: 'loopLog', args: [env.deps._t('🧭 새 루프 프리셋 자동 투자: {nodes}개 노드 활성화', { nodes: presetInvest.nodes }), 'season-up'] });
-    owner.playerHp = env.deps.getPlayerHpCap(env.deps.getPlayerStats());
     env.deps.ensureActJournalCompletionForLoop({ silent: false });
+    const stats = env.deps.getPlayerStats();
+    initializeHeroVitals(owner, stats, env.deps.getPlayerHpCap(stats));
     (yield { kind: 'loopLog', args: [env.deps._t('🌟 [루프 포인트 1점] 획득. 밝혀낸 성좌 지형은 유지됩니다.'), "season-up"] });
     yield { kind: 'loopBarkNotice', args: [] };
     (yield { kind: 'loopCheckUnlocks', args: [] });

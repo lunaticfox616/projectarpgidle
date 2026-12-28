@@ -2,7 +2,7 @@ import { killEnterAutomaticMapInterruptionAfterClear } from './clear-interruptio
 import { killOnChaos20Cleared } from './clear-interruption.mjs';
 import { clearEnsureLoopProgressCurrent, clearEnsureNextEndlessChaosDepthUnlocked } from '../combat/clear-progression.mjs';
 import { clearDepartAfterZoneClear } from '../combat/clear-travel.mjs';
-import { ACT_CLEAR_JOURNAL_ENTRIES } from '../data/clear-values.mjs';
+import { ACT_CLEAR_JOURNAL_ENTRIES, CHAOS_SHADOW } from '../data/clear-values.mjs';
 
 /** A hunting zone or chaos depth with its kills done: its marks, the loop's final zone, trial 3, the next zone, this loop's best
  * depth, then where the hero goes. */
@@ -26,11 +26,12 @@ export function clearNoteBestChaosDepth(env, zone, progress) {
 
 export function* clearMarkChaosDepthClear(env, zone) {
     let depth = Math.max(1, Math.floor(zone.depth || env.deps.getAbyssDepthFromZoneId(zone.id) || 1));
-    if (depth === 5 && !env.owner.woodsmanSimulatorSeenLoop) {
+    if (depth === CHAOS_SHADOW.depth && !env.owner.woodsmanSimulatorSeenLoop) {
         env.owner.woodsmanSimulatorSeenLoop = true;
         env.owner.chaosInfuserUnlocked = true;
         env.deps.unlockJournalEntry('woodsman');
-        (yield { kind: 'queueTutorialNotice', args: ['woodsman_simulator_loop', env.deps._t('규율의 그림자'), env.deps._t('다섯 번째 층계에 드리운 그림자가 걷혔다.\n내 발밑에서 검은 불꽃이 더 깊은 곳을 가리킨다.'), 'tab-season'] });
+        // Keep the story in help history. Its first showing belongs to the room, without a second modal.
+        yield { kind: 'queueTutorialNotice', args: [CHAOS_SHADOW.key, env.deps._t(CHAOS_SHADOW.title), env.deps._t(CHAOS_SHADOW.defeat), null, { inline: true }] };
     }
     let capDepth = 20;
     env.owner.abyssClearedDepths = Array.isArray(env.owner.abyssClearedDepths) ? env.owner.abyssClearedDepths : [];
@@ -62,7 +63,7 @@ export function* clearMarkActZoneClear(env, zone) {
 export function* clearSayActClearStory(env, zone) {
     if (zone.id < env.owner.maxZoneId) return;
     let storyAct = env.deps.getStoryActByZoneId(zone.id);
-    if (storyAct && storyAct.clearText) (yield { kind: 'finishSay', args: [`📜 ${storyAct.clearText}`, 'season-up'] });
+    if (storyAct && storyAct.clearText) (yield { kind: 'finishSay', args: [`📜 ${env.deps._t(storyAct.clearText)}`, 'season-up', { noToast: true }] });
 }
 
 /** Whether this clear is the loop's final zone: the season's final zone, or a chaos depth at the season's cap or deeper. */
@@ -133,7 +134,7 @@ export function* clearUnlockTrial3FromChaos(env, zone) {
     if (!shouldUnlockTrial3) return;
     env.owner.unlockedTrials.push('trial_3');
     env.owner.noti.map = true;
-    (yield { kind: 'finishSay', args: [zone.name === '혼돈 5' ? "✨ [시련의 증표] 혼돈 5 보스 확정 드랍! 3차 전직 시련 개방!" : "✨ [시련의 증표] 획득! 3차 전직 시련 개방!", "loot-unique"] });
+    (yield { kind: 'finishSay', args: [env.deps._t('3차 전직 시련 ‘독무 정원’을 발견했습니다.'), 'loot-unique'] });
 }
 
 export function* clearUnlockNextZoneAfterClear(env, zone) {
@@ -150,7 +151,7 @@ export function* clearUnlockNextZoneAfterClear(env, zone) {
     env.owner.noti.map = true;
     (yield { kind: 'finishReveal', args: [env.owner.maxZoneId] });
     let clearedStoryAct = env.deps.getStoryActByZoneId(zone.id);
-    if (clearedStoryAct && clearedStoryAct.unlockText) (yield { kind: 'finishSay', args: [`🧭 ${clearedStoryAct.unlockText}`, 'season-up'] });
+    if (clearedStoryAct && clearedStoryAct.unlockText) (yield { kind: 'finishSay', args: [`🧭 ${env.deps._t(clearedStoryAct.unlockText)}`, 'season-up', { noToast: true }] });
     let unlockedZone = env.deps.getZone(env.owner.maxZoneId);
     (yield { kind: 'finishSay', args: [env.deps._t('🗺️ 신규 사냥터 [{zone}] 개방!', { zone: unlockedZone ? env.deps._t(unlockedZone.name) : env.deps._t('구역 {n}', { n: env.owner.maxZoneId }) }), "season-up"] });
     env.deps.noteCampaignResistPenalty(env.owner.maxZoneId);

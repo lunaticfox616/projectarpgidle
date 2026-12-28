@@ -1,6 +1,7 @@
 import { bossLifeRule } from '../data/boss-life.mjs';
 import { isProgressionBoss } from '../common/boss-role.mjs';
 import { startBossLife } from '../domain/boss-life.mjs';
+import { atlasLifeName } from '../domain/atlas-endgame-boss-stage.mjs';
 
 function savedChartId(state) {
     const chart = state.atlas?.run;
@@ -19,6 +20,22 @@ function joinRewards(body, pack, later) {
     if (!parts.length) return;
     for (const part of parts) part.explorationPack = pack.key;
     body.cerberusRewards = (body.cerberusRewards || []).concat(parts);
+}
+
+// Older saves may be paused mid-echo. Restore the label without replaying the phase or rolling its stats.
+export function restoreAtlasLifeName(deps, state, run) {
+    if (run.zoneId !== 'atlas_map' || run.source?.pocket) return;
+    const id = savedChartId(state);
+    if (!bossLifeRule(id)) return;
+    const row = deps.atlasEndgame.def(id);
+    if (!row) return;
+    const restore = enemy => {
+        if (enemy.bossLifeId !== id || !isProgressionBoss(enemy)) return;
+        enemy.name = atlasLifeName(row);
+        if (enemy.bossVariant) deps.bossVariants.dress(enemy);
+    };
+    state.enemies.forEach(restore);
+    for (const pack of run.packs) if (pack.stage !== null) pack.waiting.forEach(restore);
 }
 
 // A legacy run can be waiting for the next entrance or already fighting it.

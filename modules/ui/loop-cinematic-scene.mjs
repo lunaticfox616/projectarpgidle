@@ -7,6 +7,18 @@ import { ACT1_REGION } from './loop-cinematic-snapshot.mjs';
 
 const W = SHOTS.world.w, H = SHOTS.world.h;
 
+function frameBox(w, h) {
+    const { minWorldWidth, topBar, captionHeight } = SHOTS.camera;
+    if (w < h && h >= 480) {
+        const spare = h - topBar - captionHeight;
+        const height = Math.min(spare, Math.round(w * H / minWorldWidth));
+        return { x:0, y:topBar + Math.round((spare - height) / 2), w, h:height, band:true };
+    }
+    // A short landscape screen needs its captions inside the frame and the full vertical view.
+    const width = Math.min(w, Math.round(h * W / H));
+    return { x:Math.round((w - width) / 2), y:0, w:width, h, band:false };
+}
+
 export class LoopCinematicScene {
     constructor(deps, assets, backdrop) {
         this.deps = deps;
@@ -19,7 +31,12 @@ export class LoopCinematicScene {
         this.s = null;
         this.layout = { ratio: 1, phone: false, scene: { x: 0, y: 0, w: 1, h: 1 }, view: { cx: W / 2, cy: H / 2, w: W, h: H }, baseScale: 1 };
         this.map = { s: 1, ox: 0, oy: 0 };
-        this.proj = { toScreen: (x, y) => ({ x: this.map.ox + x * this.map.s, y: this.map.oy + y * this.map.s }), heroK: 2, coreK: 1 };
+        this.proj = {
+            toScreen: (x, y) => ({ x: this.map.ox + x * this.map.s, y: this.map.oy + y * this.map.s }),
+            heroDot: sheet => Math.max(1, Math.round(SHOTS.hero.chestPx * SHOTS.hero.scale * this.layout.baseScale / sheet.chest)),
+            worldStep: pixels => pixels / this.map.s,
+            coreK: 1
+        };
     }
 
     /** Neither the scene nor the plain backdrop can draw without a 2D canvas: the plain fade stands in. */
@@ -43,18 +60,14 @@ export class LoopCinematicScene {
 
     /** Sizes the screen canvas to the overlay (css px) and picks the camera. Returns the scene box in css px for the text layer. */
     resize(cssW, cssH, ratio) {
-        const phone = cssW < 720 || cssW < cssH, cam = SHOTS.camera;
-        const phoneH = Math.round(cssW * 9 / 16);
-        const scene = phone ? { x: 0, y: Math.max(cam.phoneTopBar, Math.round((cssH - phoneH) * 0.36)), w: cssW, h: phoneH } : { x: 0, y: 0, w: cssW, h: cssH };
+        const scene = frameBox(cssW, cssH);
+        const phone = cssW < 980 || cssH < 570 || scene.band;
         this.screen.width = Math.round(cssW * ratio);
         this.screen.height = Math.round(cssH * ratio);
         if (this.s) this.s.imageSmoothingEnabled = false;
-        const aspect = scene.w / scene.h;
-        const view = phone ? { cx: cam.phoneCentre.x, cy: cam.phoneCentre.y, w: cam.phoneViewW, h: cam.phoneViewW / aspect }
-            : aspect < W / H ? { cx: W / 2, cy: H / 2, w: H * aspect, h: H } : { cx: W / 2, cy: H / 2, w: W, h: W / aspect };
+        const view = { cx: W / 2, cy: H / 2, w: H * scene.w / scene.h, h: H };
         const deviceScene = { x: scene.x * ratio, y: scene.y * ratio, w: scene.w * ratio, h: scene.h * ratio };
         this.layout = { ratio, phone, scene: deviceScene, view, baseScale: deviceScene.w / view.w };
-        this.proj.heroK = Math.max(1, Math.round(SHOTS.hero.scale * this.layout.baseScale));
         this.proj.coreK = Math.max(1, Math.round(this.layout.baseScale));
         return { ...scene, phone };
     }
@@ -62,7 +75,8 @@ export class LoopCinematicScene {
     /** z: zoom over the base view; anchor: the world point that stays put. */
     blit(cam) {
         const R = this.layout.scene, base = this.layout.view, z = cam.z, a = cam.anchor;
-        const cx = a.x + (base.cx - a.x) / z, cy = a.y + (base.cy - a.y) / z, vw = base.w / z, vh = base.h / z, s = R.w / vw;
+        const focusX = base.cx - (cam.pair || 0) * Math.max(0, (960 - base.w) / 4);
+        const cx = a.x + (focusX - a.x) / z, cy = a.y + (base.cy - a.y) / z, vw = base.w / z, vh = base.h / z, s = R.w / vw;
         const ox = Math.round(R.x - (cx - vw / 2) * s), oy = Math.round(R.y - (cy - vh / 2) * s);
         const ctx = this.s;
         ctx.fillStyle = '#000';
@@ -182,7 +196,7 @@ export class LoopCinematicScene {
     }
 
     camFull(T, t) {
-        const v = SHOTS.voice, s = T.starts, cam = { z: 1, anchor: v.anchor };
+        const v = SHOTS.voice, s = T.starts, cam = { z: 1, anchor: v.anchor, pair: 1 - smooth((t - s[4]) / (s[5] - s[4])) };
         if (t >= s[2] && t < s[3]) cam.z = 1 + (v.push - 1) * smooth((t - s[2]) / (s[3] - s[2]));
         else if (t >= s[3] && t < s[4]) cam.z = v.push;
         else if (t >= s[4] && t < s[5]) cam.z = v.push - (v.push - 1) * smooth((t - s[4]) / SHOTS.scatter.pullMs);
@@ -322,6 +336,46 @@ export class LoopCinematicScene {
         else this.renderShort(scene);
         if (T.mode !== 'full' || t >= T.starts[5]) return;
         this.withSceneClip(ctx => this.fullHeroLayer(ctx, scene));
+        if (t >= T.starts[2] && t < T.starts[3]) this.withSceneClip(ctx => this.treeInFlames(ctx, T, t));
+    }
+
+    // The first two lines share one cut. Reuse the world buffer after its projection, before the rewind.
+    treeInFlames(ctx, T, t) {
+        const tree = this.assets.ready('motherTree'), fire = this.assets.ready('burningTree');
+        if (!tree || !fire) return;
+        const elapsed = t - T.starts[2], left = T.starts[3] - t;
+        const spread = smooth((t - T.lines[0].start) / (T.lines[1].start - T.lines[0].start));
+        const w = this.w, R = this.layout.scene;
+        w.save();
+        w.drawImage(tree, 0, 0, W, H);
+        this.burnCanopy(w, fire, spread, elapsed);
+        w.restore();
+        const scale = Math.max(R.w / W, R.h / H);
+        const width = Math.round(W * scale), height = Math.round(H * scale);
+        ctx.globalAlpha = smooth(elapsed / 460) * smooth(left / 760);
+        ctx.drawImage(this.world, R.x + Math.round((R.w - width) / 2), R.y + Math.round((R.h - height) / 2), width, height);
+    }
+
+    burnCanopy(w, fire, spread, elapsed) {
+        if (spread <= 0) return;
+        w.save();
+        w.beginPath();
+        for (let x = 0; x < W; x += 8) {
+            const edge = Math.abs(x - W / 2) / (W / 2);
+            const wave = 36 * Math.sin(x * .035 + elapsed * .006) + 52 * hash(x);
+            const y = 8 * Math.floor((H + 96 + edge * 240 - spread * (H + 440) - wave) / 8);
+            w.rect(x, y, 8, H - y);
+        }
+        w.clip();
+        w.drawImage(fire, 0, 0, W, H);
+        for (let i = 1; i <= 42; i++) {
+            const age = (hash(i) + elapsed / (850 + hash(i + 21) * 1100)) % 1;
+            w.globalAlpha = .8 * Math.sin(Math.PI * age);
+            w.fillStyle = i % 3 ? '#ff9d48' : '#ffe6a3';
+            const x = W * hash(87 + i) + 68 * age + 11 * Math.sin(i + 6 * age);
+            w.fillRect(Math.round(x), Math.round(H * (.85 - .6 * hash(i + 45)) - 240 * age), 3, 5);
+        }
+        w.restore();
     }
 
     renderFull({ T, t, snap }) {

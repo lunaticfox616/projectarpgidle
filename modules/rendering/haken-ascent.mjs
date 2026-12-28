@@ -121,6 +121,16 @@ export class HakenAscent {
         return shot;
     }
 
+    fallenShot(run,cue,p) {
+        const shot=this.runs.get(run);
+        if (shot || !cue) return shot;
+        // The hero can defeat Haken between two draws, before liveShot sees him.
+        const foot=p.cellToScreen(cue.gx,cue.gy);
+        const last={enemy:cue.enemy,gx:(foot.x-p.mapX)/p.tileW,gy:(foot.y+p.actorGroundOffsetY-p.mapY)/p.tileH,gone:false};
+        this.runs.set(run,last);
+        return last;
+    }
+
     frameFor(shot,cue,fallenAt,now) {
         const down=fallenAt!==null;
         const elapsed=down ? this.deps.performance.now()-fallenAt : 0;
@@ -140,10 +150,10 @@ export class HakenAscent {
 
     append(run,room,actors,state,fallenAt) {
         this.image ??= this.deps.stageAssetRetry.image('assets/stage-story/haken-ascent.webp');
-        const cue=state.ascent?.run===run ? state.ascent : null;
+        const cue=state.storyCue?.run===run ? state.storyCue : null;
         const down=fallenAt!==null, p=state.gridProj;
         if (!down && !cue) return;
-        const shot=down ? this.runs.get(run) : this.liveShot(run,actors,p);
+        const shot=down ? this.fallenShot(run,cue,p) : this.liveShot(run,actors,p);
         if (!down && !shot) return;
         const foot=p.cellToScreen(room.gx, room.gy);
         const frame=this.frameFor(shot,cue,fallenAt,state.now);

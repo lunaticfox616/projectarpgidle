@@ -102,7 +102,7 @@
     function selected() {
         return sampleBank?.[document.querySelector('#audio-family').value];
     }
-    fetch('/assets/audio/game-sfx-v2/bank.json?v=rignin-cues-1').then(response=>{
+    fetch('/assets/audio/game-sfx-v2/bank.json?v=rignin-cues-3').then(response=>{
         if(!response.ok)throw Error('원본 목록을 불러오지 못했습니다.');
         return response.json();
     }).then(bank=>{

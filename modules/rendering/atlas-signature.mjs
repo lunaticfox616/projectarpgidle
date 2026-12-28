@@ -1,3 +1,5 @@
+import { strikeMaterial, strikeStamp } from './atlas-strike-art.mjs';
+import { cellGridCellKey } from '../combat/grid-units.mjs';
 import { signatureStages } from '../combat/atlas-signature.mjs';
 const palettes={antler:['#b84f60','#ffccb1'],loom:['#9980dd','#f1d9ff'],comet:['#569ecb','#d6fbff']};
 const boundsByStages=new WeakMap();
@@ -26,60 +28,38 @@ export function nextSignatureStages(enemies,live,timing) {
     const upcoming=[];
     for (const {move,source} of live) {
         if (move.kind==='signature' && enemies.some(enemy => enemy.id === source.id && enemy.hp > 0))
-            upcomingStrikes(upcoming, move.stages, move.next);
+            upcomingStrikes(upcoming, move.stages, move.next, strikeMaterial(source,move.family));
     }
     for (const enemy of enemies) {
-        upcomingStrikes(upcoming, warningStages(enemy,timing), 0);
+        upcomingStrikes(upcoming, warningStages(enemy,timing), 0, strikeMaterial(enemy,enemy.nextPatternState?.signature));
     }
     return upcoming;
 }
 
-// Phase strikes hit disjoint tiles. Keep the later beats visible after release, under actors.
-function upcomingStrikes(out, stages, next) {
-    const first = stages?.[next];
-    if (!first) return;
-    if (first.cells[0]?.beat) {
-        for (let i = stages.length - 1; i > next; i--) {
-            out.push({ cells: stages[i].cells, delay: i - next });
-        }
+// Show every unspent hit, drawing the nearest beat on top. A returning wave can reuse a footprint.
+function upcomingStrikes(out, stages, next, material) {
+    if (!stages?.[next]) return;
+    for (let i = stages.length - 1; i >= next; i--) {
+        const cells = stages[i].cells;
+        if (stages.some((stage, j) => j >= next && j < i && stage.cells === cells)) continue;
+        out.push({ cells, delay: i - next, material });
     }
-    out.push(first);
 }
 
-// Prepaint two orientations of a fissure so even a large strike costs one small blit per cell.
-const strikeStamps=[];
-function strikeStamp(canvas,side) {
-    if (strikeStamps[side]) return strikeStamps[side];
-    const stamp=canvas.ownerDocument.createElement('canvas');
-    stamp.width=32;stamp.height=16;
-    const ink=stamp.getContext('2d');
-    if (side) { ink.translate(32,0);ink.scale(-1,1); }
-    ink.save();
-    ink.translate(16,8);ink.scale(17,9);
-    const light=ink.createRadialGradient(0,0,0,0,0,1);
-    light.addColorStop(0,'rgba(255,158,71,.62)');
-    light.addColorStop(.55,'rgba(220,78,35,.37)');
-    light.addColorStop(1,'rgba(183,59,26,0)');
-    ink.fillStyle=light;ink.fillRect(-1,-1,2,2);ink.restore();
-    const patch=(color,points)=>{
-        ink.fillStyle=color;
-        ink.beginPath();
-        ink.moveTo(points[0],points[1]);
-        for(let i=2;i<points.length;i+=2) ink.lineTo(points[i],points[i+1]);
-        ink.closePath();ink.fill();
-    };
-    patch('rgba(75,26,25,.42)',[1,13,5,9,11,7,8,3,15,6,19,3,24,5,31,1,26,8,19,9,24,14,17,11,10,11]);
-    // A dark split with a lit inner lip reads on pale stone as well as dark ground.
-    patch('#472326',[2,12,9,8,13,8,17,4,22,5,29,2,23,7,18,7,14,11,10,10]);
-    patch('#f18a4e',[3,12,10,8,14,8,17,5,22,6,28,3,23,7,18,7,14,10,10,9]);
-    patch('#fff1bb',[8,10,13,8,17,5,20,6,17,7,14,9]);
-    patch('#dc8158',[16,8,20,9,23,12,19,10,15,9]);
-    patch('#ffa257',[13,8,10,6,8,3,12,6,15,7]);
-    strikeStamps[side]=stamp;
-    return stamp;
+// Connect only tiles that resolve together. Cache each fixed footprint for the cast.
+const seamsByCells=new WeakMap();
+// Diagonals meet exactly at the shared corner. Skip diagonal lines across a filled elbow.
+const offsets=[[-1,0,0],[1,0,0],[0,-1,0],[0,1,0],[-1,-1,5],[1,-1,6],[-1,1,9],[1,1,10]];
+function strikeSeams(cells) {
+    if (seamsByCells.has(cells)) return seamsByCells.get(cells);
+    const occupied=new Set(cells.map(c=>cellGridCellKey(c.gx,c.gy)));
+    const seams=cells.map(({gx,gy})=>offsets.reduce((mask,[x,y,elbow],i)=>
+        !(mask & elbow) && occupied.has(cellGridCellKey(gx+x,gy+y)) ? mask | (1<<i) : mask,0));
+    seamsByCells.set(cells,seams);
+    return seams;
 }
 
-/** The next strike is fully lit. Later cracks stay narrow until their turn. */
+/** Later strikes are dimmer. Never shrink their footprint or split their seams. */
 export function drawNextStrike(ctx,p,stages) {
     if (!stages?.length) return;
     const w=p.tileW,h=p.tileH;
@@ -87,12 +67,14 @@ export function drawNextStrike(ctx,p,stages) {
     ctx.imageSmoothingEnabled=false;
     const alpha = ctx.globalAlpha;
     for (const stage of stages) {
-        const width = stage.delay ? .78*w : w, height = stage.delay ? .76*h : h;
-        ctx.globalAlpha = alpha * (stage.delay ? (stage.delay === 1 ? .62 : .42) : 1);
-        for (const cell of stage.cells) {
+        ctx.globalAlpha = alpha * (stage.delay ? (stage.delay === 1 ? .77 : .62) : 1);
+        const seams=strikeSeams(stage.cells);
+        for (let i=0;i<stage.cells.length;i++) {
+            const cell=stage.cells[i];
             const at=p.cellToScreen(cell.gx,cell.gy);
-            const stamp=strikeStamp(ctx.canvas,(cell.gx+cell.gy)&1);
-            ctx.drawImage(stamp,Math.round(at.x-width/2),Math.round(at.y-height/2),Math.round(width),Math.round(height));
+            const stamp=strikeStamp(ctx.canvas,stage.material,seams[i],(cell.gx+3*cell.gy+(cell.gy>>1))&1);
+            const x=Math.round(at.x-w/2), y=Math.round(at.y-h/2);
+            ctx.drawImage(stamp,x,y,Math.round(at.x+w/2)-x,Math.round(at.y+h/2)-y);
         }
     }
     ctx.restore();
@@ -160,6 +142,7 @@ function forgeEmbers(ctx,entry,p,now) {
 /** Travel ends on the exact tile at its scheduled hit. Very large areas share up to six overhead accents per beat. */
 export function drawSignature(ctx,entry,projection,now) {
     const {move}=entry,elapsed=now-move.releasedAt;
+    if (move.stages[0].cells[0]?.beat) return;
     if (move.family==='forge') { forgeEmbers(ctx,entry,projection,now); return; }
     const hand=projection.cellToScreen(move.source.gx,move.source.gy);
     for (const stage of move.stages) {

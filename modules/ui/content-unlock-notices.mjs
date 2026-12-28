@@ -12,7 +12,7 @@ export function announceLoop(runtime) {
     if (runtime.deps.game.season === 2 && !runtime.deps.contentProgression.isUnlocked('passiveTree')) return;
     if (!runtime.deps.game.contentProgression) {
         (0, runtime.deps.queueTutorialNotice)('unlock_content_loop_' + runtime.deps.game.season, (0, runtime.deps._t)('다음 콘텐츠 선택'),
-            (0, runtime.deps._t)('루프 {loop}에 도달했습니다!\n루프 이정표와 루프 패시브 트리를 루프 탭에서 확인할 수 있습니다.', { loop: runtime.deps.game.season }), 'tab-unlocks');
+            (0, runtime.deps._t)('루프 {loop}에 도달했습니다.\n‘해금’에서 새로 열 수 있는 기능을 확인하세요.', { loop: runtime.deps.game.season }), 'tab-unlocks');
         return;
     }
     const added = view_listed(runtime, runtime.deps.game.season).filter(def => runtime.deps.contentProgression.kind(def) === 'paid' && !runtime.deps.contentProgression.isUnlocked(def.id)
@@ -20,7 +20,7 @@ export function announceLoop(runtime) {
     const paid = added.map(def => `[${(0, runtime.deps._t)(def.name)}]`);
     if (runtime.deps.contentProgression.points().complete && !added.length) return;
     const lines = [(0, runtime.deps._t)('해금 포인트 {balance}P', { balance: runtime.deps.contentProgression.balance() })];
-    if (paid.length) lines.push((0, runtime.deps._t)('새 해금: {names}', { names: paid.join(', ') }));
+    if (paid.length) lines.push((0, runtime.deps._t)('해금 후보 {names}', { names: paid.join(', ') }));
     // 새 구매가 없는 루프에는 바로 다음 루프만 예고한다.
     if (!added.length) {
         const ahead = runtime.deps.game.season + 1, upcoming = view_listed(runtime, ahead);
