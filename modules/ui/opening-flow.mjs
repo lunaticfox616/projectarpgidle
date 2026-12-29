@@ -2,6 +2,7 @@ import { onIntroKey, dropIntro, startIntro } from './opening-intro.mjs';
 import { lying, wakesHero, startRise, active, actRun, holdManual, trackLesson, newGame, fresh } from './opening-lessons.mjs';
 import { showHint, hintFor } from './opening-hints.mjs';
 import { listenView } from './view-events.mjs';
+import { playingInterval } from '../browser/screen-activity.mjs';
 
 export function onKey(runtime, event) {
     if (runtime.state.intro) { onIntroKey(runtime, event); return; }
@@ -65,7 +66,7 @@ export function init(runtime) {
         runtime.handlers.onKey(event);
         }, true);
     listenView(runtime, runtime.deps.window, 'keyup', event => { if (runtime.state.intro) event.stopImmediatePropagation(); }, true);
-    runtime.state.tickTimer = runtime.deps.setInterval(runtime.handlers.tick, runtime.state.TICK_MS);
+    runtime.state.tickTimer = playingInterval(runtime.deps, runtime.handlers.tick, runtime.state.TICK_MS);
 }
 
 /** The start class pick (js/ui.js ensureInitialHeroSelection) starts the intro in the same moment the pick closes: waiting for the next

@@ -208,25 +208,53 @@ class EquipmentLootView {
     }
 
     renderHighlights(highlights) {
-        if (!highlights || !highlights.items.length) return '';
-        const owned=[...this.deps.game.inventory,...Object.values(this.deps.game.equipment),...(this.deps.game.offlineProgress?.stash || [])].filter(Boolean);
-        const cards=highlights.items.map(item=>this.renderHighlight(item,owned)).join('');
-        return `<section class="loot-return-highlights"><h3>${this.deps._t('주요 장비')} <small>${this.deps._t('{n}개', { n: highlights.total })}</small></h3><ul>${cards}</ul></section>`;
+        if (!highlights?.items?.length) return '';
+        const owned = this.deps.equipmentLootPolicy.ownedItems(this.deps.game);
+        const [lead, ...rest] = highlights.items;
+        const featured = lead.find ? this.renderHighlight(lead, owned, true) : '';
+        const cards = featured ? rest : highlights.items;
+        const count = highlights.total - (featured ? 1 : 0);
+        const list = cards.length ? this.highlightList(cards, owned, count, !!featured) : '';
+        return `<section class="loot-return-highlights">${featured ? `<ul>${featured}</ul>` : ''}${list}</section>`;
     }
 
-    renderHighlight(item, owned) {
+    highlightList(cards, owned, count, featured) {
+        const rows = cards.map(item => this.renderHighlight(item, owned)).join('');
+        const caption = count > cards.length
+            ? this.deps._t('{total}개 중 {shown}개', { total: count, shown: cards.length })
+            : this.deps._t('{n}개', { n: count });
+        const heading = featured ? this.deps._t('그 외 주요 장비') : this.deps._t('주요 장비');
+        return `<details${!featured && count <= 2 ? ' open' : ''}><summary>${heading} <small>${caption}</small></summary><ul>${rows}</ul></details>`;
+    }
+
+    highlightDetail(item, equipment, featured) {
+        const name = this.deps.escapeHTML(this.deps.getItemDisplayName(equipment || item));
+        const slot = this.deps.escapeHTML(this.deps.getItemSlotDisplayLabel(equipment || item));
+        const src = equipment && this.deps.getEquipmentGridVisualAsset(equipment);
+        const image = src ? `<span class="loot-find-art"><img src="${this.deps.escapeHTML(src)}" alt=""></span>` : '';
+        const where = `<small>${slot} <span>${this.deps.escapeHTML(item.location)}</span></small>`;
+        const labels = { relic: this.deps._t('성유물'), first: this.deps._t('첫 고유'), exceptional: this.deps._t('특출 베이스 발견') };
+        const reason = (featured && labels[item.find]) || item.reason;
+        const tag = `<span class="loot-highlight-reason">${this.deps.escapeHTML(reason)}</span>`;
+        return image + `<span class="loot-highlight-name">${featured ? tag : ''}<strong>${name}</strong>${where}</span>${featured ? '' : tag}`;
+    }
+
+    renderHighlight(item, owned, featured = false) {
         const equipment=owned.find(entry=>String(entry.id)===String(item.id));
         const token=equipment ? this.deps.registerCombatLogItemSnapshot(equipment) : null;
-        const detail=`<span class="loot-highlight-name"><strong>${this.deps.escapeHTML(this.deps.getItemDisplayName(item))}</strong><small>${this.deps.escapeHTML(this.deps.getItemSlotDisplayLabel(item))}, ${this.deps.escapeHTML(item.location)}</small></span><span class="loot-highlight-reason">${this.deps.escapeHTML(item.reason)}</span>`;
-        const attrs=token===null ? 'disabled' : `data-item-tooltip-anchor="1" data-log-item-token="${token}" onpointerenter="if(event.pointerType!=='touch')equipmentLootUi.showHighlight(event,${token})" onpointermove="if(event.pointerType!=='touch')equipmentLootUi.showHighlight(event,${token})" onpointerleave="if(event.pointerType==='mouse')hideItemTooltip(event)" onfocus="equipmentLootUi.showHighlight(event,${token})" onblur="hideItemTooltip()" onclick="equipmentLootUi.showHighlight(event,${token})"`;
+        const detail = this.highlightDetail(item, equipment, featured);
+        const find = featured ? ` data-find="${item.find}"` : '';
+        const attrs=token===null ? 'disabled' : `data-item-tooltip-anchor="1" data-log-item-token="${token}" onpointermove="if(event.pointerType!=='touch')equipmentLootUi.showHighlight(event,${token})" onpointerleave="if(event.pointerType==='mouse')hideItemTooltip(event)" onfocus="if(this.matches(':focus-visible'))equipmentLootUi.showHighlight(event,${token})" onblur="hideItemTooltip()" onclick="equipmentLootUi.showHighlight(event,${token})"`;
         // 까닭 글은 그 까닭의 색(목표 일치는 민트, 고유는 주황, 타락은 빨강: equipmentLootPolicy.highlight)
         const tones=`--loot-rarity:${this.deps.getRarityColor(item.rarity)}${item.color ? `;--loot-reason:${item.color}` : ''}`;
-        return `<li class="loot-highlight-card" style="${tones}"><button type="button" ${attrs} aria-label="${this.deps.escapeHTML(this.deps.getItemDisplayName(item))}, ${this.deps.escapeHTML(this.deps._t(this.rarityNames[item.rarity] || item.rarity))} ${this.deps._t('옵션 확인')}">${detail}</button></li>`;
+        return `<li class="loot-highlight-card"${find} style="${tones}"><button type="button" ${attrs} aria-label="${this.deps.escapeHTML(this.deps.getItemDisplayName(item))}, ${this.deps.escapeHTML(this.deps._t(this.rarityNames[item.rarity] || item.rarity))} ${this.deps._t('옵션 확인')}">${detail}</button></li>`;
     }
 
     showHighlight(event, token) {
+        if (event.type === 'pointermove' && event.currentTarget.closest('.is-unveiling')) return;
         const rect=event.currentTarget.getBoundingClientRect();
-        const pointer=event.type==='pointermove' || event.type==='pointerenter' ? event : {clientX:rect.left+rect.width/2,clientY:rect.top};
+        // The touch comparison can cover the tap. Anchor it to the button, not a hit test through the tooltip.
+        const pointer=event.type==='pointermove' ? event : {currentTarget:event.currentTarget,clientX:rect.left+rect.width/2,clientY:rect.top};
         this.deps.showCombatLogItemTooltip(pointer,token);
     }
 

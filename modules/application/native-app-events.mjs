@@ -42,12 +42,9 @@ export class NativeAppEvents {
         if (!this.active) return;
         const runtime=this.deps.backgroundCombatRuntime;
         runtime.appInactive=!isActive;
+        this.deps.activityChanged();
         if (!this.deps.gameplayStarted || this.deps.window.__skipUnloadSaveOnce) return;
-        if (isActive) {
-            this.deps.startBackgroundCombatReturn(Date.now()).catch(error=>this.deps.console.error('[android] 복귀 정산 실패',error));
-            return;
-        }
-        if (!runtime.hiddenAtMs) this.deps.recordBackgroundCombatEntry(Date.now());
+        if (isActive) return;
         this.deps.saveGame({skipCloudSync:true});
         this.deps.pushCloudSaveOnPageExit('android-pause');
     }

@@ -1,10 +1,11 @@
 import { createBackgroundMusic } from './browser/background-music.mjs';
+import { screenSleeping } from './browser/screen-activity.mjs';
 import { installBackgroundMusicControls } from './browser/background-music-controls.mjs';
 
 // Read the current game on each call; loading another save replaces the state object.
 const volume = () => game.settings.bgmVolume ?? 70;
 const music = createBackgroundMusic({ tracks: BGM_TRACKS, visual: BGM_BOSS_VISUAL_TRACKS, boss: BGM_BOSS_TRACKS, zone: BGM_ZONE_TRACKS }, {
-    volume, audible: () => game.settings.bgm !== false && volume() > 0 && !document.hidden,
+    volume, audible: () => game.settings.bgm !== false && volume() > 0 && !screenSleeping(document),
     enabled: () => game.settings.bgm !== false,
     startupOpen: () => isStartupOverlayOpen(), zone: () => getZone(game.currentZoneId),
     enemies: () => game.enemies || [], background: () => game.isBackgroundCalculation,

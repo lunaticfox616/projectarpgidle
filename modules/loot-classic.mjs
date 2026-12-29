@@ -88,7 +88,7 @@ const equipmentDropVariants = Object.freeze({
 const lootMoments = Object.freeze({
     ...Object.fromEntries(['ofCurrency','ofItem','rank','higher','fineLines'].map(name => [name, moments[name].bind(moments)])),
     ofReceipt: receipt => moments.ofReceipt(game, receipt),
-    isNewUnique: (item, state = game) => moments.isNewUnique(item, state)
+    isNewUnique: (item, state = game) => policy.isNewUnique(item, state)
 });
 safeExposeGlobals({
     UNIQUE_CODEX_KEYS: rules.codexKeys,

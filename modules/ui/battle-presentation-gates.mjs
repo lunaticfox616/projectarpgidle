@@ -13,7 +13,7 @@ export function createPauseOverlayWatch(deps) { return createSelectorAbsence(dep
 
 /** Browser/overlay facts only. The application still decides whether to advance combat. */
 export function battlePresentationSuspended(deps) {
-    return deps.document.hidden || deps.background.appInactive || deps.background.processing
+    return deps.document.hidden || deps.background.appInactive || deps.background.rest?.waiting || deps.background.processing
         || deps.startupOpen() || deps.loadingOpen();
 }
 

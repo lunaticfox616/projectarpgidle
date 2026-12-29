@@ -25,6 +25,6 @@ export function installFeedbackAudioControls({ document, window }, audio, contro
     listen(window, 'project-idle:player-defeated', event => { if (!event.detail?.background) audio.play('playerDeath'); });
     listen(window, 'project-idle:colony-defense-failed', event => { if (!event.detail?.background) audio.play('colonyFailure'); });
     listen(window, 'project-idle:items-salvaged', () => audio.play('itemDismantle'));
-    listen(document, 'visibilitychange', audio.visibilityChanged);
+    listen(window, 'project-idle:power', audio.visibilityChanged);
     return () => { listeners.splice(0).forEach(remove => remove()); };
 }

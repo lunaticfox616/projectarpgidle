@@ -243,18 +243,28 @@
 .away-hunt-scene { display: block; width: 0; height: 0; margin-left: auto; image-rendering: pixelated; }
 .background-combat-progress-card .away-hunt-title { display: flex; align-items: flex-end; gap: 12px; padding-bottom: 0; }
 .away-hunt-title > span:first-child { flex: none; padding-bottom: 8px; }
-.away-hunt-title > .away-hunt-frame { flex: 1 1 0; }
+.away-hunt-title { justify-content: space-between; flex-wrap: wrap; }
+@media (max-height: 500px) {
+  .background-combat-progress-card > .away-hunt-frame { display: none; }
+}
 .background-combat-result-card header:has(> .away-hunt-frame) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(130px, 44%, 250px); column-gap: 12px; }
 .background-combat-result-card header > :not(.away-hunt-frame) { grid-column: 1; }
 .background-combat-result-card header > .away-hunt-frame { grid-column: 2; grid-row: 1 / span 3; align-self: end; margin-bottom: -14px; }
-.background-result-body { display: grid; gap: 14px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 18px; }
-.background-result-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.background-result-tile { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 9px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-surface); }
+.background-result-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 18px; }
+.background-result-body details { min-width: 0; }
+.background-result-body summary { cursor: pointer; padding: 10px 2px; font-size: 12px; color: var(--color-text-secondary); }
+.background-result-body summary::marker { color: var(--color-reward-gold); }
+.background-result-body summary:is(:hover, :focus-visible) { color: var(--color-reward-gold-bright); }
+.background-result-body details[open] summary { margin-bottom: 3px; }
+.background-result-body > details .background-result-notes { border: 0; padding-top: 0; }
+.background-result-body > .background-result-notes + details { margin-top: -8px; }
+.background-result-tiles { display: grid; grid-template-columns: 1fr 1.5fr 1fr .75fr; align-items: start; }
+.background-result-tile { display: grid; align-content: start; text-align: center; gap: 4px; min-width: 0; padding-inline: 3px; }
+.background-result-tile + .background-result-tile { border-left: 1px solid var(--color-line); }
 .background-result-tile > span { color: var(--color-text-tertiary); font-size: 11px; }
-.background-result-tile > strong { color: var(--tile-tone, var(--color-text)); font-size: 19px; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.background-result-tile.long > strong { font-size: 14px; }
+.background-result-tile > strong { color: var(--tile-tone, var(--color-text)); font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.background-result-tile.long > strong { font-size: 12px; }
 .background-result-tile.exp > strong { color: var(--color-success); }
-.background-result-tile.bad { border-color: color-mix(in srgb, var(--color-danger), transparent 40%); }
 .background-result-tile.bad > strong, .background-result-tile > small { color: var(--color-danger); }
 .background-result-tile.quiet > strong { color: var(--color-text-tertiary); }
 .background-result-tile > small { font-size: 11px; }
@@ -265,15 +275,16 @@
 .background-result-chip b { font-variant-numeric: tabular-nums; }
 .background-result-chip.quiet { --chip-tone: var(--color-text-tertiary); }
 /* 재화 칸(data/items.js getCurrencyTone): 왼쪽 띠와 바탕, 이름이 그 재화의 색이다. 빛기둥을 세우는 재화는 테가 밝다(js/loot.js lootMoments). */
-.background-result-wallet { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
-.background-result-coin { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: 34px; padding: 4px 8px 4px 5px; border: 1px solid color-mix(in srgb, var(--coin-tone), transparent 62%); border-left: 3px solid var(--coin-tone); background: linear-gradient(90deg, color-mix(in srgb, var(--coin-tone), transparent 78%), color-mix(in srgb, var(--coin-tone), transparent 94%)); font-size: 12px; line-height: 1.25; }
+.background-result-wallet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.background-result-body > :not(.background-result-rarities) + .background-result-section:has(.background-result-wallet) { border-top: 1px solid var(--color-line); padding-top: 10px; }
+.background-result-coin { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 5px; min-height: 31px; font-size: 12px; line-height: 1.35; }
 .background-result-coin .background-result-icon { justify-self: center; width: 22px; height: 22px; filter: drop-shadow(1px 1px 0 #000); }
 .background-result-coin-mark { justify-self: center; width: 10px; height: 10px; rotate: 45deg; background: var(--coin-tone); box-shadow: inset -3px -3px 0 #0000004d, 0 0 0 1px #000; }
 .background-result-coin-name { min-width: 0; color: var(--coin-tone); word-break: keep-all; overflow-wrap: anywhere; }
-.background-result-coin > b { color: #fff4cf; font-size: 13px; font-variant-numeric: tabular-nums; text-shadow: 1px 1px 0 #000; }
-.background-result-coin.is-good { border-color: var(--coin-tone); }
-.background-result-coin.is-great { border-color: var(--color-reward-gold-bright); box-shadow: 0 0 7px color-mix(in srgb, var(--color-reward-gold-bright), transparent 45%); }
-.background-result-coin.is-jackpot { border-color: #ff6b6b; background: linear-gradient(90deg, #3a1214, #1a0b0b); box-shadow: 0 0 9px rgba(255, 94, 108, .5); }
+.background-result-coin > b { max-width: 7em; overflow-wrap: anywhere; color: #fff4cf; font-size: 13px; font-variant-numeric: tabular-nums; text-shadow: 1px 1px 0 #000; }
+.background-result-coin:is(.is-great,.is-jackpot) .background-result-icon { filter: drop-shadow(0 0 4px var(--coin-tone)); }
+.background-result-coin.is-jackpot { background: linear-gradient(90deg, color-mix(in srgb, var(--coin-tone) 22%, transparent), transparent); }
+@media (max-width: 359px) { .background-result-wallet { grid-template-columns: minmax(0, 1fr); } }
 .background-result-chip.major { border-color: var(--color-reward-gold); background: color-mix(in srgb, var(--color-reward-gold), transparent 84%); color: var(--color-text); }
 /* 아틀라스 칸(방치 중 지도): 황금 보물은 체이싱 티어의 붉은 금빛, 기억의 잎은 잎의 초록과 잎 그림, 처음 본 잎은 '새 잎' 표. */
 .background-result-chip.jackpot { border-color: #ff6b6b; background: #1a0b0b; color: #ffe7a3; box-shadow: 0 0 8px rgba(255, 94, 108, .45); }
@@ -284,10 +295,9 @@
 .background-result-leaf .m { fill: #d6ffe6; }
 .background-result-leaf .f { fill: #9fe0c0; }
 .background-result-icon { flex: none; width: 16px; height: 16px; image-rendering: pixelated; }
-.background-result-section h3,
-.background-combat-result-card .loot-return-highlights h3 { margin: 0 0 6px; color: var(--color-text-tertiary); font-size: 12px; font-weight: 700; }
-.background-combat-result-card .loot-return-highlights { margin: 0; }
-.background-combat-result-card .loot-highlight-card strong { color: var(--loot-rarity); }
+.background-result-section h3 { margin: 0 0 6px; color: var(--color-text-tertiary); font-size: 12px; font-weight: 700; }
+.background-result-rarities { justify-content: space-evenly; border-bottom: 1px solid var(--color-line); padding-bottom: 8px; }
+.background-result-rarities .background-result-chip { background: transparent; border: 0; padding: 0; min-height: 18px; }
 .background-result-growth { margin: 0; color: var(--color-success); font-size: 12px; line-height: 1.5; }
 .background-result-growth strong { color: inherit; }
 .background-result-notes { display: grid; gap: 4px; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--color-line); list-style: none; font-size: 12px; line-height: 1.5; }
@@ -305,7 +315,11 @@
   .background-combat-result-overlay { padding: 12px; }
   .background-combat-result-card { min-width: 0; max-height: calc(100dvh - 24px); }
   .background-combat-result-card footer button { min-height: 44px; flex: 1; }
-  .background-result-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .background-result-body summary { padding-block: 13px; }
+}
+@media (max-width: 359px) {
+  .background-result-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
+  .background-result-tile:nth-child(3) { border: 0; }
 }
 #background-combat-progress-percent { margin-top: 8px; color: var(--color-text-secondary); font-weight: 800; }
 /* 테두리까지 폭 100%: content-box일 때는 테두리 2px만큼 카드 안쪽을 넘어 카드 아래에 가로 스크롤이 생겼다(2026-10-21 사용자 보고) */
@@ -366,6 +380,15 @@
 #background-combat-skipped:empty { display:none; }
 .background-combat-progress-card h2 { font-size:18px; color:var(--color-text); border-bottom-color:var(--color-line-strong); margin:0 0 16px; } }
 @layer overrides {
+  :root body[data-ui-skin] .background-combat-result-card .loot-highlight-card button {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-weight: normal;
+  }
+  :root body[data-ui-skin] .background-combat-result-card .loot-highlight-card button:is(:focus-visible, :hover) {
+    background: rgba(245, 214, 150, 0.045);
+  }
 
 @media (min-width: 1081px) {
   /* 루프 패시브의 원환은 폭만 보고 커져서(지름이 폭과 같다) 기본 창에서 아래 절반이 잘렸다(2026-10-11). 창 본문을 높이도 재는 컨테이너로

@@ -26,17 +26,72 @@
 .loot-filter-section label.loot-pick-tier { gap: 3px; color: #a39883; font-size: .78rem; }
 .loot-pick-tier input { width: 48px; min-height: 30px; box-sizing: border-box; padding: 2px 6px; color: #eee6d6; background: #171919; border: 1px solid #544735; }
 @media (max-width: 600px) { .loot-pick-row { grid-template-columns: 1fr; gap: 4px; } }
-.loot-return-highlights { text-align: left; margin: 0 0 16px; }
-.loot-return-highlights h3 { display: flex; align-items: baseline; justify-content: space-between; color: var(--color-text); font-size: 14px; margin: 0 0 8px; }
-.loot-return-highlights h3 small { color: var(--color-text-tertiary); font-size: 12px; font-weight: 400; }
-.loot-return-highlights ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; }
-.loot-highlight-card { border: 1px solid var(--color-line); border-left: 2px solid var(--loot-rarity); border-radius: var(--radius-sm); background: var(--color-surface); min-width: 0; }
-.loot-highlight-card button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 10px; text-align: left; border: 0; border-radius: inherit; background: transparent; box-shadow: none; color: var(--color-text); font: inherit; }
-.loot-highlight-card button:hover, .loot-highlight-card button:focus-visible { background: var(--color-control); outline: 1px solid var(--color-line-strong); outline-offset: -1px; }
-.loot-highlight-name { display: grid; gap: 3px; min-width: 0; }
-.loot-highlight-card strong { color: var(--color-text); font-size: 13px; overflow-wrap: anywhere; }
-.loot-highlight-card small { color: var(--color-text-tertiary); font-size: 11px; }
-.loot-highlight-reason { flex: 0 0 auto; color: var(--loot-reason, var(--color-text-secondary)); font-size: 11px; }
+.loot-return-highlights { text-align: left; min-width: 0; }
+.loot-return-highlights summary small { color: var(--color-text-secondary); margin-inline-start: 4px; font-size: 12px; }
+.loot-return-highlights ul { list-style: none; padding: 0; margin: 0; display: grid; }
+.loot-highlight-card { min-width: 0; }
+.loot-highlight-card + .loot-highlight-card { border-top: 1px solid var(--color-line); }
+.loot-highlight-card button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 6px; text-align: left; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--color-text); font: inherit; }
+.loot-highlight-card button:is(:hover, :focus-visible) { outline: 1px solid var(--color-line-strong); outline-offset: -1px; }
+.loot-highlight-name { display: grid; gap: 3px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.loot-highlight-card strong { color: var(--loot-rarity); font-size: 13px; }
+.loot-highlight-card small { color: var(--color-text-secondary); font-size: 11px; }
+.loot-highlight-card small span { margin-inline-start: 5px; color: var(--color-text-tertiary); }
+.loot-highlight-reason { max-width: 35%; overflow-wrap: anywhere; color: var(--loot-reason, var(--color-text-secondary)); font-size: 11px; }
+.loot-find-art { position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; }
+.loot-find-art img { position: relative; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.loot-highlight-card[data-find] {
+    --shine: var(--loot-reason, var(--color-reward-gold));
+    position: relative;
+    overflow: hidden;
+    border-block: 1px solid color-mix(in srgb, var(--shine) 44%, transparent);
+    background: linear-gradient(100deg, color-mix(in srgb, var(--shine) 10%, transparent), transparent 90%);
+}
+.loot-highlight-card[data-find] button { padding: 8px 14px 8px clamp(12px, 7%, 32px); gap: clamp(16px, 6%, 28px); }
+.loot-highlight-card[data-find] .loot-find-art { width: 76px; height: 76px; }
+.loot-highlight-card[data-find] img { width: 56px; height: 56px; filter: drop-shadow(0 2px 2px #000); }
+.loot-highlight-card[data-find] .loot-find-art::before {
+    content: ''; position: absolute; inset: -28%;
+    background: radial-gradient(closest-side, var(--shine), transparent 94%); opacity: .36;
+}
+.loot-highlight-card[data-find] .loot-highlight-name { gap: 5px; }
+.loot-highlight-card[data-find] .loot-highlight-reason { color: var(--shine); max-width: none; font-size: 12px; }
+.loot-highlight-card[data-find] strong { font-size: 17px; line-height: 1.35; }
+.loot-highlight-card[data-find="first"] .loot-find-art { width: 54px; height: 54px; }
+.loot-highlight-card[data-find="first"] img { width: 40px; height: 40px; }
+.loot-highlight-card[data-find="relic"] {
+    --shine: var(--color-reward-gold-bright);
+    background: radial-gradient(ellipse 64% 120% at 12% 50%, #90612063, transparent), linear-gradient(100deg, #24170c, #100d0a);
+}
+.loot-highlight-card[data-find="relic"] strong { color: var(--shine); }
+.loot-highlight-card[data-find="relic"] .loot-find-art { width: 90px; height: 90px; }
+.loot-highlight-card[data-find="relic"] img { width: 64px; height: 64px; }
+.loot-highlight-card[data-find="relic"] .loot-find-art::before {
+    background: radial-gradient(closest-side, var(--shine), transparent),
+        repeating-conic-gradient(from 4deg, var(--shine) 0deg, transparent 3deg 15deg);
+    mask-image: radial-gradient(closest-side, black 38%, transparent);
+    opacity: .65;
+}
+.loot-highlight-card[data-find="relic"] .loot-find-art::after {
+    content: ''; position: absolute; inset: 14%; border: 1px solid color-mix(in srgb, var(--shine) 52%, transparent);
+    transform: rotate(45deg); box-shadow: 0 0 0 3px #f5d69614;
+}
+.loot-highlight-card .loot-find-art img { z-index: 1; }
+.loot-highlight-card.is-unveiling .loot-find-art img { filter: brightness(0) drop-shadow(0 0 2px var(--shine)); }
+.loot-highlight-card.is-unveiling .loot-highlight-name strong,
+.loot-highlight-card.is-unveiling .loot-highlight-name small { visibility: hidden; }
+.loot-highlight-card.is-unveiling .loot-find-art::before { animation: away-find-light .5s ease-out both; }
+.loot-highlight-card.is-unveiled .loot-find-art img { animation: away-find-glisten .52s ease-out; }
+.loot-highlight-card.is-unveiled .loot-highlight-name :is(strong, small) { animation: away-find-caption .28s ease-out; }
+.loot-highlight-card.is-unveiled::after {
+    content: ''; position: absolute; pointer-events: none; inset: 0;
+    background: linear-gradient(110deg, transparent 34%, color-mix(in srgb, var(--shine) 22%, transparent), transparent 63%);
+    animation: away-find-sheen .62s ease-out both;
+}
+@keyframes away-find-light { from { transform: scale(.58); opacity: .15; } to { transform: scale(1.28); opacity: .9; } }
+@keyframes away-find-glisten { from { filter: brightness(2.1) drop-shadow(0 0 8px var(--shine)); transform: scale(1.08); } }
+@keyframes away-find-caption { from { opacity: 0; transform: translateY(4px); } }
+@keyframes away-find-sheen { from { transform: translateX(-70%); } to { transform: translateX(75%); } }
 @media (max-width: 600px) {
     .equipment-loot-body { padding: 8px 12px; }
     .loot-filter-fields { grid-template-columns: 1fr; }

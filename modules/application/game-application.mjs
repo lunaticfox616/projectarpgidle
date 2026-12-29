@@ -3,6 +3,7 @@ import { GameStartup } from './startup.mjs';
 import { GameplayTimers } from '../browser/gameplay-timers.mjs';
 import { ApplicationEvents } from '../browser/application-events.mjs';
 import { createViewServices } from './view-services.mjs';
+import { AutoRest } from './auto-rest.mjs';
 
 /** Restore saved defaults before rebuilding the encounter, without UI string dispatch. */
 export function restoreGameRuntime(deps) {
@@ -18,6 +19,7 @@ export function createGameApplication(deps) {
     const events = new ApplicationEvents(deps);
     const views = createViewServices(deps);
     const startup = new GameStartup(deps, events, timers, foreground, views);
+    const rest = new AutoRest(deps, timers, events);
     return Object.freeze({
         timers, events, startup,
         runForegroundCombat: now => foreground.runForegroundCombat(now),
@@ -30,13 +32,15 @@ export function createGameApplication(deps) {
         refreshCombatTickUi: () => foreground.refreshCombatTickUi(),
         notePageExit: () => foreground.notePageExit(),
         syncGameplayTimers: () => timers.sync(),
+        syncActivity: () => rest.sync(),
         bootWhenTabMayRun: () => startup.bootWhenTabMayRun(),
         init: () => startup.init(),
         install() {
             if (!events.active) return;
             views.start();
-            events.boot(() => startup.bootWhenTabMayRun(), () => timers.sync());
+            rest.install();
+            events.boot(() => startup.bootWhenTabMayRun(), () => rest.sync());
         },
-        dispose: () => startup.dispose()
+        dispose() { rest.dispose(); startup.dispose(); }
     });
 }

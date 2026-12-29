@@ -1,5 +1,7 @@
 
 
+import { screenSleeping } from './screen-activity.mjs';
+
 export function telemetryResetPlaytestFrameMetrics(env) {
     env.playtestRuntime.frameSamples = [];
     env.playtestRuntime.longFrames = 0;
@@ -28,7 +30,7 @@ export function telemetrySamplePlaytestFrame(env, now) {
 }
 
 export function telemetrySchedulePlaytestFrame(env) {
-    if (!env.playtestRuntime.active || env.playtestRuntime.frameHandle !== null || env.deps.startupOverlayActive) return;
+    if (!env.playtestRuntime.active || env.playtestRuntime.frameHandle !== null || env.deps.startupOverlayActive || screenSleeping(env.deps.document)) return;
     // The pump owns rescheduling; recording a sample never calls back into its scheduler.
     const onTelemetryFrame = now => {
         telemetrySamplePlaytestFrame(env, now);

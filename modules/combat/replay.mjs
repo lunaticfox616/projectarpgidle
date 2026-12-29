@@ -72,7 +72,7 @@ export class CombatReplay {
     }
 
     /**
- * @typedef {{elapsedMs:number, snapshot:typeof defaultGame, startNowMs?:number, project?:boolean,
+ * @typedef {{elapsedMs:number, snapshot:typeof defaultGame, startNowMs?:number, project?:boolean, visibleRestMs?:number,
  * isPaused?:()=>boolean, isCancelled?:()=>boolean, getElapsedMs?:()=>number, getControl?:()=>({tier:number,finish:boolean}),
  * onProgress?:(doneMs:number,totalMs:number,skippedMs:number,phase:string,projectedMs:number)=>void}} CombatReplayOptions
  * snapshot must already have passed save migration. Durations are effective combat milliseconds.
@@ -106,7 +106,7 @@ export class CombatReplay {
     async simulateBackgroundCombatChunked(options) {
         checkReplayCancelled(options);
         let replay = this.createCombatReplay(options.elapsedMs, options.snapshot, options.startNowMs);
-        if (options.project) this.projection.attachReplayProjection(replay);
+        if (options.project) this.projection.attachReplayProjection(replay, options.visibleRestMs);
         let pending, durationMs = options.elapsedMs;
         do {
             durationMs = await this.waitCombatReplayPause(replay, options, durationMs);

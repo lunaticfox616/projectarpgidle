@@ -89,7 +89,7 @@ function installOpeningJourneyViewEvents(runtime) {
 function disposeOpeningJourneyView(runtime) {
     if (!runtime.active) return;
     releaseViewEvents(runtime);
-    runtime.deps.clearInterval(runtime.state.tickTimer);
+    runtime.state.tickTimer?.();
     runtime.state.tickTimer = null;
     dropIntro(runtime);
     runtime.state.hintEl?.remove();

@@ -1,6 +1,7 @@
 import { windowClearInterval, windowSetInterval } from './browser/window-methods.mjs';
 import { createLoopAutomationView } from './ui/loop-automation-view.mjs';
 const loopAutomationUi = createLoopAutomationView({
+    window,
     get clearInterval() { return windowClearInterval; },
     get game() { return window.GameModules.state.game; },
     get PLAYER_CLASS_DEFS() { return PLAYER_CLASS_DEFS; },

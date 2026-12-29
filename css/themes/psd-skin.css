@@ -29,7 +29,7 @@
 }
 
 /* 큰 판 가운데 도트 스킨의 무거운 판 목록에 없는 것: 로그인 카드, 새 모험 카드, 방치 정산 결과, 이야기 읽기 */
-:root body[data-ui-skin].psd-skin.desktop-windowed-ui :is(.psd-frame, .startup-entry, .startup-summary-card, .background-combat-result-card, #journal-reader) {
+:root body[data-ui-skin].psd-skin.desktop-windowed-ui :is(.psd-frame, .startup-account[open], .background-combat-result-card, #journal-reader) {
   border: var(--px-window-edge) solid transparent;
   border-image: var(--px-window-frame);
   border-radius: 0;
@@ -82,7 +82,7 @@
 
 /* 단추: 판 속 단추는 귀환 단추와 같은 테, 주 단추는 금빛 고른 테. PSD 단추 조각(모양_1)은 어두운 판과 같은 빛이라 쓰지 않는다. */
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui :is(.psd-btn, :is(#tutorial-overlay, #death-overlay, #loop-ready-overlay, #loop-decision-overlay, #reward-overlay, #patch-notes-overlay) :is(.tutorial-actions, .loop-settlement-actions, .reward-next) button,
-  .tutorial-action-card button, #startup-overlay .startup-actions-stack button:not(.social-login-image-btn), #startup-overlay .startup-social-login > summary,
+  .tutorial-action-card button, #startup-overlay .startup-actions-stack button:not(.social-login-image-btn), #startup-overlay :is(.startup-account:not([open]), .startup-social-login) > summary,
   .background-combat-result-card footer button, #journal-reader button, .game-dialog-card button, #tab-items .search-action-row button) {
   border: 10px solid transparent;
   border-image: var(--psd-button-frame);
@@ -140,7 +140,7 @@
 }
 :root body[data-ui-skin].psd-skin.desktop-windowed-ui.hud-menu-docked #tab-header-main > .ui-rail-tab-layer > .tab-btn.tutorial-callout::before { color: #f3d28c; }
 @media (prefers-reduced-motion: no-preference) {
-  :root body[data-ui-skin].psd-skin.desktop-windowed-ui.hud-menu-docked:not(.reduced-effects) #tab-header-main > .ui-rail-tab-layer > .tab-btn.tutorial-callout::after {
+  :root:not([data-game-suspended]) body[data-ui-skin].psd-skin.desktop-windowed-ui.hud-menu-docked:not(.reduced-effects) #tab-header-main > .ui-rail-tab-layer > .tab-btn.tutorial-callout::after {
     animation: tutorial-menu-halo 1.4s ease-in-out infinite;
   }
 }

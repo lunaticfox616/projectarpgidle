@@ -323,9 +323,11 @@
             }
         };
 
+        const suspended = () => document.body.classList.contains('startup-active')
+            || document.documentElement.hasAttribute('data-game-suspended');
         const syncSpotlight = () => {
             rafId = 0;
-            if (document.body.classList.contains('startup-active')) return hideSpotlight();
+            if (suspended()) return hideSpotlight();
             const vw = window.innerWidth || 0;
             const vh = window.innerHeight || 0;
             if (!vw || !vh) return hideSpotlight();
@@ -443,7 +445,7 @@
         };
 
         const scheduleSync = () => {
-            if (document.body.classList.contains('startup-active')) {
+            if (suspended()) {
                 if (rafId) cancelAnimationFrame(rafId);
                 rafId = 0;
                 if (activeTimer || lastSig) hideSpotlight();
@@ -460,6 +462,7 @@
             subtree: true
         });
         window.addEventListener('resize', scheduleSync, { passive: true });
+        window.addEventListener('project-idle:power', scheduleSync);
         window.addEventListener('scroll', scheduleSync, { passive: true, capture: true });
         scheduleSync();
     }

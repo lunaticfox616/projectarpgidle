@@ -38,7 +38,8 @@ export class GameplayTimers {
         if (!this.active) return;
         this.stop();
         this.deps.takeForegroundCombatSteps(this.clock, this.deps.performance.now(), true);
-        if (this.deps.isStartupOverlayOpen()) return;
+        const away = this.deps.backgroundCombatRuntime;
+        if (this.deps.isStartupOverlayOpen() || this.deps.document.hidden || away.appInactive || away.rest?.waiting) return;
         this.combat = this.deps.setInterval(this.tick, 100);
         this.autoSave = this.deps.setInterval(() => this.scheduleSave(), 15000);
     }

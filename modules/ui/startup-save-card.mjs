@@ -61,11 +61,16 @@ export class StartupSaveCard {
         const time = document.getElementById('startup-local-time'), guest = document.getElementById('btn-startup-guest');
         if (time) time.innerText = this.deps.formatCloudTime(stamp);
         if (guest) guest.textContent = t(state.hasGuestSave ? '이 기기 저장으로 이어하기' : '게스트로 시작');
-        const card = document.querySelector('.startup-summary-card');
+        this.renderInfo(document.querySelector('.startup-summary-card'), shown, state);
+    }
+
+    renderInfo(card, shown, state) {
         if (!card) return;
+        const t = this.deps._t;
         card.querySelector('.startup-summary-grid').hidden = !state.hasSave;
         // A preview belongs to another slot; only the currently loaded slot has a local read failure.
         const blocked = shown.preview ? null : this.blocked(this.deps.getLocalSaveStatus());
+        card.hidden = !state.hasSave && !blocked && !state.emptyText;
         this.hint(card.querySelector('.startup-summary-hint'), state.hasSave, blocked?.hint, state.emptyText && t(state.emptyText));
         card.querySelector('.startup-summary-title').textContent = blocked ? blocked.title : t(state.title);
     }

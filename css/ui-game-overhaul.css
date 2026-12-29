@@ -1227,7 +1227,6 @@ body .item-card {
   :root body .startup-panel.auth::before,:root 
   body .startup-panel.auth::after { display: none; }
   :root body .startup-auth-title { font-size: 1.35rem; }
-  :root body .startup-summary-card { order: 2; width: 100%; max-width: 440px; margin: 0 auto; padding: 10px; box-sizing: border-box; }
   :root body .startup-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   :root body .startup-summary-item { min-height: 0; padding: 9px 10px; }
   :root body #startup-social-actions .social-login-image-btn img { height: 44px; }

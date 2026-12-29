@@ -1559,6 +1559,12 @@
     }
 
     let hud = null, frame = null;
+    const hudSuspended = () => document.documentElement.hasAttribute('data-game-suspended');
+    w.addEventListener('project-idle:power', () => {
+        if (!hudSuspended()) return paintHud();
+        if (frame !== null) w.cancelAnimationFrame(frame);
+        frame = null;
+    });
     function paintCooldown(btn, remaining, total, fractions) {
         const ratio = remaining > 0 ? Math.min(1, remaining / total) : 0;
         const value = ratio.toFixed(3);
@@ -1583,7 +1589,7 @@
     }
 
     function paintHud() {
-        if (!hud || !hud.basic.isConnected || state.ownerRef !== liveOwner() || document.body.classList.contains('startup-active')) return;
+        if (!hud || !hud.basic.isConnected || hudSuspended() || state.ownerRef !== liveOwner() || document.body.classList.contains('startup-active')) return;
         const now = w.getCombatTime(), remaining = hud.main ? Math.max(0, state.mainCooldownUntil - now) : 0;
         if (hud.main) paintCooldown(hud.main, remaining, Math.max(1, state.mainCooldownTotalMs || remaining || 1), true);
         const owner = liveOwner();

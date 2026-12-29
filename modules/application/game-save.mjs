@@ -1,4 +1,5 @@
 import * as values from '../persistence/save-values.mjs';
+import { visibleRestMs } from '../common/rest-time.mjs';
 
 /** Orchestrates save/load, combat normalization and existing UI/cloud effects. No account credentials are stored here. */
 export class GameSave {
@@ -62,7 +63,7 @@ export class GameSave {
     getPlayedUntil() {
         const now = Date.now();
         if (typeof this.deps.backgroundCombatRuntime === 'undefined' || typeof this.deps.document === 'undefined') return now;
-        const still = this.deps.document.hidden || this.deps.backgroundCombatRuntime.appInactive;
+        const still = this.deps.document.hidden || this.deps.backgroundCombatRuntime.appInactive || this.deps.backgroundCombatRuntime.rest;
         const at = Math.floor(Number(this.deps.backgroundCombatRuntime.hiddenAtMs) || 0);
         return still && at > 0 ? Math.min(at, now) : now;
     }
@@ -72,8 +73,14 @@ export class GameSave {
  * the time the next launch settles from. playedUntil stays as loaded until the launch has read it (launchSettlementPending).
  * In an account slot the write is also marked pending (cleared by the commit that carries it, js/cloud-save-ui.js rememberCloudCommit). */
     touchSaveMeta() {
-        this.owner.game.saveMeta.lastModifiedAt = Date.now();
-        if (typeof this.deps.backgroundCombatRuntime === 'undefined' || !this.deps.backgroundCombatRuntime.launchSettlementPending) this.owner.game.saveMeta.playedUntil = this.getPlayedUntil();
+        const meta = this.owner.game.saveMeta, runtime = this.deps.backgroundCombatRuntime;
+        meta.lastModifiedAt = Date.now();
+        if (!runtime?.launchSettlementPending) {
+            meta.playedUntil = this.getPlayedUntil();
+            const ms = visibleRestMs(runtime?.rest, meta.playedUntil, meta.lastModifiedAt);
+            if (ms > 0) meta.visibleRestMs = ms;
+            else delete meta.visibleRestMs;
+        }
         if (this.slots.slot.kind === 'account') this.owner.game.saveMeta.cloudPending = true;
     }
 

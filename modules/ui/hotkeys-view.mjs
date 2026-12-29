@@ -1,5 +1,7 @@
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
 
+const inSettlement = event => event.target?.closest?.('.background-combat-progress-overlay, .background-combat-result-overlay');
+
 /** Owns screen state and subscriptions. Saves and domain rules are supplied by the application. */
 class HotkeysView {
     constructor(deps) {
@@ -85,7 +87,7 @@ class HotkeysView {
 
     routeTabToChat(event) {
         if (!this.active) return;
-        if (event.key !== 'Tab' || this.capturing || this.keepsOwnTab(event)) return;
+        if (event.key !== 'Tab' || this.capturing || inSettlement(event) || this.keepsOwnTab(event)) return;
         event.preventDefault();
         this.leaveField(event.target);
         const input = this.chatInput();
@@ -100,7 +102,7 @@ class HotkeysView {
     }
 
     onKeydown(event) {
-        if (!this.active) return;
+        if (!this.active || inSettlement(event)) return;
         if (!this.adoptOwner()) { this.refresh(); return; }
         if (this.capturing) { this.captureKey(event); return; }
         const direction = this.moveDirection(event.code);

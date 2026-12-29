@@ -45,6 +45,30 @@ export class GameStartup {
         return this.deps.i18n.applySaved(settings).catch(error => this.deps.console.warn('[i18n] Saved language could not be loaded; keeping the current language.', error));
     }
 
+    // A local blob is seekable even when the server doesn't support byte ranges.
+    async playStudioCue() {
+        const { document, game, window } = this.deps;
+        const cue = document.getElementById('owlpark-cue');
+        if (!cue || game.settings.uiSounds === false || game.settings.soundVolume === 0) return;
+        const response = await window.fetch('assets/audio/owlpark.mp3');
+        if (!response.ok) throw new Error('OwlPark audio HTTP ' + response.status);
+        await this.syncStudioCue(cue, await response.blob(), game.settings.soundVolume ?? 100);
+    }
+
+    async syncStudioCue(cue, clip, soundVolume) {
+        const { window } = this.deps;
+        if (!cue.isConnected || !cue.dataset.started) return;
+        const elapsed = () => (window.performance.now() - Number(cue.dataset.started)) / 1000;
+        if (elapsed() >= 1.7) return;
+        cue.volume = .44 * soundVolume / 100;
+        cue.src = window.URL.createObjectURL(clip);
+        cue.currentTime = elapsed();
+        await cue.play();
+        if (!cue.isConnected) return cue.pause();
+        const position = elapsed();
+        if (Math.abs(cue.currentTime - position) > .05) cue.currentTime = position;
+    }
+
     loadInitialSave() {
         this.firstPaintDone = true;
         this.deps.gameplayStarted = false;
@@ -52,6 +76,12 @@ export class GameStartup {
         this.deps.renderPatchNotes();
         this.deps.setLoadingOverlayState(false);
         const localSaveStatus = this.deps.loadGameAtBoot();
+        this.playStudioCue().catch(error => {
+            // No late replay if the browser denies autoplay or the intro has been skipped.
+            if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
+                this.deps.console.warn('[OwlPark] Could not play the intro sound.', error);
+            }
+        });
         this.deps.playerStallUi.settleSales(Date.now());
         this.foreground.announceAuction(this.deps.auctionHouse.tick(Date.now()).settled);
         if (localSaveStatus.writable === false) {
