@@ -9,7 +9,7 @@ export class ForegroundLoop {
     }
 
     foregroundCombatPaused() {
-        return this.deps.document.hidden || this.deps.backgroundCombatRuntime.appInactive || this.deps.backgroundCombatRuntime.processing
+        return this.deps.document.hidden || this.deps.backgroundCombatRuntime.appInactive || this.deps.backgroundCombatRuntime.rest?.waiting || this.deps.backgroundCombatRuntime.processing
             || this.deps.backgroundCombatRuntime.failed || this.deps.isForegroundGameplayPausedForBackground();
     }
 
@@ -78,9 +78,10 @@ export class ForegroundLoop {
     }
 
     settlePlayerStall() {
+        const away = this.deps.backgroundCombatRuntime;
+        if (this.deps.document.hidden || away.appInactive || away.snapshot || away.processing || away.failed) return;
         this.deps.playerStallUi.tickVisitors(Date.now());
-        if (this.deps.document.hidden || this.deps.backgroundCombatRuntime.appInactive || this.deps.backgroundCombatRuntime.snapshot
-            || this.deps.backgroundCombatRuntime.processing || this.deps.backgroundCombatRuntime.failed || Date.now() - this.deps.game.listings.lastAt < 15000) return;
+        if (Date.now() - this.deps.game.listings.lastAt < 15000) return;
         const store = this.deps.game.listings, sequence = store.offerSequence, offers = () => store.rows.filter(row => row.offer).length;
         const pending = offers();
         const paid = this.deps.playerStallUi.settleSales(Date.now());
@@ -111,6 +112,6 @@ export class ForegroundLoop {
     }
 
     notePageExit() {
-        if (!(this.deps.document.hidden && this.deps.backgroundCombatRuntime.hiddenAtMs)) this.deps.recordBackgroundCombatEntry(Date.now());
+        if (!this.deps.backgroundCombatRuntime.hiddenAtMs) this.deps.recordBackgroundCombatEntry(Date.now());
     }
 }

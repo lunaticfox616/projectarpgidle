@@ -1,8 +1,14 @@
 import { awayProgressLimits, calculateBackgroundProgressMs, getBackgroundCombatSignature, offlineCombatEligible } from '../domain/away-progress.mjs';
 import { AwayPauseGate } from './away-pause-gate.mjs';
 import { backgroundRewardSummary } from './away-rewards.mjs';
+import { visibleRestMs, savedRestMs } from '../common/rest-time.mjs';
 
 const MIN_REAL_MS=60*1000;
+
+function combatTime(elapsed, limits) {
+    const full = limits.visibleRestMs;
+    return full + calculateBackgroundProgressMs(elapsed - full, full ? 0 : MIN_REAL_MS, limits.efficiencyRate, limits.effectiveLimitMs);
+}
 
 /** One settlement owner. Replay produces a candidate; persistence commits it before result presentation. */
 export class AwaySettlement {
@@ -15,7 +21,7 @@ export class AwaySettlement {
     record(nowMs) {
         this.deps.window.playerGuideUi?.dismissReplay();
         const rt=this.runtime;
-        if (!this.active || rt.processing || rt.failed || !this.deps.gameplayStarted) return;
+        if (!this.active || rt.processing || rt.failed || rt.rest || !this.deps.gameplayStarted) return;
         rt.hiddenAtMs=Number.isFinite(nowMs) ? nowMs : Date.now();
         rt.signature=getBackgroundCombatSignature(this.owner.game);
         rt.snapshot=this.pause.eligible(this.owner.game) ? this.deps.cloneBackgroundCombatState(this.owner.game) : null;
@@ -30,6 +36,8 @@ export class AwaySettlement {
         rt.signature=getBackgroundCombatSignature(game);
         rt.snapshot=offlineCombatEligible(game) ? this.deps.cloneBackgroundCombatState(game) : null;
         rt.hiddenAtMs=rt.snapshot ? savedAt : 0;
+        const visibleMs = savedRestMs(game.saveMeta, now);
+        rt.rest = rt.snapshot && visibleMs ? { visibleMs, visibleSince: 0, waiting: false } : null;
         return !!rt.snapshot;
     }
 
@@ -46,8 +54,8 @@ export class AwaySettlement {
         this.deps.yieldTutorialCardToResult();
         this.owner.game=candidate;
         rt.processing=false;
-        const awaySince=rt.hiddenAtMs;
-        rt.hiddenAtMs=0;
+        const awaySince=rt.hiddenAtMs, rest=rt.rest;
+        rt.hiddenAtMs=0; rt.rest=null;
         try {
             this.deps.contentUnlockUi.announceSettledUnlocks(expectedGame);
             if (!this.deps.persistLocalSave({allowRecoveryWrite:this.deps.getLocalSaveStatus().status==='write-failed'})) throw new Error('방치 보상 저장에 실패했습니다. 이전 진행은 유지됩니다.');
@@ -56,7 +64,7 @@ export class AwaySettlement {
         } catch (error) {
             this.owner.game=expectedGame;
             this.owner.tutorials.sync(expectedGame);
-            rt.hiddenAtMs=awaySince;
+            rt.hiddenAtMs=awaySince; rt.rest=rest;
             throw error;
         }
         if (this.deps.document.hidden || rt.appInactive) this.record(Date.now());
@@ -64,11 +72,12 @@ export class AwaySettlement {
 
     begin(nowMs) {
         const rt=this.runtime;
-        if (!this.active || rt.processing || rt.appInactive || this.deps.document.hidden) return null;
+        if (!this.active || rt.processing || rt.rest?.waiting || rt.appInactive || this.deps.document.hidden) return null;
         const snapshot=rt.snapshot, original=this.owner.game, startedAtMs=rt.hiddenAtMs;
         const actualElapsedMs=Math.max(0,nowMs-startedAtMs), limits=awayProgressLimits(this.deps.getOfflineProgressConfig,snapshot || original);
-        const effectiveProgressMs=calculateBackgroundProgressMs(actualElapsedMs,MIN_REAL_MS,limits.efficiencyRate,limits.effectiveLimitMs);
-        if (!snapshot || effectiveProgressMs<=0) { rt.snapshot=null; rt.hiddenAtMs=0; return null; }
+        limits.visibleRestMs = visibleRestMs(rt.rest, startedAtMs, nowMs);
+        const effectiveProgressMs=combatTime(actualElapsedMs,limits);
+        if (!snapshot || effectiveProgressMs<=0) { rt.snapshot=null; rt.hiddenAtMs=0; rt.rest=null; return null; }
         rt.processing=true; rt.failed=false; rt.accelerationTier=0; rt.finishRequested=false;
         return {snapshot,original,startedAtMs,actualElapsedMs,limits,effectiveProgressMs,committed:false};
     }
@@ -76,11 +85,12 @@ export class AwaySettlement {
     simulate(run) {
         return this.deps.simulateBackgroundCombatChunked({
             elapsedMs:run.effectiveProgressMs,snapshot:run.snapshot,startNowMs:run.startedAtMs,project:true,
+            visibleRestMs:run.limits.visibleRestMs,
             isCancelled:()=>!this.active,
             isPaused:()=>this.deps.document.hidden || this.runtime.appInactive,
             getElapsedMs:()=>{
                 run.actualElapsedMs=Math.max(run.actualElapsedMs,Date.now()-run.startedAtMs);
-                return calculateBackgroundProgressMs(run.actualElapsedMs,MIN_REAL_MS,run.limits.efficiencyRate,run.limits.effectiveLimitMs);
+                return combatTime(run.actualElapsedMs,run.limits);
             },
             getControl:()=>({tier:this.runtime.accelerationTier,finish:this.runtime.finishRequested}),
             onProgress:(done,total,skipped,phase,projectedMs)=>this.view.updateBackgroundProgressOverlay(done,total,run.actualElapsedMs,skipped,{phase,projectedMs})
@@ -94,7 +104,7 @@ export class AwaySettlement {
         await this.deps.waitFrame();
         if (!this.active) return;
         this.view.showBackgroundCombatResult({actualElapsedMs:run.actualElapsedMs,effectiveProgressMs:result.processedMs,summary,
-            capped:run.actualElapsedMs>=run.limits.recognitionLimitMs,limits:run.limits,stopped:result.stopped,stopReason:result.stopReason,
+            capped:run.actualElapsedMs-run.limits.visibleRestMs>=run.limits.recognitionLimitMs,limits:run.limits,stopped:result.stopped,stopReason:result.stopReason,
             skippedMs:result.skippedMs,realMs:result.realMs,projectedMs:result.projectedMs,heldZone:result.heldZone,cutMs:result.cutMs});
         this.view.restoreBattlefieldBeforeBackgroundReplay();
     }
@@ -149,8 +159,39 @@ export class AwaySettlement {
 
     visibility() {
         if (!this.active || typeof this.deps.document==='undefined') return;
-        if (this.deps.document.hidden) this.record(Date.now());
-        else this.start(Date.now());
+        const now = Date.now(), rt = this.runtime, away = this.deps.document.hidden || rt.appInactive;
+        if (rt.rest?.waiting) {
+            this.trackRest(now, !away);
+            return;
+        }
+        if (!away) this.start(now);
+        else if (!rt.hiddenAtMs) this.record(now);
+    }
+
+    trackRest(now, visible) {
+        const rt = this.runtime;
+        rt.rest.visibleMs = visibleRestMs(rt.rest, rt.hiddenAtMs, now);
+        rt.rest.visibleSince = visible ? now : 0;
+    }
+
+    sleep(now) {
+        const rt = this.runtime;
+        if (rt.rest || rt.hiddenAtMs || rt.processing || rt.failed || rt.launchSettlementPending || !this.pause.eligible(this.owner.game)) return false;
+        this.record(now);
+        if (!rt.snapshot) { rt.hiddenAtMs = 0; return false; }
+        rt.rest = { waiting: true, visibleMs: 0, visibleSince: now };
+        return true;
+    }
+
+    wake(now) {
+        if (!this.runtime.rest?.waiting || this.deps.document.hidden || this.runtime.appInactive) return;
+        this.trackRest(now, false);
+        this.runtime.rest.waiting = false;
+        return this.start(now);
+    }
+
+    cancelRest() {
+        if (this.runtime.rest?.waiting) Object.assign(this.runtime,{ rest:null, snapshot:null, hiddenAtMs:0, signature:'' });
     }
 
     dispose() { this.active=false; this.deps.disposePaint(); this.view.dispose(); }

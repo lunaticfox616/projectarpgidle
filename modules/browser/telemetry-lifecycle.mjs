@@ -8,7 +8,8 @@ export function createTelemetryLifecycle(deps, rules, state) {
         ['project-idle:movement-started', event => rules.finishPlaytestAttempt('abandon', event.detail)],
         ['error', event => rules.captureClientError(event.error || event.message, event.filename)],
         ['unhandledrejection', event => rules.captureClientError(event.reason, 'unhandledrejection')],
-        ['project-idle:startup-visibility', rules.syncPlaytestFrameSampling]
+        ['project-idle:startup-visibility', rules.syncPlaytestFrameSampling],
+        ['project-idle:power', rules.syncPlaytestFrameSampling]
     ];
     const resetFrameClock = () => { state.lastFrameAt = 0; };
     return {

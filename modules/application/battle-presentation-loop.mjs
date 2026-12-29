@@ -21,7 +21,8 @@ export class BattlePresentationLoop {
     }
 
     schedule() {
-        if (!this.active || this.handle !== null || this.deps.startupOpen()) return;
+        if (!this.active || this.handle !== null || this.deps.startupOpen() || this.deps.document.hidden
+            || this.deps.background.appInactive || this.deps.background.rest?.waiting) return;
         this.handle = this.deps.requestFrame(this.tick);
     }
 

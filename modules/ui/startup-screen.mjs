@@ -155,6 +155,8 @@ class StartupScreen {
         if (!this.active) return;
         this.deps.setStartupRegistrationMode(false);
         let message = '시작 화면을 다시 열었습니다.';
+        const account = this.element('startup-account');
+        if (account) account.open = !!options.accountOnly;
         if (options.accountOnly) message = this.deps.cloudState.user
             ? '계정 화면을 열었습니다. 다른 계정을 쓰려면 "다른 계정 사용"을 눌러주세요.'
             : '계정 화면을 열었습니다. 로그인하거나 회원가입할 수 있습니다.';
@@ -163,7 +165,16 @@ class StartupScreen {
         this.deps.updateCloudSaveUI();
     }
 
+    accountPanel(signedIn) {
+        const account = this.element('startup-account');
+        if (account) {
+            if (account.hidden && !signedIn) account.open = true;
+            account.hidden = signedIn;
+        }
+    }
+
     accountControls(signedIn, busy) {
+        this.accountPanel(signedIn);
         this.element('startup-auth-form')?.classList.toggle('hidden', signedIn);
         for (const [id, shown] of [['startup-auth-actions', 'grid'], ['startup-social-login', '']]) {
             const element = this.element(id);

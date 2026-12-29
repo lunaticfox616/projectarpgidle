@@ -211,7 +211,13 @@ export function createFeedbackAudio(environment, inputs) {
             if (!inputs.permitted()) { core.updateMasterGain(); core.silence(); }
             else if (core.context) core.unlock();
         },
-        visibilityChanged() { core.updateMasterGain(); if (inputs.hidden()) core.silence(); },
+        visibilityChanged() {
+            if (!core.context) return;
+            core.updateMasterGain();
+            if (!inputs.hidden()) { core.unlock(); return; }
+            core.silence();
+            if (core.context.state === 'running') core.context.suspend().catch(error => core.failure('suspend failed',error));
+        },
         playInventory(kind, phase) {
             const spec = core.bank?.[kind];
             if (!spec || spec.enabled === false) return;

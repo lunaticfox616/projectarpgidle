@@ -51,6 +51,17 @@ test('a guest save opened after hours away settles the time away', async ({ page
     await expectAwayResult(page);
 });
 
+test('reopening credits visible sleep in full once and applies offline efficiency to the rest', async ({ page }) => {
+    await page.route('https://**', route => route.fulfill({ status: 204, body: '' }));
+    await openWithAwaySave(page, { prepare: "state.settings.mapCompleteAction = 'repeatZone'; state.saveMeta.visibleRestMs = 3600000;" });
+    await page.locator('#btn-startup-guest').click();
+    const result = await expectAwayResult(page);
+    await expect(result.locator('.fought')).toContainText('1시간 36분');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY)).saveMeta);
+    expect(saved.visibleRestMs).toBeUndefined();
+    expect(saved.playedUntil).toBeGreaterThan(Date.now() - 60000);
+});
+
 test('an account save opened after hours away settles the time away', async ({ page }) => {
     await page.route('**/cloud-save-config.js*', route => route.fulfill({ contentType: 'text/javascript',
         body: `window.CLOUD_SAVE_CONFIG = { enabled: true, supabaseUrl: '${CLOUD}', supabaseAnonKey: 'test-only' };` }));

@@ -13,7 +13,7 @@ export class GameRuntimeState {
             backgroundCombatRuntime: {
                 hiddenAtMs: 0, snapshot: null, signature: '', processing: false, failed: false,
                 accelerationTier: 0, finishRequested: false, offlineSettledSlots: [],
-                appInactive: false, launchSettlementPending: false
+                appInactive: false, launchSettlementPending: false, rest: null
             },
             mouseX: 0, mouseY: 0, pendingHeavyUiRefresh: false, crowdPauseActive: false,
             activeTutorial: null, activeTutorialStep: 0

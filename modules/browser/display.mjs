@@ -216,7 +216,7 @@ export function createDisplay(environment, inputs) {
         get factor() { return service.factor; },
         // Portrait controls use the same frames in either art mode. Keep the landscape camera independent.
         get mobileSplitBattle() { return !!inputs.mobileSplitBattle || !!service.portraitHudQuery?.matches; },
-        compactWorldMap: !!inputs.compactWorldMap,
+        compactWorldMap: !!inputs.compactWorldMap, mobileDevice: service.cadence.mobile,
         get battleHudAtSide() { return !!service.sideBattleHudQuery && service.sideBattleHudQuery.matches; },
         get inputIdleMs() { return service.cadence.inputIdleMs; },
         get battleFrameMs() { return service.cadence.battleFrameMs; },

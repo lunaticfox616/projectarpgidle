@@ -34,6 +34,7 @@ export class ApplicationEvents {
         this.bound.add('save');
         this.listen(this.deps.document, 'visibilitychange', () => {
             this.deps.handleBackgroundVisibilityChange();
+            this.syncActivity();
             if (this.deps.document.hidden) this.saveOnExit('visibilitychange');
         });
         for (const type of ['pagehide', 'beforeunload']) this.listen(this.deps.window, type, () => {
@@ -86,6 +87,7 @@ export class ApplicationEvents {
     boot(bootWhenTabMayRun, syncGameplayTimers) {
         if (!this.active || this.bound.has('boot')) return;
         this.bound.add('boot');
+        this.syncActivity = syncGameplayTimers;
         this.listen(this.deps.window, 'project-idle:startup-visibility', syncGameplayTimers);
         this.listen(this.deps.window, 'error', event => {
             if (event?.error) this.deps.reportFatalError('runtime', event.error);

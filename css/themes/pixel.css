@@ -154,7 +154,6 @@ body[data-ui-skin] :is(.ui-window-title, .tutorial-title, .deathlog-card .tutori
 /* 룬 태그: 판 전체가 갈무리14인 툴팁 안에서 14 글꼴을 12px로 그려 흐렸다. 12px은 갈무리11의 제 크기다. */
 :root body[data-ui-skin] .gem-tag { font-family: var(--font-pixel); }
 :root body[data-ui-skin] :is(.tab-content, .ui-window) small { font-size: 12px; }
-:root body[data-ui-skin] #startup-overlay .startup-summary-card { padding: 12px 14px; }
 :root body[data-ui-skin] #startup-overlay .startup-patch-note-link { border: 0; background: none; box-shadow: none; color: var(--px-gold); text-shadow: var(--px-text-edge); }
 :root body[data-ui-skin] #startup-overlay .startup-patch-note-link:hover { color: var(--px-gold-bright); text-decoration: underline; }
 /* 장비 세팅 칸: 도트 글꼴은 폭이 넓어 번호 배지를 빼고("세팅 1"에 이미 번호가 있다) 이름·상태를 한 줄씩 */
@@ -327,7 +326,7 @@ body[data-ui-skin] :is(.ui-window-title, .tutorial-title, .deathlog-card .tutori
 :root body[data-ui-skin] :is(#act-exploration-dialog, #tutorial-overlay, #death-overlay, #loop-hero-select-overlay, #loop-ready-overlay, #loop-decision-overlay, #reward-overlay, #patch-notes-overlay) button,
 :root body[data-ui-skin] .game-dialog-btn,
 :root body[data-ui-skin] .tutorial-action-card button,
-:root body[data-ui-skin] #startup-overlay :is(.startup-secondary, .startup-ghost, .startup-social-login > summary) {
+:root body[data-ui-skin] #startup-overlay :is(.startup-secondary, .startup-ghost, .startup-account:not([open]) > summary, .startup-social-login > summary) {
   border: 1px solid var(--px-ink);
   background: var(--px-board), var(--px-stone-control);
   box-shadow: var(--px-bevel);
@@ -343,7 +342,7 @@ body[data-ui-skin] :is(.ui-window-title, .tutorial-title, .deathlog-card .tutori
 :root body[data-ui-skin] :is(#act-exploration-dialog, #tutorial-overlay, #death-overlay, #loop-hero-select-overlay, #loop-ready-overlay, #loop-decision-overlay, #reward-overlay, #patch-notes-overlay) button:hover,
 :root body[data-ui-skin] .game-dialog-btn:hover:not(:disabled),
 :root body[data-ui-skin] #startup-overlay :is(.startup-secondary, .startup-ghost):hover:not(:disabled),
-:root body[data-ui-skin] #startup-overlay .startup-social-login > summary:hover {
+:root body[data-ui-skin] #startup-overlay :is(.startup-account:not([open]), .startup-social-login) > summary:hover {
   background: var(--px-board-hot), var(--px-stone-control);
   color: var(--px-gold-bright);
 }
@@ -402,28 +401,12 @@ body[data-ui-skin] :is(.ui-window-title, .tutorial-title, .deathlog-card .tutori
 /* 구글 로그인 버튼은 구글 표기 규정의 글꼴(Google Sans, css/startup.css)을 그대로 둔다. 카카오는 공식 그림 버튼. */
 :root body[data-ui-skin] #startup-overlay #btn-startup-google { font-family: 'Google Sans', sans-serif; }
 :root body[data-ui-skin] #startup-overlay .startup-policy-scroll .effective { color: var(--px-copy-muted); font-size: 12px; }
-/* 시작 화면의 로그인 판·저장 정보 */
-/* 로고와 로그인 판을 한 매듭 테 안에(2026-11-05: 로고 판과 로그인 판이 따로 있었다), 안내 판은 가벼운 테 */
-:root body[data-ui-skin] #startup-overlay .startup-entry {
-  padding: 10px 14px;
+/* 계정 입력을 열었을 때만 기존 로그인 판 장식을 쓴다. */
+:root body[data-ui-skin] #startup-overlay .startup-account[open] {
+  padding: 8px 12px 14px;
   border: var(--px-plate-border) solid transparent;
   border-image: var(--px-plate-frame);
-  border-radius: 0;
   background: var(--px-wood-dark), var(--px-stone);
-  background-clip: padding-box;
-  box-shadow: 6px 6px 0 rgba(0, 0, 0, .5);
-  image-rendering: pixelated;
-}
-:root body[data-ui-skin] #startup-overlay .startup-brand-wrap { padding: 10px 0 0; }
-@media (max-height: 600px) {
-  :root body[data-ui-skin] #startup-overlay .startup-brand-wrap { padding: 0; }
-}
-:root body[data-ui-skin] #startup-overlay .startup-panel.auth { padding: 12px 0 0; }
-:root body[data-ui-skin] #startup-overlay .startup-summary-card {
-  border: var(--px-light-border) solid transparent;
-  border-image: var(--px-light-frame);
-  border-radius: 0;
-  background: var(--px-panel);
   background-clip: padding-box;
   box-shadow: var(--px-drop);
   image-rendering: pixelated;

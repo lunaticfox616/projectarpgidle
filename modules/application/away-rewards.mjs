@@ -6,22 +6,11 @@ function rarityCounts(list) {
     return counts;
 }
 
-function uniqueNames(list) { return (Array.isArray(list) ? list : []).filter(item=>item && item.rarity==='unique').map(item=>item.name); }
-
-function inventoryGains(before, after) {
-    const first=rarityCounts(before.inventory), last=rarityCounts(after.inventory), rarityGains={};
-    for (const rarity of Object.keys(last)) {
-        const gain=last[rarity]-(first[rarity] || 0);
-        if (gain>0) rarityGains[rarity]=gain;
-    }
-    const previous=uniqueNames(before.inventory);
-    const names=uniqueNames(after.inventory).filter(name=>{
-        const index=previous.indexOf(name);
-        if (index<0) return true;
-        previous.splice(index,1); return false;
-    });
-    return {rarityGains,uniqueNames:names,
-        items:Math.max(0,(Array.isArray(after.inventory) ? after.inventory.length : 0)-(Array.isArray(before.inventory) ? before.inventory.length : 0))};
+// Count the same retained equipment that the player can inspect, including auto-equipped pieces.
+function inventoryGains(policy, before, after) {
+    const { retained, ...highlights } = policy.collectHighlights(before, after);
+    return { highlights, items: retained.length, rarityGains: rarityCounts(retained),
+        uniqueNames: retained.filter(item => item.rarity === 'unique').map(item => item.name) };
 }
 
 export function backgroundAtlasGains(memoryLeaves, beforeState, afterState) {
@@ -53,8 +42,8 @@ function combatGains(deps, before, after, metrics) {
 
 /** Build the result card's accounting from the same snapshots used by the replay; never apply rewards here. */
 export function backgroundRewardSummary(deps, before, after, metrics) {
-    return {storyHunts:metrics?.storyHunts,...combatGains(deps,before,after,metrics),...inventoryGains(before,after),
-        currencies:currencyGains(deps,before,after),highlights:deps.equipmentLootPolicy.collectHighlights(before,after),
+    return {storyHunts:metrics?.storyHunts,...combatGains(deps,before,after,metrics),...inventoryGains(deps.equipmentLootPolicy,before,after),
+        currencies:currencyGains(deps,before,after),
         masteryGains:typeof deps.weaponMastery==='object' && before && after ? deps.weaponMastery.gains(before,after) : [],
         knitting:deps.knitting.gainedBetween(before.knitting,after.knitting),atlas:backgroundAtlasGains(deps.memoryLeaves,before,after)};
 }

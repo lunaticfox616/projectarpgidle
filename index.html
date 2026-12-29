@@ -16,6 +16,8 @@
     <!-- 배포 묶음(웹·앱)을 만들 때 그 커밋의 시각으로 바뀐다(scripts/lib/game-build.js). 저장마다 남아, 더 새 판의 저장을 옛 판이 열지 않는다(js/save.js). -->
     <meta name="game-build" content="dev">
     <title>Rignin</title>
+    <link rel="preload" as="image" href="assets/ui/owlpark.svg" fetchpriority="high">
+    <link rel="preload" as="image" href="assets/background/title-worldtree-v1.webp" fetchpriority="high">
     <script>
     (() => {
         const html = document.documentElement;
@@ -67,9 +69,12 @@
         function paint() {
             frame = 0;
             var line = document.getElementById('startup-preload-size');
-            if (!line) return;
+            // Some webviews report no resource sizes even after a cache hit.
+            if (!line || !loaded) return;
             line.textContent = total ? mb(Math.min(loaded, total)) + ' / ' + mb(total) + ' MB' : mb(loaded) + ' MB';
             line.dataset.loaded = String(loaded);
+            var gauge = document.getElementById('startup-download');
+            if (gauge && total) { gauge.max = total; gauge.value = Math.min(loaded, total); gauge.hidden = false; }
         }
         function count(list) {
             list.getEntries().forEach(function (entry) {
@@ -113,8 +118,6 @@
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/polish-overrides.css">
 
-    <link rel="preload" as="image" href="assets/background/title-worldtree-v1.webp">
-
     <!-- 받는 동안의 덮개(html.app-preload)는 보통 js/main.js revealStartupScreen이 시작 화면을 그리고 글꼴이 오면 걷는다. 여기의 load는
          스크립트가 실패한 페이지를 위한 마지막 수단이다(load는 부팅이 시작한 모든 그림까지 기다린다, 2026-10-28). -->
     <script>
@@ -131,13 +134,62 @@
 </head>
 <body class="startup-active psd-skin">
 
+<dialog id="owlpark-intro" aria-label="OwlPark">
+    <audio id="owlpark-cue"></audio>
+    <button type="button" aria-label="건너뛰기" data-i18n-attr="aria-label">
+        <img src="assets/ui/owlpark.svg" alt="OwlPark" fetchpriority="high" draggable="false">
+    </button>
+</dialog>
+<script>
+// One pass per launch. The title, save and download monitor start independently underneath.
+(function showStudio() {
+    const intro = document.getElementById('owlpark-intro'), film = intro.querySelector('img');
+    if (document.hidden || !intro.showModal || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        intro.remove();
+        return;
+    }
+    const cue = intro.querySelector('audio');
+    let timer;
+    function finish() {
+        cue.pause();
+        if (cue.src) URL.revokeObjectURL(cue.src);
+        clearTimeout(timer);
+        document.removeEventListener('visibilitychange', finish);
+        if (intro.open) intro.close();
+        intro.remove();
+    }
+    function play() {
+        clearTimeout(timer);
+        if (!film.naturalWidth || !intro.open) return finish();
+        cue.dataset.started = String(performance.now());
+        timer = setTimeout(() => {
+            if (!intro.animate) return finish();
+            intro.animate([{opacity: 1}, {opacity: 0}], {duration: 160, easing: 'ease-out'}).onfinish = finish;
+        }, 3840);
+    }
+    intro.addEventListener('click', finish);
+    intro.addEventListener('cancel', finish);
+    document.addEventListener('visibilitychange', finish);
+    intro.showModal();
+    if (film.complete) play();
+    else {
+        timer = setTimeout(finish, 1600);
+        film.addEventListener('load', play, {once: true});
+        film.addEventListener('error', finish, {once: true});
+    }
+})();
+</script>
 
 <div id="item-tooltip-box"></div>
 <div id="canvas-tooltip"></div>
 <div id="info-tooltip"></div>
 <div id="startup-overlay" class="startup-overlay active">
-    <!-- 게임 파일을 받는 동안의 한 줄(html.app-preload인 동안만, css/document.css): 2026-10-28까지는 마지막 스크립트가 올 때까지 검은 화면이었다. -->
-    <div id="startup-preload" aria-hidden="true"><img src="assets/ui/pixel/rignin-logo-120.png" alt="" width="120" height="120"><p data-i18n>게임 파일을 받는 중…</p><p id="startup-preload-size" class="startup-preload-size"></p></div>
+    <div id="startup-preload" role="status">
+        <img src="assets/ui/pixel/rignin-logo-120.png" alt="RIGNIN" width="120" height="120">
+        <p data-i18n>게임 파일을 받는 중…</p>
+        <progress id="startup-download" hidden aria-hidden="true"></progress>
+        <p id="startup-preload-size" class="startup-preload-size"></p>
+    </div>
     <!-- 오른쪽 위(2026-11-04 사용자): 톱니는 설정 창, 음표는 배경음과 효과음을 함께 끄고 켠다(js/settings-ui.js). 아이콘은 11도트를 2배로 -->
     <div class="startup-corner-tools">
         <!-- 음표의 이름표(소리 끄기, 소리 켜기)는 js/settings-ui.js syncStartupSound가 _t로 쓴다 -->
@@ -145,82 +197,74 @@
         <button type="button" class="startup-tool" id="btn-startup-sound" aria-label="소리 끄기"><svg class="startup-tool-icon is-on" viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><rect class="m" x="4" y="1" width="7" height="1"/><rect class="m" x="4" y="2" width="7" height="1"/><rect class="m" x="4" y="3" width="1" height="1"/><rect class="m" x="10" y="3" width="1" height="1"/><rect class="m" x="4" y="4" width="1" height="1"/><rect class="m" x="10" y="4" width="1" height="1"/><rect class="m" x="4" y="5" width="1" height="1"/><rect class="m" x="10" y="5" width="1" height="1"/><rect class="m" x="2" y="6" width="3" height="1"/><rect class="m" x="8" y="6" width="3" height="1"/><rect class="m" x="1" y="7" width="4" height="1"/><rect class="m" x="7" y="7" width="4" height="1"/><rect class="m" x="1" y="8" width="4" height="1"/><rect class="m" x="7" y="8" width="4" height="1"/><rect class="m" x="2" y="9" width="2" height="1"/><rect class="m" x="8" y="9" width="2" height="1"/></svg><svg class="startup-tool-icon is-off" viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><rect class="x" x="0" y="0" width="2" height="1"/><rect class="x" x="1" y="1" width="2" height="1"/><rect class="m" x="4" y="1" width="7" height="1"/><rect class="x" x="2" y="2" width="2" height="1"/><rect class="m" x="5" y="2" width="6" height="1"/><rect class="x" x="3" y="3" width="2" height="1"/><rect class="m" x="10" y="3" width="1" height="1"/><rect class="x" x="4" y="4" width="2" height="1"/><rect class="m" x="10" y="4" width="1" height="1"/><rect class="x" x="5" y="5" width="2" height="1"/><rect class="m" x="10" y="5" width="1" height="1"/><rect class="m" x="2" y="6" width="3" height="1"/><rect class="x" x="6" y="6" width="2" height="1"/><rect class="m" x="9" y="6" width="2" height="1"/><rect class="m" x="1" y="7" width="4" height="1"/><rect class="x" x="7" y="7" width="2" height="1"/><rect class="m" x="10" y="7" width="1" height="1"/><rect class="m" x="1" y="8" width="4" height="1"/><rect class="x" x="8" y="8" width="2" height="1"/><rect class="m" x="2" y="9" width="2" height="1"/><rect class="x" x="9" y="9" width="2" height="1"/></svg></button>
     </div>
     <div class="startup-shell">
-        <div class="startup-panel hero">
-            <div class="startup-hero-grid">
-                <div class="startup-hero-copy">
-                    <div class="startup-summary-card">
-                        <div class="startup-summary-head">
-                            <div class="startup-summary-title" data-i18n>이 기기 저장</div>
-                            <button type="button" class="patch-notes-open-btn startup-patch-note-link" aria-label="패치노트, 최신 패치 2026년 10월 23일" onclick="openPatchNotes()" data-i18n data-i18n-attr="aria-label">패치노트 <span class="startup-latest-patch-date" aria-hidden="true">(2026.10.23)</span></button>
-                        </div>
-                        <div class="startup-summary-grid">
-                            <div class="startup-summary-item">
-                                <div class="startup-summary-value" id="startup-local-summary"></div>
-                            </div>
-                            <div class="startup-summary-item">
-                                <div class="startup-summary-label" data-i18n>마지막 저장</div>
-                                <div class="startup-summary-value" id="startup-local-time">없음</div>
-                            </div>
-                        </div>
-                        <p class="startup-summary-hint" hidden data-i18n>저장된 모험이 없습니다. 게스트로 바로 시작하거나, 로그인하면 여러 기기에서 이어서 할 수 있습니다.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- 로고와 로그인 판은 화면 가운데의 한 판이다(2026-11-05 사용자 "리그닌 로고와 로그인 가운데에 하나로 합쳐줘"). 대기 판도 이 안에서
-             로그인 판 자리에 선다. -->
-        <div class="startup-entry">
+        <div class="startup-menu">
             <div class="startup-brand-wrap">
                 <img class="startup-logo" src="assets/ui/pixel/rignin-logo-120.png" alt="RIGNIN" width="120" height="120" fetchpriority="high">
             </div>
+            <div class="startup-summary-card">
+                <div class="startup-summary-head">
+                    <div class="startup-summary-title" data-i18n>이 기기 저장</div>
+                </div>
+                <div class="startup-summary-grid">
+                    <div class="startup-summary-item">
+                        <div class="startup-summary-value" id="startup-local-summary"></div>
+                    </div>
+                    <div class="startup-summary-item">
+                        <div class="startup-summary-label" data-i18n>마지막 저장</div>
+                        <div class="startup-summary-value" id="startup-local-time">없음</div>
+                    </div>
+                </div>
+                <p class="startup-summary-hint" hidden></p>
+            </div>
             <div class="startup-panel auth">
-                <div class="startup-auth-head">
-                    <div>
-                        <div class="startup-auth-title" data-i18n>로그인</div>
-                    </div>
-                </div>
-                <div class="startup-form" id="startup-auth-form">
-                    <label class="startup-field-label" for="startup-email" data-i18n>이메일</label>
-                    <input type="email" id="startup-email" placeholder="이메일 주소" autocomplete="email" data-i18n-attr="placeholder">
-                    <label class="startup-field-label" for="startup-password" data-i18n>비밀번호</label>
-                    <input type="password" id="startup-password" placeholder="비밀번호" autocomplete="current-password" data-i18n-attr="placeholder">
-                    <div class="startup-legal-consent" id="startup-signup-consent" hidden>
-                        <div class="startup-policy-scroll" tabindex="0" aria-label="이용약관 및 개인정보 수집/이용 내용" data-i18n-attr="aria-label">
-                            <section data-legal-policy="terms"></section>
-                            <section data-legal-policy="privacy"></section>
-                        </div>
-                        <label><input type="checkbox" id="startup-terms-consent"> <span data-i18n>[필수] <a href="legal/terms.html" target="_blank" rel="noopener" data-i18n>이용약관</a>에 동의합니다.</span></label>
-                        <label><input type="checkbox" id="startup-privacy-consent"> <span data-i18n>[필수] <a href="legal/privacy.html" target="_blank" rel="noopener" data-i18n>개인정보 수집/이용</a>에 동의합니다.</span></label>
-                        <div data-i18n>회원가입을 완료하려면 동의가 필요하며, 만 14세 이상만 이용할 수 있습니다.</div>
-                        <button type="button" id="btn-startup-resend-confirmation" disabled class="startup-resend-confirmation" onclick="resendSignupConfirmation()" data-i18n>인증 메일을 못 받았다면 다시 받기</button>
-                    </div>
-                </div>
-                <!-- 시작 버튼은 부팅이 저장을 읽은 뒤에 켜진다(js/startup-screen-ui.js updateStartupScreenUI). 그 전에 누르면 빈 새 게임으로 들어갔다. -->
-                <div class="startup-actions-stack two" id="startup-auth-actions">
-                    <button id="btn-startup-login" disabled class="startup-primary" onclick="startupLogin()" data-i18n>로그인</button>
-                    <button id="btn-startup-signup" disabled class="startup-secondary" aria-controls="startup-signup-consent" aria-expanded="false" onclick="startupSignUp()" data-i18n>회원가입</button>
-                </div>
                 <div class="startup-actions-stack">
                     <button id="btn-startup-continue" disabled class="startup-primary" onclick="continueWithCloudSession()" style="display:none;" data-i18n>계정 저장으로 이어하기</button>
                     <button id="btn-startup-switch-account" disabled class="startup-ghost" onclick="prepareStartupAccountSwitch()" style="display:none;" data-i18n>다른 계정 사용</button>
-                    <button id="btn-startup-guest" disabled class="startup-ghost" onclick="startGuestMode()" data-i18n>게스트로 시작</button>
+                    <button id="btn-startup-guest" disabled class="startup-primary" onclick="startGuestMode()" data-i18n>게스트로 시작</button>
                     <div class="startup-local-save-warning" data-i18n>이 기기에만 저장되며, 지우면 복구되지 않습니다.</div>
                     <button id="btn-startup-back" disabled class="startup-ghost" onclick="returnFromStartupGate()" style="display:none;" data-i18n>게임으로 돌아가기</button>
                 </div>
-                <details class="startup-social-login" id="startup-social-login">
-                    <summary data-i18n>소셜 로그인</summary>
-                    <div class="startup-actions-stack social-login-stack" id="startup-social-actions">
-                        <button id="btn-startup-google" disabled class="social-login-image-btn" aria-label="Google 계정으로 로그인" onclick="loginWithGoogle()" data-i18n-attr="aria-label">
-                            <img src="assets/ui/login-google-mark.png" alt="" width="20" height="20">
-                            <span data-i18n>Google 계정으로 로그인</span>
-                        </button>
-                        <button id="btn-startup-kakao" disabled class="social-login-image-btn" onclick="loginWithKakao()">
-                            <img src="assets/ui/login-kakao.png" alt="카카오 계정으로 로그인" width="366" height="90" data-i18n-attr="alt">
-                        </button>
+                <details class="startup-account" id="startup-account">
+                    <summary data-i18n>로그인 / 회원가입</summary>
+                    <div class="startup-form" id="startup-auth-form">
+                        <label class="startup-field-label" for="startup-email" data-i18n>이메일</label>
+                        <input type="email" id="startup-email" placeholder="이메일 주소" autocomplete="email" data-i18n-attr="placeholder">
+                        <label class="startup-field-label" for="startup-password" data-i18n>비밀번호</label>
+                        <input type="password" id="startup-password" placeholder="비밀번호" autocomplete="current-password" data-i18n-attr="placeholder">
+                        <div class="startup-legal-consent" id="startup-signup-consent" hidden>
+                            <div class="startup-policy-scroll" tabindex="0" aria-label="이용약관 및 개인정보 수집/이용 내용" data-i18n-attr="aria-label">
+                                <section data-legal-policy="terms"></section>
+                                <section data-legal-policy="privacy"></section>
+                            </div>
+                            <label><input type="checkbox" id="startup-terms-consent"> <span data-i18n>[필수] <a href="legal/terms.html" target="_blank" rel="noopener" data-i18n>이용약관</a>에 동의합니다.</span></label>
+                            <label><input type="checkbox" id="startup-privacy-consent"> <span data-i18n>[필수] <a href="legal/privacy.html" target="_blank" rel="noopener" data-i18n>개인정보 수집/이용</a>에 동의합니다.</span></label>
+                            <div data-i18n>회원가입을 완료하려면 동의가 필요하며, 만 14세 이상만 이용할 수 있습니다.</div>
+                            <button type="button" id="btn-startup-resend-confirmation" disabled class="startup-resend-confirmation" onclick="resendSignupConfirmation()" data-i18n>인증 메일을 못 받았다면 다시 받기</button>
+                        </div>
                     </div>
+
+                    <div class="startup-actions-stack two" id="startup-auth-actions">
+                        <button id="btn-startup-login" disabled class="startup-primary" onclick="startupLogin()" data-i18n>로그인</button>
+                        <button id="btn-startup-signup" disabled class="startup-secondary" aria-controls="startup-signup-consent" aria-expanded="false" onclick="startupSignUp()" data-i18n>회원가입</button>
+                    </div>
+                    <details class="startup-social-login" id="startup-social-login">
+                        <summary data-i18n>소셜 로그인</summary>
+                        <div class="startup-actions-stack social-login-stack" id="startup-social-actions">
+                            <button id="btn-startup-google" disabled class="social-login-image-btn" aria-label="Google 계정으로 로그인" onclick="loginWithGoogle()" data-i18n-attr="aria-label">
+                                <img src="assets/ui/login-google-mark.png" alt="" width="20" height="20">
+                                <span data-i18n>Google 계정으로 로그인</span>
+                            </button>
+                            <button id="btn-startup-kakao" disabled class="social-login-image-btn" onclick="loginWithKakao()">
+                                <img src="assets/ui/login-kakao.png" alt="카카오 계정으로 로그인" width="366" height="90" data-i18n-attr="alt">
+                            </button>
+                        </div>
+                    </details>
                 </details>
                 <div class="startup-status" id="startup-status" role="status"></div>
-                <div class="startup-policy-links"><a href="legal/terms.html" target="_blank" rel="noopener" data-i18n>이용약관</a><span>/</span><a href="legal/privacy.html" target="_blank" rel="noopener" data-i18n>개인정보처리방침</a></div>
+                <div class="startup-footer">
+                    <button type="button" class="patch-notes-open-btn startup-patch-note-link" aria-label="패치노트, 최신 패치 2026년 10월 23일" onclick="openPatchNotes()" data-i18n data-i18n-attr="aria-label">패치노트 <span class="startup-latest-patch-date" aria-hidden="true">(2026.10.23)</span></button>
+                    <div class="startup-policy-links"><a href="legal/terms.html" target="_blank" rel="noopener" data-i18n>이용약관</a><span>/</span><a href="legal/privacy.html" target="_blank" rel="noopener" data-i18n>개인정보처리방침</a></div>
+                </div>
             </div>
             <!-- 다른 탭이 게임을 이어 받은 탭(js/game-tab-guard-ui.js). 로그인 판 자리에 대신 선다. -->
             <div class="startup-panel auth startup-standby" id="startup-standby" role="alert" hidden>
@@ -232,6 +276,13 @@
         </div>
     </div>
 </div>
+<dialog id="game-rest" aria-labelledby="game-rest-title">
+    <button type="button" id="game-rest-wake">
+        <img src="assets/ui/pixel/rignin-logo-120.png" alt="RIGNIN" width="120" height="120">
+        <strong id="game-rest-title" data-i18n>절전 모드</strong>
+        <span data-i18n>화면을 누르면 사냥 결과를 정산합니다.</span>
+    </button>
+</dialog>
 <div id="loading-overlay" class="loading-overlay">
     <div class="loading-card" role="dialog" aria-modal="true" aria-labelledby="loading-title">
         <div class="loading-sigil" aria-hidden="true">
@@ -1536,6 +1587,17 @@
                         <div class="cfg-row cfg-mobile-only">
                             <div class="cfg-row-text"><label for="chk-mobile-battle-pip" data-i18n>작은 전투 화면</label><small data-i18n>다른 메뉴를 보는 동안 구석에 띄웁니다</small></div>
                             <input type="checkbox" role="switch" class="cfg-switch" id="chk-mobile-battle-pip">
+                        </div>
+                        <div class="cfg-row">
+                            <div class="cfg-row-text"><label for="sel-auto-rest" data-i18n>자동 절전</label><small data-i18n>조작이 없으면 화면이 어두워집니다. 절전 중 100%, 앱을 떠나면 방치 효율을 적용합니다.</small></div>
+                            <select id="sel-auto-rest" class="cfg-select">
+                                <option value="device" data-i18n>모바일만 3분</option>
+                                <option value="off" data-i18n>끄기</option>
+                                <option value="1" data-i18n>1분</option>
+                                <option value="3" data-i18n>3분</option>
+                                <option value="5" data-i18n>5분</option>
+                                <option value="10" data-i18n>10분</option>
+                            </select>
                         </div>
                     </div>
                     <div class="cfg-block">

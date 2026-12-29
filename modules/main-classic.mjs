@@ -10,6 +10,8 @@ const deps = {
     applySeasonContentProgression: function appCallApplySeasonContentProgression(...args) { return applySeasonContentProgression(...args); },
     applyUiSkin: function appCallApplyUiSkin(...args) { return applyUiSkin(...args); },
     get backgroundCombatRuntime() { return backgroundCombatRuntime; },
+    get away() { return window.GameModules.awaySettlement; },
+    get presentation() { return window.GameModules.battlePresentation; },
     get bossMoves() { return bossMoves; },
     calculateReachableNodes: function appCallCalculateReachableNodes(...args) { return calculateReachableNodes(...args); },
     cancelAnimationFrame: function appCallCancelAnimationFrame(...args) { return cancelAnimationFrame(...args); },

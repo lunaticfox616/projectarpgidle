@@ -45,10 +45,5 @@ class LootMoments {
         const hunted = receipt.highlight && (this.policy.highlight(receipt.item, state)?.priority || 0) >= 3;
         return hunted ? higherMoment(tier, 'great') : tier;
     }
-    isNewUnique(item, state) {
-        if (!item || item.rarity !== 'unique') return false;
-        const key = this.deps.getUniqueCodexKeyByItem(item), entry = key && state.uniqueCodex ? state.uniqueCodex[key] : null;
-        return !!key && !(entry && entry.baseName);
-    }
 }
 export const createLootMoments = (tables, deps, policy) => new LootMoments(tables, deps, policy);

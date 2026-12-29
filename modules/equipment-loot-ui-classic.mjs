@@ -11,6 +11,7 @@ const equipmentLootUi = createEquipmentLootView({
     get equipmentLootPolicy() { return window.GameModules.equipmentLootPolicy; },
     get escapeHTML() { return escapeHTML; },
     get game() { return window.GameModules.state.game; },
+    get getEquipmentGridVisualAsset() { return getEquipmentGridVisualAsset; },
     get getItemDisplayName() { return getItemDisplayName; },
     get getItemSlotDisplayLabel() { return getItemSlotDisplayLabel; },
     get getRarityColor() { return getRarityColor; },

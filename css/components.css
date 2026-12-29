@@ -1603,7 +1603,10 @@ html, body { overflow: hidden; }
 .void-chameleon-choice span { color: var(--color-text-secondary); font-size: 12px; font-weight: 400; }
 @media(max-width:600px) { .void-chameleon-list { grid-template-columns: 1fr; } }
 @media(max-width:600px) { .void-craft-dialog { padding: 14px; } .void-craft-actions { grid-template-columns: 1fr; } .void-craft-dialog button { min-height: 44px; } } }        @layer overrides {
-        body.startup-active :is(#left-pane, #right-pane) *, body.startup-active :is(#left-pane, #right-pane) *::before, body.startup-active :is(#left-pane, #right-pane) *::after { animation-play-state: paused; }
+        :is(body.startup-active, html[data-game-suspended]) :is(#left-pane, #right-pane) *,
+        :is(body.startup-active, html[data-game-suspended]) :is(#left-pane, #right-pane) *::before,
+        :is(body.startup-active, html[data-game-suspended]) :is(#left-pane, #right-pane) *::after,
+        html[data-game-suspended] #startup-overlay .title-leaf { animation-play-state: paused; }
 
         @media (max-width: 1080px) {
             #left-pane-collapse-toggle, #left-pane-floating-toggle, #left-pane-expand-fab { display: none; }

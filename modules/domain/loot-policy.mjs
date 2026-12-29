@@ -1,3 +1,4 @@
+import { isSacredRelic } from '../data/sacred-relics.mjs';
 import { clampNumber } from '../common/numbers.mjs';
 const boolMap = (keys, raw, fallback) => Object.fromEntries(keys.map(key => [key, typeof (raw && raw[key]) === 'boolean' ? raw[key] : fallback[key] !== false]));
 const PICK_GROUPS = Object.freeze({
@@ -147,8 +148,22 @@ class EquipmentLootPolicy {
         const lines = this.targetLines(item, filter.scope), expanded = this.targetStats(lines);
         return filter.rules.filter(rule => this.ruleMet(rule, lines, expanded)).length >= filter.minMatches;
     }
+    isNewUnique(item, state) {
+        if (!item || item.rarity !== 'unique') return false;
+        const key = this.deps.getUniqueCodexKeyByItem(item), entry = key && state.uniqueCodex ? state.uniqueCodex[key] : null;
+        return !!key && !(entry && entry.baseName);
+    }
+    // Only the best newly retained piece gets the return animation. One-line bases
+    // roll exceptional fairly often, so require at least two independent rolls.
+    returnFind(item, before, info) {
+        if (isSacredRelic(item)) return 'relic';
+        if (info.targetUnique) return 'target';
+        if (item.exceptionalAllLines && item.baseStats?.length >= 2) return 'exceptional';
+        if (this.isNewUnique(item, before)) return 'first';
+        return '';
+    }
     highlight(item, targetGame) {
-        if (item.rarity === 'unique' && (targetGame.uniqueHuntTargets || []).includes(this.deps.getUniqueCodexKeyByItem(item))) return { reason: this.deps.translate('목표 고유 획득'), color: '#7fffd2', priority: 3 };
+        if (item.rarity === 'unique' && (targetGame.uniqueHuntTargets || []).includes(this.deps.getUniqueCodexKeyByItem(item))) return { targetUnique: true, reason: this.deps.translate('목표 고유 획득'), color: '#7fffd2', priority: 3 };
         if (this.matches(item, targetGame)) return { reason: this.deps.translate('목표 옵션 일치'), color: '#7fffd2', priority: 3 };
         if (item.rarity === 'unique') return { reason: this.deps.translate('고유 장비 획득'), color: '#ffbb69', priority: 2 };
         if (item.exceptionalBase) return { reason: this.deps.translate('특출 베이스 발견'), color: '#f3d779', priority: 1 };
@@ -158,24 +173,34 @@ class EquipmentLootPolicy {
     ownedItems(state) {
         const equipped = this.deps.getEquipmentLoadoutOwnedItems(state);
         const stash = state.offlineProgress || {};
-        return [...new Set(equipped.concat(stash.stash || [], stash.protectedOverflow || []))];
+        return [...new Set(equipped.concat(state.equipmentTemporaryStorage || [], stash.stash || [], stash.protectedOverflow || []))];
+    }
+    returnLocations(state) {
+        const locations = new Map();
+        const offline = state.offlineProgress || {};
+        const mark = (list, label) => list?.forEach(item => locations.set(item, label));
+        mark(offline.stash, this.deps.translate('방치 보관함'));
+        mark(offline.protectedOverflow, this.deps.translate('방치 보관함'));
+        mark(state.equipmentTemporaryStorage, this.deps.translate('임시 보관함'));
+        mark(Object.values(state.equipment || {}), this.deps.translate('자동 착용'));
+        return locations;
     }
     collectHighlights(before, after) {
-        const beforeIds = new Set(this.ownedItems(before).map(item => String(item.id)));
-        const seen = new Set();
-        const rows = [];
+        const seen = new Set(this.ownedItems(before).map(item => String(item.id)));
+        const rows = [], retained = [], locations = this.returnLocations(after);
+        const order = ['relic', 'target', 'exceptional', 'first', ''];
         for (const item of this.ownedItems(after)) {
             const id = String(item.id);
-            if (beforeIds.has(id) || seen.has(id)) continue;
+            if (seen.has(id)) continue;
             seen.add(id);
+            retained.push(item);
             const info = this.highlight(item, before);
             if (!info) continue;
-            const inStash = (after.offlineProgress?.stash || []).includes(item);
-            const worn = Object.values(after.equipment || {}).includes(item); // 빈 칸에 자동으로 입었다(검토 6차)
-            rows.push({ id: item.id, name: item.name, rarity: item.rarity, slot: item.slot, location: inStash ? '방치 보관함' : worn ? '자동 착용' : '장비창', ...info });
+            const find = this.returnFind(item, before, info);
+            rows.push({ id: item.id, name: item.name, rarity: item.rarity, slot: item.slot, location: locations.get(item) || this.deps.translate('장비창'), ...info, find });
         }
-        rows.sort((a, b) => b.priority - a.priority);
-        return { items: rows.slice(0, 5), total: rows.length };
+        rows.sort((a, b) => order.indexOf(a.find) - order.indexOf(b.find) || b.priority - a.priority);
+        return { items: rows.slice(0, 5), total: rows.length, retained };
     }
 }
 export const createEquipmentLootPolicy = (tables, deps) => new EquipmentLootPolicy(tables, deps);

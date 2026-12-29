@@ -1,17 +1,18 @@
 import { createFeedbackAudio } from './browser/feedback-audio.mjs';
+import { screenSleeping } from './browser/screen-activity.mjs';
 import { installFeedbackAudioControls } from './browser/feedback-audio-controls.mjs';
 
 // Dynamic state stays at the classic boundary: loading/replacing game must never leave a stale settings object.
 const permitted = () => typeof game !== 'undefined' && game.settings?.uiSounds !== false &&
-    game.settings?.soundVolume !== 0 && !document.hidden && !game.isBackgroundCalculation;
+    game.settings?.soundVolume !== 0 && !screenSleeping(document) && !game.isBackgroundCalculation;
 const audio = createFeedbackAudio({
     audioConstructor: () => window.AudioContext || window.webkitAudioContext,
     fetch: function requestFeedbackAudioFile(url) { return fetch(url); },
     performance: { now: () => performance.now() }, console
 }, {
-    permitted, hidden: () => document.hidden,
+    permitted, hidden: () => screenSleeping(document),
     masterLevel: () => .44 * (game.settings.soundVolume ?? 100) / 100,
-    bgmWanted: () => typeof game !== 'undefined' && game.settings?.bgm !== false && game.settings?.bgmVolume !== 0 && !document.hidden,
+    bgmWanted: () => typeof game !== 'undefined' && game.settings?.bgm !== false && game.settings?.bgmVolume !== 0 && !screenSleeping(document),
     gestureSeen: () => !navigator.userActivation || navigator.userActivation.hasBeenActive,
     muffleCutoff: () => typeof OCEAN_ZONE_ID !== 'undefined' && game.currentZoneId === OCEAN_ZONE_ID
         ? Math.max(650, 1700 - Math.max(0, Number(game.ocean && game.ocean.depthM) || 0) * 1.1) : 11500

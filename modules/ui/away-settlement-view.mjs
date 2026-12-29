@@ -30,23 +30,38 @@ export class AwaySettlementView {
         overlay = this.deps.document.createElement('div');
         overlay.id = 'background-combat-progress-overlay';
         overlay.className = 'background-combat-progress-overlay';
-        overlay.innerHTML = '<div class="background-combat-progress-card" role="dialog" aria-modal="true" aria-label="방치 정산"><h2 class="away-hunt-title"><span>방치 정산</span>' + this.huntFrame() + '</h2><div id="background-combat-progress-percent" aria-live="polite">계산 진행 0%</div><div class="background-combat-progress-track" role="progressbar" aria-label="방치 정산 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="background-combat-progress-bar-fill"></div></div><div id="background-combat-progress-duration"></div><div class="background-combat-speed-guide"></div><p id="background-combat-sacrifice">가속할 때마다 남은 전투 시간의 절반과 그 보상 기회를 포기합니다. 이미 계산한 보상은 유지됩니다.</p><p id="background-combat-skipped" aria-live="polite"></p><div class="background-combat-actions"><button type="button" id="background-combat-fast-button" onclick="requestFasterBackgroundCombat()">2배 가속, 남은 시간 ½</button><button type="button" id="background-combat-finish-button" onclick="requestFasterBackgroundCombat(true)">즉시 종료, 남은 시간 포기</button></div></div>';
-        this.deps.document.body.appendChild(overlay);
-        this.playHunt(overlay, 'hunt');
+        const title = this.deps._t('방치 정산');
+        overlay.innerHTML = `<div class="background-combat-progress-card" role="dialog" aria-modal="true" aria-label="${title}">
+            <h2 class="away-hunt-title"><span>${title}</span><span id="background-combat-progress-percent" aria-live="polite"></span></h2>
+            ${this.huntFrame()}
+            <div class="background-combat-progress-track" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="background-combat-progress-bar-fill"></div></div>
+            <div id="background-combat-progress-duration"></div><div class="background-combat-speed-guide"></div>
+            <p id="background-combat-skipped" aria-live="polite"></p>
+            <p id="background-combat-sacrifice">${this.deps._t('건너뛴 시간은 보상을 받지 못해요.')}</p>
+            <div class="background-combat-actions">
+                <button type="button" id="background-combat-fast-button" onclick="requestFasterBackgroundCombat()">${this.deps._t('{value}배 가속, 남은 시간 ½', {value:2})}</button>
+                <button type="button" id="background-combat-finish-button" onclick="requestFasterBackgroundCombat(true)">${this.deps._t('남은 시간 포기')}</button>
+            </div></div>`;
+        this.mountCard(overlay, 'hunt');
         return overlay;
     }
     /** 정산 창의 작은 사냥 장면(modules/ui/away-hunt-scene.mjs)이 서는 틀: 제목 줄이나 결과 머리의 구분선 위. */
     huntFrame() { return this.hunt ? '<span class="away-hunt-frame" aria-hidden="true"><canvas class="away-hunt-scene"></canvas></span>' : ''; }
-    playHunt(overlay, mode) {
+    mountCard(overlay, mode) {
+        this.deps.document.body.appendChild(overlay);
+        const panel = overlay.firstElementChild;
+        panel.tabIndex = -1;
+        panel.addEventListener('keydown', event => this.deps.selectionDialog.containFocus(event, panel));
+        panel.focus({ preventScroll: true });
         const canvas = overlay.querySelector('.away-hunt-scene');
-        if (canvas && !this.hunt.play(canvas, mode)) canvas.parentElement.remove();
+        if (canvas && (!canvas.parentElement.clientWidth || !this.hunt.play(canvas, mode))) canvas.parentElement.remove();
     }
     renderBackgroundSpeedControls(finish) {
         let button = typeof this.deps.document !== 'undefined' ? this.deps.document.getElementById('background-combat-fast-button') : null;
         if (!button) return;
         button.disabled = finish || this.deps.backgroundCombatRuntime.accelerationTier >= 4;
         button.textContent = finish ? this.deps._t('계산한 보상 저장 중…') : this.deps.backgroundCombatRuntime.accelerationTier >= 4
-            ? '16배 가속 적용됨' : this.deps._t('{value}배 가속, 남은 시간 ½', { value: 2 ** (this.deps.backgroundCombatRuntime.accelerationTier + 1) });
+            ? this.deps._t('16배 가속 적용됨') : this.deps._t('{value}배 가속, 남은 시간 ½', { value: 2 ** (this.deps.backgroundCombatRuntime.accelerationTier + 1) });
         const stop = this.deps.document.getElementById('background-combat-finish-button');
         if (stop) stop.disabled = finish;
     }
@@ -89,12 +104,14 @@ export class AwaySettlementView {
             max: this.formatBackgroundDuration(calculated) + ' / ' + this.formatBackgroundDuration(targetMs)
         });
         if (guide) {
-            let limits = this.limits(this.deps.game);
-            guide.textContent = this.deps._t('진행 한도 {recognitionHours}시간, 효율 {round}%', { recognitionHours: limits.recognitionHours, round: Math.round(limits.efficiencyRate * 100) });
+            const limits = this.limits(this.deps.game), full = this.deps.backgroundCombatRuntime.rest?.visibleMs;
+            guide.textContent = full
+                ? this.restFormula(limits, actualElapsedMs, full, ' / ')
+                : this.deps._t('진행 한도 {recognitionHours}시간, 효율 {round}%', { recognitionHours: limits.recognitionHours, round: Math.round(limits.efficiencyRate * 100) });
         }
     }
     backgroundProgressPhaseText(phase) {
-        return phase === 'measure' ? ' (전투 속도 재는 중)' : '';
+        return phase === 'measure' ? ' ' + this.deps._t('(전투 속도 재는 중)') : '';
     }
     hideBackgroundProgressOverlay() {
         let overlay = typeof this.deps.document !== 'undefined' ? this.deps.document.getElementById('background-combat-progress-overlay') : null;
@@ -127,25 +144,59 @@ export class AwaySettlementView {
         overlay.className = 'background-combat-result-overlay';
         const summary = result.summary || {};
         const limits = result.limits || this.limits(this.deps.game);
-        const body = this.renderBackgroundStoryLine() + this.renderBackgroundResultTiles(summary) + this.renderBackgroundResultLoot(summary) + this.renderBackgroundResultAtlas(summary.atlas) + this.deps.knittingUi.offlineHtml(summary.knitting)
-            + this.renderBackgroundResultCurrencies(summary.currencies) + this.renderBackgroundResultGrowth(summary) + this.renderBackgroundResultNotes(result, summary, limits);
+        const body = this.renderBackgroundResultTiles(summary) + this.renderBackgroundResultLoot(summary)
+            + this.renderBackgroundStoryLine() + this.renderBackgroundResultCurrencies(summary.currencies)
+            + this.renderBackgroundResultAtlas(summary.atlas) + this.deps.knittingUi.offlineHtml(summary.knitting)
+            + this.renderBackgroundResultGrowth(summary) + this.renderBackgroundResultNotes(result, summary, limits);
         const close = "hideItemTooltip();document.getElementById('background-combat-result-overlay').remove()";
         overlay.innerHTML = `<div class="background-combat-result-card" role="dialog" aria-modal="true" aria-labelledby="background-result-title">${this.renderBackgroundResultHeader(result, limits)}`
-            + `<div class="background-result-body">${highlightStrip(this.deps.game.sessionHighlights,this.deps,true)}${body}</div><footer><button type="button" onclick="${close};switchTab('tab-items', {keepWindowOpen:true})">${this.deps._t('장비 확인')}</button>`
+            + `<div class="background-result-body">${body}</div><footer><button type="button" onclick="${close};switchTab('tab-items', {keepWindowOpen:true})">${this.deps._t('장비 확인')}</button>`
             + `<button type="button" class="background-result-continue" onclick="${close}">${this.deps._t('계속하기')}</button></footer></div>`;
-        this.deps.document.body.appendChild(overlay);
-        this.playHunt(overlay, 'cheer');
-        const seen=new Set(this.deps.game.sessionHighlights);
-        overlay.querySelector('footer').addEventListener('click',()=>{
-            this.deps.game.sessionHighlights=this.deps.game.sessionHighlights.filter(row=>!seen.has(row));
-        },{once:true});
+        this.mountCard(overlay, 'cheer');
+        this.unveilFind(overlay);
+        const owner = this.deps.game, seen = new Set(owner.sessionHighlights);
+        overlay.addEventListener('click', event => {
+            if (event.target.closest('footer button, .background-result-story button')) {
+                owner.sessionHighlights = owner.sessionHighlights.filter(row => !seen.has(row));
+            }
+        }, true);
+    }
+
+    unveilFind(overlay) {
+        const lead = overlay.querySelector('[data-find]');
+        if (!lead || lead.dataset.find === 'first' || this.deps.uiDisplay.reducedEffects()) return;
+        const win = this.deps.window;
+        if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        lead.classList.add('is-unveiling');
+        const finish = () => {
+            if (!lead.classList.contains('is-unveiling')) return;
+            lead.classList.remove('is-unveiling');
+            if (!lead.isConnected || this.deps.document.hidden) return;
+            lead.classList.add('is-unveiled');
+            this.deps.playLootDropSound(true, lead.dataset.find !== 'exceptional');
+        };
+        lead.addEventListener('focusin', finish, {once:true});
+        lead.addEventListener('click', finish, {once:true, capture:true});
+        win.setTimeout(finish, lead.dataset.find === 'relic' ? 620 : 440);
+    }
+    restFormula(limits, elapsed, visible, separator) {
+        const full = this.deps._t('절전 {time} × 100%', { time: this.formatBackgroundDuration(visible) });
+        const hidden = elapsed - visible;
+        if (hidden < 1000) return full;
+        return full + separator + this.deps._t('방치 {time} × {rate}%', {
+            time: this.formatBackgroundDuration(Math.min(hidden, limits.recognitionLimitMs)), rate: Math.round(limits.efficiencyRate * 100)
+        });
     }
     renderBackgroundResultHeader(result, limits) {
-        const away = this.formatBackgroundResultTime(result.actualElapsedMs);
-        const fought = this.formatBackgroundResultTime(result.effectiveProgressMs);
+        const cheer = !result.summary?.highlights?.items?.[0]?.find && this.deps.window.matchMedia('(min-width: 640px) and (min-height: 580px)').matches;
+        const format = limits.visibleRestMs ? this.formatBackgroundDuration : this.formatBackgroundResultTime;
+        const away = format(result.actualElapsedMs);
+        const fought = format(result.effectiveProgressMs);
+        const formula = limits.visibleRestMs ? this.restFormula(limits, result.actualElapsedMs, limits.visibleRestMs, ' / ')
+            : this.deps._t('효율 {round}%, 한도 {recognitionHours}시간.', { round: Math.round(limits.efficiencyRate * 100), recognitionHours: limits.recognitionHours });
         return `<header><h2 id="background-result-title">${this.deps._t('정산 결과')}</h2><p class="background-result-times"><span>${this.deps._t('자리 비움')} <strong>${away}</strong></span>`
             + `<span class="background-result-arrow" aria-hidden="true">→</span><span class="fought">${this.deps._t('전투 진행')} <strong>${fought}</strong></span></p>`
-            + `<p class="background-result-formula">${this.deps._t('효율 {round}%, 한도 {recognitionHours}시간.', { round: Math.round(limits.efficiencyRate * 100), recognitionHours: limits.recognitionHours })}</p>${this.huntFrame()}</header>`;
+            + `<p class="background-result-formula">${formula}</p>${cheer ? this.huntFrame() : ''}</header>`;
     }
     formatBackgroundResultTime(ms) {
         const value = Math.max(0, Number(ms) || 0);
@@ -172,17 +223,17 @@ export class AwaySettlementView {
         const gains = summary.rarityGains || {};
         const chips = ['unique', 'rare', 'magic', 'normal'].filter(rarity => gains[rarity] > 0)
             .map(rarity => `<span class="background-result-chip" style="--chip-tone:${this.deps.getRarityColor(rarity)}">${this.deps._t(this.deps.ITEM_RARITY_LABELS[rarity])} <b>${gains[rarity]}</b></span>`);
-        const row = chips.length ? `<div class="background-result-chips">${chips.join('')}</div>` : '';
+        const row = chips.length ? `<div class="background-result-chips background-result-rarities">${chips.join('')}</div>` : '';
         return row + this.deps.equipmentLootUi.renderHighlights(summary.highlights);
     }
     renderBackgroundResultAtlas(atlas) {
         if (!atlas) return '';
         const chips = [];
-        if (atlas.maps) chips.push(`<span class="background-result-chip">지도 <b>${this.deps.formatNumberKR(atlas.maps)}판</b></span>`);
-        if (atlas.treasure) chips.push(`<span class="background-result-chip major">보물 무리 <b>${this.deps.formatNumberKR(atlas.treasure)}</b></span>`);
-        if (atlas.golden) chips.push(`<span class="background-result-chip jackpot">황금 보물 <b>${this.deps.formatNumberKR(atlas.golden)}</b></span>`);
-        if (atlas.leaves) chips.push(`<span class="background-result-chip leaf">${this.deps.renderPixelIcon('leaf', 'background-result-leaf')}기억의 잎 <b>+${this.deps.formatNumberKR(atlas.leaves)}</b></span>`);
-        (atlas.newLeaves || []).forEach(name => chips.push(`<span class="background-result-chip leaf new"><em>새 잎</em>${this.deps.escapeHTML(name)}</span>`));
+        if (atlas.maps) chips.push(`<span class="background-result-chip">${this.deps._t('지도')} <b>${this.deps._t('{n}판', { n: this.deps.formatNumberKR(atlas.maps) })}</b></span>`);
+        if (atlas.treasure) chips.push(`<span class="background-result-chip major">${this.deps._t('보물 무리')} <b>${this.deps.formatNumberKR(atlas.treasure)}</b></span>`);
+        if (atlas.golden) chips.push(`<span class="background-result-chip jackpot">${this.deps._t('황금 보물')} <b>${this.deps.formatNumberKR(atlas.golden)}</b></span>`);
+        if (atlas.leaves) chips.push(`<span class="background-result-chip leaf">${this.deps.renderPixelIcon('leaf', 'background-result-leaf')}${this.deps._t('기억의 잎')} <b>+${this.deps.formatNumberKR(atlas.leaves)}</b></span>`);
+        (atlas.newLeaves || []).forEach(name => chips.push(`<span class="background-result-chip leaf new"><em>${this.deps._t('새 잎')}</em>${this.deps.escapeHTML(name)}</span>`));
         return `<section class="background-result-section"><h3>${this.deps._t('아틀라스')}</h3><div class="background-result-chips">${chips.join('')}</div></section>`;
     }
     renderBackgroundResultCurrencies(currencies) {
@@ -190,7 +241,10 @@ export class AwaySettlementView {
         if (!rows.length) return '';
         const rank = entry => this.deps.lootMoments.rank(this.deps.lootMoments.ofCurrency(entry.key));
         const coins = rows.slice().sort((a, b) => rank(b) - rank(a)).map(this.renderBackgroundResultCoin);
-        return `<section class="background-result-section"><h3>${this.deps._t('재화')}</h3><div class="background-result-wallet">${coins.join('')}</div></section>`;
+        const wallet = list => `<div class="background-result-wallet">${list.join('')}</div>`;
+        const extra = coins.length - 4;
+        const more = extra > 0 ? `<details><summary>${this.deps._t('재화 {n}종 더 보기', { n: extra })}</summary>${wallet(coins.slice(4))}</details>` : '';
+        return `<section class="background-result-section"><h3>${this.deps._t('재화')}</h3>${wallet(coins.slice(0, 4))}${more}</section>`;
     }
     renderBackgroundResultCoin(entry) {
         const moment = this.deps.lootMoments.ofCurrency(entry.key);
@@ -210,11 +264,18 @@ export class AwaySettlementView {
             ['bad', this.formatBackgroundSkippedReward(result.skippedMs - (result.cutMs || 0))],
             ...this.formatBackgroundRealLimits(result),
             ['warn', this.backgroundNoExpReason(summary)],
-            ['warn', result.stopped ? '사냥이 멈추거나 선택 창이 열려 여기까지만 진행했습니다.' : ''],
+            ['warn', result.stopped ? this.deps._t('사냥이 멈추거나 선택 창이 열려 여기까지만 진행했습니다.') : ''],
             ['warn', result.capped ? this.deps._t('방치 한도 {recognitionHours}시간을 다 채웠습니다.', { recognitionHours: limits.recognitionHours }) : ''],
             ['info', this.formatBackgroundProjection(result)]
         ].filter(([, text]) => text);
-        // Each note leads with the tone's pixel icon (lost reward: a crack, a limit reached: an hourglass, how it was computed: an eye).
+        const names = new Set(summary.highlights?.items.map(row => row.name));
+        const other = this.deps.game.sessionHighlights.filter(row => !names.has(row.name));
+        const alerts = this.noteList(notes.filter(([tone]) => tone !== 'info'));
+        const info = this.noteList(notes.filter(([tone]) => tone === 'info'));
+        const details = info ? `<details><summary>${this.deps._t('정산 방식')}</summary>${info}</details>` : '';
+        return alerts + highlightStrip(other, this.deps, true) + details;
+    }
+    noteList(notes) {
         const icon = tone => this.deps.renderPixelIcon({ bad: 'crack', warn: 'hourglass' }[tone] || 'eye', 'background-result-note-icon');
         return notes.length ? `<ul class="background-result-notes">${notes.map(([tone, text]) => `<li class="${tone}">${icon(tone)}<span>${text}</span></li>`).join('')}</ul>` : '';
     }
@@ -224,7 +285,7 @@ export class AwaySettlementView {
         const rate = this.deps.levelProgression.rewardMultiplier(zone, { level: this.deps.levelProgression.areaLevel(zone) }, this.deps.game.level, 'experience');
         if (rate >= 0.5) return '';
         const pct = Math.round(rate * 100);
-        return `레벨 차이로 이 지역 경험치가 ${pct > 0 ? this.deps._t('{pct}%로 줄었습니다', { pct }) : this.deps._t('거의 없습니다')}.`;
+        return pct > 0 ? this.deps._t('레벨 차이로 경험치가 {pct}%로 줄었습니다.', { pct }) : this.deps._t('레벨 차이로 얻는 경험치가 거의 없습니다.');
     }
     renderBackgroundStoryLine() {
         const scenes = typeof this.deps.storyJournalUi === 'object' ? this.deps.storyJournalUi.foldPassedScenes() : [];

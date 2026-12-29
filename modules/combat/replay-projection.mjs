@@ -402,8 +402,9 @@ export class ReplayProjection {
     // ------------------------------------------------------------------ settlement entry points (js/combat-replay.js)
     /** The settlement path (js/ui.js) projects; the diagnostic simulateBackgroundCombat stays fully real. The map running when
      * the player left is never measured: it may be a boss about to fall. */
-    attachReplayProjection(replay) {
+    attachReplayProjection(replay, visibleRestMs = 0) {
         replay.projection = { run: this.measuredRun(replay.game), open: null, closed: [], cache: new Map(),
+            visibleRestMs: Math.min(visibleRestMs, replay.elapsedMs),
             active: null, fresh: false, projectedMs: 0, lastProjectionMs: 0, sinceMeasureMs: 0, steady: 0, held: false, cutMs: 0 };
         return replay;
     }
@@ -413,12 +414,15 @@ export class ReplayProjection {
      * real for a continuous realCapMs (a zone type it does not model, a map that never ends) stops there and the result says so. */
     limitLongRealCombat(replay) {
         const log = replay.projection, realMs = replay.processedMs - log.projectedMs, settings = replay.game.settings;
+        // Foreground sleep earns full time even on maps that cannot be projected. Only
+        // the remaining offline portion may trigger the automatic hold or cutoff.
+        if (replay.processedMs < log.visibleRestMs + this.deps.rules.realHoldMs) return;
         if (realMs >= this.deps.rules.realHoldMs && !log.held && !['repeatZone', 'stop'].includes(settings.mapCompleteAction) && this.isHoldUseful(replay.game)) {
             settings.mapCompleteAction = 'repeatZone';
             log.held = true;
         }
         // 해금 사건이나 재측정으로 간헐적으로 돌아온 실제 전투는 이전 표본 시간과 누적해서 자르지 않는다.
-        if (replay.processedMs - log.lastProjectionMs < this.deps.rules.realCapMs) return;
+        if (replay.processedMs - Math.max(log.lastProjectionMs, log.visibleRestMs) < this.deps.rules.realCapMs) return;
         log.cutMs += replay.elapsedMs - replay.processedMs;
         replay.skippedMs += replay.elapsedMs - replay.processedMs;
         replay.elapsedMs = replay.processedMs;

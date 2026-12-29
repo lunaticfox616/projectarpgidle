@@ -11,7 +11,7 @@
         z-index: 2147483000;
         display: block;
         visibility: visible;
-        background: #05080e;
+        background: linear-gradient(rgba(4,3,2,.48),rgba(4,3,2,.86)), #05080e url('../assets/background/title-worldtree-v1.webp') center / cover no-repeat;
     }
     /* 게임 파일을 받는 동안의 로고와 한 줄(index.html #startup-preload): 스크립트가 다 오기 전까지만 보이고, 그 뒤에는 자리를 차지하지 않는다.
        받는 동안 화면 배율(html zoom, js/ui-display.js)이 두 번 바뀌어 글자와 로고가 커졌다 작아졌다(2026-11-05 사용자 "폰트가 3번씩 변하는데"):
@@ -34,13 +34,17 @@
         text-align: center;
         zoom: calc(var(--preload-zoom, 1) / var(--scale-display-factor, 1));
     }
-    #startup-preload img { image-rendering: pixelated; }
+    #startup-preload img { image-rendering: pixelated; width: min(240px,50vw,42vh); height: auto; }
+    #startup-download { appearance: none; width: min(260px,64vw); height: 6px; border: 1px solid var(--entry-line); background: #05080e; }
+    #startup-download::-webkit-progress-bar { background: #05080e; }
+    #startup-download::-webkit-progress-value { background: var(--entry-gold); }
+    #startup-download::-moz-progress-bar { background: var(--entry-gold); }
     #startup-preload p { margin: 0; }
     /* 받은 용량(index.html watchBootBytes): 숫자 폭이 같아 줄이 흔들리지 않는다 */
     #startup-preload .startup-preload-size { min-height: 1.5em; margin-top: -8px; opacity: .75; font-variant-numeric: tabular-nums; }
 }
 @layer overrides {
-    html.app-preload body > :not(#startup-overlay) { visibility: hidden; }
+    html.app-preload body > :not(#startup-overlay, #owlpark-intro) { visibility: hidden; }
     :focus-visible {
         /* 키보드 초점의 네모난 테두리는 그리지 않는다(2026-10-25 사용자 "TAB 키 누르면 네모나게 표시되는 것 없애줘", Tab은 채팅 입력으로만:
            js/hotkeys-ui.js routeTabToChat). !important: 창마다 :focus-visible에 테두리를 준 규칙(여러 층, 더 높은 선택자)을 모두 이긴다. */
