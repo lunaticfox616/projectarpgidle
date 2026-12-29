@@ -39,6 +39,11 @@ jobs:
         run: npm ci --ignore-scripts
       - name: 의존성 보안 권고 확인
         run: npm audit --audit-level=high
+      - name: Android 변경 파일 적용 및 복구 검사
+        run: |
+          src=android/app/src/main/java/com/rignin/game
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/ota" "$src/DeltaStore.java" "$src/MobileRelease.java" android/checks/DeltaStoreCheck.java
+          java -cp "$RUNNER_TEMP/ota" com.rignin.game.DeltaStoreCheck
       - name: 스모크 검사 실행
         run: npm test
       - name: CSS 구조, db 거울, 배포 빌드 검증

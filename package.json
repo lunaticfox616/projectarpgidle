@@ -27,7 +27,7 @@
     "passive:together": "node scripts/passive-together.js",
     "vfx:edit": "node scripts/skill-vfx-editor-server.js",
     "story:edit": "node scripts/story-line-editor-server.js",
-    "build:mobile": "node scripts/build-mobile-web.js",
+    "build:mobile": "npm run build && node scripts/build-mobile-web.js",
     "android:sync": "npm run build:mobile && cap sync android"
   },
   "engines": {
