@@ -65,6 +65,11 @@ jobs:
             if (!image.equals(fs.readFileSync('_private-assets/' + file))) throw new Error('이펙트 불일치 ' + file);
           }
           NODE
+      - name: Android 변경 목록 생성 및 서명
+        if: github.ref == 'refs/heads/main'
+        env:
+          ANDROID_OTA_SIGNING_KEY_V1: ${{ secrets.ANDROID_OTA_SIGNING_KEY_V1 }}
+        run: node scripts/build-mobile-web.js --publish
       - uses: actions/configure-pages@v5
       # 배포 묶음 파일은 하루만 보관한다.
       - uses: actions/upload-pages-artifact@v3

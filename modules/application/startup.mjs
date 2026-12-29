@@ -136,17 +136,27 @@ export class GameStartup {
         this.events.token();
         this.deps.window.runStartupSmokeChecks = () => runStartupDiagnostics(this.deps);
         this.events.touchTooltips();
-        this.renderAndStart();
+        const rendered = this.renderAndStart();
         this.ready = true;
+        // The native shell keeps the last good files until the new game reaches its first render.
+        const updates = this.deps.window.Capacitor?.Plugins?.RigninUpdate;
+        if (updates && rendered) {
+            this.revealPromise.then(() => this.events.active && updates.ready())
+                .catch(error => this.deps.console.warn('[Android] Update acknowledgement failed', error));
+        }
     }
 
     renderAndStart() {
+        let rendered = true;
         try {
             this.deps.updateStaticUI();
         } catch (error) {
             this.deps.console.error('initial updateStaticUI failed:', error);
             this.deps.game = this.deps.mergeDefaults(this.deps.game || {});
-            try { this.deps.updateStaticUI(); } catch (retryError) { this.deps.console.error('retry updateStaticUI failed:', retryError); }
+            try { this.deps.updateStaticUI(); } catch (retryError) {
+                rendered = false;
+                this.deps.console.error('retry updateStaticUI failed:', retryError);
+            }
         }
         try {
             this.deps.updateMobileBattlePipVisibility();
@@ -154,11 +164,13 @@ export class GameStartup {
             this.deps.updateMobileBattlePipVisibility();
             this.deps.renderMobileBattlePipFrame();
         } catch (error) {
+            rendered = false;
             this.deps.console.error('initial battlefield render failed:', error);
         } finally {
             this.timers.sync();
             this.deps.scheduleGameLoop();
         }
+        return rendered;
     }
 
     bootGame() {

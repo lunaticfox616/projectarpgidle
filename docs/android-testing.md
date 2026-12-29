@@ -1,12 +1,44 @@
 # Android 시험판
 
-## 현재 소스와 빌드 (2026-10-06, main `4fd7c494` 대조)
+## 변경 파일 자동 업데이트 (versionCode 8부터)
 
-`npm run android:sync`는 `build:mobile` 후 Capacitor Android 동기화를 실행한다.
-`capacitor.config.json`의 앱 ID는 `com.rignin.game`, 웹 산출물은 `www/`다.
-현재 Gradle 소스는 versionName `0.3.1-test.4`, versionCode 4, min SDK 24, target/compile SDK 36이다.
-이 문서 정리에서 APK를 새로 빌드·설치하거나 인증·실기기 성능을 검증하지 않았다.
-아래 test.1~3 APK·인증서·검사 결과는 당시 산출물 기록이며 최신 배포 여부를 뜻하지 않는다.
+앱 ID는 `com.rignin.game`, 시험판은 `0.3.78-test.8`, min SDK 24, target/compile SDK 36이다.
+같은 서명의 이전 앱 위에 설치한다. 앱을 삭제하거나 데이터를 지우면 게스트 저장이 사라진다.
+`npm run android:sync`는 웹 배포 빌드를 거쳐 `www/`를 만들고 Capacitor Android에 동기화한다.
+최초 웹 업데이트에는 내장 파일을 앱 내부로 복사할 공간이 필요하다. 시험판 기준 320MB 이상 여유를 권장한다.
+
+1. `main`에 병합하면 Pages 작업이 웹 빌드와 함께 `android-v1/latest.txt`, `files.txt`,
+   `entry.bin`을 발행한다. 게임 파일은 같은 배포의 경로를 공유한다. 다른 브랜치에서는 서명하지 않는다.
+2. 앱을 완전히 종료하고 실행하면 OwlPark 화면에서 HTTPS로 서명된 버전을 확인한다.
+   더 최신인 경우에만 목록을 받고 경로별 SHA-256과 크기를 대조한다. 같은 파일은 기기에서 복사하거나
+   하드 링크로 재사용한다. 삭제된 파일은 새 폴더에 들어가지 않는다. 사냥 중이나 앱 복귀 시에는 교체하지 않는다.
+3. 검사 실패, 통신 단절, 공간 부족 또는 건너뛰기 시 현재 버전을 연다. 새 버전이 첫 화면을 그리기 전에
+   종료되면 다음 시작에서 직전 버전을 사용하고 실패한 파일 목록은 다시 시도하지 않는다.
+   배포한 변경을 되돌릴 때도 수정한 커밋을 새로 병합해 배포한다.
+4. 저장 위치는 기존 `https://localhost`다. 전환 전에 게스트와 계정의 로컬 저장 슬롯을 IndexedDB
+   `rignin-before-update/slots/previous`에 한 번 백업한다. 백업 실패 시 전환을 보류한다.
+   업데이트 과정에서 저장 시각을 쓰지 않으며 정산은 게임이 담당한다. 버전 복구는 웹 파일에만 적용한다.
+   진행 중인 저장을 백업으로 자동 덮어쓰지 않는다.
+
+서명용 P-256 개인키는 Actions 비밀값 `ANDROID_OTA_SIGNING_KEY_V1`에만 둔다.
+APK의 `android/app/src/main/assets/ota-key.txt`는 공개키다. 둘이 다르면 배포가 중단된다.
+개인키를 임의로 재발급하지 않는다. 키 교체, 네이티브 기능이나 권한 변경, Capacitor 브리지 교체,
+시작 화면 변경은 새 APK가 필요하다. 채널이 바뀌면 기존 앱에 호환되지 않는 웹 파일을 발행하지 않는다.
+
+### 업데이트 확인 순서
+
+저장소 루트에서 JDK 21로 연속 업데이트, 변조 거부, 중단 후 복구와 구버전 차단을 검사한다.
+
+```powershell
+$src = 'android/app/src/main/java/com/rignin/game'
+javac -encoding UTF-8 -d artifacts/ota-classes "$src/DeltaStore.java" "$src/MobileRelease.java" android/checks/DeltaStoreCheck.java
+java -cp artifacts/ota-classes com.rignin.game.DeltaStoreCheck
+```
+
+- 같은 서명의 이전 APK에서 사냥 중 저장한 뒤 덮어 설치한다. 오프라인에서도 기존 캐릭터가 열리는지 확인한다.
+- Pages 배포 후 앱을 종료하고 다시 연다. 방치 정산이 끝나면 보상과 진행을 기록하고 재실행해 중복 여부를 확인한다.
+- 다운로드 중 네트워크를 끊거나 기존 버전으로 시작한 뒤 다시 실행해 정상적으로 재시도하는지 확인한다.
+- 아래 test.1~3 기록은 과거 시험판에 해당한다.
 
 ## 과거 시험판 설치·검증 기록
 
@@ -48,8 +80,8 @@ Android 비활성 이벤트만 먼저 도착해도 전투와 PiP 렌더를 멈�
 
 ## 구현 경계
 
-- `scripts/build-mobile-web.js`: Git이 관리하는 런타임 파일과 이용약관, 고정 버전 Supabase SDK를
-  `www/`에 복사한다. classic script 순서를 보존하고 시안·테스트·원본 이미지 백업을 제외한다.
+- `scripts/build-mobile-web.js`가 배포 묶음의 실행 파일과 자산, 이용약관, SDK로 앱 파일 목록을 만든다.
+  앱 전용 진입 문서는 간소화 화풍과 브리지를 유지한다. 로고는 `android/launcher.html`에서 한 번 재생한다.
 - APK에서는 서비스 워커를 등록하지 않는다. APK 갱신과 웹 캐시 버전이 충돌하지 않도록 한다.
 - `www/index.html`에도 웹과 같은 게임 판 표식(커밋 시각)이 들어간다. 업데이트 전의 앱은 웹의 새 판이 올린 클라우드 저장을 불러오지도
   덮어쓰지도 않는다([옛 판 보호](github-publish-20261001.md#게임-판-표식과-옛-판-보호-2026-10-28)).
