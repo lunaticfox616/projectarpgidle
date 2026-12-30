@@ -206,9 +206,8 @@ export function renderEquipmentInventoryInspector(runtime, rows) {
     runtime.deps.equipmentInventoryInteraction.setFocusedKey(runtime.deps.equipmentInventoryGridRuntime.getItemKey(item));
     let presetProtected = equipmentPresetProtected(runtime, item);
     let flags = [presetProtected ? '세팅 보호' : '', item.locked ? '잠금' : ''].filter(Boolean).join(', ');
-    // 선택한 장비(2026-10-10 개편, js/equipment-window-ui.js): 그림과 이름, 지금 장착, 바꾸면 증감표, 단추, 툴팁.
-    let html = runtime.deps.equipmentWindowUi.inspectorHtml(item, slot, renderEquipmentInspectorActions(runtime, item, slot, presetProtected), flags);
-    runtime.deps.equipmentInspectionUi.render(root, item, slot, html);
+    const actionsHtml = renderEquipmentInspectorActions(runtime, item, slot, presetProtected);
+    runtime.deps.equipmentInspectionUi.render(root, item, slot, { actionsHtml, flags });
     runtime.deps.equipmentInventoryInteraction.positionInspector();
 }
 

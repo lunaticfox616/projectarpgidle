@@ -44,7 +44,7 @@ export function rewardData(runtime, zone) {
 }
 
 /** 비활성 장비의 요구치는 합산하지 않고, 최종 능력치에서 각 최고 요구치까지의 차이만 알린다. */
-function missingStats(runtime, disabled, totals) {
+export function missingStats(runtime, disabled, totals) {
     const { game, levelProgression, getStatName, _t } = runtime.deps;
     const slots = Object.keys(disabled);
     if (!slots.length) return '';

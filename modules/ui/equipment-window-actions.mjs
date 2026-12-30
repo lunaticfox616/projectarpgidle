@@ -1,4 +1,5 @@
 import { formatDamageNumberForDisplay } from '../common/damage-number-format.mjs';
+import { optionComparison, pairHeading } from './equipment-option-table.mjs';
 
 export function fillEmptySlots(runtime) {
     const { deps } = runtime;
@@ -23,6 +24,7 @@ export function updateFullWarnings(runtime) {
     element.dataset.tip = full ? `${deps._t('{label} {used}/{limit}칸', { label: '장비', used, limit })}, ${deps._t('공간을 확보하세요')}` : '';
     const gear = deps.document.getElementById('inventory-full-combat-gear');
     if (gear) {
+        gear.parentElement.classList.toggle('is-full', full);
         gear.style.display = display;
         gear.dataset.tip = element.dataset.tip;
     }
@@ -261,7 +263,7 @@ export function compareSlots(runtime, item) {
 
 /** 고른 장비와 지금 낀 장비의 옵션(2026-10-11, 개편으로 낀 장비의 옵션이 사라져 확인하기 힘들다는 사용자 말): 칸이 넓으면 나란히,
 * 좁으면(휴대폰, 좁게 뜬 칸) 탭으로 바꿔 본다(css/equipment-window.css .eqw-compare). @param {{ tab: string, label: string, node: Element }[]} panes */
-export function compareNode(runtime, panes, selectedLabel) {
+export function compareNode(runtime, panes, selectedLabel, context) {
     const wrap = runtime.deps.document.createElement('div');
     wrap.className = 'eqw-compare';
     wrap.dataset.panes = String(panes.length);
@@ -276,7 +278,7 @@ export function compareNode(runtime, panes, selectedLabel) {
         section.append(head, pane.node);
         wrap.lastElementChild.append(section);
     });
-    return wrap;
+    return context.worn.length ? optionComparison(runtime.deps, context, wrap) : wrap;
 }
 
 /** 좁은 칸의 탭: 고른 장비와 지금 낀 장비 가운데 하나를 보여 준다. */
@@ -300,15 +302,42 @@ export function subtitleOf(runtime, slot, slots) {
     return slots.length ? (0, runtime.deps._t)('{slots} 칸과 비교', { slots: slots.map(runtime.handlers.slotName).join(', ') }) : '';
 }
 
+function toggleHtml(deps, mode, slots) {
+    if (mode === 'desktop' || !slots.length) return '';
+    const expanded = mode === 'compare';
+    const label = expanded ? deps._t('비교 닫기') : deps._t('비교');
+    return `<button type="button" class="eqw-compare-toggle" aria-expanded="${expanded}">${label}</button>`;
+}
+
+function singleHeading(deps, item, flags, toggle) {
+    const { _t, escapeHTML, getEquipmentGridVisualAsset } = deps;
+    const name = escapeHTML(item.name || item.baseName || _t('장비'));
+    const note = flags ? `<small>${escapeHTML(flags)}</small>` : '';
+    return `<h4 class="eqw-title">${_t('장비 상세')}${toggle}</h4>
+            <div class="eqw-pick rarity-${escapeHTML(item.rarity || 'normal')}"><img src="${escapeHTML(getEquipmentGridVisualAsset(item))}" alt="" draggable="false">
+                <div><div class="eqw-single-name">${name}</div>${note}</div></div>`;
+}
+
+function pickHeading(runtime, item, slot, slots, { flags, toggle }) {
+    const { _t, escapeHTML, bagItems, getEquipmentGridVisualAsset } = runtime.deps;
+    const hint = slot ? escapeHTML(_t(item.baseName || '장착 중')) : bagItems.isJewel(item) ? '빈 소켓이 있는 장비에 끼웁니다' : _t('지금 장착: {slots}', { slots: wornNames(runtime, slots) });
+    const rarity = escapeHTML(item.rarity || 'normal');
+    const title = toggle || slots.length > 1 ? _t('장비 비교') : `${_t('선택한 장비')}<small>${escapeHTML(subtitleOf(runtime, slot, slots))}</small>`;
+    return `<h4 class="eqw-title">${title}${toggle}</h4>
+            <div class="eqw-pick rarity-${rarity}"><img src="${escapeHTML(getEquipmentGridVisualAsset(item))}" alt="" draggable="false"><div><b class="${rarity}">${escapeHTML(item.name || item.baseName || '장비')}</b>
+                <small>${hint}${flags ? `, ${escapeHTML(flags)}` : ''}</small></div></div>`;
+}
+
 /** The panel's markup (js/canvas-passive-tree.js renderEquipmentInventoryInspector); the 바꾸면 tables fill in afterwards (fillDeltas). */
-export function inspectorHtml(runtime, item, slot, actionsHtml, flags) {
-    const slots = slot ? [] : compareSlots(runtime, item);
-    const hint = slot ? (0, runtime.deps.escapeHTML)((0, runtime.deps._t)(item.baseName || '장착 중')) : runtime.deps.bagItems.isJewel(item) ? '빈 소켓이 있는 장비에 끼웁니다' : (0, runtime.deps._t)('지금 장착: {slots}', { slots: wornNames(runtime, slots) });
-    const rarity = item.rarity || 'normal';
-    return `<h4 class="eqw-title">${(0, runtime.deps._t)('선택한 장비')}<small>${(0, runtime.deps.escapeHTML)(subtitleOf(runtime, slot, slots))}</small></h4>
-            <div class="eqw-pick rarity-${rarity}"><img src="${(0, runtime.deps.getEquipmentGridVisualAsset)(item)}" alt="" draggable="false"><div><b class="${rarity}">${(0, runtime.deps.escapeHTML)(item.name || item.baseName || '장비')}</b>
-                <small>${hint}${flags ? `, ${(0, runtime.deps.escapeHTML)(flags)}` : ''}</small></div></div>
-            <div class="eqw-inspector-body">${deltaTablesHtml(runtime, slots)}${orderedBody(runtime, actionsHtml)}</div>
+export function inspectorHtml(runtime, item, slot, { actionsHtml, flags }, mode) {
+    const slots = slot || runtime.deps.bagItems.isSpecial(item) ? [] : compareSlots(runtime, item);
+    const toggle = toggleHtml(runtime.deps, mode, slots);
+    const single = mode === 'single';
+    const worn = !single && slots.length === 1 && runtime.deps.game.equipment[slots[0]];
+    const heading = single ? singleHeading(runtime.deps, item, flags, toggle)
+        : worn ? pairHeading(runtime.deps, item, worn, flags, toggle) : pickHeading(runtime, item, slot, slots, { flags, toggle });
+    return `${heading}
+            <div class="eqw-inspector-body">${single ? '' : deltaTablesHtml(runtime, slots)}${orderedBody(runtime, actionsHtml)}</div>
             <button type="button" class="equipment-grid-inspector-close" aria-label="${(0, runtime.deps._t)('선택 닫기')}" onclick="equipmentInventoryInteraction.focus(null)">×</button>`;
 }
 
@@ -358,7 +387,7 @@ export function inspectorDock(runtime, inspector) { return (0, runtime.deps.getC
 
 export function wornSlots(runtime, item) { return runtime.deps.bagItems.isSpecial(item) ? [] : compareSlots(runtime, item).filter(slot => (runtime.deps.game.equipment || {})[slot]).slice(0, 3); }
 
-export function deltaTablesHtml(runtime, slots) { return slots.length ? `<div class="eqw-deltas${slots.length > 1 ? ' is-multi' : ''}" data-eqw-slot="${(0, runtime.deps.escapeHTML)(slots.join(','))}" style="--eqw-sides:${slots.length}"><div class="eqw-dl-head">${(0, runtime.deps._t)('바꾸면')}</div>
+export function deltaTablesHtml(runtime, slots) { return slots.length ? `<div class="eqw-deltas${slots.length > 1 ? ' is-multi' : ''}" data-eqw-slot="${(0, runtime.deps.escapeHTML)(slots.join(','))}" style="--eqw-sides:${slots.length}">
         <div class="eqw-dl-body"><p class="eqw-none">${(0, runtime.deps._t)('계산 중')}</p></div></div>` : ''; }
 
 export function emptyHtml(runtime, message) { return `<h4 class="eqw-title">${(0, runtime.deps._t)('선택한 장비')}</h4><div class="equipment-grid-inspector-empty">${message}</div>`; }

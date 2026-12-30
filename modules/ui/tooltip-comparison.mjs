@@ -1,3 +1,4 @@
+import { swapWarning } from './equipment-comparison-summary.mjs';
 import { cancelTooltipComparison, invalidateTooltipSize, positionTooltipElement } from './tooltip-core.mjs';
 import { getPlayerStatComparisonLines, getUniqueEffectApplicationHint } from './tooltip-item-details.mjs';
 
@@ -29,19 +30,29 @@ export function keepTooltipComparisonActive(runtime, job) {
     return false;
 }
 
+function appendEffectChanges(runtime, changedLines, item, targetSlot, backup) {
+    const previous = backup?.uniqueEffect;
+    if (previous === item.uniqueEffect) return;
+    let hint = item.uniqueEffect ? getUniqueEffectApplicationHint(runtime, item, true, targetSlot) : '';
+    // The new effect already appears in the item description. Keep slot-specific restrictions visible.
+    const repeatedGain = item.rarity === 'unique' && !hint && changedLines.length > 0;
+    if (item.uniqueEffect) changedLines.push(`<div class="tooltip-line item-compare-line${repeatedGain ? ' is-rest' : ''}" style="color:#d8b5ff;">◆ 획득: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(item.uniqueEffect))}${hint ? `<small style="display:block;color:#a995bf;">${(0, runtime.deps.escapeHTML)(hint)}</small>` : ''}</div>`);
+    if (previous) changedLines.push(`<div class="tooltip-line item-compare-line" style="color:#c98f9f;">◇ 상실: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(previous))}</div>`);
+}
+
 export function buildTooltipComparisonPanel(runtime, item, targetSlot) {
+    // The item header already describes unmet requirements and eligible slots.
+    if (!runtime.deps.combatEquipmentStats.inspect(item, targetSlot).ok) return '';
     const backup = runtime.deps.game.equipment[targetSlot];
     const { before, after } = runtime.deps.previewBuildStats(copy => {
         copy.equipment[targetSlot] = item;
     });
     let changedLines = getPlayerStatComparisonLines(runtime, before, after);
-    if ((backup && backup.uniqueEffect) !== item.uniqueEffect) {
-        let hint = item.uniqueEffect ? getUniqueEffectApplicationHint(runtime, item, true, targetSlot) : '';
-        if (item.uniqueEffect) changedLines.push(`<div class="tooltip-line item-compare-line" style="color:#d8b5ff;">◆ 획득: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(item.uniqueEffect))}${hint ? `<small style="display:block;color:#a995bf;">${(0, runtime.deps.escapeHTML)(hint)}</small>` : ''}</div>`);
-        if (backup && backup.uniqueEffect) changedLines.push(`<div class="tooltip-line item-compare-line" style="color:#c98f9f;">◇ 상실: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(backup.uniqueEffect))}</div>`);
-    }
+    appendEffectChanges(runtime, changedLines, item, targetSlot, backup);
+    const warning = swapWarning(runtime, before, after, targetSlot);
+    if (warning) changedLines.unshift(`<div class="tooltip-line item-compare-line" style="color:#ff9a80;">${warning}</div>`);
     let label = (0, runtime.deps.getDualSlotDisplayLabel)(targetSlot);
-    if (changedLines.length > 0) return `<div class="item-compare-panel"><div class="tooltip-line item-compare-title">${(0, runtime.deps._t)('{label} 기준 착용 시 변화', { label })}</div>${changedLines.join('')}</div>`;
+    if (changedLines.length > 0) return `<div class="item-compare-panel"><div class="tooltip-line item-compare-title">${runtime.deps.isDualSlotItem(item.slot) ? label : runtime.deps._t('바꾸면')}</div>${changedLines.join('')}</div>`;
     if (!(0, runtime.deps.isDualSlotItem)(item.slot)) return '';
     return `<div class="item-compare-panel item-compare-empty"><div class="tooltip-line item-compare-title">${label}</div><div class="tooltip-line">${(0, runtime.deps._t)('교체 시 변화 없음')}</div></div>`;
 }
@@ -56,6 +67,12 @@ export function applyTooltipComparison(runtime, job, result) {
     tt.classList.toggle('dual-compare-tooltip', result.hasSections && (0, runtime.deps.isDualSlotItem)(job.item.slot));
     tt.innerHTML = result.hasSections
         ? `<div class="item-tooltip-main">${job.mainHtml}</div>${result.markup}` : job.mainHtml;
+    if (result.hasSections && tt.querySelector('.item-compare-line.is-rest')) {
+        const hint = runtime.deps.document.createElement('span');
+        hint.className = 'item-compare-more';
+        hint.textContent = runtime.deps._t('Shift로 전체 비교');
+        tt.lastElementChild.appendChild(hint);
+    }
     invalidateTooltipSize(runtime, tt);
     positionTooltipElement(runtime, tt, runtime.state.tooltipComparisonPointer.x, runtime.state.tooltipComparisonPointer.y);
 }

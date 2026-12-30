@@ -17,13 +17,15 @@ export function createShowItemTooltip(runtime) {
         if (!context) return;
         const inactiveAffixes = runtime.deps.equipmentInspectionUi.getInactiveAffixIds(runtime.deps.cachedTooltipStats, runtime.deps.game.equippedSummonSkills);
         const affixClass = statId => inactiveAffixes.has(statId) ? ' class="equipment-affix-inactive"' : '';
-        let html = '';
-        html = appendItemIdentity(runtime, html, { item, isEquip, idx });
-        html = appendItemBaseStats(runtime, html, { item, affixClass, resolveItemStatTone });
-        html = appendItemExplicitStats(runtime, html, { item, affixClass, resolveItemStatTone });
+        const compact = options.compact === true;
+        const rollRange = compact ? () => '' : (stat, settings) => getItemStatRollRangeHtml(runtime, stat, settings);
+        const stats = { item, affixClass, resolveItemStatTone, compact, rollRange };
+        let html = itemIdentityHtml(runtime, { item, isEquip, idx, compact });
+        html = appendItemBaseStats(runtime, html, stats);
+        html = appendItemExplicitStats(runtime, html, stats);
         html = appendItemEncroachment(runtime, html, { item });
-
-        runtime.handlers.presentItemTooltip(context, event, item, html + runtime.deps.sapCatalystsUi.qualityHtml(item) + runtime.deps.gardenOilsUi.tooltipHtml(item) + runtime.deps.emberCorruptionUi.tooltipHtml(item) + runtime.deps.weaponMasteryUi.tooltipHtml(item), isEquip);
+        if (!compact) html += runtime.deps.sapCatalystsUi.qualityHtml(item) + runtime.deps.gardenOilsUi.tooltipHtml(item) + runtime.deps.emberCorruptionUi.tooltipHtml(item) + runtime.deps.weaponMasteryUi.tooltipHtml(item);
+        runtime.handlers.presentItemTooltip(context, event, item, html, isEquip);
     };
 }
 
@@ -71,9 +73,10 @@ function itemTooltipRecord(runtime, scope, key) {
     return null;
 }
 
-function appendItemIdentity(runtime, html, context) {
+function itemIdentityHtml(runtime, context) {
     const { item, isEquip, idx } = context;
-    html = appendItemTitleAndHall(runtime, html, { item });
+    let html = itemTitleAndHallHtml(runtime, context);
+    if (context.compact) return appendItemUniqueEffect(runtime, html, context);
     html += `<div class="tooltip-line tooltip-meta tooltip-meta-base">${(0, runtime.deps._t)('베이스')}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(item.baseName))}${getItemBaseBadgesHtml(runtime, item)}</div>`;
     html += `<div class="tooltip-line tooltip-meta">${(0, runtime.deps._t)('아이템 Lv.')}${item.itemLevel || runtime.deps.levelProgression.tierLevel(item.hiddenTier || item.itemTier)} &ensp; ${(0, runtime.deps._t)('등급|티어')} ${(0, runtime.deps.getTierBadgeHtml)((0, runtime.deps.getItemCraftTier)(item), 'T')}</div>${runtime.deps.levelProgressionUi.item(item, isEquip, idx)}`;
     html = appendItemUniqueEffect(runtime, html, { item, isEquip, idx });
@@ -110,7 +113,7 @@ function appendItemExplicitStats(runtime, html, context) {
             let statKey = stat && (stat.id || stat.stat);
             const side = storedAffixBadge(runtime.deps, item, stat);
             let tierText = getItemAffixTierHtml(runtime, stat);
-            let rangeText = `${getItemStatRollRangeHtml(runtime, stat)}${tierText}`;
+            let rangeText = context.rollRange(stat) + tierText;
             let honeyLockText = getHoneyLockBadgeHtml(runtime, stat) + runtime.deps.emberCorruptionUi.scaleBadgeHtml(stat) + runtime.deps.itemInfluencesUi.lineBadgeHtml(item, stat);
             const effect = finishEffectText(stat, runtime.deps._t);
             if (effect) {
@@ -146,13 +149,16 @@ function appendItemBaseStats(runtime, html, context) {
     const { item, affixClass, resolveItemStatTone } = context;
     let defenseView = runtime.deps.itemTooltipRules.defenseView(item);
     if ((item.baseStats || []).length > 0) {
-        html += `<div class="tooltip-line tooltip-section tooltip-section-base"><span class="px-center">${(0, runtime.deps._t)('베이스 옵션')}</span></div>${runtime.deps.colonyWardsUi.beltLineHtml(item)}`;
+        html += context.compact
+            ? '<div class="peek-base">'
+            : `<div class="tooltip-line tooltip-section tooltip-section-base"><span class="px-center">${(0, runtime.deps._t)('베이스 옵션')}</span></div>`;
+        html += runtime.deps.colonyWardsUi.beltLineHtml(item);
         item.baseStats.forEach(stat => {
             if (blessings.has(stat.id)) { html+=offeringTooltip(runtime.deps,stat); return; }
             let statKey = stat && (stat.id || stat.stat);
             if (statKey === 'armor' || statKey === 'evasion' || statKey === 'energyShield') return;
             let cur = Number(stat.val || 0);
-            let rangeText = getItemStatRollRangeHtml(runtime, stat, { estimateFromValue: true });
+            let rangeText = context.rollRange(stat, { estimateFromValue: true });
             let label = itemTooltipAffixLabel(runtime, stat, statKey);   // the stat name goes through the language pack (2026-11-03)
             let valueColor = stat.exceptional ? '#ffb454' : resolveItemStatTone(statKey);
             let exMark = (stat.exceptional ? ' <span style="color:#ffb454; font-weight:700;">✦+20%</span>' : '') + runtime.deps.itemInfluencesUi.lineBadgeHtml(item, stat);
@@ -164,26 +170,33 @@ function appendItemBaseStats(runtime, html, context) {
             let baseVal = defenseView.base[id];
             if (finalVal <= 0 && baseVal <= 0) return;
             let src = (item.baseStats || []).find(stat => stat && stat.id === id);
-            let rangeText = '';
-            if (src) {
-                rangeText = getItemStatRollRangeHtml(runtime, src, { estimateFromValue: true });
-            }
+            const rangeText = src ? context.rollRange(src, { estimateFromValue: true }) : '';
             let valueColor = (src && src.exceptional) ? '#ffb454' : resolveItemStatTone(id);
             let exMark = (src && src.exceptional) ? ' <span style="color:#ffb454; font-weight:700;">✦+20%</span>' : '';
-            if (Math.floor(finalVal) === Math.floor(baseVal)) {
-                html += `<div class="tooltip-line">${label}: <span style="color:${valueColor};">${Math.floor(baseVal)}</span>${rangeText}${exMark}</div>`;
-            } else {
-                html += `<div class="tooltip-line">${label}: <span style="color:${valueColor};">${Math.floor(finalVal)}</span> <span style="color:var(--copy-bright);">(${Math.floor(baseVal)})</span>${rangeText}${exMark}</div>`;
-            }
+            const original = defenseBaseValue(baseVal, finalVal, context.compact);
+            html += `<div class="tooltip-line">${label}: <span style="color:${valueColor};">${Math.floor(finalVal)}</span>${original}${rangeText}${exMark}</div>`;
         });
+        if (context.compact) html += '</div>';
     }
     return html;
 }
 
-function appendItemTitleAndHall(runtime, html, context) {
-    const { item } = context;
+function defenseBaseValue(base, final, compact) {
+    if (compact || Math.floor(final) === Math.floor(base)) return '';
+    return ` <span style="color:var(--copy-bright);">(${Math.floor(base)})</span>`;
+}
+
+function itemTitleHtml(runtime, item, tier) {
     let exceptionalStars = typeof runtime.deps.getExceptionalBaseStarsHtml === 'function' ? (0, runtime.deps.getExceptionalBaseStarsHtml)(item) : '';
-    html = `<div class="tooltip-title" style="color:${(0, runtime.deps.getRarityColor)(item.rarity)}"><span class="px-center">[${getItemSlotDisplayLabel(runtime, item)}] ${(0, runtime.deps.escapeHTML)((0, runtime.deps.getItemDisplayName)(item))}${exceptionalStars}${item.encroached ? ` <span style="color:#b084ff;">${(0, runtime.deps._t)('(잠식)')}</span>` : ''}${item.corrupted ? ` <span style="color:#e74c3c;">${(0, runtime.deps._t)('(타락)')}</span>` : ''}${runtime.deps.craftingWorkspaceUi.imprintMark(item)}${item.loopSealed ? ` <span style="color:#7fd99a;" data-tip="${(0, runtime.deps._t)('나무꾼의 손길로 봉인됨: 루프가 지나도 유지')}">${(0, runtime.deps._t)('🌿봉인')}</span>` : ''}</span></div>${runtime.deps.itemInfluencesUi.tooltipHtml(item)}`;
+    return `<div class="tooltip-title" style="color:${(0, runtime.deps.getRarityColor)(item.rarity)}"><span class="px-center">[${getItemSlotDisplayLabel(runtime, item)}] ${(0, runtime.deps.escapeHTML)((0, runtime.deps.getItemDisplayName)(item))}${exceptionalStars}${item.encroached ? ` <span style="color:#b084ff;">${(0, runtime.deps._t)('(잠식)')}</span>` : ''}${item.corrupted ? ` <span style="color:#e74c3c;">${(0, runtime.deps._t)('(타락)')}</span>` : ''}${runtime.deps.craftingWorkspaceUi.imprintMark(item)}${item.loopSealed ? ` <span style="color:#7fd99a;" data-tip="${(0, runtime.deps._t)('나무꾼의 손길로 봉인됨: 루프가 지나도 유지')}">${(0, runtime.deps._t)('🌿봉인')}</span>` : ''}</span>${tier}</div>`;
+}
+
+function itemTitleAndHallHtml(runtime, context) {
+    const { item } = context;
+    const tier = context.compact ? runtime.deps.getTierBadgeHtml(runtime.deps.getItemCraftTier(item), 'T') : '';
+    let html = itemTitleHtml(runtime, item, tier);
+    if (context.compact) return html;
+    html += runtime.deps.itemInfluencesUi.tooltipHtml(item);
     if (item.hallReplica) html += `<div class="tooltip-line" style="color:#d2b878;">🏛️ 전당 소장품, 전시자 ${(0, runtime.deps.escapeHTML)(item.hallCuratorName || '익명')}, 감정 ${Math.max(0, Math.floor(Number(item.hallAppraisalScore) || 0)).toLocaleString()}, 제작/재등록 불가</div>`;
     else if (item.hallRelistBlocked) html += '<div class="tooltip-line" style="color:#bda979;">🏛️ 전당 복제 이력, 재등록 불가</div>';
     return html;
@@ -200,8 +213,9 @@ function appendItemUniqueEffect(runtime, html, context) {
     const { item, isEquip, idx } = context;
     if (isSacredRelic(item)) html += `<div class="tooltip-line loot-unique">${runtime.deps._t('성유물  한 점만 장착 가능')}</div>`;
     if (item.offeringSealed) html += `<div class="tooltip-line loot-unique">${runtime.deps._t('봉헌 완료  제작 불가')}</div>`;
-    html+=storyItemLine(item,runtime.deps._t);
+    if (!context.compact) html += storyItemLine(item, runtime.deps._t);
     if (item.rarity === 'unique' && item.uniqueEffect) {
+        if (context.compact) return html + `<div class="tooltip-line peek-unique">${runtime.deps.escapeHTML(runtime.deps._t(item.uniqueEffect))}</div>`;
         let uniqueGlow = 'display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid rgba(198,162,255,0.55);background:linear-gradient(135deg, rgba(73,52,108,0.45) 0%, rgba(31,23,56,0.5) 100%);color:#f0dcff;font-weight:700;text-shadow:0 0 6px rgba(196,154,255,0.8),0 0 12px rgba(142,109,214,0.55);box-shadow:0 0 10px rgba(140,94,220,0.4),inset 0 0 10px rgba(229,205,255,0.2);';
         html += `<div class="tooltip-line" style="margin-top:6px;"><span style="${uniqueGlow}">✨ ${(0, runtime.deps._t)('고유 효과')}: ${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(item.uniqueEffect))}</span></div>`;
         let applicationHint = getUniqueEffectApplicationHint(runtime, item, !!isEquip, isEquip ? idx : null);

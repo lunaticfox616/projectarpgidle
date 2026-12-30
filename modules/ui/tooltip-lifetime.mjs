@@ -52,6 +52,17 @@ function moveTooltipPointer(runtime, event) {
     else runtime.handlers.positionTooltipElement(info, event.clientX, event.clientY);
 }
 
+function changeComparisonDetail(runtime, event) {
+    if (event.key !== 'Shift' || event.repeat || runtime.state.activeTooltipId !== 'item-tooltip-box') return;
+    const tooltip = runtime.deps.document.getElementById('item-tooltip-box');
+    if (!tooltip || tooltip.style.display === 'none') return;
+    tooltip.classList.toggle('is-comparison-expanded', event.type === 'keydown');
+    if (!tooltip.classList.contains('item-compare-tooltip')) return;
+    const { x, y } = runtime.state.tooltipComparisonPointer;
+    runtime.handlers.invalidateTooltipSize(tooltip);
+    runtime.handlers.positionTooltipElement(tooltip, x, y);
+}
+
 export function installTooltipEvents(runtime) {
     const { document, window } = runtime.deps;
     const close = () => { if (syncTooltipOwner(runtime)) closeEveryTooltip(runtime); };
@@ -59,5 +70,7 @@ export function installTooltipEvents(runtime) {
     listenView(runtime, window, 'blur', close);
     listenView(runtime, document, 'visibilitychange', () => { if (document.hidden) close(); });
     listenView(runtime, document, 'mousemove', event => moveTooltipPointer(runtime, event));
+    listenView(runtime, document, 'keydown', event => changeComparisonDetail(runtime, event));
+    listenView(runtime, document, 'keyup', event => changeComparisonDetail(runtime, event));
     listenView(runtime, window, 'resize', () => { runtime.state.tooltipSizeCache = new WeakMap(); });
 }

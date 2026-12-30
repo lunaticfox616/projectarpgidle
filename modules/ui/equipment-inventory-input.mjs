@@ -2,6 +2,7 @@ import { commitCarry, updateCarry, endCarry, equipCarriedItemToSlot, cancelCarry
 import { focus, positionInspector } from './equipment-inventory-inspector.mjs';
 import { notify } from './equipment-inventory-model.mjs';
 import { listenView } from './view-events.mjs';
+import { bindTouchPreview } from './equipment-touch-preview.mjs';
 
 export function moveFocusedTo(runtime, event, column, row) {
     if (event) event.stopPropagation();
@@ -25,7 +26,7 @@ export function handleItemClick(runtime, event, itemKey) {
 /** A settled finger tap can end with pointerup alone after scrolling; native pans send pointercancel.
  * Keep the ordinary click for keyboards and mouse, and let the craft picker own its own taps. */
 function inspectBagTouch(runtime, event) {
-    if (event.pointerType !== 'touch' || !event.isPrimary || runtime.state.touchArrange) return;
+    if (event.pointerType !== 'touch' || !event.isPrimary || runtime.state.touchArrange || runtime.state.previewing) return;
     const item = event.target.closest?.('#item-tab-equip .equipment-grid-item');
     if (item) handleItemClick(runtime, event, item.dataset.equipmentGridKey);
 }
@@ -208,9 +209,29 @@ export function leaveEquipment(runtime, event) {
     if (card && !card.contains(event.relatedTarget)) (0, runtime.deps.dismissItemTooltipNow)();
 }
 
+function toggleComparison(runtime, event) {
+    const button = event.target.closest?.('.eqw-compare-toggle');
+    if (!button || !runtime.state.focusedItemKey) return;
+    const root = button.closest('#ui-equipment-inventory-inspector');
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+    focus(runtime, runtime.state.focusedItemKey, runtime.state.focusedEquipmentSlot);
+    if (!event.detail) root.querySelector('.eqw-compare-toggle')?.focus({ preventScroll: true });
+}
+
+function resizeInspector(runtime) {
+    if (!runtime.state.focusedItemKey) return;
+    const root = runtime.deps.document.getElementById('ui-equipment-inventory-inspector');
+    if (!root) return;
+    const sheet = runtime.deps.equipmentWindowUi.inspectorDock(root) === 'sheet';
+    if (sheet !== (root.dataset.eqwMode !== 'desktop')) {
+        focus(runtime, runtime.state.focusedItemKey, runtime.state.focusedEquipmentSlot);
+    } else positionInspector(runtime);
+}
+
 export function bindPointerEvents(runtime) {
     if (!runtime.active || runtime.bound) return;
     runtime.bound = true;
+    bindTouchPreview(runtime);
     const listen = (type, listener, options) => listenView(runtime, runtime.deps.document, type, listener, options);
     listen('pointerover', runtime.handlers.hoverEquipment);
     listen('pointermove', runtime.handlers.hoverEquipment, { passive: true });
@@ -229,7 +250,8 @@ export function bindPointerEvents(runtime) {
     listen('scroll', event => {
         if (runtime.state.focusedItemKey && !event.target.closest?.('#ui-equipment-inventory-inspector')) positionInspector(runtime);
         }, true);
-    listenView(runtime, runtime.deps.window, 'resize', runtime.handlers.positionInspector);
+    listen('click', event => toggleComparison(runtime, event));
+    listenView(runtime, runtime.deps.window, 'resize', () => resizeInspector(runtime));
     listen('dragstart', event => {
         if (event.target.closest && event.target.closest('.equipment-slot,.equipment-grid-item')) event.preventDefault();
     });

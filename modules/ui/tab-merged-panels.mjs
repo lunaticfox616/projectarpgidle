@@ -203,7 +203,7 @@ export function enterShownTab(runtime, tabId) {
     if (tabId !== 'tab-items') return;
     if (runtime.deps.game.noti) runtime.deps.game.noti.items = false;
     if (runtime.deps.window.equipmentTriage) runtime.deps.window.equipmentTriage.onOpen();
-    runtime.handlers.switchItemSubtab('item-tab-equip');
+    runtime.handlers.switchItemSubtab('item-tab-equip', { opening: true });
 }
 
 /** switchTab이 지금부터 보일 화면을 정한다. 묶음의 문을 여는 탭을 이름으로 부르면(단축키, 안내, "장비 열기" 같은 단추) 마지막에 보던
@@ -238,7 +238,9 @@ export function switchMergedTabSubtab(runtime, groupKey, tabId, options = {}) {
     runtime.state.mergedTabSwitching = true;
     try { runtime.deps.window.switchTab(group.launcher, { keepWindowOpen: options.keepWindowOpen !== false }); }
     finally { runtime.state.mergedTabSwitching = false; }
-    (0, runtime.deps.updateStaticUI)();
+    // On mobile the launcher already paints the selected pane in switchTab.
+    // Desktop can just focus an open window without running that path.
+    if (runtime.deps.document.body.classList.contains('desktop-windowed-ui')) (0, runtime.deps.updateStaticUI)();
 }
 
 function rememberMergedTabSelection(runtime, groupKey, tabId) {

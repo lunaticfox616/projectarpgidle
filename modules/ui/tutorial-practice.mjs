@@ -7,7 +7,7 @@ export function practiceGearStep(runtime, before) {
             dock: true
         };
     }
-    return runtime.handlers.practiceStep(1, 2, '가방에서 빛나는 장비를 골라 비교 화면을 여세요.', before.cards);
+    return runtime.handlers.practiceStep(1, 2, '가방에서 빛나는 장비를 선택하세요.', before.cards);
 }
 
 export function practiceRuneStep(runtime, before) {

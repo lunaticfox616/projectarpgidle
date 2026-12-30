@@ -284,6 +284,11 @@
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-grid-item.is-corrupted:hover:not(:disabled) { border-color: #e0463c; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equip-list > .equipment-slot.is-corrupted { --r: #e0463c; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-grid-item.selected { outline: 2px solid #ffd27a; outline-offset: -2px; box-shadow: 0 0 14px rgba(255, 210, 122, .75); z-index: 3; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) :is(#ui-equip-list, #ui-inventory-list) .is-touch-inspected {
+  outline: 2px solid var(--px-gold-bright);
+  outline-offset: -2px;
+  filter: brightness(1.25);
+}
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-new-dot { position: absolute; top: 2px; right: 2px; z-index: 6; width: 6px; height: 6px; border-radius: 50%; background: #ff3b30;
   box-shadow: 0 0 0 1px #000; pointer-events: none; }
 /* 장비 칸 오른쪽 위의 아이템 등급(js/equipment-window-ui.js tierHtml, 2026-11-07 사용자: T1~20, 티어 색). 색은 툴팁의 등급 표시와 같은
@@ -316,17 +321,27 @@
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pick { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 8px; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pick img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; border: 1px solid #6b5431; background: #000; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pick b { display: block; font-size: var(--font-size-ui); }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pick small { display: block; color: var(--eqw-muted); font-size: 11px; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pick small { display: block; color: var(--eqw-muted); font-size: var(--font-size-ui); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pick.eqw-pair { margin-bottom: 6px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 7px; color: var(--eqw-gold); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pair-item { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; align-items: center; line-height: 17px; overflow-wrap: anywhere; word-break: keep-all; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pair-item img { box-sizing: border-box; width: 34px; height: 34px; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector { --eqw-worn: #bdccf5; --eqw-replacement: #ffe19b; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pair-item:first-child small { color: var(--eqw-worn); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-pair-item:last-child small { color: var(--eqw-replacement); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-single-name .tooltip-title { display: flex; margin: 0; padding: 0; border: 0; text-align: left; font: 700 var(--font-size-ui)/18px var(--font-pixel); white-space: normal; overflow-wrap: anywhere; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-single-name .px-center { display: inline; white-space: normal; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .eqw-title small { font: 400 var(--font-size-ui)/16px var(--font-pixel); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-conflict { padding: 5px 6px; margin: 0 0 4px; border-left: 2px solid #ff9a80; background: #ff8a8014; color: #ff9a80; font: 700 var(--font-size-ui)/18px var(--font-pixel); word-break: keep-all; overflow-wrap: anywhere; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) :is(.eqw-pick, .eqw-pick small) :is(.normal) { color: #d6cdb8; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) :is(.eqw-pick, .eqw-pick small) :is(.magic) { color: #86b2e2; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) :is(.eqw-pick, .eqw-pick small) :is(.rare) { color: #e2c466; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) :is(.eqw-pick, .eqw-pick small) :is(.unique) { color: #ff9f43; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-deltas { margin-bottom: 8px; padding: 6px 8px; border: 1px solid #4a3a22; background: linear-gradient(180deg, #0f0c09, #0a0806); }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-head { margin-bottom: 3px; color: var(--eqw-muted); font-size: var(--font-size-ui); }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl { display: grid; grid-template-columns: minmax(44px, 96px) auto 14px auto minmax(max-content, 1fr); gap: 6px; align-items: baseline; padding: 2px 0;
-  font-size: 12px; white-space: nowrap; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl span { overflow: hidden; color: var(--eqw-muted); text-overflow: ellipsis; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl b { color: var(--eqw-ink); font-weight: 400; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-deltas { container: equipment-deltas / inline-size; margin-bottom: 5px; padding: 4px 8px; border: 1px solid #4a3a22; background: linear-gradient(180deg, #0f0c09, #0a0806); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-head { display: grid; grid-template-columns: 1fr minmax(88px, max-content); align-items: center; gap: 6px; margin-bottom: 3px; color: var(--eqw-muted); font-size: var(--font-size-ui); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 12px minmax(0, 1fr) minmax(0, 1fr); gap: 4px; align-items: baseline; padding: 2px 0;
+  font: 400 var(--font-size-ui)/17px var(--font-pixel); overflow-wrap: anywhere; word-break: keep-all; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl span { color: var(--eqw-muted); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl b { color: var(--eqw-ink); font-weight: 400; text-align: right; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl i { color: var(--eqw-muted); font-style: normal; text-align: center; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl em { font-style: normal; font-weight: 700; text-align: right; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl.up :is(em, b:last-of-type) { color: #8fe08f; }
@@ -335,7 +350,6 @@
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-note.is-gain { color: #d8b5ff; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-note.is-loss { color: #c98f9f; }
 /* 두 칸 장비의 바꾸면 카드 하나(js/equipment-window-ui.js multiDeltaHtml): 능력치, 지금, 그리고 칸마다 바꾼 값과 증감 */
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-deltas.is-multi { container: equipment-deltas / inline-size; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-multi { display: block; width: 100%; font-size: 12px; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-multi :is(thead, tbody) { display: block; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-multi tr {
@@ -352,6 +366,10 @@
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-side.up :is(b, em) { color: #8fe08f; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-side.down :is(b, em) { color: #ff8a80; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-side em { font-style: normal; font-weight: 700; }
+@container equipment-deltas (max-width: 420px) {
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl.is-long { grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) minmax(0, 0.88fr); row-gap: 0; }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl.is-long span { grid-column: 1 / -1; }
+}
 @container equipment-deltas (max-width: 325px) {
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-multi tr {
     grid-template-columns: repeat(calc(var(--eqw-sides, 2) + 1), minmax(0, 1fr));
@@ -361,23 +379,52 @@
 }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-side-name { margin-top: 4px; color: var(--eqw-muted); font-size: var(--font-size-ui); }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-none { margin: 4px 0; color: var(--eqw-muted); font-size: 12px; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-more { display: none; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .equipment-grid-inspector-actions { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, round(down, calc((100% - 18px) / 5), 1px)); grid-auto-flow: row;
-  grid-row: auto; grid-column: auto; gap: 6px; margin: 0 0 8px; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .equipment-grid-inspector-actions button { min-width: 0; min-height: 32px; padding: 4px 6px; border-radius: 0; font-size: 12px; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .equipment-grid-inspector-actions .equipment-card-primary { grid-column: auto;
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-body:not(.is-open) :is(.eqw-dl, .eqw-dl-multi tr).is-rest { display: none; }
+
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-more { min-height: 26px; padding: 2px 6px; border: 1px solid #4a3a22; border-radius: 0;
+  background: transparent; color: var(--eqw-muted); font-size: 12px; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .equipment-grid-inspector-actions {
+  grid-column: auto; grid-row: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; margin: 0 0 5px;
+}
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .equipment-grid-inspector-actions button {
+  box-sizing: border-box; width: auto; min-width: 68px; max-width: 100%; min-height: 26px; padding: 2px 7px;
+  border-radius: 0; font-size: var(--font-size-ui); line-height: 16px; white-space: normal; overflow-wrap: anywhere;
+}
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .equipment-grid-inspector-actions .equipment-card-primary { min-width: 80px;
   border-color: #f6dc9c; background: linear-gradient(180deg, #e8c57c, #a77a2d); color: #1c1309; font-weight: 700; text-shadow: none; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-inspection-tooltip { padding: 6px; border: 1px solid #4a3a22; background: #0b0907; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-inspection-tooltip > * { position: static; max-width: none; transform: none; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-inspector-body { display: contents; }
 
+/* 장비 한 점을 바꿀 때 비교하는 옵션. 글자는 12px로 유지하고 좁은 값 칸에서는 티어만 줄바꿈한다. */
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options { width: 100%; table-layout: fixed; border-collapse: collapse; color: var(--eqw-ink); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options :is(td, th) { padding: 1px 4px; text-align: right; vertical-align: middle; font: 400 var(--font-size-ui)/17px var(--font-pixel); overflow-wrap: anywhere; word-break: keep-all; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options th:first-child { width: 39%; text-align: left; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options[data-columns="3"] th:first-child { width: 31%; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options[data-columns="4"] th:first-child { width: 25%; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options tbody { --eqw-section: var(--eqw-gold); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options .eqw-section-prefix { --eqw-section: #f6c47d; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options .eqw-section-suffix { --eqw-section: #89d6ff; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options :is(.eqw-section-special, .eqw-section-extra) { --eqw-section: #d8b5ff; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options tr:first-child th { padding-block: 3px; color: var(--eqw-section); background: color-mix(in srgb, var(--eqw-section) 8%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--eqw-section) 30%, transparent); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options th[scope="row"] { color: color-mix(in srgb, var(--eqw-section) 45%, var(--eqw-ink)); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options tr:first-child th[scope="col"]:not(:last-child), :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options td span { color: var(--eqw-worn); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options td span { display: inline-block; max-width: 100%; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options tr:first-child th[scope="col"]:last-child, :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options td:last-child span { color: var(--eqw-replacement); font-weight: 700; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options small { display: inline-block; color: var(--eqw-muted); font: 400 var(--font-size-ui)/17px var(--font-pixel); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-options .eqw-absent { color: #816e53; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-full-items { margin-top: 4px; border-top: 1px solid #4a3a22; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-full-items > summary { display: list-item; box-sizing: border-box; padding: 0; cursor: pointer; min-height: 32px; color: var(--eqw-gold); text-align: center; font: 400 var(--font-size-ui)/32px var(--font-pixel); list-style-position: inside; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-full-items > summary:is(:hover, :focus-visible) { color: var(--eqw-ink); }
+
 /* 선택한 장비와 지금 낀 장비의 옵션(js/equipment-window-ui.js compareNode): 칸이 넓으면(500px부터) 나란히, 좁으면 탭으로 바꿔 본다. */
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-inspection-details { container: eqwpanel / inline-size; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs { display: flex; margin-bottom: 6px; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs > button { flex: 1; min-width: 0; min-height: 28px; padding: 3px 6px; overflow: hidden; border: 1px solid #6b5431; border-right-width: 0;
-  border-radius: 0; background: linear-gradient(180deg, #241c14, #17120d); color: #cfc4ae; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs > button:last-child { border-right-width: 1px; }
-:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs > button.active { border-color: #e3bd72; background: linear-gradient(180deg, #4a3618, #2c2010); color: #fff3d6; box-shadow: inset -1px 0 0 #e3bd72; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs { display: flex; margin-bottom: 4px; border-bottom: 1px solid #4a3a22; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs > button { flex: 0 1 auto; min-width: 0; min-height: 28px; padding: 2px 12px; overflow: hidden; border: 0;
+  border-radius: 0; background: transparent; color: var(--eqw-muted); box-shadow: none; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs > button:is(:hover, :focus-visible) { color: var(--eqw-ink); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs > button.active { color: var(--eqw-gold); background: linear-gradient(transparent, #4a361866); box-shadow: inset 0 -2px var(--eqw-gold); }
+:root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare:is([data-panes="3"], [data-panes="4"]) .eqw-compare-tabs > button { flex: 1 1 auto; padding-inline: 3px; line-height: 16px; white-space: normal; word-break: keep-all; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-pane { display: none; min-width: 0; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-pane.active { display: block; }
 :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-pane > h5 { display: none; margin: 0 0 4px; color: var(--eqw-gold); font-size: 12px; font-weight: 700; letter-spacing: 1px; }
@@ -499,37 +546,37 @@
     justify-content: center; grid-template-columns: repeat(3, minmax(0, 1fr)); --eqw-doll-row: 68px;
   }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs { position: sticky; top: 0; z-index: 1; background: #120e0a; }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-compare-tabs > button { min-height: 44px; }
-  /* 바꾸면 표: 요약에 있는 능력치만 먼저, 나머지는 단추로 편다(js/equipment-window-ui.js restButton). */
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-body:not(.is-open) :is(.eqw-dl, .eqw-dl-multi tr).is-rest { display: none; }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-dl-more { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 3px 8px; border: 1px solid #4a3a22; border-radius: 0;
-    background: transparent; color: var(--eqw-muted); font-size: 12px; }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) :is(.eqw-compare-tabs > button, .eqw-dl-more) { min-height: 32px; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector { --eqw-dock: sheet; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open { position: fixed; inset: auto 8px calc(var(--mobile-nav-height, 64px) + 12px) 8px; display: flex; flex-direction: column; align-items: stretch; gap: 0;
-    width: auto; max-width: none; max-height: min(80dvh, calc(100dvh - var(--mobile-nav-height, 64px) - 24px)); margin: 0; padding: 10px; overflow: visible; border: 1px solid #c79a4a; border-radius: 0;
+    width: auto; max-width: none; max-height: min(82dvh, calc(100dvh - var(--mobile-nav-height, 64px) - 24px)); margin: 0; padding: 10px; overflow: visible; border: 1px solid #c79a4a; border-radius: 0;
     background: linear-gradient(180deg, #221a12, #120e0a); box-shadow: 0 0 0 1px #000, inset 0 0 0 3px #17120d, inset 0 0 0 4px rgba(227, 189, 114, .3), 0 -10px 24px rgba(0, 0, 0, .75); }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open .equipment-grid-inspector-close { position: absolute; top: 2px; right: 4px; min-height: 44px; min-width: 44px; }
   /* 휴대폰의 닫기 단추는 손가락 크기(폭 44px, css/themes/pixel-mobile.css)라 제목 줄 오른쪽 글을 가렸다: 단추 왼쪽에 12px 틈이 남게 비운다. */
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open .eqw-title { min-height: 44px; box-sizing: border-box; align-items: center; padding-right: 64px; margin: -10px -10px 8px; }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .eqw-compare-toggle { position: relative; margin-left: auto; min-width: 64px; min-height: 32px; padding: 2px 10px; border: 1px solid #6b5431; background: #2d2115; color: var(--eqw-gold); font: 700 var(--font-size-ui)/16px var(--font-pixel); cursor: pointer; white-space: normal; word-break: keep-all; }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .eqw-compare-toggle::after { content: ""; position: absolute; inset: -6px 0; }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .eqw-compare-toggle:is(:hover, :focus-visible) { color: var(--eqw-ink); border-color: var(--eqw-gold); }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open > :is(.eqw-title, .eqw-pick) { flex: none; }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open .eqw-inspector-body { display: block; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open .eqw-inspector-body { display: block; min-height: 0; overflow: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: thin; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open .equipment-inspection-details { overflow: visible; }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .equipment-grid-inspector-actions button { min-height: 44px; }
-  /* 장착과 관리만 고정한다. 옵션을 밀어 읽어도 대상 이름과 장착 버튼이 남고, 후기 장비의 많은 관리 작업은 충분한 터치 크기로 펼친다. */
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open > .equipment-grid-inspector-actions { position: relative; flex: none; z-index: 2;
-    margin: 8px -10px -10px; padding: 8px 10px 10px; background: #120e0a; box-shadow: 0 -1px 0 rgba(227, 189, 114, .3);
-    grid-template-columns: minmax(0, 2fr) minmax(100px, 1fr); grid-auto-flow: row; }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-secondary-actions { display: none; position: absolute; bottom: 100%; left: 0; right: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
-    max-height: 42dvh; overflow: auto; overscroll-behavior: contain; padding: 10px; border: 1px solid #8a6a36; background: #18120d; box-shadow: 0 -8px 20px rgba(0, 0, 0, .55); }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .tools-open .eqw-secondary-actions { display: grid; }
+  /* Keep a full touch target behind each compact wooden face, including the management drawer. */
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .equipment-grid-inspector-actions button { min-width: 80px; min-height: 44px; padding-inline: 9px; }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open > .equipment-grid-inspector-actions {
+    position: relative; flex: none; z-index: 2; margin: 4px -10px -10px; padding: 1px 8px 3px;
+    background: #120e0a; box-shadow: 0 -1px 0 rgba(227, 189, 114, .3); row-gap: 0;
+  }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-secondary-actions {
+    display: none; position: absolute; bottom: 100%; left: 0; right: 0; flex-wrap: wrap; justify-content: center; gap: 0 5px;
+    max-height: 42dvh; overflow: auto; overscroll-behavior: contain; padding: 3px 8px; border: 1px solid #8a6a36; background: #18120d; box-shadow: 0 -8px 20px rgba(0, 0, 0, .55);
+  }
+  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .tools-open .eqw-secondary-actions { display: flex; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-manage-toggle[aria-expanded="true"] { border-color: #ecc982; color: #fff3d6; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .eqw-manage-toggle:disabled { display: none; }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open > .equipment-grid-inspector-actions:has(> [data-content-action="craft"]):has(> .eqw-manage-toggle:enabled) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) .equipment-grid-inspector-actions:has(.eqw-manage-toggle:disabled):not(:has(> [data-content-action="craft"])) .equipment-card-primary { grid-column: 1 / -1; }
 }
 
 /* 왼쪽의 이름과 동작은 고정하고 오른쪽 비교표와 옵션만 스크롤한다. */
-@media (min-width: 520px) and (max-width: 1080px) and (orientation: landscape) and (max-height: 600px) {
+@media (min-width: 520px) and (max-width: 1080px) and (orientation: landscape) and (max-height: 680px) {
   :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open:has(.eqw-inspector-body) {
     display: grid; grid-template-columns: clamp(195px, 37%, 270px) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px;
@@ -539,7 +586,10 @@
   :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open .equipment-grid-inspector-close { grid-area: 1 / 1 / 2 / 2; top: -8px; right: -4px; z-index: 2; }
   :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open .eqw-title { padding-right: 54px; flex-wrap: wrap; gap: 0 8px; }
   :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open .eqw-pick { overflow: auto; overflow-wrap: anywhere; }
-  :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open > .equipment-grid-inspector-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open .eqw-pair { grid-template-columns: 1fr; align-content: start; gap: 10px; }
+  :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open .eqw-pair > span { display: none; }
+  :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open > .equipment-grid-inspector-actions { padding-inline: 4px; }
+  :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open > .equipment-grid-inspector-actions button { min-width: 62px; padding-inline: 6px; }
   :root body #item-tab-equip #ui-equipment-inventory-inspector:popover-open .eqw-secondary-actions { box-sizing: border-box; max-height: calc(100dvh - var(--mobile-nav-height, 64px) - 92px); }
 }
 /* Split wide bags and phone landscapes. The picker borrows a single panel and keeps its own layout. */
@@ -696,6 +746,18 @@
   :root body #item-tab-equip #ui-equipment-inventory-pages { grid-column: 1 / -1; margin-bottom: 0; }
 
   :root body #item-tab-equip #ui-equipment-temporary-storage { order: 1; margin: 0; }
+}
+body .eqw-peek-hint { display: none; }
+@media (pointer: coarse) {
+  :root body.mobile-story-navigation #item-tab-equip .eqw-bag-card:not(:has(.equipment-page-button:not(:only-child), .equipment-page-select)) .eqw-peek-hint {
+    display: block;
+    margin-left: auto;
+    color: var(--copy-muted);
+    font: 11px/1.35 var(--font-pixel);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 /* 세로 장비 창의 가방 상태와 도구는 셀 위에 표시한다. */
 :root body.mobile-story-navigation #item-tab-equip .eqw-bag-card > .eqw-bag-head {

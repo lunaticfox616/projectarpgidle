@@ -87,7 +87,7 @@ function renderActivatedTab(runtime, tabId, shownId) {
     const { deps } = runtime;
     if (typeof deps.syncSocialChatPolling === 'function') (0, deps.syncSocialChatPolling)();
     if (tabId === 'tab-talent') deps.talentUi.render();
-    if (shownId === 'tab-items') runtime.handlers.switchItemSubtab('item-tab-equip');
+    if (shownId === 'tab-items') runtime.handlers.switchItemSubtab('item-tab-equip', { opening: true });
     (0, deps.updateMobileBattlePipVisibility)();
     if ((0, deps.isMobileBattlePipVisible)()) scheduleViewFrame(runtime, () => (0, deps.refreshMobileBattlePip)());
     (0, deps.updateStaticUI)();

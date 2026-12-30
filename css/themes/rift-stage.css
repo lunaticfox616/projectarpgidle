@@ -328,6 +328,16 @@
   body[data-ui-skin="rift"].mobile-battle-tab #tab-battle { padding: 6px; }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .combat-panel { padding: 0; border: 0; background: none; box-shadow: none; }
   :root body[data-ui-skin="rift"].mobile-battle-tab #tab-battle .combat-zone-row { border-color: transparent; background: none; box-shadow: none; }
+  /* 가로 전장은 오른쪽 위까지 이어지고 버튼만 터치를 받는다. */
+  :root body[data-ui-skin="rift"].mobile-battle-tab:not(.mobile-battle-split) #tab-battle .combat-stage { grid-row: 1 / 4; }
+  :root body[data-ui-skin="rift"].mobile-battle-tab:not(.mobile-battle-split) #tab-battle .combat-zone-row {
+    z-index: 2;
+    pointer-events: none;
+    text-shadow: 0 1px 2px black;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab:not(.mobile-battle-split) #tab-battle .combat-zone-row :is(button, [tabindex], .combat-currencies, .loop-mutation-chip) { pointer-events: auto; }
+  :root body[data-ui-skin="rift"].mobile-battle-tab:not(.mobile-battle-split) #tab-battle .combat-stage > #enemy-area,
+  :root body[data-ui-skin="rift"].mobile-battle-tab:not(.mobile-battle-split) #tab-battle #ui-atlas-combat { top: var(--zone-row-bottom, 54px); }
 }
 
 /* 16px 모바일판: 하단 메뉴를 뺀 높이의 40%를 전장에 고정하고 조작 영역은 아래에 둔다. */
@@ -389,10 +399,16 @@
     min-width: 44px;
     min-height: 44px;
   }
-  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-stage > #enemy-area {
-    top: 4px;
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {
+    --battle-top-clearance: var(--zone-row-bottom, 48px);
   }
-  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #ui-atlas-combat { top: 6px; }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel[data-custom-rows] {
+    --battle-top-clearance: 0px;
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-stage > #enemy-area {
+    top: calc(var(--battle-top-clearance) + 4px);
+  }
+  :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle #ui-atlas-combat { top: calc(var(--battle-top-clearance) + 6px); }
 }
 @media (max-width: 1080px) and (orientation: landscape) and (max-height: 600px) {
   :root body[data-ui-skin="rift"].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {

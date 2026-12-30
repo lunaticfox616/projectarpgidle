@@ -176,7 +176,7 @@ function initializeTutorialNotices(runtime) {
 function initializeTutorialStarterGuides(runtime) {
     runtime.state.TUTORIAL_STARTER_GUIDES = Object.freeze([
         { key: 'tutorial_first_gear', seenAs: 'unlock_items', tabId: 'tab-items', title: '첫 장비',
-            body: '‘장비’에서 가방의 장비를 눌러 착용 중인 장비와 비교하세요.\n자동 장착을 켜 두면 빈자리에 맞는 장비를 바로 착용합니다.',
+            body: '‘장비’에서 가방의 장비를 골라 보세요. 모바일에서는 ‘비교’를 눌러 착용 중인 장비와 비교합니다.\n자동 장착을 켜 두면 빈자리에 맞는 장비를 바로 착용합니다.',
             // 빈 칸에 바로 입은 장비도 첫 장비다: 초반 드랍은 가방을 거치지 않아 안내가 끝내 뜨지 않았다(검토 7차). 무기 칸은 세지 않는다:
             // 첫 처치가 떨어뜨리는 직업 무기(js/combat-kill-rewards.js grantLoopStarterWeaponOnFirstKill)는 제 장착 안내가 맡는다(2026-11-09).
             starterDue: state => (state.inventory || []).some(item => item && item.id !== state.starterWeaponTutorialPending)

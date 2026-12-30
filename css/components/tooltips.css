@@ -36,12 +36,48 @@ body #info-tooltip.item-compare-tooltip {
 :root body #info-tooltip { border-color: #3f6a63; }
 :root body .tooltip-title { color: #ffffff; margin-bottom: 6px; }
 :root body .tooltip-line { color: #ffffff; line-height: 1.55; margin-top: 2px; }
+#item-tooltip-box .item-compare-more { display: none; }
+/* Touch users can expand the selected item panel. Never require a keyboard for a touch-only tooltip. */
+@media (hover: hover) and (pointer: fine) {
+  #item-tooltip-box:not(.is-comparison-expanded) .item-compare-line.is-rest { display: none; }
+  #item-tooltip-box:not(.is-comparison-expanded) .item-compare-more {
+    display: block; grid-column: 1 / -1; color: var(--copy-muted); text-align: center; font-size: 12px; line-height: 18px;
+  }
+}
 /* 장비 툴팁의 보조 줄과 구획 제목. 색은 스킨이 바꿀 수 있게 인라인이 아니라 여기서 소유한다. */
 body .tooltip-line.tooltip-meta-base { color: var(--copy-muted); }
 body .tooltip-line.tooltip-section { margin-top: 6px; font-weight: 800; }
 body .tooltip-line.tooltip-section-base { color: #f1c40f; }
 body .tooltip-line.tooltip-section-explicit { color: var(--color-accent); }
 body.shows-away-result #item-tooltip-box { z-index: 13260; }
+
+/* A finger can glide between the same cells in the bag, crafting and stump box. */
+:root body #item-tooltip-box[data-touch-peek] {
+    position: fixed;
+    right: auto;
+    bottom: auto;
+    margin: 0;
+    width: min(326px, calc((100vw - 16px) / var(--scale-display-factor, 1)));
+    max-height: calc((100dvh - 16px) / var(--scale-display-factor, 1));
+    padding: 6px 10px;
+    min-width: 0;
+    box-sizing: border-box;
+    pointer-events: none;
+    font-size: var(--font-size-ui);
+    line-height: 1.35;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] .tooltip-line {
+    font-size: var(--font-size-ui);
+    line-height: 18px;
+    margin-top: 0;
+}
+@media (orientation: landscape) and (min-width: 600px) {
+    :root body #item-tooltip-box[data-touch-peek] {
+        width: min(326px, calc((50vw - 20px) / var(--scale-display-factor, 1)));
+    }
+}
 body.shows-away-result #item-tooltip-box:not(.item-compare-tooltip),
 body.shows-away-result #item-tooltip-box :is(.item-tooltip-main, .item-compare-panel) { background: var(--color-surface-raised); border-color: var(--color-line-strong); border-radius: var(--radius-md); color: var(--color-text); }
 @media (max-width: 600px) {

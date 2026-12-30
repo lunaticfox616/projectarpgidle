@@ -29,8 +29,6 @@ function initialize(runtime) {
     runtime.state.COLOR = Object.freeze({ dps: '#ffcf6e', life: '#ff6b6b', es: '#7fd3ff', fire: '#ff8a50', cold: '#6cb8ff', light: '#ffd54f', chaos: '#c39bff',
         armor: '#d2b98c', evasion: '#8fe08f', phys: '#d6cdb8' });
     runtime.state.EHP = Object.freeze([['물리', 'phys'], ['화염', 'fire'], ['냉기', 'cold'], ['번개', 'light'], ['카오스', 'chaos']]);
-    runtime.state.DELTA_TINT = Object.freeze({ dps: 'dps', summonDps: 'dps', maxHp: 'life', energyShield: 'es', resF: 'fire', resC: 'cold', resL: 'light',
-        resChaos: 'chaos', armor: 'armor', evasion: 'evasion' });
     runtime.state.RAIL_DOUBLE_CLICK = Object.freeze({
         'eqw-arrange-menu': () => runtime.deps.equipmentInventoryInteraction.autoArrange(),
         'eqw-salvage-menu': () => (0, runtime.deps.bulkSalvageAllInventory)(),

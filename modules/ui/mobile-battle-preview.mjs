@@ -1,9 +1,9 @@
 import { battlePresentationSuspended } from './battle-presentation-gates.mjs';
 import { dockBattlePreview, setBattlePreviewCollapsed } from './mobile-battle-dock.mjs';
 
-/** 그리는 간격(ms): 한 장을 그리는 비용(이동 평균)을 MAIN_SHARE로 나눈 만큼 쉬고, MIN과 MAX 사이로 묶는다. 빠른 기기일수록 장수가 오르고
- * 메인 스레드에서 이 화면이 쓰는 몫은 기기와 상관없이 같다(2026-11-23 사용자 "성능은 유지하면서 프레임 개선": 예전에는 150ms마다 한 장). */
-const FRAME = Object.freeze({ MIN_MS: 50, MAX_MS: 420, FIRST_MS: 150, MAIN_SHARE: 0.04, SMOOTH: 0.2 });
+// Share the battlefield clock. Target 20 fps and budget 12% of the main
+// thread for preview work without letting one tab layout stall the next second.
+const FRAME = Object.freeze({ MIN_MS: 50, MAX_MS: 180, MAIN_SHARE: 0.12, SMOOTH: 0.2, CHECK_MS: 120 });
 /** 그림을 누르면 오른쪽 위에 끄기 단추가 이만큼 떠 있다(ms). 떠 있는 동안 그림을 다시 누르면 전투 화면으로 간다. */
 const PEEK_MS = 3000;
 /** 열리면 이 화면을 감추는 창들: (문서, 살아 있는 목록) → 열렸는가. */
@@ -25,16 +25,16 @@ const MARKUP = '<button type="button" class="mobile-battle-pip-preview" data-pip
     + '<button type="button" class="mobile-battle-pip-close" data-pip-close hidden data-i18n-attr="aria-label" aria-label="작은 전투 화면 끄기"></button>'
     + '<button type="button" data-pip-toggle aria-expanded="false" data-i18n-attr="aria-label" aria-label="작은 전투 화면 펼치기" data-i18n>전투 보기</button>';
 
-/** Owns one adaptive preview timer and its copy surface, never a combat timer. Its only saved effect is the off switch (showMobileBattlePip). */
+/** Drawn on the foreground presentation loop. Its only saved effect is the off switch (showMobileBattlePip). */
 export class MobileBattlePreview {
     constructor(deps) {
-        this.deps = deps; this.canvas = null; this.ctx = null; this.handle = null; this.peekHandle = null;
+        this.deps = deps; this.canvas = null; this.ctx = null; this.nextDraw = 0; this.nextCheck = 0; this.peekHandle = null;
         this.errorReported = false; this.active = true; this.host = null; this.live = null;
         /** @type {number} 다음 장까지의 간격(ms) */
-        this.interval = FRAME.FIRST_MS;
+        this.interval = FRAME.MIN_MS;
         /** @type {number} 한 장을 그리는 비용의 이동 평균(ms) */
-        this.cost = FRAME.FIRST_MS * FRAME.MAIN_SHARE;
-        this.onClick = this.click.bind(this); this.onTick = this.tick.bind(this); this.onPeekEnd = this.hidePeek.bind(this);
+        this.cost = FRAME.MIN_MS * FRAME.MAIN_SHARE;
+        this.onClick = this.click.bind(this); this.onPeekEnd = this.hidePeek.bind(this);
     }
 
     ensure() {
@@ -71,7 +71,7 @@ export class MobileBattlePreview {
         else if (target.closest('[data-pip-toggle]')) {
             this.collapse(this.host, false);
             dockBattlePreview(this.deps, this.host);
-            this.refresh();
+            this.nextDraw = 0;
         } else if (target.closest('[data-pip-peek]')) this.peek();
     }
 
@@ -110,26 +110,33 @@ export class MobileBattlePreview {
         return battlePresentationSuspended(this.deps) || this.deps.document.body.classList.contains('mobile-tab-drawer-open') || this.sheetOpen();
     }
 
-    updateVisibility(schedule = true) {
+    updateVisibility() {
         if (!this.active) return;
         const host = this.ensure();
         dockBattlePreview(this.deps, host);
-        const mobile = this.deps.display.matches('(max-width: 1080px)');
+        const mobile = this.deps.document.body.classList.contains('mobile-primary-navigation');
         const battle = this.deps.document.getElementById('tab-battle').classList.contains('active');
         const show = mobile && !battle && host.dataset.compactContext !== 'equipment';
         const display = show && !this.blocked() && this.deps.game.settings.showMobileBattlePip !== false ? 'grid' : 'none';
         if (host.style.display !== display) host.style.display = display;
         host.classList.toggle('is-shown', display === 'grid'); // what the body mark shows-floating-pip reads (modules/browser/body-marks.mjs) for the page's bottom padding
-        this.syncTimer(schedule);
+        if (!this.visible()) {
+            this.hidePeek();
+            this.nextDraw = 0;
+        }
+        this.nextCheck = this.deps.now() + FRAME.CHECK_MS;
     }
 
-    syncTimer(schedule) {
-        if (this.visible()) {
-            if (schedule && this.handle === null) this.handle = this.deps.setTimeout(this.onTick, this.interval);
-        } else {
-            this.stop();
-            this.hidePeek();
-        }
+    // The normal canvas is hidden on mobile menu tabs. Avoid measuring it and
+    // walking the whole dock on every foreground frame, even with PiP disabled.
+    handlesFrame(now) {
+        const { document } = this.deps;
+        const menu = document.body.classList.contains('mobile-primary-navigation')
+            && !document.getElementById('tab-battle').classList.contains('active');
+        if (menu && now >= this.nextCheck) this.updateVisibility();
+        if (!menu && this.host?.classList.contains('is-shown')) this.updateVisibility();
+        if (menu && now + 0.5 >= this.nextDraw && this.visible()) this.refresh(now);
+        return menu;
     }
 
     visible() {
@@ -137,7 +144,7 @@ export class MobileBattlePreview {
         return !!(host && host.style.display !== 'none' && !host.classList.contains('is-collapsed'));
     }
 
-    refresh() {
+    draw() {
         if (!this.active || !this.visible() || battlePresentationSuspended(this.deps)) return;
         const src = this.deps.document.getElementById('battlefield-canvas');
         // Assigning the same dimensions still clears the bitmap. Reset only before a real preview draw.
@@ -164,28 +171,24 @@ export class MobileBattlePreview {
         this.interval = Math.round(Math.min(FRAME.MAX_MS, Math.max(FRAME.MIN_MS, this.cost / FRAME.MAIN_SHARE)));
     }
 
-    tick() {
-        this.handle = null;
-        if (!this.active) return;
+    refresh(frameNow = this.deps.now()) {
+        const began = this.deps.now();
+        if (!this.active || frameNow + 0.5 < this.nextDraw || !this.visible() || battlePresentationSuspended(this.deps)) return;
         try {
-            this.updateVisibility(false);
-            if (!this.visible() || battlePresentationSuspended(this.deps)) return;
-            const began = this.deps.now();
-            this.refresh();
+            this.draw();
             this.pace(this.deps.now() - began);
             this.errorReported = false;
         } catch (error) {
             if (!this.errorReported) this.deps.console.error('mobile battle PIP refresh failed:', error);
             this.errorReported = true;
         }
-        if (this.visible() && !battlePresentationSuspended(this.deps)) this.handle = this.deps.setTimeout(this.onTick, this.interval);
+        // Carry small scheduling delays forward without a burst after a pause.
+        this.nextDraw = Math.max(frameNow - this.interval / 4, this.nextDraw) + this.interval;
     }
 
-    start() { this.stop(); this.updateVisibility(); }
-    stop() { if (this.handle !== null) this.deps.clearTimeout(this.handle); this.handle = null; }
+    start() { this.nextDraw = 0; this.updateVisibility(); }
     dispose() {
         this.active = false;
-        this.stop();
         this.hidePeek();
         if (this.host) this.host.removeEventListener('click', this.onClick);
         this.host = this.canvas = this.ctx = this.live = null;

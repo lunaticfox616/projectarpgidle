@@ -141,18 +141,16 @@ img[src*="assets/items/pixel-32/"] {
     border-image: var(--portrait-compact-normal) 34 / 10px / 0 stretch;
     border-radius: 3px;
     box-shadow: inset 0 0 0 1px rgba(10, 8, 7, 0.72), 0 2px 6px rgba(0, 0, 0, 0.45);
-    image-rendering: auto;
-    overflow: visible;
-    position: absolute;
+    image-rendering: pixelated;
     transition: background-color 100ms ease, filter 100ms ease;
 }
 
 :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear::after {
     content: "";
     position: absolute;
-    inset: 5px;
-    background: url(../assets/ui/pixel/nav-clean/equipment-normal.png) center center / contain no-repeat;
-    image-rendering: auto;
+    inset: 2px 4px 16px;
+    background: url(../assets/ui/pixel/nav-clean/equipment-normal.png) center / contain no-repeat;
+    image-rendering: pixelated;
     pointer-events: none;
     transition: transform 90ms ease, filter 100ms ease;
 }
@@ -430,35 +428,36 @@ img[src*="assets/items/pixel-32/"] {
     min-height: 0;
 }
 
-/* Position "가득 참" badge cleanly ABOVE the bag icon (#btn-combat-gear) without covering the icon */
-:root body.mobile-story-navigation.mobile-battle-split #tab-battle #battle-column :is(.player-hud, .player-hud-shell) {
-    overflow: visible;
-}
-:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear > #inventory-full-combat-gear {
+/* The warning replaces the caption inside the same button, even on short screens. */
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear > :is(.combat-gear-label, #inventory-full-combat-gear) {
+    display: block;
     position: absolute;
-    left: 50%;
-    bottom: calc(100% - 7px);
-    top: auto;
-    right: auto;
-    transform: translateX(-50%);
+    inset: auto 4px 4px;
     margin: 0;
-    padding: 1px 5px;
-    background: linear-gradient(180deg, #9c2b20, #6f1c14);
-    border: 1px solid #f09582;
-    border-radius: 3px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 215, 200, 0.25);
-    color: #fff0ea;
-    font: 700 9.5px/1.2 var(--font-pixel, sans-serif);
-    letter-spacing: -0.02em;
+    padding: 1px 0;
+    color: var(--px-gold-bright);
+    font: 12px/14px var(--font-pixel);
+    text-align: center;
     white-space: nowrap;
     pointer-events: none;
-    z-index: 12;
+    z-index: 2;
+}
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear > #inventory-full-combat-gear {
+    display: none;
+    font-size: 10px;
+    background: #6f1c14;
+    color: #fff0ea;
+}
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear.is-full .combat-gear-label {
+    display: none;
 }
 :root body[data-ui-skin].mobile-primary-navigation #tab-header-bottom > .tab-btn > .inventory-full-warning {
-    top: -8px;
-    bottom: auto;
+    inset: auto 4px 4px auto;
+    width: max-content;
+    max-width: calc(100% - 8px);
+    transform: none;
     padding: 1px 4px;
-    border-radius: 3px;
+    text-align: center;
     border: 1px solid #f09582;
     font-size: 10px;
     line-height: 1.25;
@@ -574,13 +573,21 @@ img[src*="assets/items/pixel-32/"] {
     outline-offset: 1px;
 }
 
-/* =========================================================================
- * 6. COMPACT TOP ZONE NAME & RETURN BUTTON (.combat-zone-row / #btn-combat-return)
- * ========================================================================= */
-:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {
-    grid-template-areas: "zone" "field" "status" "feed" "actions" !important;
-    grid-template-rows: auto 40% auto minmax(0, 1fr) auto !important;
+/* Keep the zone on the stage, leaving the saved portrait layout in control of custom rows. */
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel:not([data-custom-rows]) {
+    grid-template-areas: "zone" "field" "status" "feed" "actions";
+    grid-template-rows: max-content minmax(0, 40%) auto minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
+}
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel:not([data-custom-rows]) .combat-stage {
+    grid-row: zone-start / field-end;
+}
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel:not([data-custom-rows]) .combat-zone-row {
+    text-shadow: 0 1px 2px black, 0 0 4px black;
+    pointer-events: none;
+}
+:root body.mobile-battle-split #tab-battle .combat-zone-row :is(button, [tabindex], .loop-mutation-chip, .combat-currencies) {
+    pointer-events: auto;
 }
 :root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row,
 :root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row:has(> #ui-map-progress-row[hidden]) {
@@ -593,10 +600,9 @@ img[src*="assets/items/pixel-32/"] {
     gap: 2px 8px;
     min-height: 32px;
     margin: 0;
-    padding: 4px 10px;
-    border-top: 0;
-    border-bottom: 1px solid var(--px-bronze-lo, #5b4930);
-    background: linear-gradient(180deg, #1b1611, #110e0b);
+    padding: 8px 12px 10px;
+    border: none;
+    background: linear-gradient(to bottom, rgb(9 6 8 / 80%), rgb(9 6 8 / 42%) 65%, transparent);
 }
 :root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-stage {
     margin-top: 0;
@@ -1615,6 +1621,8 @@ img[src*="assets/items/pixel-32/"] {
 
 :root body .background-combat-progress-card .away-hunt-title {
     align-items: flex-end;
+    flex-wrap: nowrap;
+    justify-content: space-between;
     border-bottom: 1px solid rgba(168, 134, 82, 0.36);
     color: #f3d79e;
     display: flex;
@@ -1673,6 +1681,16 @@ img[src*="assets/items/pixel-32/"] {
     color: #eadec7;
     font-size: 12.5px;
     margin-top: 8px;
+    display: grid;
+    gap: 3px 6px;
+    grid-template-columns: 1fr max-content;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+}
+:root body #background-combat-progress-duration strong {
+    text-align: right;
+    white-space: nowrap;
+    color: var(--px-gold-bright);
 }
 
 :root body .background-combat-speed-guide {

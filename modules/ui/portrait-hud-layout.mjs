@@ -68,7 +68,9 @@ export class PortraitHudLayout {
     applyRowsAndHud(layout) {
         const { rows, hud } = layout;
         const rowsStyle = this.panel.style;
-        if (isDefault('rows', rows)) {
+        const preset = isDefault('rows', rows);
+        this.panel.toggleAttribute('data-custom-rows', !preset);
+        if (preset) {
             rowsStyle.removeProperty('--battle-layout-areas');
             rowsStyle.removeProperty('--battle-layout-tracks');
         } else {

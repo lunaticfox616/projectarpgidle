@@ -61,7 +61,7 @@
     box-shadow: none;
     image-rendering: pixelated;
   }
-  body.mobile-story-navigation:not(.high-contrast) #btn-combat-gear .combat-gear-label { display: none; }
+
   @media (hover: hover) and (pointer: fine) {
     :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear:hover:not(.nav-locked) {
       background-image: url('../../assets/ui/pixel/nav-clean/equipment-hover.png');
@@ -87,16 +87,7 @@
     margin: 0;
     pointer-events: none;
   }
-  #btn-combat-gear > .inventory-full-warning {
-    position: absolute;
-    inset: auto 2px 3px;
-    margin: 0;
-    padding: 1px 0;
-    border-radius: 0;
-    font-size: 10px;
-    white-space: nowrap;
-    pointer-events: none;
-  }
+
   #tab-battle #battle-column[data-inline-player-effects] .player-hud-vitals {
     padding-block-start: var(--portrait-effect-space);
   }
