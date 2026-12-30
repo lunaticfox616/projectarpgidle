@@ -67,6 +67,7 @@ export class NativeAppEvents {
         const runtime=this.deps.backgroundCombatRuntime;
         runtime.appInactive=!isActive;
         this.deps.activityChanged();
+        this.platform.navigation?.setActive(isActive);
         if (!this.deps.gameplayStarted || this.deps.window.__skipUnloadSaveOnce) return;
         if (isActive) return;
         this.deps.saveGame({skipCloudSync:true});
@@ -124,10 +125,16 @@ export class NativeAppEvents {
     async init() {
         if (!this.active || this.started) return;
         this.started=true;
-        const {desktop,android,app,browser}=this.platform;
+        const {desktop,android}=this.platform;
         if (desktop) this.desktopOff=desktop.onOpenUrl(url=>this.receiveOAuth({url}));
         if (!android) return;
+        this.platform.navigation?.start();
         this.deps.document.addEventListener('click',this.onLink);
+        await this.connectAndroid();
+    }
+
+    async connectAndroid() {
+        const {app,browser}=this.platform;
         try {
             await this.listen(app,'appStateChange',this.onAppState);
             await this.listen(app,'appUrlOpen',this.receiveOAuth);
@@ -145,6 +152,7 @@ export class NativeAppEvents {
     dispose() {
         if (!this.active) return;
         this.active=false;
+        this.platform.navigation?.dispose();
         this.deps.document.removeEventListener('DOMContentLoaded',this.init);
         this.deps.document.removeEventListener('click',this.onLink);
         if (typeof this.desktopOff==='function') this.desktopOff();

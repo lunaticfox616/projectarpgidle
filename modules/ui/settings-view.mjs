@@ -331,6 +331,10 @@ class SettingsView {
 
     onChange(event) {
         if (!this.currentControls()) return;
+        if (event.target.id === 'chk-hide-navigation') {
+            void this.changeNavigation(event.target);
+            return;
+        }
         if (event.target.id === 'sel-stage-art') {
             this.root.querySelector('#btn-apply-stage-art').disabled = event.target.value === this.deps.document.documentElement.dataset.stageArt;
             return;
@@ -358,6 +362,7 @@ class SettingsView {
 
     bindRoot(root) {
         if (!this.portraitHud) this.portraitHud = new PortraitHudLayout(this.deps);
+        this.bindNavigation(root);
         const art = root.querySelector('#sel-stage-art');
         if (art) art.value = this.deps.document.documentElement.dataset.stageArt;
         listenView(this, root, 'change', event => this.onChange(event));
@@ -368,6 +373,25 @@ class SettingsView {
             else if (event.target.closest('#btn-edit-battle-layout')) this.portraitHud.open();
             else if (event.target.closest('#btn-apply-stage-art')) this.applyStageArt();
         });
+    }
+
+    bindNavigation(root) {
+        const navigation = this.deps.appPlatform.navigation;
+        const control = root.querySelector('#chk-hide-navigation');
+        if (!navigation || !control) return;
+        root.querySelector('#cfg-row-navigation-bar').hidden = false;
+        control.checked = navigation.enabled;
+    }
+
+    async changeNavigation(control) {
+        const navigation = this.deps.appPlatform.navigation;
+        if (!navigation || control.disabled) return;
+        control.disabled = true;
+        const applied = await navigation.setEnabled(control.checked);
+        if (!this.active || !this.root?.contains(control)) return;
+        control.checked = navigation.enabled;
+        control.disabled = false;
+        if (!applied) this.deps.showGameToast(this.deps._t('내비게이션 바 설정을 변경하지 못했어요.'));
     }
 
     applyStageArt() {
