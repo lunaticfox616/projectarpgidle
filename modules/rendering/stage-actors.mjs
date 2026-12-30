@@ -511,7 +511,8 @@ class StageActors {
     }
 
     mobileWeaponPose({ figure, y, stance, bodyPose, shaftEnd }, attack, now, shape, view) {
-        const dot = figure.scale * MOBILE_WEAPON_DOT;
+        // Keep the hand and body at their original scale. Both bottle shapes orbit this grip.
+        const dot = figure.scale * MOBILE_WEAPON_DOT * (stance === 'flask' ? 0.5 : 1);
         const grip = mobileWeaponGrip(figure, y, bodyPose.clip);
         const bob = bodyPose.clip.weaponBob[bodyPose.frame] * grip.dot;
         const groundY = shaftEnd === undefined ? undefined : (y - grip.y - bob) / dot - shaftEnd;

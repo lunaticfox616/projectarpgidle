@@ -36,11 +36,10 @@ export class CloudAccountInitialization {
 
     async initializeCloudSave() {
         if (!this.account.active) return;
-        if (this.initializing) return this.initializing;
-        const pending = this.restoreAtBoot();
-        this.initializing = pending;
-        try { return await pending; }
-        finally { if (this.initializing === pending) this.initializing = null; }
+        // A cold-start app link and the startup screen share one restore. Never reload the
+        // previous account after the link has already exchanged its code.
+        this.initializing ??= this.restoreAtBoot();
+        return this.initializing;
     }
 
     prepareRestore() {

@@ -69,9 +69,15 @@ class EquipmentRequirements {
     }
 
     evaluate(owner) {
+        const scoped = this.scoped(owner);
+        if (scoped) return scoped;
         const memo = this.deps.memo(owner);
-        const kept = this.tickResults?.get(owner) || memo?.get('equipment-evaluation');
-        if (kept && kept.level === owner.level && this.sameEquipment(kept, owner)) return kept;
+        const kept = memo?.get('equipment-evaluation');
+        if (kept && kept.level === owner.level && this.sameEquipment(kept, owner)) {
+            // A memo hit is also a valid equipment evaluation for this tick's basic attack.
+            this.tickResults?.set(owner, kept);
+            return kept;
+        }
         const result = this.evaluateBuild(owner);
         this.tickResults?.set(owner, result);
         memo?.set('equipment-evaluation', result);

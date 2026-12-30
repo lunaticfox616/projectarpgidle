@@ -2,50 +2,47 @@ import { cellGetGridUnitFootprint, cellHasGridCell } from './grid-units.mjs';
 import { cellGetGridPlacementTerrain, cellGridWalkMask } from './grid-terrain.mjs';
 import { GRID_EIGHT_STEPS, GRID_CARDINAL_STEPS } from './combat-grid-values.mjs';
 
-export function cellGridBlockedIndexSet(blocked, width, height) {
-    const out = new Set();
+// One byte per cell. An already visited cell can still be a free side of a diagonal.
+const VISITED = 1, BLOCKED = 2;
+
+function markBlocked(cells, blocked, width, height) {
     for (const key of blocked) {
         const comma = key.indexOf(','), gx = Number(key.slice(0, comma)), gy = Number(key.slice(comma + 1));
-        if (gx >= 0 && gy >= 0 && gx < width && gy < height) out.add(gy * width + gx);
+        if (gx >= 0 && gy >= 0 && gx < width && gy < height) cells[gy * width + gx] = BLOCKED;
     }
-    return out;
 }
 
 export function cellCreateGridStepSearch(env, unit, tx, ty, blocked) {
     const footprint = cellGetGridUnitFootprint(env, unit), cols = footprint.columns, rows = footprint.rows;
     const terrain = cellGetGridPlacementTerrain(env), map = terrain.map, width = map.columns, height = map.rows;
-    const blockedAt = cellGridBlockedIndexSet(blocked, width, height), visited = new Uint8Array(width * height);
-    if (terrain.holes) for (const at of cellGridBlockedIndexSet(terrain.holes, width, height)) blockedAt.add(at);
-    if (terrain.permanent) for (const at of cellGridBlockedIndexSet(terrain.permanent, width, height)) blockedAt.add(at);
+    const cells = new Uint8Array(width * height);
+    markBlocked(cells, blocked, width, height);
+    if (terrain.holes) markBlocked(cells, terrain.holes, width, height);
+    if (terrain.permanent) markBlocked(cells, terrain.permanent, width, height);
     const walk = map.tiles ? cellGridWalkMask(env, map, terrain.sealed) : null;
-    visited[unit.gy * width + unit.gx] = 1;
+    cells[unit.gy * width + unit.gx] |= VISITED;
     const inside = (gx, gy) => gx >= 0 && gy >= 0 && gx + cols <= width && gy + rows <= height;
     /** No cell of the footprint at (gx, gy) is blocked or unwalkable (the sealed gate counts as a wall). All of them are inside the map. */
     const free = (gx, gy) => {
         for (let dx = 0; dx < cols; dx++) for (let dy = 0; dy < rows; dy++) {
             const at = (gy + dy) * width + gx + dx;
-            if (blockedAt.has(at) || (walk && !walk[at])) return false;
+            if ((cells[at] & BLOCKED) || (walk && !walk[at])) return false;
         }
         return true;
     };
+    const side = (x, y) => inside(x, y) && free(x, y);
     return {
         cheb: (gx, gy) => Math.max(0, gx - tx, tx - (gx + cols - 1), gy - ty, ty - (gy + rows - 1)),
         // A one-cell walker cannot do better than the closest cardinal neighbour of an occupied destination.
-        stopDistance: cols===1 && rows===1 && blockedAt.has(ty*width+tx) ? 1 : 0,
+        stopDistance: cols===1 && rows===1 && (cells[ty*width+tx] & BLOCKED) ? 1 : 0,
         man: (gx, gy) => Math.abs(gx + (cols - 1) / 2 - tx) + Math.abs(gy + (rows - 1) / 2 - ty),
-        /** True the first time the footprint can stand with its top-left on (gx, gy): every cell inside the map and free. Marks the cell. */
-        enter(gx, gy) {
-            if (!inside(gx, gy)) return false;
-            const at = gy * width + gx;
-            if (visited[at] || !free(gx, gy)) return false;
-            visited[at] = 1;
-            return true;
-        },
-        /** enter for one step d from (gx, gy). A diagonal step also needs both cells beside it free: it never cuts a wall's corner or
-         * squeezes between two units. */
+        // Discard visited destinations before testing the two sides of a diagonal.
         move(gx, gy, d) {
-            const side = (x, y) => inside(x, y) && free(x, y);
-            return (!(d.dx && d.dy) || (side(gx + d.dx, gy) && side(gx, gy + d.dy))) && this.enter(gx + d.dx, gy + d.dy);
+            const x = gx + d.dx, y = gy + d.dy, at = y * width + x;
+            if (!inside(x, y) || cells[at] || !free(x, y)) return false;
+            if (d.dx && d.dy && (!side(x, gy) || !side(gx, y))) return false;
+            cells[at] = VISITED;
+            return true;
         }
     };
 }

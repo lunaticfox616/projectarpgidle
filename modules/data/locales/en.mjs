@@ -4085,6 +4085,7 @@ const LANGUAGE_PACK_EN = Object.freeze({
         '시작 화면을 다시 열었습니다.': 'Title screen reopened.',
         'OAuth 클라이언트를 초기화하지 못했습니다.': 'Could not initialize the OAuth client.',
         '인증이 취소되었습니다. 다시 시도해주세요.': 'Authentication was cancelled. Please try again.',
+        '앱에서 다시 로그인을 시도해 주세요.': 'Please sign in again from the Rignin app.',
         '클라우드 로그인 세션을 자동 갱신했습니다.': 'Cloud login session refreshed automatically.',
         '클라우드 로그인 세션을 이어받았습니다.': 'Cloud login session resumed.',
         '클라우드 로그인 갱신을 못 했습니다(연결 상태). 잠시 뒤 다시 시도합니다.': 'Could not refresh the cloud login (connection). Retrying shortly.',

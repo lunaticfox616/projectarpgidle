@@ -230,7 +230,8 @@ const auth = new CloudAccountActions(owner, actionDeps, { form, entry, oauth, se
 const initialization = new CloudAccountInitialization(owner, actionDeps, { auth, session, storage, restore, identities, view, effects });
 const pageEvents = new CloudAccountPageEvents({
     window, document,
-    recoverOAuth: event => oauth.recoverBusyStateAfterOAuthBack(event),
+    // A native browser may resume the WebView before delivering appUrlOpen.
+    recoverOAuth: event => { if (!appPlatform.android) oauth.recoverBusyStateAfterOAuthBack(event); },
     resumeCombat: now => startBackgroundCombatReturn(now)
 });
 
