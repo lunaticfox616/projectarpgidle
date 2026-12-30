@@ -1,4 +1,5 @@
 import { seasonTools } from './season-forge.mjs';
+import { storyKeepsakes } from './story-materials.mjs';
 import { sacredFinds } from './sacred-relics.mjs';
 import { incidentEquipment } from './incident-equipment.mjs';
 import { gearReactions } from './gear-reactions.mjs';
@@ -1651,11 +1652,11 @@ const COSMOS_BOSS_UNIQUE_EQUIPMENT = [
 COSMOS_BOSS_UNIQUE_EQUIPMENT.forEach(unique => UNIQUE_DB.push(unique));
 UNIQUE_DB.push(...incidentEquipment);
 UNIQUE_DB.push(
-    { name: '가장 낮은 가지', slots: ['방패'], reqTier: 5, dropOnly: { type: 'storyHunt', id: 'tribute' },
+    { ...storyKeepsakes.sap, slots: ['방패'], reqTier: 5,
       uniqueEffectKey: 'sapBranch', syncEffectOnLoad: true,
       uniqueEffect: '초과 회복을 가장 위태로운 아군에게 전달. 소환수가 받으면 다음 적중에 회복량만큼 물리 피해 추가. 최대 생명력 6% 한도, 재사용 1초',
       stats: [{id:'flatHp',min:24,max:50},{id:'regen',min:1,max:2},{id:'resAll',min:4,max:9}] },
-    { name: '놓지 않은 손', slots: ['장갑'], reqTier: 12, dropOnly: { type: 'storyHunt', id: 'birth' },
+    { ...storyKeepsakes.birth, slots: ['장갑'], reqTier: 12,
       uniqueEffectKey: 'palmEcho', syncEffectOnLoad: true,
       uniqueEffect: '낙과 무기 동작을 다음 적합한 시전에 50% 위력으로 한 번 더 발동. 재사용 8초 동안 장갑의 공격 속도 12%를 잃음',
       stats: [{id:'aspd',min:12,max:12},{id:'crit',min:2,max:4},{id:'flatHp',min:35,max:60}] }
@@ -1714,16 +1715,16 @@ function getCanonicalCurrencyKey(currencyKey) {
 
 const ORB_DB = {
     ...Object.fromEntries(Object.entries(seasonTools).map(([key,{name,desc,guide}])=>[key,{name,desc,guide}])),
-    sapElbow: { name:'황금 관절', desc:'방어구 회복 수로 새김, 강화 및 상위 방어구 승급', guide:'황금 길의 끝에서 얻습니다. 방어구에 초과 회복을 보관하거나 피격 뒤 회복하는 수로를 새기고 키웁니다. 3단계에서 분기 두 곳을 열고 다른 부위와 연결합니다. 상위 방어구 승급에도 씁니다.' },
-    sapHeart: { name:'고동치는 심재', desc:'3단계 수로 연결 또는 황금 관절 3개와 함께 일반 옵션 1줄을 빈 기본 옵션 칸으로 이동', guide:'마지막 공납에서 드물게 얻습니다. 3단계 수로의 저장과 회귀를 연결하거나, 황금 관절 3개와 함께 빈 기본 옵션에 일반 옵션 한 줄을 옮깁니다.' },
-    firstPalm: { name:'최초의 손자국', desc:'무기 손금에 후속 동작 추가 또는 두 얼굴의 무기에 보스전 접미어 새김', guide:'빈손에서 드물게 얻습니다. 손금 발동 시 무기에 맞는 후속 동작을 일으키거나, 두 얼굴의 무기에 보스용 접미어를 새깁니다.' },
-    skyDew: { name:'하늘 이슬', desc:'주얼 나이테 새김, 강화 및 상위 장신구 승급', guide:'함 안의 하늘에서 얻습니다. 주얼에 나이테를 새기고 그루터기 함 배치에 맞는 무늬를 키웁니다. 상위 장신구 승급에도 씁니다.' },
-    skySeed: { name:'하늘을 품은 씨앗', desc:'장신구의 빈 홈을 겹나이테 홈으로 변경. 다른 나이테 2종 동시 발동', guide:'누가 뚜껑을 닫는가에서 드물게 얻습니다. 장신구에 열린 홈을 겹나이테 홈으로 바꿔 서로 다른 나이테 두 가지를 발동합니다.' },
-    palmTrace2: { name:'과열의 손금', desc:'기본 스킬 3회 후 주요 스킬 첫 타격에 추가 피해. 무기 승급 시 공격 속도', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본 3회 뒤 주요 첫 타격에 추가 피해. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 공격 속도입니다.' },
-    palmTrace3: { name:'응고의 손금', desc:'주요 스킬 사용 후 기본 스킬 첫 타격에 보호막 강탈. 무기 승급 시 물리 피해 감소 무시', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 주요 뒤 기본 첫 타격으로 적의 보호막을 빼앗음. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 물리 피해 감소 무시입니다.' },
-    palmTrace4: { name:'탐식의 손금', desc:'기본 스킬로 처치 후 주요 스킬 첫 타격에 생명력 흡수. 무기 승급 시 생명력 흡수', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본으로 처치한 뒤 주요 첫 타격으로 생명력 흡수. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 생명력 흡수입니다.' },
-    palmTrace5: { name:'허상의 손금', desc:'주요 스킬 사용 후 기본 스킬 첫 타격으로 이전 착탄 지점 추가 공격. 무기 승급 시 치명타 확률', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 주요 뒤 기본 첫 타격으로 이전 착탄 칸의 다른 적 공격. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 치명타 확률입니다.' },
-    palmTrace6: { name:'역류의 손금', desc:'주요 스킬 첫 타격에 기본 스킬의 남은 점화와 중독 피해 일부 즉시 적용. 무기 승급 시 지속 피해 배율', guide:'여섯 번의 탄생에서 얻습니다. 무기에 새기면 기본으로 건 점화와 중독의 남은 피해 일부를 주요 첫 타격으로 앞당김. 같은 손금 2개로 무기를 각성하거나 기억을 계승합니다. 상위 무기 승급 시 선택 효과는 지속 피해 배율입니다.' },
+    sapElbow: { name:'황금 관절', desc:'희귀 방어구의 방어 접두어를 수로로 변환하거나 효율 재설정', guide:'황금 길의 끝에서 지킨 방울당 5%, 마지막 공납에서는 10%씩 합산합니다. 최대 1개. 수로가 접두어 한 칸을 차지합니다. T1~7은 1단계, T8~14는 2단계, T15 이상은 3단계입니다. 나이테 원정과 방어구 승급에도 쓰입니다.' },
+    sapHeart: { name:'고동치는 심재', desc:'3단계 수로 연결 또는 황금 관절 3개와 함께 일반 옵션 1줄을 빈 기본 옵션 칸으로 이동', guide:'마지막 공납에서 수액을 차단하면 6%, 집중 사냥 중에는 12% 확률로 얻습니다. 3단계 수로의 저장과 회귀를 연결하거나, 황금 관절 3개와 함께 빈 기본 옵션에 일반 옵션 한 줄을 옮깁니다.' },
+    firstPalm: { name:'최초의 손자국', desc:'무기 손금에 후속 동작 추가 또는 두 얼굴의 무기에 보스전 접미어 새김', guide:'빈손을 완료하면 6%, 집중 사냥 중에는 12% 확률로 얻습니다. 손금 발동 시 무기에 맞는 후속 동작을 일으키거나, 두 얼굴의 무기에 보스용 접미어를 새깁니다.' },
+    skyDew: { name:'하늘 이슬', desc:'주얼에 무작위 나이테 새김, 관계 교체와 강화', guide:'함 안의 하늘에서 지킨 매듭당 5%, 누가 뚜껑을 닫는가에서는 10%씩 합산합니다. 최대 1개. 나이테 원정에서도 얻습니다. 원래 관계만 3단계까지 강화됩니다. 장신구 승급에도 씁니다.' },
+    skySeed: { name:'하늘을 품은 씨앗', desc:'장신구의 일반 홈을 겹나이테 홈으로 변경. 다른 나이테 2종 동시 발동', guide:'‘누가 뚜껑을 닫는가’에서 가지를 지키면 6%, 집중 사냥 중에는 12% 확률로 얻습니다. 장신구에 열린 홈을 겹나이테 홈으로 바꿔 서로 다른 나이테 두 가지를 발동합니다.' },
+    palmTrace2: { name:'과열의 손금', desc:'선택한 줄에 유리하게 같은 쪽 두 줄의 등급 재분배. 10%로 합계 −1', guide:'여섯 번의 탄생에서 2%, 빈손에서 4%입니다. 나이테 원정에서도 얻습니다. 접두어 또는 접미어 한 줄을 고르면 같은 쪽에서 짝을 뽑습니다. 두 번 굴려 선택한 줄이 높은 결과를 적용합니다. 무기 승급 효과는 공격 속도입니다.' },
+    palmTrace3: { name:'응고의 손금', desc:'접두어 또는 접미어의 등급을 유지하고 종류 교체. 10%로 대상 전체 −1', guide:'여섯 번의 탄생에서 2%, 빈손에서 4%입니다. 나이테 원정에서도 얻습니다. 선택한 쪽의 일반 옵션을 모두 다른 종류로 바꿉니다. 등급 하락은 한 번에 판정합니다. 무기 승급 효과는 물리 피해 감소 무시입니다.' },
+    palmTrace4: { name:'탐식의 손금', desc:'같은 쪽 두 줄 중 하나만 남겨 높은 등급 계승. 10%로 계승 등급 −1', guide:'여섯 번의 탄생에서 2%, 빈손에서 4%입니다. 나이테 원정에서도 얻습니다. 접두어 두 줄 또는 접미어 두 줄을 고릅니다. 각 50%로 한 줄만 남고 나머지는 사라집니다. 무기 승급 효과는 생명력 흡수입니다.' },
+    palmTrace5: { name:'허상의 손금', desc:'선택한 줄과 같은 계열의 다른 옵션을 빈칸에 추가', guide:'여섯 번의 탄생에서 2%, 빈손에서 4%입니다. 나이테 원정에서도 얻습니다. 장비에 붙을 수 있는 같은 계열 옵션 중 하나를 무작위 등급으로 추가합니다. 무기 승급 효과는 치명타 확률입니다.' },
+    palmTrace6: { name:'역류의 손금', desc:'접두어 또는 접미어의 종류를 유지하고 등급과 수치 재설정', guide:'여섯 번의 탄생에서 2%, 빈손에서 4%입니다. 나이테 원정에서도 얻습니다. 선택한 쪽의 일반 옵션을 무기 제작 등급 범위에서 다시 굴립니다. 무기 승급 효과는 지속 피해 배율입니다.' },
     transferStone: { name:'전이석', desc:'일반 접미어 한 줄을 빈 접두어 칸으로 옮깁니다. 등급과 수치는 유지됩니다.', icon:'assets/ui/currency/strong-seal-shard.png', dropUnlocks:['fossilRestore'] },
     artManual: { name:'비전서', desc:'무기의 일반 접두어 한 줄을 지정한 룬의 특정 타격을 강화하는 옵션으로 교체합니다.', icon:'assets/ui/grove/recipe-book.png', dropUnlocks:['gemForge'] },
     balanceWeight: { name:'천칭의 추', desc:'최저 등급 옵션을 선택 계열로 바꾸고 최고 등급 옵션을 한 등급 낮춰 다시 굴립니다.', icon:'assets/items/pixel-refresh-20261108/unique_exact_scales.png', dropUnlocks:['underworld'] },

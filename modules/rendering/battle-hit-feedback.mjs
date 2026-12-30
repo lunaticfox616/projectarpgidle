@@ -12,7 +12,7 @@ function impactFeedback(data, enemy, maxHp) {
     let overkill = enemy && enemy.hp <= 0 ? Math.max(0, Number(enemy.lastOverkillDamage) || 0) : 0;
     let feedbackDamage = Math.max(0, Number(data.rawDamage) || (Number(data.damage) + overkill));
     let damageRatio = feedbackDamage / maxHp;
-    let impactTier = damageRatio >= 1 ? 'annihilate' : (damageRatio >= 0.3 ? 'heavy' : 'normal');
+    let impactTier = data.requiem || damageRatio >= 1 ? 'annihilate' : (damageRatio >= 0.3 ? 'heavy' : 'normal');
     return { damageRatio, impactTier, targetMaxHp: maxHp };
 }
 
@@ -27,6 +27,7 @@ const heavyRing = fx => fx.wave > 1 && fx.footprint?.shape === 'diamond' && fx.f
 
 export function getBattleFeedbackProfile(fx) {
     if (!fx || fx.dot) return BATTLE_FEEDBACK_PROFILES.normal;
+    if (fx.requiem) return BATTLE_FEEDBACK_PROFILES.requiem;
     if (fx.type === 'playerHit') return getPlayerHurtProfile(fx);
     if (fx.type === 'bossAreaImpact') return heavyRing(fx) ? BATTLE_FEEDBACK_PROFILES.bossSlamHeavy : BATTLE_FEEDBACK_PROFILES.bossSlam;
     if (fx.impactTier === 'annihilate') return BATTLE_FEEDBACK_PROFILES.annihilate;

@@ -81,7 +81,7 @@ function recordContactSummary(c, h) {
     const options = from ? { ...c.options, chainFromEnemyId: from.id, sourceCell: from } : c.options;
     c.deps.addPlayerHitVisualFx(c.pStats, options, h.targetEnemy, {
         stageKind: from ? 'supportLinkedStrike' : c.stageKind, stageLabel: from ? c.deps._t('연쇄 타격') : c.stageLabel,
-        stageCount: c.stageCount, skillName: c.skillName, hitCrit: h.hitCrit, hitIdx: h.hitIdx,
+        stageCount: c.stageCount, skillName: c.skillName, hitCrit: h.hitCrit, hitIdx: h.hitIdx, requiem:h.requiem,
         hitElement: h.hitElement, dealtToEnemy: h.dealtToEnemy, dmg: h.dmg, isStageReplay: c.isStageReplay
     });
 }

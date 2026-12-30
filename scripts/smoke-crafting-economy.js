@@ -26,9 +26,52 @@ assert.strictEqual(salvageContext.formatSalvageRewardSummary({ alteration: 1, tr
 
 // Confirmation-time target changes are exercised against the full runtime below.
 
+function checkRareStock(run) {
+    const market = run('auctionHouse');
+    const owner = run('game=mergeDefaults({season:90, currencies:{myrrh:3, formlessDew:10000}})');
+    run('contentProgression.sync(game);game.contentProgression.inherited=CONTENT_UNLOCK_CATALOG.map(row=>row.id)');
+    run('currencyExchange').capture(owner);
+    let listed = false, missing = false;
+    for (let n = 0; n < 80 && !(listed && missing); n++) {
+        const now = (2000000 + n) * market.rules.bucketMs;
+        market.advance(owner, now);
+        const quote = market.materialQuote(owner, 'myrrh', 'buy', 2);
+        const { myrrh, formlessDew } = owner.currencies;
+        const order = {key:'myrrh', side:'buy', count:2, expect:quote.cost};
+        const result = market.materialTrade(owner, order, now);
+        if (quote.unlisted) {
+            missing = true;
+            assert(!result.ok && quote.max === 0);
+            assert(market.materialQuote(owner, 'myrrh', 'sell', 1).valid);
+        } else {
+            listed = true;
+            assert(result.ok && quote.cost > 0);
+            assert(!market.materialTrade(owner, order, now).ok);
+        }
+        assert.strictEqual(owner.currencies.myrrh, myrrh + (result.ok ? 2 : 0));
+        assert.strictEqual(owner.currencies.formlessDew, formlessDew - (result.ok ? quote.cost : 0));
+    }
+    assert(listed && missing, '희소 재화는 매물이 있는 구간과 없는 구간이 모두 존재');
+}
+
 (async () => {
     const runtime = require('./lib/game-runtime').buildGameRuntime();
     const run = code => vm.runInContext(code, runtime);
+    const { storyMaterials } = await import('../modules/data/story-materials.mjs');
+    const exchange = run('NPC_CURRENCY_EXCHANGE');
+    const market = run('auctionHouse.rules.materials');
+    const listedKeys = groups => Array.from(groups).flatMap(group => Array.from(group.keys)).sort();
+    assert.deepStrictEqual(listedKeys(exchange.groups), Object.keys(exchange.prices).sort(), '모든 교환 품목은 베일라 목록에 한 번만 노출');
+    assert.deepStrictEqual(listedKeys(market.groups), Array.from(market.keys).sort(), '경매장 화면과 매매 대상 일치');
+    for (const key of storyMaterials) {
+        assert(market.keys.includes(key) && exchange.prices[key]?.[1] > 0, `제작 재화 거래 또는 가격 누락: ${key}`);
+        assert(run('ORB_DB')[key]?.icon && run('ORB_DB')[key]?.name, `제작 재화 그림 또는 이름 누락: ${key}`);
+    }
+    const bases = new Set(Array.from(run('BASE_ITEM_DB'), base => base.id));
+    const rules = run('UNIQUE_EQUIPMENT_RULES');
+    for (const item of run('UNIQUE_DB')) {
+        assert(bases.has(rules[item.name]?.baseId), `고유 장비 감정용 베이스 누락: ${item.name}`);
+    }
     // A key that is no craft currency (the old 'divine', merged into 황금률) is refused before anything is paid or changed; useCurrency
     // has no confirmation left, so nothing can change between its checks and its effect (2026-10-18).
     run(`game.inventory=[1,2].map(id=>({id,slot:'신발',rarity:'rare',name:'확인 검증',itemTier:10,hiddenTier:10,baseStats:[],stats:[{id:'flatHp',val:10,tier:3}]}));game.currencies.divine=1;selectForCrafting(1,false);`);
@@ -262,6 +305,24 @@ assert.strictEqual(salvageContext.formatSalvageRewardSummary({ alteration: 1, tr
     assert.strictEqual(oilCheck.added,false);
     assert.strictEqual(oilCheck.unchanged,true);
     assert.strictEqual(oilCheck.left,3);
+    // One risk draw per craft. The protected third line survives and an obsolete dialog cannot pay twice.
+    const hand=runGame(`(() => {
+        const item=createItemFromBase(BASE_ITEM_DB.find(b=>b.slot==='무기'),'rare',20);
+        const line=(id,n)=>rollAffixValueInTierRange(MOD_DB.find(m=>m.id===id),n,n);
+        item.affixTierCap=20;
+        item.stats=[line('aspd',10),line('critDmg',16),{...line('accuracy',9),lockedByHoney:true}];
+        game.inventory=[item];game.currencies.palmTrace3=2;
+        return {game,item,getItemCraftTier,findStoredEquipmentAffix,equipmentCrafting,getAvailableMods,pickWeightedMod,rollAffixValueInTierRange};
+    })()`);
+    const frozen=seasonPlan(hand,hand.item,'palmTrace3');
+    const old=JSON.stringify(hand.item),protectedLine=JSON.stringify(hand.item.stats[2]);
+    assert(frozen.enabled);
+    assert(applySeasonTool(hand,hand.item,old,frozen.row,()=>0.099));
+    assert.deepStrictEqual(Array.from(hand.item.stats,s=>s.tier),[9,15,9]);
+    assert.strictEqual(JSON.stringify(hand.item.stats[2]),protectedLine);
+    assert.strictEqual(applySeasonTool(hand,hand.item,old,frozen.row),null);
+    assert.strictEqual(hand.game.currencies.palmTrace3,1);
+    checkRareStock(run);
     console.log('smoke-crafting-economy passed');
 })().catch(error => {
     console.error(error);

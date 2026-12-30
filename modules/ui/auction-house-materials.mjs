@@ -83,6 +83,10 @@ function rowHtml(runtime, row, pulse) {
 /** One ladder of the book: its steps in order (used-up steps stay, dimmed), the steps the typed count takes marked when its side is chosen. */
 function ladderHtml(runtime, steps, side, take) {
     const view = runtime.state.materials, label = side === 'buy' ? '판매 호가' : '구매 호가', on = view.side === side;
+    if (!steps.length) {
+        const chance = runtime.deps.auctionHouse.rules.materials.listingChance[view.key];
+        return `<section class="ah-ladder is-buy"><h4>${trHtml(runtime, label)}</h4><small>${runtime.deps._t('입고 확률 {chance}%', {chance:Math.round(chance*100)})}</small></section>`;
+    }
     let skip = steps.reduce((sum, step) => sum + step.size - step.left, 0), want = on ? take : 0;
     const rows = steps.map(step => {
         const used = Math.min(step.size, skip), taken = Math.min(want, step.size - used);
@@ -103,12 +107,15 @@ export function bookHtml(runtime) {
 
 function sideHtml(runtime, row) {
     const side = runtime.state.materials.side, quota = row.quota;
+    const remaining = id => id === 'buy' && !row.listed ? runtime.deps._t('매물 없음')
+        : runtime.deps._t('남은 {left}/{quota}', { left: num(runtime, row.quotaLeft[id]), quota: num(runtime, quota) });
     const button = (id, label) => `<button type="button" role="radio" class="ah-side${side === id ? ' is-on' : ''}" data-ah-side="${id}" aria-checked="${side === id}">
-        <b>${trHtml(runtime, label)}</b><small>${runtime.deps._t('남은 {left}/{quota}', { left: num(runtime, row.quotaLeft[id]), quota: num(runtime, quota) })}</small></button>`;
+        <b>${trHtml(runtime, label)}</b><small>${remaining(id)}</small></button>`;
     return `<div class="ah-sides" role="radiogroup" aria-label="${runtime.deps._t('거래 방향')}">${button('buy', '구매')}${button('sell', '판매')}</div>`;
 }
 
 function countHtml(runtime, row) {
+    if (!row.listed && runtime.state.materials.side === 'buy') return '';
     const view = runtime.state.materials, label = row.bundle > 1 ? '묶음 수' : '개수';
     const presets = PRESETS.map(value => `<button type="button" class="psd-btn" data-ah-preset="${value}">${num(runtime, value)}</button>`).join('');
     return `<label class="ah-count-label" for="ah-count">${trHtml(runtime, label)}</label>
@@ -120,6 +127,11 @@ function countHtml(runtime, row) {
  * carries the shown value (cost or net): the trade is refused when the price moved since. */
 export function receiptHtml(runtime) {
     const view = runtime.state.materials, quote = runtime.deps.auctionHouse.materialQuote(runtime.deps.game, view.key, view.side, view.count);
+    if (quote.unlisted) return '';
+    return tradeReceipt(runtime, view, quote);
+}
+
+function tradeReceipt(runtime, view, quote) {
     const units = quote.bundle > 1 ? runtime.deps._t('{name} {bundle}개 x {count}', { name: materialName(runtime, view.key), bundle: num(runtime, quote.bundle), count: num(runtime, quote.count) })
         : runtime.deps._t('{name} {count}개', { name: materialName(runtime, view.key), count: num(runtime, quote.count) });
     const line = (label, amount, extra = '') => `<div class="ah-receipt-row${extra}"><dt>${trHtml(runtime, label)}</dt><dd>${priceTag(runtime, 'formlessDew', amount)}</dd></div>`;
@@ -133,13 +145,13 @@ export function receiptHtml(runtime) {
 
 /** The chosen material's past prices: one bar per bucket of the last six hours (one bundle at the first buy step, oldest left, the newest
  * marked), scaled between their lowest and highest, and those two with the current price under it. */
-function chartHtml(runtime, key) {
+function chartHtml(runtime, key, listed) {
     const prices = runtime.deps.auctionHouse.materialPrices(runtime.deps.game, key), low = Math.min(...prices), high = Math.max(...prices);
     const height = price => (high === low ? 60 : Math.round(15 + 85 * (price - low) / (high - low)));
     const bars = prices.map((price, index) => `<span class="ah-bar${index === prices.length - 1 ? ' is-now' : ''}" style="--h:${height(price)}%" data-price="${price}" data-tip="${num(runtime, price)}"></span>`).join('');
     const figure = (label, price) => `<span><small>${trHtml(runtime, label)}</small>${priceTag(runtime, 'formlessDew', price)}</span>`;
     return `<section class="ah-chart" aria-label="${trHtml(runtime, '지난 6시간')}"><h4>${trHtml(runtime, '지난 6시간')}</h4><div class="ah-bars">${bars}</div>
-        <div class="ah-chart-nums">${figure('최저|시세', low)}${figure('최고|시세', high)}${figure('지금', prices[prices.length - 1])}</div></section>`;
+        <div class="ah-chart-nums">${figure('최저|시세', low)}${figure('최고|시세', high)}${figure(listed?'지금':'참고가', prices[prices.length - 1])}</div></section>`;
 }
 
 function ticketHtml(runtime, row) {
@@ -147,7 +159,7 @@ function ticketHtml(runtime, row) {
         <header class="ah-ticket-head"><span class="ah-mat-art is-big">${runtime.deps.shopView.coinHtml(row.key)}</span>
             <span><strong>${esc(runtime, materialName(runtime, row.key))}</strong><small>${runtime.deps._t('보유 {count}', { count: num(runtime, row.held) })}</small></span>
             <b class="ah-factor ${trendClass(row.factor)}">${pct(runtime, row.factor)}</b></header>
-        ${chartHtml(runtime, row.key)}${sideHtml(runtime, row)}<div class="ah-book" data-ah-book>${bookHtml(runtime)}</div>${countHtml(runtime, row)}<div class="ah-receipt-box" data-ah-receipt aria-live="polite">${receiptHtml(runtime)}</div></section>`;
+        ${chartHtml(runtime, row.key, row.listed)}${sideHtml(runtime, row)}<div class="ah-book" data-ah-book>${bookHtml(runtime)}</div>${countHtml(runtime, row)}<div class="ah-receipt-box" data-ah-receipt aria-live="polite">${receiptHtml(runtime)}</div></section>`;
 }
 
 /** The whole 재료 view. A chosen group without seen rows falls back to 전체; a chosen material outside the shown rows to the first shown. */

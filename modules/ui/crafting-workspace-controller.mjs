@@ -1,5 +1,6 @@
 import { beginWorkspaceCraft, storedAffixBadge, shownAffixes, workspaceAffixList } from './equipment-affix-kind.mjs';
 import { isJewel } from '../common/bag-item-shape.mjs';
+import { unlockedStoryHunts } from '../domain/story-hunt-plan.mjs';
 import { pickStock, openMaterials, refreshMaterials, wireMaterials } from './crafting-materials.mjs';
 import { defaultStoryKey, craftStory } from './story-gear-actions.mjs';
 import { confirmFinish } from './weapon-finishes.mjs';
@@ -22,6 +23,8 @@ export function workspacePickResource(ctx, key) {
     }
     chooseRecipe(ctx,key);
     workspaceRender(ctx);
+    const panel=ctx.state.root.querySelector('.cl-story-options');
+    if(panel && ctx.state.recipe.key===key)revealCraftResult(ctx.state.root,panel);
 }
 
 function chooseRecipe(ctx,key) {
@@ -111,6 +114,11 @@ function revealCraftResult(root, result) {
     const top = inline ? Math.max(head, footer.bottom) : head;
     const bottom = inline ? pane.getBoundingClientRect().bottom : footer.top;
     const bounds = result.getBoundingClientRect();
+    // The sticky action grows when the next choice needs a selection. Leave it below the comparison.
+    if (!split && result.classList.contains('cl-result') && result.querySelector('.cl-story-compare')) {
+        pane.scrollTop += bounds.top - top - 4;
+        return;
+    }
     pane.scrollTop += Math.min(bounds.top - top - 4, Math.max(0, bounds.bottom - bottom + 4));
 }
 
@@ -464,7 +472,18 @@ export async function workspaceCommand(ctx, action, button) {
     return Object.hasOwn(ctx.state.WORKSPACE_COMMANDS,action||'')?ctx.state.WORKSPACE_COMMANDS[action](button):undefined;
 }
 
+function toggleHuntFocus(ctx,kind) {
+    const { game, queueImportantSave } = ctx.deps;
+    if (!unlockedStoryHunts(game).includes(kind)) return;
+    const workspace = game.craftingWorkspace;
+    workspace.huntFocus = workspace.huntFocus === kind ? '' : kind;
+    queueImportantSave(180);
+    workspaceRender(ctx);
+    ctx.state.root.querySelector(`[data-hunt-focus="${kind}"]`)?.focus({preventScroll:true});
+}
+
 function pickBenchAction(ctx,button) {
+    if(button.dataset.huntFocus)return toggleHuntFocus(ctx, button.dataset.huntFocus);
     if(button.dataset.stockMode)return pickStock(ctx,button.dataset.stockMode);
     if(button.dataset.material)return openMaterials(ctx,button.dataset.material);
     if(button.dataset.recipe)return workspacePickResource(ctx,button.dataset.recipe);

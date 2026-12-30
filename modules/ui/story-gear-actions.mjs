@@ -6,7 +6,7 @@ import { seasonTools } from '../data/season-forge.mjs';
 import { seasonPlan } from '../domain/season-forging.mjs';
 import { toolPreview, craftTool } from './season-forging.mjs';
 import { isJewel } from '../common/bag-item-shape.mjs';
-import { storyMaterials, storyPrizes, palmLessons } from '../data/story-materials.mjs';
+import { storyMaterials, storyPrizes, palmLessons, palmKeys } from '../data/story-materials.mjs';
 import { channelRank, ringRank, socketLink } from '../domain/story-channels.mjs';
 import { palmAction } from '../domain/story-gear.mjs';
 import { forkPreview, forkChoices, motifHint } from './story-growth-lines.mjs';
@@ -22,10 +22,22 @@ export function defaultStoryKey(ctx,item) {
     return fits.find(entry=>entry.plan.enabled)?.key || fits[0]?.key || seen[0];
 }
 
+function basePlan(d,item,key,choice) {
+    if(Object.hasOwn(seasonTools,key))return seasonPlan(d,item,key,choice);
+    const story=storyPlan(d.game,item,key,choice,d.stumpBox);
+    if(key!=='sapElbow' && !palmKeys.includes(key))return story;
+    const forge=seasonPlan(d,item,key,choice);
+    if(!story.options.length)return forge;
+    if(!forge.options.length)return story;
+    const options=[...forge.options,...story.options];
+    const selected=choice && story.row?story:forge;
+    return {...selected,options};
+}
+
 export function storyState(ctx,item,key) {
-    const {game,_t}=ctx.deps;
+    const {_t}=ctx.deps;
     const choice=key===ctx.state.recipe.key?ctx.state.storyChoice:'';
-    const initial=Object.hasOwn(seasonTools,key)?seasonPlan(ctx.deps,item,key,choice):storyPlan(game,item,key,choice,ctx.deps.stumpBox);
+    const initial=basePlan(ctx.deps,item,key,choice);
     const plan=regionPlan(ctx.deps,item,key,choice,initial);
     let reason=plan.reason?_t(plan.reason):'';
     if (!reason && plan.shortage) reason=_t('{name} 부족 ({held}/{cost})',{name:ctx.deps.craftingCatalogUi.name(key),held:plan.owned,cost:plan.row.cost});
@@ -34,6 +46,7 @@ export function storyState(ctx,item,key) {
 }
 
 function needsConfirmation(item,row) {
+    if (row.changes.randomRing) return true;
     if (Object.values(storyPrizes).includes(row.key)) return true;
     const changes=row.changes;
     if (growthConfirm(changes)) return true;
@@ -48,6 +61,7 @@ function growthConfirm(changes) {
 }
 
 function future(item,changes,t) {
+    if (changes.randomRing) return t('공명, 상생, 규율 중 무작위 한 가지 (각 1/3)');
     if ('forkIndex' in changes) return forkPreview(item,t);
     return storyEffect({...item,...changes},changes,t);
 }
@@ -89,13 +103,13 @@ export async function craftStory(ctx,item,token,stillAvailable) {
 
 function guide(item,key,t) {
     if (key==='skyDew' && isJewel(item)) {
-        return t('새로 새긴 나이테는 2단계, 처음부터 나이테가 있던 주얼은 3단계까지 강화합니다. 교체해도 단계와 기존 옵션은 유지됩니다.');
+        return t('직접 새긴 나이테는 최대 2단계입니다. 드랍된 주얼은 원래 관계에서만 3단계가 적용되며 돌아오면 복구됩니다.');
     }
     if (key==='skyDew' && socketLink(item)) return t('홈의 관계만 바뀝니다. 끼운 주얼과 다른 관계를 선택하세요.');
     if (key==='sapElbow') return channelRank(item)===3 ? t('급류는 빠르고 저수는 오래 모읍니다. 조율해도 단계와 연결은 유지됩니다. 치명적인 피해는 막지 못합니다.') :
         t('같은 수로는 강화하고 다른 수로로 교체해도 단계는 유지합니다. 치명적인 피해는 막지 못합니다.');
     if (key==='skySeed') return t('기존 홈과 주얼을 유지합니다. 조합은 한 쌍만 적용하며 겹나이테 조합을 먼저 사용합니다.');
-    if (key.startsWith('palmTrace')) return t('손금은 하나만 유지합니다. 기존 장비 옵션과 룬은 그대로 남습니다.');
+    if (key.startsWith('palmTrace')) return t('전용 무기의 동작만 바뀝니다. 장비 옵션은 유지됩니다.');
     return '';
 }
 
@@ -124,11 +138,13 @@ function selector(ctx,item,plan) {
 
 function growthGuide(ctx,item,state) {
     const {deps:d,state:{recipe}}=ctx,t=d._t;
-    const change=state.row?.changes;
-    if (change && 'forkIndex' in change) return t('선택한 분기만 바뀝니다. 다른 부위에 같은 분기가 있으면 두 부위까지 연결됩니다.');
-    if (change?.palmLegacy) return t('기억 하나를 교체합니다. 배운 기억과 기존 손금은 사라지지 않습니다.');
-    if (change?.palmAwake) return t('각성한 무기를 장착하면 적이 보호막을 더 얻고 한 번 더 따라 합니다. 점화와 중독을 먼저 배우고, 그 외에는 주요 스킬의 속성을 따릅니다.');
-    if (change?.skyWeave) return t('현재 함 배치를 새깁니다. 무늬를 바꿔도 단계와 나이테 관계를 유지합니다.');
+    const change=state.row?.changes || {};
+    if (change.tool==='sapElbow')return t('변환한 접두어 자리는 수로가 계속 차지합니다. 효율만 다시 굴릴 수 있습니다.');
+    if (palmKeys.includes(change.tool))return t('고정, 특수, 황금 세공 옵션은 제외됩니다. 최저 등급은 T1입니다.');
+    if ('forkIndex' in change) return t('선택한 분기만 바뀝니다. 다른 부위에 같은 분기가 있으면 두 부위까지 연결됩니다.');
+    if (change.palmLegacy) return t('기억 하나를 교체합니다. 배운 기억과 기존 손금은 사라지지 않습니다.');
+    if (change.palmAwake) return t('각성한 무기를 장착하면 적이 보호막을 더 얻고 한 번 더 따라 합니다. 점화와 중독을 먼저 배우고, 그 외에는 주요 스킬의 속성을 따릅니다.');
+    if (change.skyWeave) return t('현재 함 배치를 새깁니다. 무늬를 바꿔도 단계와 나이테 관계를 유지합니다.');
     return guide(item,recipe.key,t);
 }
 

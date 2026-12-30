@@ -61,7 +61,10 @@ export function equipmentAffixGetDroppedAffixTierRange(env, itemTier) {
 }
 
 export function equipmentAffixGetCraftTierRangeForItem(env, item, source) {
-    let maxTier = equipmentAffixGetItemCraftTier(env, item);
+    return craftTierRange(equipmentAffixGetItemCraftTier(env, item),source);
+}
+
+export function craftTierRange(maxTier,source) {
     if (maxTier < 11) return { min: 1, max: maxTier };
     return { min: source === 'spore' ? 9 : 10, max: maxTier };
 }

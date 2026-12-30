@@ -1,4 +1,5 @@
 import { branchChannels, weaveLevel } from './story-growth.mjs';
+import { sapBound } from '../common/season-gear.mjs';
 import { WEAPON_BASE_CATEGORIES } from '../data/weapon-categories.mjs';
 import { circulation, storyArmor, relationKeys, sapBases } from '../data/story-materials.mjs';
 
@@ -8,7 +9,8 @@ export const isArmor=item=>storyArmor.includes(item?.slot);
 export const isChannel=item=>isArmor(item) && circulation.includes(item.sapRoute);
 export const isRing=jewel=>relationKeys.includes(jewel?.ringRelation);
 export const socketLink=item=>item?.voidSocket?.open && relationKeys.includes(item.skyLink) ? item.skyLink : '';
-export const ringLimit=jewel=>jewel.sownRing===true ? 2 : 3;
+export const ringLimit=jewel=>jewel.sownRing===true ||
+    (relationKeys.includes(jewel.ringOrigin) && jewel.ringOrigin!==jewel.ringRelation) ? 2 : 3;
 const level=(v,max)=>Number.isInteger(v) && v>0 ? Math.min(v,max) : 1;
 export const channelRank=item=>isChannel(item)?level(item.sapRank,3):0;
 export const ringRank=jewel=>isRing(jewel)?level(jewel.ringRank,ringLimit(jewel)):0;
@@ -25,7 +27,18 @@ const profiles={
 };
 export function flowProfile(item) {
     const rank=channelRank(item), flow=activeFlow(item);
-    return profiles[flow] || {store:storePercent(rank),cap:reservePercent(rank),refund:returnPercent(rank),seconds:2};
+    const base=profiles[flow] || {store:storePercent(rank),cap:reservePercent(rank),refund:returnPercent(rank),seconds:2};
+    if(!sapBound(item))return base;
+    const scaled=value=>Number((value*item.sapYield/100).toFixed(2));
+    return {...base,store:scaled(base.store),refund:scaled(base.refund)};
+}
+
+function addStorage(g,item,profile,twin) {
+    const route=item.sapRoute;
+    if(route==='return' && !twin)return;
+    const bucket=route==='shield'?'shieldPool':route==='evade'?'evadePool':'store';
+    g[bucket+'Rate']=(g[bucket+'Rate']||0)+profile.store/100;
+    g[bucket+'Limit']=(g[bucket+'Limit']||0)+profile.cap/100;
 }
 
 export function addChannel(g,item) {
@@ -34,10 +47,7 @@ export function addChannel(g,item) {
     const twin=rank===3 && item.sapHeart===true;
     const profile=flowProfile(item);
     branchChannels(g,item);
-    if (twin || item.sapRoute==='store') {
-        g.storeRate=(g.storeRate||0)+profile.store/100;
-        g.storeLimit=(g.storeLimit||0)+profile.cap/100;
-    }
+    addStorage(g,item,profile,twin);
     if (twin || item.sapRoute==='return') {
         g.hasRefund=true;
         const slot=['','fastRefund','refund','slowRefund'][profile.seconds];

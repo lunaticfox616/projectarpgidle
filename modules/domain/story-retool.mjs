@@ -1,8 +1,10 @@
 import { craftFindCraftItem } from './equipment-craft-results.mjs';
 import { isJewel } from '../common/bag-item-shape.mjs';
+import { offeringLockReason } from '../common/offering.mjs';
+import { sapBound } from '../common/season-gear.mjs';
 import { forks, rollFork, learnedPalm, weaveLevel } from './story-growth.mjs';
 import { mayWeave, skyImprint } from './story-hunt-plan.mjs';
-import { circulation, palmKeys, palmLessons } from '../data/story-materials.mjs';
+import { palmKeys, palmLessons } from '../data/story-materials.mjs';
 import { palmOptions, palmAction, nativePalm } from './story-gear.mjs';
 import { channelRank, isArmor, ringRank, ringLimit, relationKeys, sapBases, socketLink, flowKeys, activeFlow } from './story-channels.mjs';
 
@@ -24,32 +26,43 @@ function sapRecipes(item,rows) {
         flowRecipes(item,rows);
         if (item.sapHeart===true) return;
     }
-    for (const sapRoute of circulation) {
+    if(rank && !sapBound(item))legacyRoutes(item,rows,rank);
+    if (rank===3) rows.push(recipe('sapHeart',1,{sapHeart:true}));
+}
+
+// Existing unbound saves keep their old upgrade path. New channels require a prefix.
+function legacyRoutes(item,rows,rank) {
+    for (const sapRoute of ['store','return']) {
         const same=item.sapRoute===sapRoute;
         if (same && rank===3) continue;
         const sapRank=same ? rank+1 : Math.max(1,rank);
         rows.push(recipe('sapElbow',same?sapRank:1,{sapRoute,sapRank}));
     }
-    if (rank===3) rows.push(recipe('sapHeart',1,{sapHeart:true}));
 }
 
 function weaponRecipes(item,rows) {
     const current=palmAction(item);
-    for (const action of palmOptions(item)) {
+    if(nativePalm(item))for (const action of palmOptions(item)) {
         if (current===action) continue;
-        rows.push(recipe('palmTrace'+action,nativePalm(item)?1:2,{palmAction:action}));
+        rows.push(recipe('palmTrace'+action,1,{palmAction:action}));
     }
     if (current && !item.firstPalm) rows.push(recipe('firstPalm',1,{firstPalm:true}));
 }
 
 function jewelRecipes(item,rows) {
     const rank=ringRank(item);
+    if(!rank){
+        rows.push(recipe('skyDew',3,{randomRing:true}));
+        return;
+    }
+    const origin=relationKeys.includes(item.ringOrigin)?item.ringOrigin:item.ringRelation;
     for (const ringRelation of relationKeys) {
         const same=ringRelation===item.ringRelation;
         if (same && rank>=ringLimit(item)) continue;
-        const next=same ? rank+1 : Math.max(rank,1);
-        const cost=same?rank*2:rank?1:3;
-        rows.push(recipe('skyDew',cost,{ringRank:next,ringRelation,sownRing:!rank || item.sownRing===true}));
+        const natural=item.sownRing!==true;
+        const next=same ? rank+1 : Math.max(rank,ringRank({...item,ringRelation:origin}));
+        const identity=natural?{ringOrigin:origin}:{sownRing:true};
+        rows.push(recipe('skyDew',same?rank*2:1,{ringRank:next,ringRelation,...identity}));
     }
 }
 
@@ -69,7 +82,7 @@ function homeRecipes(item,rows) {
 }
 
 function inheritanceRows(owner,item,key,rows) {
-    if (!palmKeys.includes(key) || !palmAction(item)) return;
+    if (!palmKeys.includes(key) || !nativePalm(item) || !palmAction(item)) return;
     if (item.palmAwake!==true) {
         rows.push(recipe(key,2,{palmAwake:true}));
         return;
@@ -104,6 +117,7 @@ function storyRecipes(owner,item,key,board) {
 
 function storyBlock(owner,item) {
     if (!item) return '제작할 장비나 주얼을 선택하세요.';
+    if (item.offeringSealed) return offeringLockReason;
     if (owner.woodsmanBuildLock) return '나무꾼 전투 중에는 장비를 바꿀 수 없습니다.';
     if (owner.craftChoice) return '성화의 뿌리 결과를 먼저 고르세요.';
     if (item.locked) return '장비 잠금을 먼저 해제하세요.';
@@ -114,7 +128,7 @@ function storyBlock(owner,item) {
 
 function weaponReason(item,key) {
     if (item.slot!=='무기') return '무기를 선택하세요.';
-    if (key==='firstPalm') return item.firstPalm ? '이미 무기 고유 동작이 열렸습니다.' : '먼저 무기에 손금을 새기세요.';
+    if (key==='firstPalm') return item.firstPalm ? '이미 무기 고유 동작이 열렸습니다.' : '손금 동작이 있는 고치 또는 손자국 무기가 필요합니다.';
     if (item.palmAwake && palmAction(item)) return '여섯 번의 탄생에서 각성한 무기로 첫 무리를 공격하면 새 기억을 배웁니다.';
     if (key==='palmTrace'+palmAction(item)) return '이미 같은 손금이 새겨져 있습니다.';
     return '이 무기와 손금의 방향이 맞지 않습니다. 고치 무기는 과열, 탐식, 역류를, 손자국 무기는 응고, 허상을 받습니다.';
@@ -135,7 +149,7 @@ function unavailable(item,key) {
     if (key==='firstPalm' || palmKeys.includes(key)) return weaponReason(item,key);
     if (!isArmor(item)) return '투구, 갑옷, 장갑, 신발, 완갑, 허리띠 중 하나를 선택하세요.';
     if (item.sapHeart) return '이미 저장과 회귀가 함께 작동합니다.';
-    return '황금 관절로 수로를 3단계까지 키우세요.';
+    return '3단계 수로가 필요합니다. T15 이상 방어 접두어를 황금 관절로 바꾸면 됩니다.';
 }
 
 function rowChoice(row) {
@@ -189,8 +203,14 @@ export function changeStoryItem(owner,item,snapshot,row,stump) {
     const plan=storyPlan(owner,item,row.key,row.choice,stump);
     if (!plan.enabled || JSON.stringify(row)!==JSON.stringify(plan.row)) return false;
     const change=plan.row.changes;
-    const update='forkIndex' in change?{sapForks:rollFork(item,change.forkIndex,Math.random)}:change;
+    const update=resolveStoryChange(item,change);
     owner.currencies[row.key]-=row.cost;
     Object.assign(item,update);
     return true;
+}
+
+function resolveStoryChange(item,change) {
+    if (change.randomRing) return {ringRelation:relationKeys[Math.floor(Math.random()*relationKeys.length)],ringRank:1,sownRing:true};
+    if ('forkIndex' in change)return {sapForks:rollFork(item,change.forkIndex,Math.random)};
+    return change;
 }

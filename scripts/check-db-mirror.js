@@ -99,4 +99,19 @@ if (problems.length) {
     console.error(`db 거울 검사 실패 ${problems.length}곳:\n` + problems.map(line => `  ${line}`).join('\n'));
     process.exit(1);
 }
-console.log(`db 거울 검사 통과: 두 파일 이상에 있는 함수·정책 ${compared}개가 모두 같다`);
+// SQL 집계에서 빠진 재화도 로컬 매매는 성공하므로 서버와 실제 게임의 시세 대상까지 대조한다.
+async function checkAuctionKeys() {
+    const { auctionPulseKeys } = await import('../modules/domain/auction-pulse.mjs');
+    const body = seen.get('function:get_auction_snapshot')?.[0]?.body || '';
+    const array = /pulse_keys\s+constant\s+text\[\]\s*:=\s*array\s*\[([^\]]+)\]/i.exec(body);
+    if (!array) throw new Error('get_auction_snapshot의 pulse_keys를 찾지 못했습니다.');
+    const keys = [...array[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+    const expected = auctionPulseKeys();
+    require('node:assert/strict').deepEqual(keys, expected, 'db/auction-hybrid-20261121.sql의 시세 목록을 게임과 맞추세요.');
+    console.log(`db 거울 검사 통과: 중복 함수와 정책 ${compared}개, 경매장 시세 항목 ${keys.length}개 일치`);
+}
+
+checkAuctionKeys().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});

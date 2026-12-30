@@ -1,5 +1,5 @@
 import { recraftKeys,gearGrowthKeys } from '../data/season-forge.mjs';
-import { storyMaterials, orderTargets, palmLessons } from '../data/story-materials.mjs';
+import { storyMaterials, storyPrizes, orderTargets, palmLessons } from '../data/story-materials.mjs';
 import { finishKeys, finishHeld } from '../data/equipment-finishes.mjs';
 /** Saved crafting preferences and resource discovery; no UI or current-game access. */
 class CraftingWorkspaceState {
@@ -33,7 +33,8 @@ class CraftingWorkspaceState {
           if (targets.includes(target)) orders[kind] = target;
       }
       const lessons=Array.isArray(source.lessons)?palmLessons.filter(id=>source.lessons.includes(id)):[];
-      return { discovered, orders, lessons, goal: this.normalizeGoal(source.goal) };
+      const huntFocus = Object.keys(storyPrizes).includes(source.huntFocus) ? source.huntFocus : '';
+      return { discovered, orders, lessons, huntFocus, goal: this.normalizeGoal(source.goal) };
   }
 
   /** One option ({statId}) or a tag count ({tag, minCount}, data/affix-tags.js), with a minimum tier. */

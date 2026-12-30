@@ -5,16 +5,32 @@
  *
  * prices: 재화 1개의 시세 [값을 치르는 기본 재화, 그 재화로 몇 개]. 싼 재화는 마법의 새싹, 중간은 형체 없는 이슬, 비싼 재화는 황금률로 매긴다.
  * 팔면 시세의 sell배를 받고(내림), 사면 시세의 buy배를 낸다(올림). 이번 루프의 시세는 재화마다 1 ± swing 안에서 정해진다(루프와 재화로 정해지는
- * 값이라 같은 루프에서는 바뀌지 않는다). sell과 buy 사이가 네 배라 시세가 흔들려도 되팔기로 늘릴 수는 없다.
+ * 값이라 같은 루프에서는 바뀌지 않는다). 구매가는 몰약의 별도 배율을 포함해 판매가의 네 배 이상이라 시세가 흔들려도 되팔기로 늘릴 수는 없다.
  * 처음 매긴 값이다: 얻는 곳과 쓰임으로 어림했고, 시장 교환(MARKET_EXCHANGES)의 새싹 8개 = 이슬 1개, 황금률 1개 = 이슬 30 ~ 100개를 따랐다.
  * noBuy: 팔 수만 있는 재화. 목록에 없는 재화(옛 주얼 핵, 응축된 창공의 힘처럼 지갑 밖의 값)는 다루지 않는다.
  */
-import { seasonValues } from './season-forge.mjs';
+import { gearGrowthKeys, seasonToolKeys, seasonValues } from './season-forge.mjs';
 const NPC_CURRENCY_EXCHANGE = Object.freeze({
     npc: 'veila',
     sell: 0.5,
     buy: 2,
+    buyMultipliers: Object.freeze({myrrh:6}),
     swing: 0.1,
+    groups: Object.freeze([
+        { label: '기본 재화', keys: ['magicBud', 'sapBud', 'formlessDew', 'goldenRule', 'blessing', 'blightSpore', 'pruningShears', 'fairyRing'] },
+        { label: '제작 재화', keys: ['emberBranch', 'burningEmberBranch', 'ouroboros', 'enchantedHoney', 'venomStinger', 'voidChisel', 'oceanRerollShard', 'altarEmber',
+                'altarIchor', 'memoryImprint', 'deepWhetstone', 'rootIron', 'jewelPolish', 'abyssCatalyst', 'catalystPhys', 'catalystFire', 'catalystCold',
+                'catalystLight', 'catalystChaos', 'catalystCrit', 'catalystSummon', 'oilFire', 'oilCold', 'oilLight', 'oilChaos'] },
+        { label: '강화', keys: gearGrowthKeys },
+        { label: '특수 제작', keys: seasonToolKeys },
+        { label: '화석', keys: ['fossil', 'fossilPrimal', 'fossilAncientPrimal', 'fossilPrimordial', 'fossilJagged', 'fossilBound', 'fossilGale', 'fossilPrismatic',
+                'fossilBulwark', 'fossilWedge', 'fossilAbyssal', 'fossilOld', 'fossilRift'] },
+        { label: '뿌리', keys: ['omenPruning', 'omenCompost', 'omenWeave', 'omenPyre', 'omenHunger'] },
+        { label: '입장권', keys: ['bossKeyFlame', 'bossKeyFrost', 'bossKeyStorm', 'beastKeyCerberus', 'trialKey3', 'chaosKey', 'coreKey', 'hiveKey', 'colonyTrace',
+                'rivalKey', 'cosmosSovereignKey', 'uberRootTicketFlame', 'uberRootTicketFrost', 'uberRootTicketStorm', 'uberRootTicketChaos'] },
+        { label: '재료', keys: ['bossCore', 'runeShard', 'underCopper', 'underSilver', 'underGold', 'skyEssence', 'jewelShard', 'pollen', 'beeswax', 'awakenedEcho',
+                'sealShard', 'strongSealShard', 'radiantSealShard', 'reefFragment', 'colonyShard'] }
+    ]),
     noBuy: Object.freeze(['ouroboros','emptyGrace','twinSeed','rootInvasion','sapHeart','firstPalm','skySeed']),
     prices: Object.freeze({
         ...Object.fromEntries(Object.entries(seasonValues).map(([key,dew])=>[key,['formlessDew',dew]])),

@@ -1,6 +1,7 @@
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
 import { fanFlames } from './divine-strikes.mjs';
 import { onGearAvoid } from './gear-guard.mjs';
+import { onChannelEvade } from './story-gear.mjs';
 function rollMonsterEvade(c, e, h) {
     h.evadeChance = Math.max(0, c.pStats.evadeChance || 0);
     if (c.deps.hasKeystone('ct4') && c.owner.catalystEvadeBoostReady) {
@@ -17,6 +18,7 @@ function resolveMonsterEvade(c, e, h) {
         c.deps.addEvasionCombatLog(null, true);
         c.deps.recordPlayerEvadeUniqueEffects(c.pStats, h.aliveEnemies, c.deps.getCombatTime());
         onGearAvoid(c,'evade');
+        onChannelEvade(c);
         c.deps.ascendancyNodeRules.counter(c.pStats, e.enemy, 'evade', c.deps.getCombatTime());
         if (c.pStats.passiveKeystoneFlags && c.pStats.passiveKeystoneFlags.fullEvasion) {
             c.owner.passiveFullEvasionCritReady = true;
