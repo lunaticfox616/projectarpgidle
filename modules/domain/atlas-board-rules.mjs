@@ -177,7 +177,7 @@ export function atlasBoardRuleSettleBoss(env, b, run) {
     b.bank.goldenRule = (b.bank.goldenRule || 0) + 1;
     const dice = run.diceFound ? Math.min(1, env.C.diceCap - b.dice) : 0;
     const result = { rewards: atlasBoardRulePayout(env, b, 1, b.promise ? env.C.promise.rewardPct : 0), gear: b.gear, boss: true, dice };
-    for(const [i,grain] of ringGrains.entries())if(b.grains[i])result.rewards.push([grain.key,b.grains[i]]);
+    result.rewards.push(...grainMaterials(b.grains,Math.random));
     result.rewards.push(...ringCompletionBonus(b.grains));
     b.grains=[0,0,0]; b.aimed=false;
     b.dice += dice;
@@ -202,3 +202,14 @@ export function atlasBoardRuleOnKill(env, state, enemy, zone, random = Math.rand
     return n;
 }
 import { ringGrains, ringGrainIndex, ringCompletionBonus, ringGuardSteps } from '../data/region-work.mjs';
+import { materialOdds, palmKeys } from '../data/story-materials.mjs';
+
+export function grainMaterials(grains,random) {
+    const drops=[];
+    for(const [i,grain] of ringGrains.entries()){
+        if(!grains[i] || random()*100>=Math.min(3,grains[i])*materialOdds.grain)continue;
+        const key=grain.key===palmKeys[0]?palmKeys[Math.floor(random()*palmKeys.length)]:grain.key;
+        drops.push([key,1]);
+    }
+    return drops;
+}

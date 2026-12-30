@@ -21,11 +21,11 @@ export function itemFlowCraftResultWardSlots(env, item) {
 function storySnapshot(item) {
     return {baseId:item.baseId,slot:item.slot,barkSide:item.barkSide,rootLine:item.rootLine,seasonSeal:item.seasonSeal,
             twinSplit:item.twinSplit,cocoonUses:item.cocoonUses,cocoonSpent:item.cocoonSpent,twistedRoll:item.twistedRoll,
-            sapShield:item.sapShield,sapRoute:item.sapRoute,sapRank:item.sapRank,
+            sapShield:item.sapShield,sapRoute:item.sapRoute,sapRank:item.sapRank,sapYield:item.sapYield,
             sapForks:Array.isArray(item.sapForks)?item.sapForks.slice(0,2):[],palmAwake:item.palmAwake,palmLegacy:item.palmLegacy,
             skyWeave:item.skyWeave,skyLevel:item.skyLevel,
             sapFlow:item.sapFlow,sapHeart:item.sapHeart,sapGrade:item.sapGrade,palmAction:item.palmAction,firstPalm:item.firstPalm,
-            ringRelation:item.ringRelation,ringRank:item.ringRank,sownRing:item.sownRing,skyLink:item.skyLink,
+            ringRelation:item.ringRelation,ringOrigin:item.ringOrigin,ringRank:item.ringRank,sownRing:item.sownRing,skyLink:item.skyLink,
             voidSocket:item.voidSocket?.open?{open:true,jewel:{ringRelation:item.voidSocket.jewel?.ringRelation}}:undefined};
 }
 

@@ -66,7 +66,7 @@ const AUCTION_HOUSE = Object.freeze({
     familyTags: Object.freeze({ fire: 'fire', cold: 'cold', light: 'light', chaos: 'chaos', physical: 'physical', crit: 'critical', spell: 'spell',
         summon: 'summon', projectile: 'projectile', attack: 'attack', defense: 'armor', resistance: 'resistance' }),
     // 재료 거래: 열쇠는 재화 키. 모두 NPC_CURRENCY_EXCHANGE.prices에서 형체 없는 이슬이나 마법의 새싹(표의 새싹 값으로 이슬로 바꾼다)으로
-    // 값이 매겨진 재화여야 한다(규칙이 확인한다). 화면은 groups의 차례로 묶어 보여 주고, keys는 그 차례의 한 줄 목록이다(시세 열쇠, 저장 복원,
+    // 값이 매겨진 재화여야 한다(규칙이 확인한다). 화면은 groups로 묶고 keys는 기존 순서를 유지한 뒤 새 재화를 붙인다(시세 열쇠, 저장 복원,
     // db/auction-hybrid-20261121.sql의 pulse_keys가 이 차례를 쓴다). label은 지갑, 제작 보관함, 베일라 창이 이미 쓰는 이름이다.
     // bundle: 한 묶음의 개수. 한 묶음 값이 이슬 몇 개가 되게 해 반올림으로 값을 만들 수 없게 한다.
     // 고리 검사(2026-11-22, 사는 값 최저 0.9775 x 기준가, 파는 실수령 최고 0.899 x 기준가, 둘 다 첫 호가의 값이고 아래 book의 다른 호가는 사는 값을
@@ -93,10 +93,13 @@ const AUCTION_HOUSE = Object.freeze({
         sell: 0.85,     // 파는 값 = 기준가 x 0.85 x 시세, 수수료 8%를 뗀 실수령(0.66 ~ 0.90배): 베일라(0.45 ~ 0.55배)보다 비싸다
         feeRate: 0.08,
         quota: 20,      // 품목마다, 사기와 팔기 각각, 한 시세 구간에 20묶음까지(quotas에 적은 품목은 그 수)
+        // 재료를 내놓는 상인이 있는 구간만 구매 가능. 플레이어의 매도 호가는 매 구간 유지한다.
+        listingChance: Object.freeze({ sapElbow:.3, skyDew:.3, palmTrace2:.25, palmTrace3:.25, palmTrace4:.25, palmTrace5:.25, palmTrace6:.25,
+            sapHeart:.20, firstPalm:.20, skySeed:.20, emptyGrace:.25, myrrh:.25, twinSeed:.25, rootInvasion:.25 }),
         // 입장권은 3, 귀하고 비싼 재료는 5: 한 구간에 쌓아 두고 쓰는 물건이 아니다.
         quotas: Object.freeze({
             ...Object.fromEntries(Object.keys(seasonValues).map(key=>[key,seasonTools[key]?.limit??5])),
-            sapElbow:15,skyDew:15,firstPalm:1,sapHeart:1,skySeed:1, bossKeyFlame: 3, bossKeyFrost: 3, bossKeyStorm: 3, beastKeyCerberus: 3, trialKey3: 3, chaosKey: 3, coreKey: 3, hiveKey: 3,
+            sapElbow:15,skyDew:15,firstPalm:2,sapHeart:2,skySeed:2, bossKeyFlame: 3, bossKeyFrost: 3, bossKeyStorm: 3, beastKeyCerberus: 3, trialKey3: 3, chaosKey: 3, coreKey: 3, hiveKey: 3,
             colonyTrace: 3, altarEmber: 5, altarIchor: 5, bossCore: 5, enchantedHoney: 5, burningEmberBranch: 5, radiantSealShard: 5 }),
         // 호가: 한 구간의 거래량 Q를 min(5, Q)개의 호가로 나눈다. 사기는 지금 사는 값 x ask[k], 팔기는 지금 파는 값 x bid[k](앞에서부터 그 수만큼).
         // 첫 호가가 지금 값이라 어느 호가도 지금 사는 값보다 싸지 않고 지금 파는 값보다 비싸지 않다: 위 고리 검사와 시세 min/max의 무차익이 그대로다.

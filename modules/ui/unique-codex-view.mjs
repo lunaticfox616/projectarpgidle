@@ -1,4 +1,5 @@
 import { prizeChanceText } from '../common/incident-prize.mjs';
+import { keepsakeChance, storyKeepsakes } from '../data/story-materials.mjs';
 import { isSacredRelic } from '../data/sacred-relics.mjs';
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
 
@@ -122,6 +123,11 @@ class UniqueCodexView {
         const status = this.deps._t(stored ? '등록됨' : '미등록');
         if (isSacredRelic({ ...entry, rarity:'unique' })) return status + ' / ' + this.deps._t('성유물  한 점만 장착 가능');
         if (entry.dropOnly?.type === 'uniqueIncident') return status + ' / ' + prizeChanceText(!!stored,this.deps._t);
+        if (entry.dropOnly?.type === 'storyHunt') {
+            const condition = entry.dropOnly.id === storyKeepsakes.sap.dropOnly.id
+                ? this.deps._t('수액 차단 1회 이상') : this.deps._t('스킬 기록 1회 이상');
+            return `${status} / ${condition}  ${keepsakeChance * 100}%`;
+        }
         return status + (this.isChase(entry) ? this.deps._t(', 극희귀') : '');
     }
 

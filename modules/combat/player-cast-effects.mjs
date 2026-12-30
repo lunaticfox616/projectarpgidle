@@ -1,18 +1,25 @@
 
 
+function contactShape(skill, stageKind) {
+    return {
+        projectile: (skill.tags || []).includes('projectile'),
+        pierce: skill.targetMode === 'pierce' || stageKind === 'piercePrimary' || stageKind === 'pierceThrough',
+        chain: skill.targetMode === 'chain' || stageKind === 'chainJump',
+        slam: stageKind === 'slamPrimary' || stageKind === 'slamAftershock'
+    };
+}
+
 /** Emit confirmed hit presentation, carrying the immutable cast-time attack cells. */
 export function* castAddPlayerHitVisualFx(env, pStats, options, targetEnemy, hit) {
     let { stageKind, stageLabel, stageCount, skillName, hitCrit, hitIdx, hitElement, dealtToEnemy, dmg, isStageReplay } = hit;
+    const requiem = hit.requiem && dealtToEnemy > 0;
     yield { kind: 'addBattleFx', args: ['hit', {
         enemyId: targetEnemy.id, targetCell: env.deps.hasGridCell(targetEnemy) ? env.deps.getGridUnitCenter(targetEnemy) : null, channelId: options.channelId, color: env.deps.getElementColor(hitElement), crit: hitCrit,
-        projectile: (pStats.sSkill.tags || []).includes('projectile'),
-        pierce: pStats.sSkill.targetMode === 'pierce' || stageKind === 'piercePrimary' || stageKind === 'pierceThrough',
-        chain: pStats.sSkill.targetMode === 'chain' || stageKind === 'chainJump',
-        slam: stageKind === 'slamPrimary' || stageKind === 'slamAftershock',
+        ...contactShape(pStats.sSkill, stageKind),
         stageKind, stageLabel, stageIndex: Math.max(0, Math.floor(Number(options.stageIndex) || 0)),
         repeatIndex: hitIdx, stageCount, chainFromEnemyId: options.chainFromEnemyId,
         skillName: pStats.sSkill.visualName || skillName, damage: dealtToEnemy, rawDamage: dmg,
-        damageTextGroupId: options.damageTextGroupId || '', attackFootprint: options.attackFootprint, sourceCell: options.sourceCell,
+        requiem, damageTextGroupId: requiem ? '' : options.damageTextGroupId || '', attackFootprint: options.attackFootprint, sourceCell: options.sourceCell,
         duration: 320, element: hitElement, syncToSwing: !isStageReplay, resolvedSkillContact: isStageReplay
     }] };
 }

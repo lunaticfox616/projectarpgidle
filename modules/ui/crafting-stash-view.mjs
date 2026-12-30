@@ -1,5 +1,6 @@
 import { materialButton } from './crafting-materials.mjs';
-import { palmKeys } from '../data/story-materials.mjs';
+import { palmKeys, storyHuntNames, storyPrizes, storyPrizeChance } from '../data/story-materials.mjs';
+import { unlockedStoryHunts } from '../domain/story-hunt-plan.mjs';
 import { finishHeld } from '../data/equipment-finishes.mjs';
 /** One slot: the picture, the held count in the corner, and the name, count and short effect on hover (stashTip).
 * data-info-tooltip-anchor: js/ui.js's mousemove guard keeps the card while the pointer stays on the slot. */
@@ -77,10 +78,36 @@ function harvestStock(ctx,picked) {
         t('사용 가능한 식물 수입니다. 뿌리는 속성별 수량에 포함됩니다.')+'</small>';
 }
 
+function huntFocusNote(ctx,focus) {
+    const { game, _t, ORB_DB } = ctx.deps;
+    if (!focus) return _t('다음 탐험부터 우선 등장 / 전용 최상위 재화 확률 2배');
+    if (focus==='birth' && !game.journalEntries.includes('rival_masterwork')) return _t('탄생 우선 / 완성작 처치 후 빈손 등장');
+    return _t('{name} 성공 시 {prize} {chance}%', {
+        name:_t(storyHuntNames[focus][1]), prize:_t(ORB_DB[storyPrizes[focus]].name), chance:100*storyPrizeChance.focused
+    });
+}
+
+function huntFocusHtml(ctx) {
+    const {game, _t, ORB_DB} = ctx.deps;
+    const kinds = unlockedStoryHunts(game);
+    if (!kinds.length) return '';
+    const focus = kinds.includes(game.craftingWorkspace.huntFocus) ? game.craftingWorkspace.huntFocus : '';
+    const short = { sap:_t('황금 길'), birth:_t('탄생'), sky:_t('하늘') };
+    const buttons = kinds.map(kind => {
+        const prize = ORB_DB[storyPrizes[kind]];
+        const label = esc(ctx, _t(storyHuntNames[kind][0]));
+        return `<button type="button" class="psd-btn" data-hunt-focus="${kind}" aria-pressed="${focus === kind}" aria-label="${label} / ${esc(ctx, _t(prize.name))}"><img alt="" src="${esc(ctx, prize.icon)}">${esc(ctx,short[kind])}</button>`;
+    });
+    const note = huntFocusNote(ctx, focus);
+    return `<div class="cl-hunt-focus"><strong>${_t('집중 사냥')}</strong>${buttons.join('')}<small aria-live="polite">${esc(ctx,note)}</small></div>`;
+}
+
 function stashPage(ctx,current,picked) {
+    if (current.id==='quality' && picked.materialOnly) return huntFocusHtml(ctx);
     if(current.id==='harvest')return harvestStock(ctx,picked)+materialButton(ctx.deps,'harvest');
     const groups=picked.materialOnly?current.groups.slice(0,1):current.groups;
     const slots=groups.map(group=>stashGroupHtml(ctx,group,picked)).join('');
+    if(current.id==='quality')return huntFocusHtml(ctx)+slots;
     if(current.id!=='fossil')return slots;
     return slots+materialButton(ctx.deps,'fossil');
 }
@@ -92,12 +119,18 @@ function stashPage(ctx,current,picked) {
 export function stashHtml(ctx, picked) {
     ctx.deps.craftingCatalogUi.capture();
     if (picked.jewel) return jewelStash(ctx,picked);
-    const tabs=picked.materialOnly?ctx.state.TABS.filter(tab=>['fossil','harvest'].includes(tab.id)):ctx.state.TABS;
+    const tabs=picked.materialOnly?materialTabs(ctx):ctx.state.TABS;
     const current = tabs.find(tab => tab.id === ctx.state.shownTab) || stashTabOf(ctx, picked.recipe) || tabs[0];
     if(!picked.materialOnly)ctx.state.shownTab = current.id;
     const recent=picked.materialOnly?'':quickMethods(ctx,picked);
     return `${recent}<div class="cl-stash-box" id="cl-stash-box"><div class="cl-stash-tabs" role="tablist" aria-label="${esc(ctx, ctx.deps._t('재화 보관함'))}">${tabs.map(tab => stashTabHtml(ctx, tab, current, picked)).join('')}</div>
             <div class="cl-stash" id="cl-stash-page" role="tabpanel" aria-labelledby="cl-stash-tab-${current.id}">${stashPage(ctx,current,picked)}</div></div>`;
+}
+
+function materialTabs(ctx) {
+    const available = ['harvest','fossil'];
+    if (unlockedStoryHunts(ctx.deps.game).length) available.push('quality');
+    return available.map(id=>ctx.state.TABS.find(tab=>tab.id===id));
 }
 
 function jewelStash(ctx,picked) {

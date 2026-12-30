@@ -1,8 +1,11 @@
 import { offerings, offerLine } from './offerings.mjs';
 import { offeringLockReason } from '../common/offering.mjs';
-import { uniqueFrame, ordinaryPick, supportsCraftLine } from '../common/region-work.mjs';
-import { seasonTools, intrusionLines } from '../data/season-forge.mjs';
-import { blessingPercent, ordinaryNumber, rareShape, riskOf } from '../common/season-gear.mjs';
+import { uniqueFrame } from '../common/region-work.mjs';
+import { palmKeys } from '../data/story-materials.mjs';
+import { exchangeLines, palmOptionsForCraft, forgePalm } from './palm-forging.mjs';
+import { sapOptionsForCraft, convertSap } from './sap-forging.mjs';
+import { intrusionLines } from '../data/season-forge.mjs';
+import { blessingPercent, ordinaryNumber, rareShape, riskOf, sapBound } from '../common/season-gear.mjs';
 import { craftFindCraftItem } from './equipment-craft-results.mjs';
 
 const recipe=(key,choice,detail={})=>({key,choice,cost:1,changes:{tool:key,...detail}});
@@ -26,7 +29,7 @@ function shell(d,item,key) {
     const used=d.equipmentCrafting.affixCounts(item);
     const rows=['prefix','suffix'].filter(side=>side!==item.barkSide)
         .filter(side=>{
-            const rule=rareShape({barkSide:side},null);
+            const rule=rareShape({...item,barkSide:side},null);
             return used.prefix<=rule.prefix && used.suffix<=rule.suffix;
         });
     return {options:rows.map(side=>recipe(key,side,{side})),reason:'줄이 2칸으로 줄어드는 쪽에 옵션이 너무 많습니다.'};
@@ -62,7 +65,7 @@ function numeric(d,item,key) {
 
 function closeSlots(d,item,key) {
     if (item.seasonSeal) return {reason:'이미 빈칸을 영구히 닫았습니다.'};
-    const count=6-d.getItemExplicitOptionCount(item);
+    const count=6-Number(sapBound(item))-d.getItemExplicitOptionCount(item);
     if (count<1 || count>3) return {reason:'빈칸이 1~3개인 희귀 장비에 사용하세요.'};
     const indexes=item.stats.flatMap((s,i)=>blessingPercent({seasonSeal:count},s)?[i]:[]);
     if (!indexes.length) return {reason:'증폭할 수 있는 일반 수치 옵션이 없습니다.'};
@@ -101,24 +104,6 @@ function split(d,item,key,owner) {
     return {options:[recipe(key,key,{count:item.stats.length})]};
 }
 
-function exchangeLines(d,item) {
-    const cap=d.getItemCraftTier(item);
-    const sides={prefix:[],suffix:[]};
-    item.stats.forEach((s,index)=>{
-        if(!ordinaryPick(s) || !ordinaryNumber(s) || !reversibleTier(s,cap))return;
-        const mod=d.findStoredEquipmentAffix(item,s);
-        if(!mod || !supportsCraftLine(mod) || s.tier>mod.tierValues.length)return;
-        const side=d.equipmentCrafting.storedAffixKind(item,s);
-        if(side===mod.type && sides[side])sides[side].push({index,mod,tier:s.tier});
-    });
-    return sides;
-}
-
-function reversibleTier(s,cap) {
-    return Number.isInteger(s.tier) && s.tier<=cap && !s.isMasterwork && !s.isStarlit &&
-        s.val>=s.valMin && s.val<=s.valMax;
-}
-
 function exchangeRanks(d,item,key) {
     if(!d.contentProgression.isUnlocked('ringRoute',d.game))return {reason:'나이테 원정을 먼저 해금하세요.'};
     const {prefix,suffix}=exchangeLines(d,item),options=[];
@@ -141,12 +126,14 @@ function swapRanks(d,item,pair) {
 }
 
 const methods={secondBark:shell,rootInvasion:invasion,emptyGrace:closeSlots,unfinishedCocoon:cocoon,interlockedRings:exchangeRanks,
-    twistedEmber:numeric,reversedRing:numeric,twinSeed:split,myrrh:offerings};
+    twistedEmber:numeric,reversedRing:numeric,twinSeed:split,myrrh:offerings,sapElbow:sapOptionsForCraft,
+    palmTrace2:palmOptionsForCraft,palmTrace3:palmOptionsForCraft,palmTrace4:palmOptionsForCraft,
+    palmTrace5:palmOptionsForCraft,palmTrace6:palmOptionsForCraft};
 
 export function seasonPlan(d,item,key,choice='') {
     const owner=d.game;
     let reason=block(owner,item,key);
-    if (!reason && item.imprint && ['twinSeed','secondBark','emptyGrace'].includes(key))
+    if (!reason && item.imprint && ['twinSeed','secondBark','emptyGrace','sapElbow'].includes(key))
         reason='기억 조각칼의 기록을 먼저 사용하세요.';
     const result=reason?{}:methods[key](d,item,key,owner);
     return selectPlan(owner,key,choice,reason,result);
@@ -231,7 +218,7 @@ function twins(d,item,random) {
 }
 
 export function applySeasonTool(d,item,snapshot,row,random=Math.random) {
-    if (!Object.hasOwn(seasonTools,row.key) || craftFindCraftItem(d.game,item.id)!==item || JSON.stringify(item)!==snapshot) return null;
+    if (!Object.hasOwn(methods,row.key) || craftFindCraftItem(d.game,item.id)!==item || JSON.stringify(item)!==snapshot) return null;
     const plan=seasonPlan(d,item,row.key,row.choice);
     if (!plan.enabled || JSON.stringify(row)!==JSON.stringify(plan.row)) return null;
     const result=resolveTool(d,item,row.changes,random);
@@ -240,6 +227,8 @@ export function applySeasonTool(d,item,snapshot,row,random=Math.random) {
 }
 
 function resolveTool(d,item,change,random) {
+    if(palmKeys.includes(change.tool))return forgePalm(d,item,change,random);
+    if(change.tool==='sapElbow')return convertSap(item,change,random);
     let twin;
     switch(change.tool) {
         case 'myrrh':

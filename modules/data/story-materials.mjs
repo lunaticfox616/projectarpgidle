@@ -1,10 +1,22 @@
 import { seasonToolKeys } from './season-forge.mjs';
+export const storyHuntNames={sap:['황금 길의 끝','마지막 공납'],birth:['여섯 번의 탄생','빈손'],sky:['함 안의 하늘','누가 뚜껑을 닫는가']};
+// The older saved source id for the sap hunt is 'tribute'.
+export const storyKeepsakes={
+    sap:{name:'가장 낮은 가지',dropOnly:{type:'storyHunt',id:'tribute'}},
+    birth:{name:'놓지 않은 손',dropOnly:{type:'storyHunt',id:'birth'}}
+};
+export const keepsakeChance=0.18;
+export const storyPrizeChance = /* @__PURE__ */ Object.freeze({ normal: .06, focused: .12 });
+export const storyFocusChance = .5;
 /** One key per hunting reward, also used for stash discovery and the developer sampler. */
 export const palmKeys = ['palmTrace2','palmTrace3','palmTrace4','palmTrace5','palmTrace6'];
+// Percent per eligible variant, protected target or expedition grain. Never per kill.
+export const materialOdds=/* @__PURE__ */ Object.freeze({birth:10,sap:5,sky:5,grain:10});
+export const palmDecayPercent=10;
 export const storyPrizes = /* @__PURE__ */ Object.freeze({sap:'sapHeart',birth:'firstPalm',sky:'skySeed'});
 export const storyMaterials = /* @__PURE__ */ (() =>
     Object.freeze(['sapElbow', ...palmKeys, 'skyDew', ...Object.values(storyPrizes),...seasonToolKeys]))();
-export const circulation = ['store','return'];
+export const circulation = ['store','return','shield','evade'];
 export const storyArmor = ['투구','갑옷','장갑','신발','방패','허리띠'];
 
 export const sapForks=['guard','edge','spring','crown'];

@@ -1,6 +1,6 @@
 // The artwork lives in the world pass, under units. Timers are combat time, never wall time.
 const palette={fire:'#ff9262',cold:'#9ae8ff',light:'#fff0ac',lightning:'#f3cc66',physical:'#f4ce9c',phys:'#f4ce9c',chaos:'#d9a6ff'};
-const names={sap:['황금 길의 끝','마지막 공납'],birth:['여섯 번의 탄생','빈손'],sky:['함 안의 하늘','누가 뚜껑을 닫는가']};
+import { storyHuntNames } from '../data/story-materials.mjs';
 const flaws=['과열','응고','탐식','허상','역류'];
 const gold='#ffd573', violet='#ddbcff', paper='#fff6d1';
 const images=new Map();
@@ -164,7 +164,7 @@ function sky(v) {
 
 function label(v) {
     const {at,h,u}=v, t=v.deps.translate;
-    let text=t(names[h.kind][Number(h.unique)]);
+    let text=t(storyHuntNames[h.kind][h.unique ? 1 : 0]);
     if (h.kind==='birth' && h.active && !h.unique && h.known[h.variant-2]) text+='  '+t(flaws[h.variant-2]);
     if (h.kind!=='birth') text+='  '+h.saved+'/3';
     caption(v,text,{x:at.x,y:at.y-u*0.87});

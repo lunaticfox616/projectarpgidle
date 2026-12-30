@@ -61,6 +61,11 @@ function prepareEquipmentInputs(owner, tick, reward, deps) {
     addJewelInventoryBonuses(activeUniqueIds, tick, reward);
     deps.appendKeystoneEffects(equippedUniqueEffects, owner);
     const storyGear=storyEquipment(resolvedSources,excludedSlots,deps.storySockets(owner));
+    // 놓지 않은 손은 재사용 중 장갑의 공격 속도 줄만 잃는다. 다른 장비, 패시브와 합산한 뒤 나누면 상한과 전직 효과도 줄어든다.
+    if (storyGear?.echo && tick.get('palmEchoCooldown') === storyGear.key) {
+        const gloves = resolvedSources.find(([, item]) => item?.uniqueEffectKey === 'palmEcho');
+        gearExplicit.aspd -= gloves[2].explicitStats.find(stat => stat.id === 'aspd')?.val ?? 0;
+    }
     return { ...contributions, storyGear, resolvedStats, barbarismKeystone, equippedUniqueJewels, activeUniqueIds, globalDefensePct };
 }
 

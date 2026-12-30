@@ -1,4 +1,4 @@
-import { onStoryLifeLoss } from './story-gear.mjs';
+import { onStoryLifeLoss, onChannelShieldLoss } from './story-gear.mjs';
 // Enemy turn stages. Explicit tick state and dependencies; existing rounding and short-circuit order.
 import { protectRelicHit, endureRelicHit, respondToRelicHit } from './incident-guard.mjs';
 import { afterGearHit } from './gear-guard.mjs';
@@ -59,6 +59,7 @@ function losePlayerLife(c, e, h) {
     const lost=c.owner.playerHp-h.nextPlayerHp;
     c.owner.playerHp = h.nextPlayerHp;
     onStoryLifeLoss(c,lost);
+    onChannelShieldLoss(c,h.beforeEsForCr8-c.owner.playerEnergyShield);
     if (typeof c.deps.recordPassiveKarmaLoss === 'function') {
         let playerResourceAfterHit = Math.max(0, Number(c.owner.playerHp) || 0)
                     + Math.max(0, Number(c.owner.playerEnergyShield) || 0);

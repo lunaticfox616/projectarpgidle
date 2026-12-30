@@ -83,7 +83,10 @@ assert.deepEqual(graph.hosts, [['sun1', 'sunWarmQuarry'], ['sun4'], ['inner1', '
     boardRun('game=mergeDefaults(JSON.parse(serializeSaveState(game)));');
     assert.equal(boardRun('new Set(game.atlas.run.board.moves).size'),3);
     const payout = boardRun('Object.fromEntries(atlas.complete(game).board.rewards)');
-    for (const id of ['sapElbow','palmTrace2','skyDew','reversedRing','interlockedRings']) assert.equal(payout[id],1);
+    for (const id of ['reversedRing','interlockedRings']) assert.equal(payout[id],1);
+    const traces=Object.keys(payout).filter(key=>key.startsWith('palmTrace'));
+    assert.ok(traces.length<=1,'one palm at most per expedition');
+    for (const id of ['sapElbow','skyDew',...traces]) assert.ok(!Object.hasOwn(payout,id)||payout[id]===1);
     assert.ok(boardRun('game.atlas.board.grains.every(n=>n===0)'));
     assert.equal(boardRun('atlas.complete(game)'),null,'the same expedition must not pay twice');
 }

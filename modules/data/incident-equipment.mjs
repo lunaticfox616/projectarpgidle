@@ -23,7 +23,7 @@ const powers = {
         ranges:[['physPctDmg',35,48],['aspd',8,13],['meleePctDmg',20,32],['flatDmg',8,14]]
     },
     bell: {
-        uniqueEffect:'같은 적에게 열세 번째 직접 타격마다 피해 325% 증폭',
+        uniqueEffect:'같은 적에게 열세 번째 직접 타격마다 피해 600% 증폭',
         ranges:[['spellPctDmg',32,48],['crit',5,8],['aoePctDmg',15,25],['aspd',10,16]]
     },
     sleep: {

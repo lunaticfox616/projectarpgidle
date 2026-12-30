@@ -9,6 +9,48 @@ function facet(ctx, x, y, length, width) {
     ctx.fill();
 }
 
+// A bell strike, in target-local space. Two lips open at the point of impact,
+// then thirteen chips outrun the rim. No new entities or combat timers.
+export function requiemContact(ctx, age, mild) {
+    const t = Math.min(1, age / 260), fade = 1 - t * t;
+    const spread = 1 - (1 - t) ** 3;
+    ctx.globalAlpha *= fade;
+    ctx.rotate(-.14);
+    const radius = (mild ? 21 : 44) + spread * (mild ? 23 : 62);
+    for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.fillStyle = '#fac369';
+        ctx.strokeStyle = '#9c4b19';
+        ctx.lineWidth = 2 * fade;
+        ctx.beginPath();
+        ctx.moveTo(radius * .45, -radius * .8);
+        ctx.quadraticCurveTo(radius * 1.12, 0, radius * .41, radius * .61);
+        ctx.quadraticCurveTo(radius * (1.44 - t * .31), 0, radius * .45, -radius * .8);
+        ctx.stroke();
+        ctx.fill();
+        ctx.fillStyle = '#fff6cc';
+        facet(ctx, 0, 0, (1 - t) * radius * 1.6, 3 * fade);
+        ctx.restore();
+    }
+    if (!mild) requiemChips(ctx, spread, fade);
+    ctx.rotate(-Math.PI / 2);
+    const height = Math.max(0, 1 - age / 200) * (mild ? 44 : 100);
+    ctx.fillStyle = '#ef9d49';
+    facet(ctx, -height * .43, 0, height * 1.6, height * .16);
+    ctx.fillStyle = '#fffbe5';
+    facet(ctx, -height * .54, 0, height * 1.8, height * .08);
+}
+
+function requiemChips(ctx, spread, fade) {
+    for (let i=0; i<13; i++) {
+        ctx.rotate(Math.PI * 2 / 13);
+        const x = 34 + spread * (43 + (i * 17) % 46);
+        ctx.fillStyle = i % 2 ? '#fff6cc' : '#edac55';
+        facet(ctx, x, 0, (i % 3 + 1) * 7 * fade, 2.5 * fade);
+    }
+}
+
 function physical(ctx, t, color) {
     for (let i=-2; i<=2; i++) {
         ctx.save();

@@ -1,3 +1,4 @@
+import { storyFocusChance } from '../data/story-materials.mjs';
 const types = ['sap','birth','sky'];
 const secondBirths = ['overheat','dull','glutton','afterimage','backedge'];
 const relationNames = ['feed','resonance','discipline'];
@@ -87,21 +88,27 @@ export function hasSkySeason(box) {
     return box?.acquired && (box.storyPlanted || hasPlant(box));
 }
 
-function eligibleKinds(c,zone) {
-    if (zone.pocket || !['act','abyss','atlasMap'].includes(zone.type)) return;
-    const journal = c.owner.journalEntries || [], box = c.owner.stumpBox;
+export function unlockedStoryHunts(owner) {
+    const journal = owner.journalEntries || [];
     const eligible = [journal.includes('act_4'), journal.includes('act_10'),
-        journal.includes('woodsman_echo') && hasSkySeason(box)];
-    if (!eligible.some(Boolean) || c.deps.random() >= 0.21) return;
-    return {eligible,journal};
+        journal.includes('woodsman_echo') && hasSkySeason(owner.stumpBox)];
+    return types.filter((kind, index) => eligible[index]);
 }
 
-function choosePacks(c,rooms,eligible,preview) {
+function eligibleKinds(c,zone) {
+    if (zone.pocket || !['act','abyss','atlasMap'].includes(zone.type)) return;
+    const eligible = unlockedStoryHunts(c.owner);
+    if (!eligible.length || c.deps.random() >= 0.21) return;
+    return {eligible, journal:c.owner.journalEntries, focus:c.owner.craftingWorkspace?.huntFocus};
+}
+
+function choosePacks(c,rooms,eligible,preview,focus) {
     const possible=[rooms.some(row=>row.waiting.length>=4),rooms.some(row=>row.roomId!==rooms[0].roomId),true];
-    const pool=types.filter((key,i)=>eligible[i] && possible[i]);
+    const pool=types.filter((key,i)=>eligible.includes(key) && possible[i]);
     if (!pool.length || !rooms.length) return;
     const pick = rows => rows[Math.floor(c.deps.random()*rows.length)];
-    const kind = pick(pool), record = kind === 'birth' ? rooms[0] : null;
+    const preferred = pool.length > 1 && pool.includes(focus) && c.deps.random() < storyFocusChance;
+    const kind = preferred ? focus : pick(pool), record = kind === 'birth' ? rooms[0] : null;
     const candidates=rooms.filter(row=>row.roomId!==record?.roomId && (kind!=='sap' || row.waiting.length>=4));
     const pack=preview?candidates[0]:pick(candidates);
     if (!pack) return;
@@ -119,8 +126,8 @@ export function planStoryHunt(c,run,zone) {
 }
 
 export function placeStoryEncounter(c,run,unlocked) {
-    const eligible=unlocked.eligible || types.map(kind=>kind===unlocked.kind);
-    const selected=choosePacks(c,run.packs.filter(storyPack),eligible,!!unlocked.kind);
+    const eligible=unlocked.eligible || [unlocked.kind];
+    const selected=choosePacks(c,run.packs.filter(storyPack),eligible,!!unlocked.kind,unlocked.focus);
     if (!selected) return;
     const {record,kind,pack,pick}=selected, {journal}=unlocked;
     const unique=unlocked.unique ?? uniqueRoll(c,record,journal);
@@ -128,7 +135,7 @@ export function placeStoryEncounter(c,run,unlocked) {
     const others = [2,3,4,5,6].filter(n => n!==variant);
     const ids = pack.waiting.map(e => e.id);
     run.storyHunt = {
-        kind, variant, unique, pack:pack.key, room:pack.roomId, record:recordKey(record), casts:[],
+        kind, variant, unique, focused:kind===unlocked.focus, pack:pack.key, room:pack.roomId, record:recordKey(record), casts:[],
         variants:unique && record ? [variant,pick(others)] : [variant],
         known:secondBirths.map(key => journal.includes('rival_'+key)),
         board:kind==='sky' ? skyImprint(c.owner,c.deps.stumpBox) : null,

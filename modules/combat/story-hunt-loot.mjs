@@ -1,6 +1,6 @@
 import { specialBase } from '../domain/region-drop.mjs';
 import { workReady } from '../common/region-work.mjs';
-import { storyPrizes, orderTargets } from '../data/story-materials.mjs';
+import { storyPrizes, storyPrizeChance, orderTargets, storyKeepsakes, keepsakeChance, materialOdds } from '../data/story-materials.mjs';
 import { studyWeapon } from '../domain/story-growth.mjs';
 import { rescueKinds, mayWeave } from '../domain/story-hunt-plan.mjs';
 import { incidentReceipt } from './incident-common.mjs';
@@ -51,9 +51,9 @@ function storyEquipment(env,hunt,enemy,zone) {
 }
 
 function rollKeepsake(env,hunt,enemy,zone,{tier,ilvl}) {
-    const d=env.deps, levels=d.levelProgression, sap=hunt.kind==='sap';
-    if (!hunt.unique || !hunt.saved || Math.random()>=0.18) return;
-    const name=sap ? '가장 낮은 가지' : '놓지 않은 손';
+    const d=env.deps, levels=d.levelProgression;
+    if (!hunt.unique || !hunt.saved || Math.random()>=keepsakeChance) return;
+    const {name}=storyKeepsakes[hunt.kind];
     const unique=d.generateUniqueItem(tier,null,name,zone);
     if (unique) d.keepEquipmentDrop(enemy,levels.stampItem(unique,ilvl),{guaranteedKeep:true});
 }
@@ -111,14 +111,23 @@ function awardSeasonTool(d,hunt,enemy) {
 
 function payMaterials(d,hunt,enemy) {
     if (!hunt.saved) return;
-    if (hunt.kind==='birth') {
-        for (const n of hunt.variants) d.keepCurrencyDrop(enemy,'palmTrace'+n,1);
-    } else {
-        d.keepCurrencyDrop(enemy,hunt.kind==='sap'?'sapElbow':'skyDew',hunt.saved);
-    }
+    const reward=rollHuntMaterial(hunt,Math.random);
+    if (reward) d.keepCurrencyDrop(enemy,reward,1);
     awardSeasonTool(d,hunt,enemy);
     // Separate from the exclusive equipment roll, never replaces it.
-    if (hunt.unique && Math.random()<0.06) d.keepCurrencyDrop(enemy,storyPrizes[hunt.kind],1);
+    const chance = hunt.focused === true ? storyPrizeChance.focused : storyPrizeChance.normal;
+    if (hunt.unique && Math.random()<chance) d.keepCurrencyDrop(enemy,storyPrizes[hunt.kind],1);
+}
+
+// One draw for the encounter. A second variant improves the odds, never the stack size.
+export function rollHuntMaterial(hunt,random) {
+    const birth=hunt.kind==='birth';
+    const count=birth?hunt.variants.length:Math.min(3,hunt.saved);
+    const rate=materialOdds[hunt.kind]*(hunt.unique && !birth?2:1);
+    const roll=random()*100;
+    if (!hunt.saved || roll>=rate*count) return;
+    if (birth) return 'palmTrace'+hunt.variants[Math.floor(roll/rate)];
+    return hunt.kind==='sap'?'sapElbow':'skyDew';
 }
 
 function awardRareFrame(env,hunt,enemy,zone) {

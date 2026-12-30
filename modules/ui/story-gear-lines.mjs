@@ -71,10 +71,17 @@ function homeLine(item,t) {
 function channelLine(item,t) {
     const rank=channelRank(item), lines=[], profile=flowProfile(item);
     const twin=rank===3 && item.sapHeart===true;
-    if (item.sapRoute==='store' || twin) lines.push(t('저장  초과 회복의 {rate}%를 모아 피격 직후 잃은 생명력만큼 방출 (최대 생명력의 {cap}% 한도)',{rate:profile.store,cap:profile.cap}));
+    if (item.sapYield) lines.push(t('접두어 1칸 사용 / 효율 {n}%',{n:item.sapYield}));
+    if (item.sapRoute==='store' || (twin && item.sapRoute==='return')) lines.push(t('저장  초과 회복의 {rate}%를 모아 피격 직후 잃은 생명력만큼 방출 (최대 생명력의 {cap}% 한도)',{rate:profile.store,cap:profile.cap}));
+    extendedStorage(item,lines,profile,t);
     if (item.sapRoute==='return' || twin) lines.push(t('회귀  첫 피격부터 {seconds}초간 잃은 생명력의 {rate}%를 모아 회복 (합산 한도 12%)',{seconds:profile.seconds,rate:profile.refund}));
     const flow=rank===3?' '+t(flows[activeFlow(item)]):'';
     return t('수로 {rank}/3',{rank})+flow+'  '+lines.join(' / ');
+}
+
+function extendedStorage(item,lines,profile,t) {
+    if (item.sapRoute==='shield') lines.push(t('초과 회복의 {rate}%를 저장해 보호막 손실 시 사용량의 70% 회복 (최대 생명력의 {cap}%까지 저장)',{rate:profile.store,cap:profile.cap}));
+    if (item.sapRoute==='evade') lines.push(t('초과 회복의 {rate}%를 저장해 회피 시 생명력 회복 (최대 생명력의 {cap}%까지 저장)',{rate:profile.store,cap:profile.cap}));
 }
 
 function baseLine(item,t) {
@@ -101,7 +108,7 @@ export function storyItemLine(item,t) {
 export function storyEffect(item,changes,t) {
     if ('sapShield' in changes) return baseLine(item,t);
     if (changes.skyLink) return socketLink(item)?homeLine(item,t):t('일반 홈');
-    if (changes.ringRelation) return ringRank(item)?jewelLine(item,t):t('나이테 없음');
+    if (changes.ringRelation || changes.randomRing) return ringRank(item)?jewelLine(item,t):t('나이테 없음');
     return growthChange(item,changes,t) || equipmentEffect(item,changes,t);
 }
 
@@ -126,8 +133,15 @@ export function storyOption(item,row,t) {
     if (c.sapFlow) return t('수로 조율  {name}',{name:t(flows[c.sapFlow])});
     if ('sapShield' in c) return t(c.sapShield?'출구 전환  보호막':'출구 전환  생명력');
     if (c.sapRoute) return rankLabel(t,t(names[c.sapRoute]),channelRank(item),c.sapRank);
-    if (c.ringRelation) return rankLabel(t,t(names[c.ringRelation]),ringRank(item),c.ringRank);
+    if (c.randomRing) return t('무작위 나이테 새기기');
+    if (c.ringRelation) return ringOption(item,c,t);
     return extraOption(item,c,t);
+}
+
+function ringOption(item,c,t) {
+    const name=t(names[c.ringRelation]),rank=ringRank({...item,...c});
+    if(c.ringRelation===item.ringRelation)return rankLabel(t,name,ringRank(item),rank);
+    return t('{name} 교체 ({rank}단계)',{name,rank});
 }
 
 function extraOption(item,c,t) {

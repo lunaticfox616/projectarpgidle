@@ -1,12 +1,20 @@
 import { intrusionLines, vacancyPercent, cocoonRisk } from '../data/season-forge.mjs';
+import { storyArmor, circulation } from '../data/story-materials.mjs';
+
+// Converted channels permanently occupy the original prefix. Pre-conversion saves have no sapYield.
+export function sapBound(item) {
+    return Number.isInteger(item?.sapYield) && item.sapYield>=80 && item.sapYield<=100 &&
+        storyArmor.includes(item.slot) && circulation.includes(item.sapRoute);
+}
 
 export function rareShape(item,rule) {
-    return item?.barkSide==='prefix'?{prefix:4,suffix:2}:item?.barkSide==='suffix'?{prefix:2,suffix:4}:rule;
+    const shape=item?.barkSide==='prefix'?{prefix:4,suffix:2}:item?.barkSide==='suffix'?{prefix:2,suffix:4}:rule;
+    return shape && sapBound(item)?{...shape,prefix:shape.prefix-1}:shape;
 }
 
 export function openLines(item,cap) {
     const n=item?.seasonSeal;
-    return Number.isInteger(n) && n>=1 && n<=3 ? cap-n : cap;
+    return cap-Number(sapBound(item))-(Number.isInteger(n) && n>=1 && n<=3?n:0);
 }
 
 export function invadingId(item) {
