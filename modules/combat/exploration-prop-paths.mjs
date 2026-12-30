@@ -13,6 +13,8 @@ function propAdjacency(env, map) {
     if(rows)return rows;
     const count=map.columns*map.rows,next=new Array(count),open=new Uint8Array(count);
     for(let i=0;i<count;i++) {
+        // No path ever expands from a wall. Room maps have wide gaps between rooms.
+        if (map.tiles[i] !== 1 && !map.portals?.has(i) && i !== map.entry.gy*map.columns+map.entry.gx) continue;
         const cell={gx:i%map.columns,gy:Math.floor(i/map.columns)};
         next[i]=env.deps.actExplorationMap.neighbors(map,cell).map(n=>propCellIndex(map,n.gx,n.gy)).filter(index=>index>=0);
         open[i]=env.deps.actExplorationMap.walkable(map,cell,true)?1:0;
@@ -33,13 +35,12 @@ function propFlood(next,start,shut) {
     return seen;
 }
 
-/** The keys of the cells reachable from the entry with the gate sealed. */
+/** Test only the candidate shelves. Avoid building a string for every walkable cell. */
 export function propReachable(env, map) {
     const start=propKeyIndex(map,propCellKey(map.entry));
-    if(start<0)return new Set([propCellKey(map.entry)]);
-    const {next,open}=propAdjacency(env, map),shut=open.map(flag=>flag?0:1),seen=propFlood(next,start,shut),keys=new Set();
-    for(let i=0;i<seen.length;i++)if(seen[i])keys.add(`${i%map.columns},${Math.floor(i/map.columns)}`);
-    return keys;
+    if(start<0)return cell=>propCellKey(cell)===propCellKey(map.entry);
+    const {next,open}=propAdjacency(env, map),shut=open.map(flag=>flag?0:1),seen=propFlood(next,start,shut);
+    return cell=>seen[propCellIndex(map,cell.gx,cell.gy)]===1;
 }
 
 /** The plan's blocked cells and required cells as indices, kept with the plan: each placed object adds one blocked cell, and the
@@ -54,19 +55,30 @@ function propWayIndex(map,plan,size) {
     return way;
 }
 
-/** Whether every required cell is still reached from start with the extra cell shut; stops once the last one is reached. */
-function propReachesAll(next,start,shut,required) {
+// Only a cut on a path we actually used can disconnect the required cells.
+// Retain a valid proof for the next placement, never a failed search.
+function propReachesAll(next,start,way) {
+    const {shut,required}=way;
     if(required.some(index=>index<0))return false;
     const want=new Uint8Array(next.length);
     for(const index of required)want[index]=1;
     let left=required.length-want[start];
-    const seen=new Uint8Array(next.length),queue=[start];
-    seen[start]=1;
+    const parent=new Int32Array(next.length),queue=[start];
+    parent[start]=-1;
     for(let i=0;i<queue.length && left>0;i++)for(const to of next[queue[i]]) {
-        if(seen[to]||shut[to])continue;
-        seen[to]=1;queue.push(to);left-=want[to];
+        if(parent[to]||shut[to])continue;
+        parent[to]=queue[i]+1;queue.push(to);left-=want[to];
     }
-    return left<=0;
+    if(left>0)return false;
+    way.paths=propRequiredPaths(parent,start,required);
+    return true;
+}
+
+function propRequiredPaths(parent,start,required) {
+    const paths=new Uint8Array(parent.length);
+    paths[start]=1;
+    for(const end of required)for(let i=end;!paths[i];i=parent[i]-1)paths[i]=1;
+    return paths;
 }
 
 export function propKeepsWay(env, plan,extra) {
@@ -74,8 +86,9 @@ export function propKeepsWay(env, plan,extra) {
     if(start<0)return required.every(key=>key===propCellKey(map.entry));
     const {next}=propAdjacency(env, map),way=propWayIndex(map,plan,next.length);
     const cut=propKeyIndex(map,extra),held=cut>=0?way.shut[cut]:0;
+    if(way.paths && !way.paths[cut])return true;
     if(cut>=0)way.shut[cut]=1;
-    try { return propReachesAll(next,start,way.shut,way.required); } finally { if(cut>=0)way.shut[cut]=held; }
+    try { return propReachesAll(next,start,way); } finally { if(cut>=0)way.shut[cut]=held; }
 }
 
 export function propWayPlan(run,map) {

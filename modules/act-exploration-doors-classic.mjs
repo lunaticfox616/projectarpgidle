@@ -33,6 +33,7 @@ const actExplorationDoors=Object.freeze({
     inscriptionHere(run,room) {return part0.doorInscriptionHere({owner:game,deps,memo},run,room);},
     cross(run) {return part2.doorCross({owner:game,deps,memo}, run);},
     startAtGate(run) {return part2.doorStartAtGate({owner:game,deps,memo}, run);},
+    startAtRoom(run,door) {return part2.doorStartAtRoom({owner:game,deps,memo}, run,door);},
     toward(run,target) {return part0.doorToward({owner:game,deps,memo}, run,target);},
     room(run) {return part0.doorRoom({owner:game,deps,memo}, run);},
     doorsHere(run) {return part1.doorDoorsHere({owner:game,deps,memo}, run);},

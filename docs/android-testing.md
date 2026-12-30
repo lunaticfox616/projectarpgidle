@@ -2,7 +2,7 @@
 
 ## 변경 파일 자동 업데이트 (versionCode 8부터)
 
-앱 ID는 `com.rignin.game`, 시험판은 `0.3.78-test.9`, min SDK 24, target/compile SDK 36이다.
+앱 ID는 `com.rignin.game`, 시험판은 `0.3.78-test.10`, min SDK 24, target/compile SDK 36이다.
 같은 서명의 이전 앱 위에 설치한다. 앱을 삭제하거나 데이터를 지우면 게스트 저장이 사라진다.
 `npm run android:sync`는 웹 배포 빌드를 거쳐 `www/`를 만들고 Capacitor Android에 동기화한다.
 최초 웹 업데이트에는 내장 파일을 앱 내부로 복사할 공간이 필요하다. 시험판 기준 320MB 이상 여유를 권장한다.

@@ -3,6 +3,9 @@ import { CombatReplay } from './combat/replay.mjs';
 import { createReplayScheduler } from './browser/replay-scheduler.mjs';
 
 const replay = new CombatReplay(window.GameModules.state, {
+    get actExplorationDoors() { return actExplorationDoors; },
+    get actExplorationRooms() { return actExplorationRooms; },
+    get getPersistentBuildSignature() { return getPersistentBuildSignature; },
     get actExplorationProgress() { return actExplorationProgress; },
     get actExplorationState() { return actExplorationState; },
     captureCombatRuntime: function replayCallCaptureCombatRuntime(...args) { return captureCombatRuntime(...args); },
