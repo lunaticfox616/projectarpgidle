@@ -6,7 +6,7 @@ class PlayerStatCache {
         this.selfCheckAnswers = config.selfCheckAnswers;
         this.kept = new WeakMap(); this.signed = new WeakMap(); this.settlementStates = new WeakSet();
         this.health = { answers: 0, misses: 0, bypassed: 0, checks: 0, repairs: 0, lastRepair: [] };
-        this.eventDepth = 0; this.generation = 0; this.closeCheckPending = false;
+        this.eventDepth = 0; this.generation = 0; this.viewRevision = 0; this.closeCheckPending = false;
         this.verifier = null; this.observer = null; this.disabled = false; this.warned = false;
     }
     usable(state) {
@@ -85,6 +85,13 @@ class PlayerStatCache {
             return this.deps.finish(this.calculate(includeBreakdowns, tick, state), includeBreakdowns);
         }
         const slots = this.slotsOf(state, view), current = this.context(includeBreakdowns, memo, status, state);
+        // The scoped evaluation is the unswapped build. A new kill clears its memo, but
+        // evaluateBuild returns the same object only for an identical persistent signature
+        // and the same worn items. Keep checking the view, zone, mastery and combat reads.
+        if (status?.signature && this.settlementStates.has(state)) {
+            current.memo = status;
+            current.generation = this.viewRevision;
+        }
         const entry = slots[includeBreakdowns ? 1 : 0];
         if (entry && this.sameContext(entry.context, current) && this.deps.tick.matches(tick, entry.reads)) return this.answer(entry, includeBreakdowns, state);
         return this.recalculate(slots, includeBreakdowns, current, tick, state);
@@ -160,7 +167,7 @@ class PlayerStatCache {
         this.closeCheckPending = false;
         if (this.eventDepth === 0) return;
         this.eventDepth = 0;
-        this.generation++;
+        this.invalidate();
         this.deps.warn('[player stat cache] a kill or map completion ended by an error; kept stat calculations resume');
     }
 
@@ -169,7 +176,7 @@ class PlayerStatCache {
         try { return work(); } finally { this.endEvent(); }
     }
 
-    invalidate() { this.generation++; }
+    invalidate() { this.generation++; this.viewRevision++; }
 
     verify(callback) { this.verifier = typeof callback === 'function' ? callback : null; }
 

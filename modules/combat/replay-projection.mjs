@@ -1,5 +1,6 @@
 import { clearedSkyFloor, skyClimbLimit } from '../common/sky-tower.mjs';
 import { optionalIncidents } from '../data/field-incidents.mjs';
+import { repeatHunt, splitHunt, advanceHuntRoom } from './replay-hunt.mjs';
 // Projection generates each reward afresh; only measured combat pace is carried forward.
 const PACK_KINDS = ['boss', 'encounter', 'elite', 'ordinary'];
 const NO_KILLS = Object.freeze({ full: 0, partial: 0, share: 0 });
@@ -32,9 +33,13 @@ export class ReplayProjection {
     }
 
     /** A fight or rule the projection does not model: an entry-ticket boss, the woodsman, a void rift, a hunt that stops at the map's end. */
-    isProjectionHeldBack(state) {
+    isProjectionHeldBack(state, handled) {
         const hunt = state.actExploration?.storyHunt;
-        if (hunt && (!hunt.paid || hunt.remnant)) return true;
+        if (hunt?.remnant || (hunt && !hunt.paid && hunt !== handled)) return true;
+        return this.requiresRealCombat(state);
+    }
+
+    requiresRealCombat(state) {
         if (this.needsExpeditionCombat(state)) return true;
         const rift = !!(state.voidRift && state.voidRift.active);
         return !!(state.inTicketBossFight || state.woodsmanBuildLock || rift || state.settings.mapCompleteAction === 'stop');
@@ -59,11 +64,11 @@ export class ReplayProjection {
         return !!(this.rules.shouldStopBackgroundReplay(state) || state.backgroundStopReason);
     }
 
-    isProjectionEligible(state) {
+    isProjectionEligible(state, handled) {
         const zone = this.deps.getZone(state.currentZoneId);
         if (!zone || !this.deps.actExplorationState.current(state)) return false;
         if (!this.deps.rules.zoneTypes.includes(zone.type) && !this.repeatingFloor(state, zone)) return false;
-        return !this.isProjectionHeldBack(state) && !this.isProjectionStopped(state);
+        return !this.isProjectionHeldBack(state, handled) && !this.isProjectionStopped(state);
     }
 
     // 창공 등반을 소진하면 설정을 바꾸지 않아도 현재 층에서 사냥이 반복된다.
@@ -207,7 +212,7 @@ export class ReplayProjection {
 
     /** Every whole cycle of the zone so far, so a cycle measured again during the projection refines the pace. */
     readyProjectionCalibration(log, state, realMs) {
-        if (realMs < this.deps.rules.minRealMs || !this.isProjectionEligible(state)) return null;
+        if (realMs < this.deps.rules.minRealMs || !this.isProjectionEligible(state, repeatHunt(state.actExploration))) return null;
         const zone = this.deps.getZone(state.currentZoneId), key = this.projectionZoneKey(state);
         const repeat = this.repeatingFloor(state, zone);
         const calibration = this.readProjectionCalibration(log, key, repeat);
@@ -225,14 +230,44 @@ export class ReplayProjection {
      * due to be measured is measured first: taking over here would hand it straight back (no progress, 0.1 s per round trip). */
     observeReplayCycle(replay, state) {
         const log = replay.projection, run = log ? this.measuredRun(state) : null;
-        if (!run || run.arrival || run === log.run || state.actExploration?.source?.pocket) return false;
-        this.closeProjectionCycle(log, state, replay.processedMs);
+        if (this.observeHunt(replay, state)) return true;
+        if (!this.startsMeasurement(run, log, state)) return false;
+        if (!this.loadoutChanged(log, state)) this.closeProjectionCycle(log, state, replay.processedMs);
         log.run = run;
         log.open = this.openProjectionCycle(run, state, replay.processedMs);
         const calibration = this.readyProjectionCalibration(log, state, replay.processedMs - log.projectedMs);
         log.active = calibration && !this.isProjectionRemeasureDue(replay, calibration, state) ? calibration : null;
         log.fresh = !!log.active;
         return !!log.active;
+    }
+
+    // Compare the worn gear and selected attacks at map boundaries. Experience
+    // and bag contents are not changes of loadout. Never carry a mixed sample.
+    loadoutChanged(log, state) {
+        const { equipment, activeSkill, mobilitySkill, equippedSupports, equippedSummonSkills, skillAutoRules } = state;
+        const key = this.deps.getPersistentBuildSignature({ equipment, activeSkill, mobilitySkill, equippedSupports,
+            equippedSummonSkills, skillAutoRules, skills: [state.equippedBasicSkill, state.basicSkillElement] });
+        if (key === log.loadout) return false;
+        log.loadout = key;
+        log.closed.length = 0;
+        log.cache.clear();
+        log.steady = 0;
+        return true;
+    }
+
+    startsMeasurement(run, log, state) {
+        return run && !run.arrival && run !== log.run && !state.actExploration?.source?.pocket;
+    }
+
+    observeHunt(replay, state) {
+        const log = replay.projection;
+        if (!log?.split) return false;
+        const action = advanceHuntRoom(log.split, replay, state, this.deps);
+        if (action === 'stop') log.split = null;
+        if (action !== 'resume') return false;
+        log.active = log.split.calibration;
+        log.fresh = true;
+        return true;
     }
 
     // ------------------------------------------------------------------ projecting one map
@@ -279,17 +314,19 @@ export class ReplayProjection {
         return enemy.maxHp || 0;
     }
 
-    isProjectionInterrupted() {
-        return this.isProjectionHeldBack(this.owner.game) || this.isProjectionStopped(this.owner.game);
+    isProjectionInterrupted(handled) {
+        return this.isProjectionHeldBack(this.owner.game, handled) || this.isProjectionStopped(this.owner.game);
     }
 
     killProjectedPacks(run, calibration, plan, pStats) {
         const stage = pack => (pack.stage === null || pack.stage === undefined ? -1 : pack.stage);
         let hp = 0;
-        for (const pack of run.packs.filter(row => !row.objectId).sort((a, b) => stage(a) - stage(b))) {
-            for (const enemy of this.chooseProjectedMembers(pack, calibration, plan)) {
+        const packs = run.packs.filter(row => !row.objectId && (!plan.rooms || plan.rooms.has(row.roomId)));
+        for (const pack of packs.sort((a, b) => stage(a) - stage(b))) {
+            const members = plan.rooms ? this.projectionPackMembers(pack, this.owner.game) : this.chooseProjectedMembers(pack, calibration, plan);
+            for (const enemy of members) {
                 hp += this.killProjectedEnemy(pack, enemy, pStats);
-                if (this.isProjectionInterrupted()) return { hp, interrupted: true };
+                if (this.isProjectionInterrupted(plan.hunt)) return { hp, interrupted: true };
             }
         }
         return { hp, interrupted: false };
@@ -299,7 +336,7 @@ export class ReplayProjection {
         for (const row of (run.objects && run.objects.entries) || []) {
             if (row.phase !== 'ready' || Math.random() >= (calibration.objects[row.kind] || 0) * plan.share) continue;
             this.deps.actExplorationProgress.objects.settleProjected(run, row, enemy => this.killProjectedEnemy(null, enemy, pStats));
-            if (this.isProjectionInterrupted()) return true;
+            if (this.isProjectionInterrupted(plan.hunt)) return true;
         }
         return false;
     }
@@ -320,7 +357,8 @@ export class ReplayProjection {
     projectedCycleMs(replay, calibration, plan, outcome) {
         const [low, high] = this.deps.rules.timeScale, expected = plan.dies ? 0 : calibration.killedHp * plan.share;
         const scale = expected > 0 ? Math.min(high, Math.max(outcome.interrupted ? 0 : low, outcome.hp / expected)) : 1;
-        return Math.min(replay.elapsedMs - replay.processedMs, Math.round(calibration.cycleMs * plan.share * scale / 100) * 100);
+        const spent = plan.started === undefined ? 0 : replay.processedMs - plan.started;
+        return Math.min(replay.elapsedMs - replay.processedMs, Math.max(0, Math.round(calibration.cycleMs * plan.share * scale / 100) * 100 - spent));
     }
 
     advanceProjectedClock(replay, ms) {
@@ -341,11 +379,12 @@ export class ReplayProjection {
      * remeasureEveryMs of projection while realBudgetMs lasts. A steady hero (log.steady remeasured maps in a row inside the
      * calibration's spread) waits 2^steady times as long for the periodic one, and a level-up that comes later than
      * remeasureEveryMs of projection after the last measure waits until it is 2^steady levels above the calibration: a hero
-     * that levels again soon after a measure is growing (a loop's first hours) and is followed at every level as before. */
+     * that gains at least 5% in levels soon after a measure is followed even inside the steady band. */
     isProjectionRemeasureDue(replay, calibration, state) {
         const log = replay.projection, rules = this.deps.rules, realMs = replay.processedMs - log.projectedMs, stretch = 2 ** log.steady;
         const levelsUp = (state.level || 1) - calibration.level;
-        if (levelsUp > 0 && (levelsUp >= stretch || log.sinceMeasureMs < rules.remeasureEveryMs)) return realMs < rules.realHoldMs;
+        const growing = log.sinceMeasureMs < rules.remeasureEveryMs && levelsUp * 20 >= calibration.level;
+        if (levelsUp > 0 && (levelsUp >= stretch || growing)) return realMs < rules.realHoldMs;
         return log.sinceMeasureMs >= rules.remeasureEveryMs * stretch && realMs < rules.realBudgetMs;
     }
 
@@ -353,12 +392,46 @@ export class ReplayProjection {
      * a cycle due to be measured), 'middle' when it stops inside it (a void rift opened), else ''. */
     projectReplayCycle(replay, calibration, fresh) {
         if (!fresh) this.beginProjectedEncounter(replay.projection.fell);
-        if (!this.isProjectionEligible(this.owner.game) || this.projectionZoneKey(this.owner.game) !== calibration.key) return 'start';
+        const split = replay.projection.split;
+        if (split) return this.projectHunt(replay, split);
+        if (!fresh && this.loadoutChanged(replay.projection, this.owner.game)) return 'start';
+        const hunt = repeatHunt(this.owner.game.actExploration);
+        if (!this.isProjectionEligible(this.owner.game, hunt) || this.projectionZoneKey(this.owner.game) !== calibration.key) return 'start';
         if (this.isProjectionRemeasureDue(replay, calibration, this.owner.game)) return 'start';
         const plan = this.planProjectedCycle(calibration, Math.min(1, (replay.elapsedMs - replay.processedMs) / calibration.cycleMs));
         replay.projection.fell = plan.dies;
+        if (!hunt) return this.projectMap(replay, calibration, plan);
+        const route = splitHunt(this.deps, replay, calibration, plan, this.owner.game.actExploration);
+        return route ? this.projectHunt(replay, route) : 'middle';
+    }
+
+    projectHunt(replay, split) {
+        const { run, route, calibration, hunt, started } = split;
+        replay.projection.split = null;
+        if (!this.isProjectionEligible(this.owner.game, hunt) || this.owner.game.actExploration !== run || replay.elapsedMs < split.duration) return 'middle';
+        const room = split.fights.shift();
+        const ids = [...route.keys()];
+        const rooms = new Set(room ? ids.slice(0, ids.indexOf(room)) : ids);
+        const plan = { ...split.plan, rooms, hunt, started, hp: split.hp };
+        if (!room) return this.projectMap(replay, calibration, plan);
+        const outcome = this.killProjectedPacks(run, calibration, plan, this.deps.getPlayerStats());
+        split.hp += outcome.hp;
+        this.advanceProjectedClock(replay, this.projectedCycleMs(replay, calibration, plan, { hp: split.hp, interrupted: true }));
+        this.deps.clearBackgroundBuildMemo(this.owner.game);
+        this.rules.updateBackgroundCombatMetrics(replay.metrics, this.owner.game, replay.processedMs);
+        if (outcome.interrupted || replay.processedMs >= replay.elapsedMs) return 'middle';
+        const packs = run.packs.filter(p => p.roomId === room && !p.objectId);
+        const enemies = packs.flatMap(p => this.projectionPackMembers(p, this.owner.game));
+        split.hp += enemies.reduce((sum, e) => sum + e.maxHp, 0);
+        split.room = room;
+        if (this.deps.actExplorationDoors.startAtRoom(run, route.get(room))) replay.projection.split = split;
+        return 'middle';
+    }
+
+    projectMap(replay, calibration, plan) {
         const pStats = this.deps.getPlayerStats(), run = this.deps.actExplorationState.current(this.owner.game);
         const outcome = this.killProjectedPacks(run, calibration, plan, pStats);
+        outcome.hp += plan.hp || 0;
         if (!outcome.interrupted) outcome.interrupted = this.settleProjectedObjects(run, calibration, plan, pStats);
         if (!outcome.interrupted) this.finishProjectedCycle(plan, pStats);
         this.advanceProjectedClock(replay, this.projectedCycleMs(replay, calibration, plan, outcome));

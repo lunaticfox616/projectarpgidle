@@ -2,6 +2,18 @@
 <html lang="ko" class="app-preload">
 <head>
     <meta charset="UTF-8">
+    <script>
+    // A mobile PKCE code can land at the site's default URL. Only the app has its verifier.
+    // Ordinary web sign-ins use the implicit flow and must keep their own URL fragment.
+    (() => {
+        if (!location.search || location.protocol !== 'https:' || window.Capacitor || window.rigninDesktop) return;
+        if (!/Android/i.test(navigator.userAgent) || /(?:access_token|refresh_token|error)=/.test(location.hash)) return;
+        const code = new URLSearchParams(location.search).get('code');
+        if (!code || !/^[A-Za-z0-9_-]{8,512}$/.test(code)) return;
+        history.replaceState(null, '', location.pathname);
+        location.replace('./android-login.html#' + code);
+    })();
+    </script>
     <meta name="app-build" content="20261027-ops1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#05080e">

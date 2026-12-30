@@ -33,6 +33,12 @@ export function createReplayScheduler(deps) {
         });
     }
 
+    // Give input and rendering a turn without waiting for the next display refresh.
+    function yieldWork() {
+        const scheduler = globalThis.scheduler;
+        return active && scheduler?.yield ? scheduler.yield() : delay(0);
+    }
+
     function dispose() { active=false; for(const finish of pending) finish(); pending.clear(); }
-    return Object.freeze({waitFrame,delay,dispose});
+    return Object.freeze({waitFrame,yieldWork,delay,dispose});
 }

@@ -15,6 +15,7 @@ const events=new NativeAppEvents(appPlatform,{
     get Event() { return Event; },
     get KeyboardEvent() { return KeyboardEvent; },
     get _t() { return _t; },
+    get initializeCloudSave() { return window.GameModules.cloudAccount.initializeCloudSave; },
     get getSupabaseClient() { return getSupabaseClient; },
     get applyCloudSession() { return applyCloudSession; },
     get refreshCloudLinkedIdentities() { return refreshCloudLinkedIdentities; },

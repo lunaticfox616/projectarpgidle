@@ -47,7 +47,13 @@ function doorEnterRoomEvents(env, run, map, spot) {
  * 들어선 시각이 적힌다. 두 칸 문 가운데 보스 방 한가운데 줄에 가까운 칸으로 들어선다. @returns {boolean} 옮겼는지 */
 export function doorStartAtGate(env, run) {
     const map = doorStageMap(env, run), door = map ? map.doors.find(row => row.gate) : null;
+    return doorStartAtRoom(env, run, door);
+}
+
+/** 정산에서 직접 싸우는 방에도 같은 입장 칸, 소환수 배치와 도착 유예를 쓴다. */
+export function doorStartAtRoom(env, run, door) {
     if (!door) return false;
+    const map = doorStageMap(env, run);
     const room = map.rooms[door.to], off = cell => Math.abs(cell.gy - room.gy) + Math.abs(cell.gx - room.gx) / 100;
     const index = off(door.arrivals[0]) <= off(door.arrivals[1]) ? 0 : 1;
     const spot = doorStandable(env, map, door.arrivals[index]) ? door.arrivals[index] : door.exits[index];
@@ -56,6 +62,7 @@ export function doorStartAtGate(env, run) {
     env.deps.actExplorationState.lockOn(run, null);
     env.deps.actExplorationState.arrive(run, env.deps.getCombatTime());
     doorBringSummons(env, spot);
+    if (!door.gate && run.status === 'active') doorEnterRoomEvents(env, run, map, spot);
     return true;
 }
 

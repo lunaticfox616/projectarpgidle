@@ -116,7 +116,7 @@ export class CombatReplay {
             if (options.onProgress) options.onProgress(replay.processedMs + replay.skippedMs,
                 replay.elapsedMs + replay.skippedMs, replay.skippedMs, this.projection.getReplayProjectionPhase(replay),
                 replay.projection?.projectedMs ?? 0);
-            if (pending) await this.deps.scheduler.waitFrame();
+            if (pending) await this.deps.scheduler.yieldWork();
         } while (pending);
         return this.rules.finishCombatReplay(replay);
     }

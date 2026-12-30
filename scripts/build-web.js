@@ -21,7 +21,7 @@ async function buildWeb() {
     await fs.mkdir(destination);
     // Ignore old private art even on long-lived worktrees. prepareRelease adds only the active skill sheets.
     const privatePaths = new Set([...PRIVATE_PATHS, ...HAND_PRIVATE_PATHS].map(rel => path.join(root, rel)));
-    for (const name of ['assets', 'data', 'js', 'legal', 'vendor', 'cloud-save-config.js', 'changelog.md', 'service-worker.js']) {
+    for (const name of ['assets', 'data', 'js', 'legal', 'vendor', 'cloud-save-config.js', 'changelog.md', 'service-worker.js', 'android-login.html']) {
         await fs.cp(path.join(root, name), path.join(destination, name), { recursive: true, filter: src => !privatePaths.has(src) });
     }
     // 배포마다 달라지는 표식: index.html과 version.json에 같은 값을 적어, 열려 있는 게임이 새 배포를 알아채게 한다(js/app-update-ui.js).

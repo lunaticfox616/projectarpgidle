@@ -8,28 +8,52 @@ export class NativeAppEvents {
     }
 
     acceptsCallback(event) {
-        return this.active && typeof event.url === 'string' && event.url.startsWith(this.platform.redirectUrl+'?') && !this.handlingCallback;
+        if (!this.active || this.handlingCallback || typeof event?.url !== 'string') return false;
+        return event.url.startsWith(this.platform.redirectUrl+'?') || event.url.startsWith(this.platform.redirectUrl+'#error=');
     }
 
     async receiveOAuth(event) {
         if (!this.acceptsCallback(event)) return;
+        const target=new this.deps.URL(event.url),code=target.searchParams.get('code');
+        if (code && code===this.lastCode) return;
         this.handlingCallback=true;
         try {
-            const target=new this.deps.URL(event.url),code=target.searchParams.get('code');
-            if (!code) throw new Error(target.searchParams.get('error_description') || '인증 코드가 없습니다.');
-            const {data,error}=await this.deps.getSupabaseClient().auth.exchangeCodeForSession(code);
-            if (!this.active) return;
-            if (error) throw error;
-            this.deps.applyCloudSession(data.session);
-            await this.deps.refreshCloudLinkedIdentities();
-            if (this.active) this.deps.setCloudMessage(this.deps._t('로그인되었습니다. 클라우드 세이브로 계속할 수 있습니다.'));
-        } catch(error) {
+            if (!code) {
+                this.deps.setCloudMessage(this.deps._t('인증이 취소되었습니다. 다시 시도해주세요.'));
+                return;
+            }
+            await this.exchangeOAuth(code);
+        } catch {
             // Never log callback URLs, authorization codes or tokens.
-            if (this.active) this.deps.setCloudMessage('앱 로그인 실패: '+error.message);
+            if (this.active) this.deps.setCloudMessage(this.deps._t('앱에서 다시 로그인을 시도해 주세요.'));
         } finally {
             this.handlingCallback=false;
             this.finishAuthUi();
         }
+    }
+
+    async exchangeOAuth(code) {
+        this.lastCode=code;
+        await this.deps.initializeCloudSave();
+        if (!this.active) return;
+        this.deps.cloudState.busy=true;
+        this.deps.updateCloudSaveUI();
+        const {data,error}=await this.deps.getSupabaseClient().auth.exchangeCodeForSession(code);
+        if (!this.active) return;
+        if (error) throw error;
+        if (!data?.session?.access_token || !data.session.user?.id) throw new Error('Missing session');
+        this.deps.applyCloudSession(data.session);
+        await this.finishOAuth();
+    }
+
+    async finishOAuth() {
+        if (this.platform.android) {
+            try { await this.platform.browser.close(); }
+            catch (error) { this.deps.console.warn('[android] Could not close authentication tab',error.name); }
+        }
+        if (!this.active) return;
+        await this.deps.refreshCloudLinkedIdentities();
+        if (this.active) this.deps.setCloudMessage(this.deps._t('로그인되었습니다. 클라우드 세이브로 계속할 수 있습니다.'));
     }
 
     finishAuthUi() {
@@ -88,7 +112,7 @@ export class NativeAppEvents {
         if (link && new this.deps.URL(link.href).origin===this.deps.location.origin) link.target='_self';
     }
 
-    onBrowserFinished() { if (this.active) this.deps.recoverBusyStateAfterOAuthBack(); }
+    onBrowserFinished() { if (this.active && !this.handlingCallback) this.deps.recoverBusyStateAfterOAuthBack(); }
 
     async listen(plugin, name, callback) {
         if (!this.active) return;

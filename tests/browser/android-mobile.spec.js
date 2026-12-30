@@ -13,6 +13,7 @@ async function openMobile(page, native = false) {
                 addListener: async (event, listener) => { window.androidEvents[event] = listener; },
                 getLaunchUrl: async () => undefined,
                 minimizeApp: async () => window.androidCalls.push('minimize'),
+                close: async () => window.androidCalls.push('close'),
                 open: async options => window.androidCalls.push({ name, ...options })
             })
         };
@@ -52,6 +53,40 @@ test('Android auth uses external PKCE and ignores unrelated deep links', async (
     expect(await page.evaluate(() => cloudState.user)).toEqual(userBefore);
     await page.evaluate(() => window.androidEvents.browserFinished());
     expect(await page.evaluate(() => cloudState.busy)).toBe(false);
+});
+
+test('Android adopts a confirmed social session once and keeps the guest slot untouched', async ({ page }, info) => {
+    test.skip(!info.project.use.isMobile, 'Android plugin boundary');
+    await openMobile(page, true);
+    const user = { id: 'android-login-test', email: 'login@example.invalid', identities: [{ provider: 'google' }] };
+    const exchanges = [];
+    await page.route('**/auth/v1/**', route => {
+        const request = route.request(), url = new URL(request.url());
+        if (url.pathname.endsWith('/token') && request.method() === 'POST') {
+            const body = request.postDataJSON();
+            exchanges.push([url.searchParams.get('grant_type'), body.auth_code, !!body.code_verifier]);
+            return route.fulfill({ json: { access_token: 'test-access', refresh_token: 'test-refresh', expires_in: 3600, user } });
+        }
+        return route.fulfill({ json: user });
+    });
+    const url = await page.evaluate(async () => {
+        await loginWithOAuthProvider('google');
+        return window.androidCalls.at(-1).url;
+    });
+    expect(new URL(url).searchParams.get('code_challenge')).toBeTruthy();
+    const state = await page.evaluate(async () => {
+        const slot = localStorage.getItem(LOCAL_SAVE_KEY);
+        const event = { url: 'rignin://auth/callback?code=example-login-code' };
+        document.dispatchEvent(new Event('visibilitychange'));
+        const pending = window.androidEvents.appUrlOpen(event);
+        window.androidEvents.browserFinished();
+        await pending;
+        await window.androidEvents.appUrlOpen(event);
+        return [cloudState.user?.id, cloudState.busy, slot === localStorage.getItem(LOCAL_SAVE_KEY),
+            window.androidCalls.filter(action => action === 'close').length];
+    });
+    expect(state).toEqual([user.id, false, true, 1]);
+    expect(exchanges).toEqual([['pkce', 'example-login-code', true]]);
 });
 
 test('all unlocked mobile navigation entries open without page overflow or runtime errors', async ({ page }, info) => {

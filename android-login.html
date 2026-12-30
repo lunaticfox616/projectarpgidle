@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <title>Rignin</title>
+    <style>
+        body { margin:0; min-height:100svh; display:grid; place-items:center; background:#100e0c; color:#ead7b6; font:16px/1.6 system-ui,sans-serif; text-align:center }
+        main { padding:24px; max-width:24rem; word-break:keep-all }
+        h1 { font:normal 24px Georgia,serif; letter-spacing:.16em; color:#e4bd72 }
+        a { display:inline-block; padding:12px 24px; color:#ffe2a8; background:#2c2115; border:1px solid #b18d52; text-decoration:none }
+        a[hidden] { display:none }
+    </style>
+</head>
+<body>
+<main>
+    <h1>RIGNIN</h1>
+    <p role="status"></p>
+    <a hidden></a>
+</main>
+<script>
+(() => {
+    const code = location.hash.slice(1);
+    history.replaceState(null, '', location.pathname);
+    const copy = {
+        ko: ['앱에서 로그인을 마무리해 주세요.', '리그닌 앱으로 돌아가기', '리그닌 앱에서 다시 로그인해 주세요.'],
+        en: ['Complete sign-in in the Rignin app.', 'Return to Rignin', 'Please sign in again from the Rignin app.'],
+        ja: ['アプリでログインを完了してください。', 'Rignin に戻る', 'アプリからもう一度ログインしてください。'],
+        'zh-CN': ['请在应用中完成登录。', '返回 Rignin', '请从应用重新登录。'],
+        'zh-TW': ['請在應用程式中完成登入。', '返回 Rignin', '請從應用程式重新登入。']
+    };
+    const locale = navigator.language;
+    const [message, action, retry] = copy[locale] || copy[locale.split('-')[0]] || copy.en;
+    document.documentElement.lang = locale;
+    const status = document.querySelector('p'), link = document.querySelector('a');
+    if (!/^[A-Za-z0-9_-]{8,512}$/.test(code)) { status.textContent = retry; return; }
+    // The browser never signs in. Only the initiating app can redeem this single-use PKCE code.
+    const intent = 'intent://auth/callback?code=' + code + '#Intent;scheme=rignin;package=com.rignin.game;end';
+    status.textContent = message;
+    link.textContent = action;
+    link.href = intent;
+    link.hidden = false;
+    // Chrome may require a user gesture. Leave the same explicit return link available.
+    location.replace(intent);
+})();
+</script>
+</body>
+</html>
