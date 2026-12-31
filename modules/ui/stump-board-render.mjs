@@ -3,7 +3,7 @@ import { clearStumpTabBinding, syncStumpBoardOwner } from './stump-board-lifetim
 import { stumpHeadHtml, stumpSummaryHtml, stumpMoreHtml } from './stump-board-summary.mjs';
 import { stumpBoardHtml } from './stump-board-markup.mjs';
 import { stumpDetailHtml } from './stump-board-detail.mjs';
-import { stumpStorageHtml } from './stump-board-storage.mjs';
+import { stumpStorageHtml, storagePageSize } from './stump-board-storage.mjs';
 import { renderPlacementPreview, refreshStumpTutorial } from './stump-board-placement.mjs';
 
 export function paintStumpPart(runtime, id, html) {
@@ -28,6 +28,12 @@ export function renderStumpBoxTab(runtime, force) {
     const root = runtime.deps.document.getElementById('tab-stump');
     if (!root || !runtime.deps.game.stumpBox || !runtime.deps.game.stumpBox.acquired) return;
     bindStumpBoxTab(runtime, root);
+    const size = storagePageSize(runtime);
+    if (size !== runtime.state.pageSize) {
+        runtime.state.storagePage = Math.floor(runtime.state.storagePage * runtime.state.pageSize / size);
+        runtime.state.pageSize = size;
+        force = true;
+    }
     const key = stumpTabSignature(runtime);
     if (!force && key === runtime.state.lastSignature) return;
     runtime.state.lastSignature = key;
@@ -171,7 +177,10 @@ export function bindStumpBoxTab(runtime, root) {
     listenView(runtime, root, 'change', runtime.handlers.onStumpSelectionChange);
     if (host) listenView(runtime, host, 'dblclick', runtime.handlers.onBagDoubleClick, true);
     if (!runtime.state.ticker) {
-        listenView(runtime, runtime.deps.window, 'resize', runtime.handlers.placeStumpDetail);
+        listenView(runtime, runtime.deps.window, 'resize', () => {
+            if (runtime.state.pageSize !== storagePageSize(runtime)) runtime.handlers.refreshStumpTabIfVisible();
+            runtime.handlers.placeStumpDetail();
+        });
         listenView(runtime, doc, 'pointerdown', runtime.handlers.onStumpOutsidePress, true);
     }
     runtime.state.ticker ||= runtime.deps.setInterval(runtime.handlers.refreshStumpTabIfVisible, 1000);

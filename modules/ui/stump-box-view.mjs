@@ -41,7 +41,7 @@ function initializeStumpConstants(runtime) {
     runtime.state.detailGuard = 0;
     runtime.state.DETAIL_GUARD_MS = 450;
     runtime.state.FRAME_REVEAL_MS = 700;
-    runtime.state.STORAGE_PAGE_CELLS = 100;
+    runtime.state.pageSize = 100;
     runtime.state.STORAGE_KINDS = { all: '모든 종류', ...Object.fromEntries(['seed', 'flower', 'fruit', 'vine', 'root', 'talisman', 'scar']
         .map(key => [key, runtime.deps.STUMP_BOX_STAGES[key].label])) };
     runtime.state.STORAGE_STATES = { all: '모든 상태', ripe: '성장 완료', unripe: '성장 전', locked: '잠금' };

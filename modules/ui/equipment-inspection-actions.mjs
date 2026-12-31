@@ -19,10 +19,11 @@ export function getInactiveAffixIds(runtime, stats, summonSkills = []) {
     return inactive;
 }
 
-export function tooltipBox(runtime, item, slot, equipped) {
+export function tooltipBox(runtime, item, slot, equipped, compact = false) {
     const tip = runtime.deps.document.createElement('div');
     tip.className = 'equipment-inspection-tooltip';
-    (0, runtime.deps.showItemTooltip)(null, slot, equipped, item, { target: tip });
+    if (compact) tip.dataset.touchPeek = 'active';
+    (0, runtime.deps.showItemTooltip)(null, slot, equipped, item, { target: tip, compact });
     return tip;
 }
 
@@ -68,11 +69,13 @@ export function replaceShell(runtime, root, html, view) {
 function inspectorMode(runtime, root, sameSelection) {
     if (runtime.deps.equipmentWindowUi.inspectorDock(root) !== 'sheet') return 'desktop';
     const comparing = sameSelection && root.querySelector('.eqw-compare-toggle[aria-expanded="true"]');
-    return comparing ? 'compare' : 'single';
+    if (comparing) return 'compare';
+    if (!root.closest('#item-tab-equip') || (sameSelection && root.querySelector('.eqw-detail-toggle[aria-expanded="true"]'))) return 'single';
+    return 'peek';
 }
 
 function tooltipSignature(deps, item, mode) {
-    const equipment = mode === 'single' ? null : deps.game.equipment;
+    const equipment = mode === 'single' || mode === 'peek' ? null : deps.game.equipment;
     return JSON.stringify([item, equipment, deps.cachedTooltipStats], (key, value) => key === 'breakdowns' ? undefined : value);
 }
 
@@ -90,7 +93,7 @@ export function render(runtime, root, item, equippedSlot, info) {
     runtime.state.activeSignature = signature;
     runtime.state.activeSelection = selection;
     runtime.deps.itemTooltipComparisonScheduler.cancel();
-    if (mode === 'single') renderSingle(runtime, root, item, equippedSlot);
+    if (['single', 'peek'].includes(mode)) renderSingle(runtime, root, item, equippedSlot);
     else renderComparison(runtime, root, item, equippedSlot, view);
     // An empty set of tables also cancels pending calculations from the previous view.
     runtime.deps.equipmentWindowUi.fillDeltas(root, item, signature);
@@ -99,9 +102,13 @@ export function render(runtime, root, item, equippedSlot, info) {
 }
 
 function renderSingle(runtime, root, item, equippedSlot) {
-    const tip = tooltipBox(runtime, item, equippedSlot, !!equippedSlot);
+    const compact = root.dataset.eqwMode === 'peek';
+    const tip = tooltipBox(runtime, item, equippedSlot, !!equippedSlot, compact);
     const title = tip.querySelector('.tooltip-title');
     if (title) root.querySelector('.eqw-single-name').replaceChildren(title);
+    if (compact && !runtime.deps.bagItems.isSpecial(item)) {
+        tip.insertAdjacentHTML('afterbegin', runtime.deps.levelProgressionUi.item(item, !!equippedSlot, equippedSlot, true));
+    }
     root.dataset.eqwPanes = '1';
     runtime.state.activeDetails.replaceChildren(tip);
 }

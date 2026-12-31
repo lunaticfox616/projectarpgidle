@@ -95,14 +95,20 @@ export function notifyBagRepacked(runtime) {
     notify(runtime, (0, runtime.deps._t)('빈칸이 흩어져 새 장비가 들어가도록 가방 빈칸 정리를 했습니다.'), 'info');
 }
 
+function canStartPointer(runtime, event) {
+    if (event.isPrimary === false || runtime.state.pointerState || !event.target.closest) return false;
+    if (event.pointerType !== 'touch' || runtime.state.touchArrange) return true;
+    return !!event.target.closest('body.mobile-story-navigation #item-tab-equip') && !event.target.closest('.equipment-slot button');
+}
+
 export function startPointer(runtime, event) {
-    if (event.pointerType === 'touch' && !runtime.state.touchArrange) return;
-    if (!event.target.closest) return;
+    if (!canStartPointer(runtime, event)) return;
     const candidate = inventoryPointerSource(event.target);
     if (!candidate || (event.button !== undefined && event.button !== 0)) return;
     const { source, equipped } = candidate;
+    const threshold = event.pointerType === 'touch' ? 10 : 6;
     runtime.state.pointerState = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-        dragging: false, source, equipped, origin: event };
+        dragging: false, source, equipped, origin: event, threshold };
     if (source.setPointerCapture) source.setPointerCapture(event.pointerId);
 }
 
@@ -114,18 +120,24 @@ function inventoryPointerSource(target) {
     return source ? { source, equipped: !item } : null;
 }
 
+function beginPointerCarry(runtime, pointer, event) {
+    const distance = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
+    if (distance < pointer.threshold) return false;
+    runtime.state.releasePreview?.();
+    if (pointer.equipped) return beginEquippedCarry(runtime, pointer.origin, pointer.source, pointer.source.dataset.slot);
+    return beginCarry(runtime, pointer.origin, pointer.source);
+}
+
 export function updatePointer(runtime, event) {
-    if (runtime.state.carryState) scheduleCarryUpdate(runtime, event);
-    if (!runtime.state.pointerState || runtime.state.pointerState.pointerId !== event.pointerId) return;
-    let distance = Math.hypot(event.clientX - runtime.state.pointerState.startX, event.clientY - runtime.state.pointerState.startY);
-    if (!runtime.state.pointerState.dragging && distance < 6) return;
-    if (!runtime.state.pointerState.dragging) {
-        let { source, equipped, origin } = runtime.state.pointerState;
-        if (equipped) beginEquippedCarry(runtime, origin, source, source.dataset.slot);
-        else beginCarry(runtime, origin, source);
-        if (!runtime.state.carryState) return;
+    const pointer = runtime.state.pointerState;
+    if (!pointer) {
+        if (runtime.state.carryState) scheduleCarryUpdate(runtime, event);
+        return;
     }
-    runtime.state.pointerState.dragging = true;
+    // Once a hold opens the tooltip, sliding should only inspect the next item.
+    if (pointer.pointerId !== event.pointerId || runtime.state.previewing) return;
+    if (!pointer.dragging && !beginPointerCarry(runtime, pointer, event)) return;
+    pointer.dragging = true;
     scheduleCarryUpdate(runtime, event);
     event.preventDefault();
 }
@@ -210,12 +222,12 @@ export function leaveEquipment(runtime, event) {
 }
 
 function toggleComparison(runtime, event) {
-    const button = event.target.closest?.('.eqw-compare-toggle');
+    const button = event.target.closest?.('.eqw-compare-toggle, .eqw-detail-toggle');
     if (!button || !runtime.state.focusedItemKey) return;
     const root = button.closest('#ui-equipment-inventory-inspector');
     button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
     focus(runtime, runtime.state.focusedItemKey, runtime.state.focusedEquipmentSlot);
-    if (!event.detail) root.querySelector('.eqw-compare-toggle')?.focus({ preventScroll: true });
+    if (!event.detail) root.querySelector(button.matches('.eqw-detail-toggle') ? '.eqw-detail-toggle' : '.eqw-compare-toggle')?.focus({ preventScroll: true });
 }
 
 function resizeInspector(runtime) {

@@ -309,12 +309,15 @@ function toggleHtml(deps, mode, slots) {
     return `<button type="button" class="eqw-compare-toggle" aria-expanded="${expanded}">${label}</button>`;
 }
 
-function singleHeading(deps, item, flags, toggle) {
+function singleHeading(deps, item, flags, toggle, mode) {
     const { _t, escapeHTML, getEquipmentGridVisualAsset } = deps;
     const name = escapeHTML(item.name || item.baseName || _t('장비'));
     const note = flags ? `<small>${escapeHTML(flags)}</small>` : '';
-    return `<h4 class="eqw-title">${_t('장비 상세')}${toggle}</h4>
-            <div class="eqw-pick rarity-${escapeHTML(item.rarity || 'normal')}"><img src="${escapeHTML(getEquipmentGridVisualAsset(item))}" alt="" draggable="false">
+    const label = deps.document.querySelector('#item-tab-equip #ui-equipment-inventory-inspector')
+        ? `<button type="button" class="eqw-detail-toggle" aria-expanded="${mode === 'single'}">${_t('장비 상세')}</button>` : _t('장비 상세');
+    const icon = mode === 'peek' ? '' : `<img src="${escapeHTML(getEquipmentGridVisualAsset(item))}" alt="" draggable="false">`;
+    return `<h4 class="eqw-title">${label}${toggle}</h4>
+            <div class="eqw-pick rarity-${escapeHTML(item.rarity || 'normal')}">${icon}
                 <div><div class="eqw-single-name">${name}</div>${note}</div></div>`;
 }
 
@@ -332,9 +335,9 @@ function pickHeading(runtime, item, slot, slots, { flags, toggle }) {
 export function inspectorHtml(runtime, item, slot, { actionsHtml, flags }, mode) {
     const slots = slot || runtime.deps.bagItems.isSpecial(item) ? [] : compareSlots(runtime, item);
     const toggle = toggleHtml(runtime.deps, mode, slots);
-    const single = mode === 'single';
+    const single = mode === 'single' || mode === 'peek';
     const worn = !single && slots.length === 1 && runtime.deps.game.equipment[slots[0]];
-    const heading = single ? singleHeading(runtime.deps, item, flags, toggle)
+    const heading = single ? singleHeading(runtime.deps, item, flags, toggle, mode)
         : worn ? pairHeading(runtime.deps, item, worn, flags, toggle) : pickHeading(runtime, item, slot, slots, { flags, toggle });
     return `${heading}
             <div class="eqw-inspector-body">${single ? '' : deltaTablesHtml(runtime, slots)}${orderedBody(runtime, actionsHtml)}</div>

@@ -1460,7 +1460,7 @@ const LANGUAGE_PACK_EN = Object.freeze({
         '100% (기본)': '100% (default)',
         '화면 모드': 'Display mode',
         '하단 내비게이션 바 숨기기': 'Hide navigation bar',
-        '길게 누르고 밀어 옵션 보기': 'Hold and slide to inspect',
+        '장착칸으로 끌어 비교': 'Drag to a slot to compare',
         '화면 아래에서 위로 쓸어 올리면 잠시 보여요.': 'Swipe up from the bottom to show it briefly.',
         '내비게이션 바 설정을 변경하지 못했어요.': 'Could not change the navigation bar setting.',
         'F11이나 Alt+Enter로도 바꿉니다': 'F11 and Alt+Enter also switch it',

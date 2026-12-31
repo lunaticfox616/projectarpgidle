@@ -100,6 +100,8 @@ export function optionComparison(deps, context, panes) {
         if (open) full.querySelector('summary').scrollIntoView({ block: 'start' });
     });
     const result = deps.document.createDocumentFragment();
+    const hint = panes.querySelector('.eqw-compare-pane:first-child .equipment-slot-hint');
+    if (hint) result.append(hint);
     result.append(table, full);
     return result;
 }

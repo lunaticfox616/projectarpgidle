@@ -62,7 +62,11 @@ export function sideNotes(runtime, item, side) {
 
 /** The card of a two-slot item: a head row (지금, then each side's name) and a row per stat any side changes. */
 export function multiDeltaHtml(runtime, item, slots, now) {
-    const sides = slots.map(slot => previewSide(runtime, item, slot, now));
+    // Keep both worn items in the option table, but only forecast swaps the player can make.
+    // When none fit, show each slot's reason for refusing the item.
+    const candidates = slots.map(slot => previewSide(runtime, item, slot, now));
+    const eligible = candidates.filter(side => !side.blocked);
+    const sides = eligible.length ? eligible : candidates;
     const { keys, fold } = comparisonKeys(runtime.deps.COMPARE_STAT_META, now, sides.map(side => side.after));
     const head = `<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" aria-label="${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)('능력치'))}"></th><th scope="col" role="columnheader">${(0, runtime.deps._t)('지금')}</th>${sides.map(side => `<th scope="col" role="columnheader">${(0, runtime.deps.escapeHTML)(slotName(runtime, side.slot))}</th>`).join('')}</tr></thead>`;
     const rows = keys.map(key => multiDeltaRow(runtime, key, now, sides, fold.includes(key))).join('');
@@ -139,10 +143,15 @@ export function fillDeltas(runtime, root, item, signature) {
     const fill = table => {
         if (!table.isConnected) return;
         const key = `${sig}|${runtime.deps.i18n.locale}|${table.dataset.eqwSlot}`;
-        if (!runtime.state.deltaCache.has(key)) runtime.state.deltaCache.set(key, slotsDeltaHtml(runtime, item, table.dataset.eqwSlot, now || (now = (0, runtime.deps.getUiPlayerStats)({}, false))));
+        let html = signature ? runtime.state.deltaCache.get(key) : undefined;
+        if (html === undefined) {
+            now ||= (0, runtime.deps.getUiPlayerStats)({}, false);
+            html = slotsDeltaHtml(runtime, item, table.dataset.eqwSlot, now);
+            if (signature) runtime.state.deltaCache.set(key, html);
+        }
         const body = table.querySelector('.eqw-dl-body');
         const focused = body.contains(runtime.deps.document.activeElement);
-        body.innerHTML = runtime.state.deltaCache.get(key);
+        body.innerHTML = html;
         const more = body.querySelector('.eqw-dl-more');
         if (more && body.classList.contains('is-open')) {
             more.setAttribute('aria-expanded', 'true');

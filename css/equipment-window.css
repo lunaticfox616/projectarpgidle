@@ -556,6 +556,30 @@
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open .eqw-title { min-height: 44px; box-sizing: border-box; align-items: center; padding-right: 64px; margin: -10px -10px 8px; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .eqw-compare-toggle { position: relative; margin-left: auto; min-width: 64px; min-height: 32px; padding: 2px 10px; border: 1px solid #6b5431; background: #2d2115; color: var(--eqw-gold); font: 700 var(--font-size-ui)/16px var(--font-pixel); cursor: pointer; white-space: normal; word-break: keep-all; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .eqw-compare-toggle::after { content: ""; position: absolute; inset: -6px 0; }
+  :root body #item-tab-equip #ui-equipment-inventory-inspector .eqw-detail-toggle {
+    min-height: 32px; padding: 2px 8px; color: var(--eqw-gold); font: var(--font-size-ui)/16px var(--font-pixel);
+  }
+  :root body[data-ui-skin] #item-tab-equip #ui-equipment-inventory-inspector[data-eqw-mode="peek"]:popover-open {
+    inset: auto; width: min(326px, calc((100vw - 12px) / var(--scale-display-factor, 1)));
+    max-height: calc((100dvh - var(--mobile-nav-height, 64px) - 16px) / var(--scale-display-factor, 1));
+    background: var(--px-panel); border: var(--px-light-border) solid transparent;
+    border-image: var(--px-light-frame); box-shadow: var(--px-drop);
+    & > .eqw-title { justify-content: flex-start; padding-block: 0; margin-bottom: 0; min-height: 40px; }
+    & > .eqw-pick { display: block; margin: 4px 0 0; }
+    & .eqw-single-name .tooltip-title { justify-content: space-between; gap: 6px; }
+    & .eqw-compare-toggle { margin-left: 4px; }
+    & .equipment-inspection-tooltip { padding: 6px 10px; border: none; background: transparent; }
+    & .equipment-inspection-details { margin: 0; padding: 0; background: transparent; }
+    & .eqw-inspector-body { margin-inline: -10px; }
+    & .tooltip-line { font: var(--font-size-ui)/18px var(--font-pixel); }
+    & .tooltip-title { font-size: var(--font-size-ui); }
+  }
+  @media not (prefers-reduced-transparency: reduce) {
+    :root body[data-ui-skin]:not(.high-contrast) #item-tab-equip #ui-equipment-inventory-inspector[data-eqw-mode="peek"]:popover-open {
+      background-color: color-mix(in srgb, var(--px-panel) 35%, transparent);
+      backdrop-filter: blur(3px); text-shadow: var(--px-text-outline);
+    }
+  }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector .eqw-compare-toggle:is(:hover, :focus-visible) { color: var(--eqw-ink); border-color: var(--eqw-gold); }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open > :is(.eqw-title, .eqw-pick) { flex: none; }
   :root body :is(#item-tab-equip, #stump-equip-host, #craft-equip-host) #ui-equipment-inventory-inspector:popover-open .eqw-inspector-body { display: block; min-height: 0; overflow: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -668,13 +692,15 @@
         grid-template-rows: repeat(4, var(--eqw-doll-row));
         grid-template-areas: "amulet amulet helm core core" "weapon weapon body shield shield" "glove1 glove1 belt glove2 glove2" "ring1 ring1 boots ring2 ring3";
       }
-      :root body.mobile-story-navigation #item-tab-equip #ui-equip-list.has-ring3.has-core > :is(.slot-반지2, .slot-반지3):not(.equipment-requirements-unmet) .equipment-slot-head > span:first-child { left: 4px; }
+      :root body.mobile-story-navigation #item-tab-equip #ui-equip-list.has-ring3.has-core > :is(.slot-반지2, .slot-반지3) .equipment-slot-head > span:first-child {
+        left: 2px; font: var(--font-size-meta)/12px var(--font-pixel-meta);
+      }
     }
   }
 }
-/* 낮은 세로 화면에서도 가방 첫 줄이 보이도록 여백을 줄인다. */
-@media (max-width: 1080px) and (max-height: 720px) and (orientation: portrait) {
-  @container eqw (max-width: 679px) {
+/* 짧은 세로 화면은 장착 칸을 네 열로 놓고 가방 여섯 줄을 모두 표시한다. */
+@media (max-width: 1080px) and (orientation: portrait) and ((max-height: 815px) or ((min-width: 520px) and (max-height: 940px))) {
+  @container eqw (max-width: 1080px) {
     :root body #item-tab-equip .equipment-window { --eqw-portrait-slot-height: 44px; gap: 6px; }
     :root body #item-tab-equip .equipment-window .eqw-doll-card { padding-block: 8px; }
 
@@ -682,6 +708,37 @@
     :root body.mobile-story-navigation #item-tab-equip .equipment-window .eqw-doll-card { padding-block: 3px; }
     :root body.mobile-story-navigation #item-tab-equip .equipment-window .eqw-bag-card { padding-block: 2px 4px; row-gap: 2px; }
     :root body.mobile-story-navigation #item-tab-equip #ui-equip-list.equipment-paperdoll { row-gap: 3px; }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equip-list.equipment-paperdoll,
+    :root body.mobile-story-navigation #item-tab-equip #ui-equip-list.equipment-paperdoll.has-ring3.has-core {
+      --eqw-doll-row: round(down, clamp(33px, calc(7dvh - 10px), 44px), 1px);
+      grid-template-columns: repeat(20, minmax(0, 1fr));
+      grid-template-areas: none; grid-template-rows: none; grid-auto-rows: var(--eqw-doll-row);
+      column-gap: 2px;
+    }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equip-list.equipment-paperdoll > .equipment-slot {
+      grid-area: auto / span 5;
+    }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equip-list.equipment-paperdoll.has-ring3.has-core > :is(.slot-목걸이, .slot-반지1, .slot-반지2, .slot-반지3, .slot-코어) {
+      grid-column: span 4;
+    }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equip-list .equipment-slot .equipment-slot-head > span:first-child {
+      left: 3px; font: var(--font-size-meta)/12px var(--font-pixel-meta);
+    }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equipment-shortage { padding-block: 0 2px; }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equipment-inventory-pages { margin-bottom: 0; }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equipment-inventory-pages :is(button, select) {
+      padding-block: 1px; min-height: 32px; height: 32px;
+    }
+    @media (max-height: 740px) {
+      :root body.mobile-story-navigation #item-tab-equip .eqw-loadout-bar { margin-bottom: 2px; }
+      :root body.mobile-story-navigation #item-tab-equip #ui-equipment-presets { padding: 0; }
+      :root body.mobile-story-navigation #item-tab-equip #ui-equipment-presets .equipment-preset-row :is(button, summary),
+      :root body.mobile-story-navigation #item-tab-equip #ui-equipment-loadout-summary .eqw-summary-details > summary { min-height: 32px; padding-block: 0; }
+      :root body.mobile-story-navigation #item-tab-equip #ui-equipment-loadout-summary .eqw-summary-toggle {
+        height: 32px; min-height: 32px; box-sizing: border-box;
+      }
+      :root body.mobile-story-navigation #item-tab-equip .eqw-summary-metric { line-height: 14px; }
+    }
     :root body.mobile-story-navigation #item-tab-equip #ui-equip-list > .ward-slot-row { margin-top: 0; }
     :root body.mobile-story-navigation #item-tab-equip #ui-equip-list .ward-slot-cells .ward-slot { gap: 1px; padding-block: 1px; }
     :root body.mobile-story-navigation #item-tab-equip #ui-equip-list .ward-slot-cells .ward-slot img { width: 18px; height: 18px; }
@@ -758,6 +815,46 @@ body .eqw-peek-hint { display: none; }
     overflow: hidden;
     text-overflow: ellipsis;
   }
+}
+@media (max-width: 1080px) and (orientation: portrait) {
+  :root body.mobile-story-navigation #item-tab-equip #ui-inventory-list > .search-result-list {
+    justify-content: center;
+    --eqw-space-above-bag: 612px;
+    --eqw-room-per-cell: round(down, clamp(21px, (100dvh - var(--eqw-space-above-bag)) / 6, 52px), 1px);
+    @media (max-height: 815px), (min-width: 520px) and (max-height: 940px) { --eqw-space-above-bag: 530px; }
+    @media (max-height: 740px) { --eqw-space-above-bag: 478px; }
+    @media (min-width: 700px) and (min-height: 941px) { --eqw-space-above-bag: 700px; }
+    &:not(.is-compact-results) { grid-auto-rows: min(var(--equipment-grid-cell-size), var(--eqw-room-per-cell)); }
+    @media (min-width: 480px) {
+      --equipment-grid-cell-size: min(round(down, (100cqw - 2px) / 10, 1px), var(--eqw-room-per-cell));
+    }
+  }
+  @container eqw (min-width: 680px) {
+    :root body.mobile-story-navigation #item-tab-equip .equipment-window {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equip-list.equipment-paperdoll { --eqw-doll-row: 46px; }
+    :root body.mobile-story-navigation #item-tab-equip .eqw-bag-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    :root body.mobile-story-navigation #item-tab-equip .equipment-window .eqw-bag-card > .eqw-bag-head { grid-area: 1 / 1; }
+    :root body.mobile-story-navigation #item-tab-equip .eqw-bag-card > :not(.eqw-bag-head, #ui-equipment-inventory-pages) { grid-column: 1 / -1; }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equipment-inventory-pages { grid-area: 1 / 2; }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equipment-inventory-pages:has(.equipment-page-select) > .equipment-page-button { display: none; }
+    :root body.mobile-story-navigation #item-tab-equip #ui-equipment-inventory-pages .equipment-page-select { display: block; min-height: 38px; }
+  }
+}
+/* The equipment grid is paged. Start a drag on an item, scroll on the surrounding panels. */
+:root body.mobile-story-navigation #item-tab-equip:not(.touch-arrange) :is(.equipment-grid-item, #ui-equip-list .equipment-slot) {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+:root body.mobile-story-navigation #item-tab-equip .eqw-bag-card { position: relative; }
+:root body.mobile-story-navigation #item-tab-equip .eqw-drag-comparison {
+  position: absolute; z-index: 8; inset: 5px 7px auto; pointer-events: none;
+  padding: 6px 9px; border: 1px solid var(--eqw-gold); background: var(--px-panel); color: var(--eqw-gold);
+  box-shadow: var(--px-drop); font: var(--font-size-ui)/18px var(--font-pixel);
+  & .eqw-dl-more, & .eqw-dl.is-rest, & .eqw-dl:nth-of-type(n+5) { display: none; }
 }
 /* 세로 장비 창의 가방 상태와 도구는 셀 위에 표시한다. */
 :root body.mobile-story-navigation #item-tab-equip .eqw-bag-card > .eqw-bag-head {

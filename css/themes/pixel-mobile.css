@@ -407,6 +407,10 @@
       border: 0; border-radius: 0; background: transparent; box-shadow: none;
       color: #c2b59f; text-shadow: none; line-height: 1.2; overflow-wrap: anywhere;
     }
+    @media (max-height: 740px) and (orientation: portrait) {
+      padding-block: 0;
+      & .subtab-btn, & .window-tab { min-height: 32px; height: 32px; padding-block: 0; }
+    }
     & .gear-item-routes > .subtab-btn::before {
       content: ""; position: static; border-radius: 0; width: 26px; height: 26px; flex: none; image-rendering: pixelated;
       background: var(--px-menu-icons) calc(var(--px-icon) * -26px) 0 / calc(var(--px-icon-count) * 26px) 26px no-repeat;

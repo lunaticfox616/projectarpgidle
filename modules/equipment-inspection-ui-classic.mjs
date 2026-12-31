@@ -3,6 +3,7 @@ const equipmentInspectionUi = createEquipmentInspectionView({
     get document() { return document; },
     get showItemTooltip() { return showItemTooltip; },
     get equipmentInventoryGridRuntime() { return equipmentInventoryGridRuntime; },
+    get bagItems() { return bagItems; },
     get game() { return window.GameModules.state.game; },
     get cachedTooltipStats() { return window.GameModules.uiRuntime.stats.snapshot(); },
     get itemTooltipComparisonScheduler() { return window.GameModules.tooltipView.comparison; },

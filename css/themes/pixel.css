@@ -599,7 +599,7 @@ body[data-ui-skin] :is(.ui-window-title, .tutorial-title, .deathlog-card .tutori
 :root body[data-ui-skin] #item-tooltip-box .tooltip-line.tooltip-section::before,
 :root body[data-ui-skin] #item-tooltip-box .tooltip-line.tooltip-section::after { height: 1px; background: repeating-linear-gradient(90deg, var(--px-bronze-lo) 0 2px, transparent 2px 4px); }
 
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] > .tooltip-title {
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] > .tooltip-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -610,43 +610,43 @@ body[data-ui-skin] :is(.ui-window-title, .tutorial-title, .deathlog-card .tutori
   border-bottom-color: color-mix(in srgb, var(--tooltip-rarity) 45%, var(--px-bronze-lo));
   overflow-wrap: anywhere;
 }
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] .peek-base {
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] .peek-base {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
   align-items: baseline;
 }
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] .peek-base:has(> :nth-child(4)) > .tooltip-line {
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] .peek-base:has(> :nth-child(4)) > .tooltip-line {
   flex-basis: calc(50% - 6px);
 }
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] > .tooltip-line.tooltip-section {
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] > .tooltip-line.tooltip-section {
   margin: 4px 0 2px;
   line-height: 18px;
 }
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] .tier-badge {
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] .tier-badge {
   float: right;
   white-space: nowrap;
   margin-left: 3px;
   opacity: 1;
   text-shadow: inherit;
 }
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] :is(.equipment-craft-source, .ward-belt-line > small) { display: none; }
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] .peek-unique {
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] :is(.equipment-craft-source, .ward-belt-line > small) { display: none; }
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] .peek-unique {
   padding-left: 8px;
   border-left: 2px solid var(--tooltip-rarity);
   color: var(--color-rarity-unique);
 }
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] .tooltip-line:not(.tooltip-section) {
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] .tooltip-line:not(.tooltip-section) {
   line-height: 20px;
   display: flow-root;
 }
-:root body[data-ui-skin] #item-tooltip-box[data-touch-peek] .peek-base .tooltip-line:not(.tooltip-section) {
+:root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] .peek-base .tooltip-line:not(.tooltip-section) {
   font-family: var(--font-pixel);
   font-size: var(--font-size-ui);
   line-height: 18px;
 }
 @media (max-width: 359px), (max-height: 700px) {
-  :root body[data-ui-skin] #item-tooltip-box[data-touch-peek] .tooltip-line:not(.tooltip-section):not(.tooltip-meta) {
+  :root body[data-ui-skin] :is(#item-tooltip-box, .equipment-inspection-tooltip)[data-touch-peek] .tooltip-line:not(.tooltip-section):not(.tooltip-meta) {
     font-family: var(--font-pixel);
     font-size: var(--font-size-ui);
     line-height: 18px;
