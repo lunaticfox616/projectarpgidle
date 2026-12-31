@@ -1,6 +1,6 @@
 import { JAR_IMPACT_MS } from './courier-jar.mjs';
 import { clampNumber } from '../common/numbers.mjs';
-import { elementContact } from './element-contact.mjs';
+import { elementContact, requiemContact } from './element-contact.mjs';
 import { drawRemains } from './defeat-pixels.mjs';
 import { drawBossVictoryCaption } from './boss-victory-caption.mjs';
 import { isEncounterBoss } from '../common/boss-role.mjs';
@@ -23,7 +23,7 @@ class CombatFeedbackRenderer {
         this.lastNow = 0;
         this.notice = null;
         this.bursts = new Set();
-        this.contacts = 0;
+        this.contacts = 0; this.requiems = 0;
         this.fragments = 0;
         this.shardsLeft = SHARDS_PER_FRAME;
         this.reduced = () => this.deps.reducedEffects();
@@ -83,7 +83,7 @@ class CombatFeedbackRenderer {
             this.notice = null;
         }
         this.bursts.clear();
-        this.lastNow = now; this.contacts = 0; this.fragments = 0; this.shardsLeft = SHARDS_PER_FRAME;
+        this.lastNow = now; this.contacts = 0; this.requiems = 0; this.fragments = 0; this.shardsLeft = SHARDS_PER_FRAME;
         if (this.notice && now >= this.notice.start + this.notice.duration) this.notice = null;
     }
 
@@ -97,6 +97,7 @@ class CombatFeedbackRenderer {
 
     hitSound(fx) {
         if (fx.dot || !(fx.damage > 0)) return;
+        if (fx.requiem) return this.deps.playUiFeedbackSound('bellToll', 1.12);
         const skill = this.deps.SKILL_DB[fx.skillName];
         if (castSound(fx.skillName, skill)) {
             if (fx.crit && !fx.stageIndex && !fx.repeatIndex) this.deps.playUiFeedbackSound('hitCritical');
@@ -209,13 +210,23 @@ class CombatFeedbackRenderer {
     }
 
     skipContact(fx, age) {
+        if (fx.requiem) return age < 0 || age >= 260 || this.requiems >= 2;
         return fx.dot || !(fx.damage > 0) || age < 0 || age >= 225 || this.contacts >= 8 || this.bursts.has(fx.enemyId);
+    }
+
+    requiem(ctx, age, target) {
+        this.requiems++;
+        ctx.save();
+        ctx.translate(Math.round(target.x), Math.round(target.y));
+        requiemContact(ctx, age, this.reduced() || this.deps.hitEmphasis() === 'mild');
+        ctx.restore();
     }
 
     /** Tight, directional pixel marks, drawn after native skill art too. */
     contact(ctx, fx, age, positions) {
         if (this.skipContact(fx, age)) return;
         const target = positions.target;
+        if (fx.requiem) return this.requiem(ctx, age, target);
         const element = this.burstElement(fx);
         if (!element && age >= 150) return;
         this.contacts++;

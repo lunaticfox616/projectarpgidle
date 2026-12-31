@@ -53,7 +53,7 @@ const powers={
     ambush:e=>e.hp>=e.maxHp?35:0,
     mirror:(e,c,h)=>alternate(e,'relicCrit',!!h.hitCrit,30),
     forge:e=>cadence(e,'relicForge',3,66),
-    bell:e=>cadence(e,'relicBell',13,325),
+    bell:e=>cadence(e,'relicBell',13,600),
     sleep:e=>e.attackCast?38:0,
     stray:e=>e.relicMarked ? 65 : 0,
     battleTrials:(e,c)=>c.owner.relicGuard?.bannerUntil > c.deps.getCombatTime() ? 25 : 0,
@@ -97,6 +97,7 @@ export function incidentStrike(c,h) {
     let bonus=0,echo=0;
     for(const key of c.pStats.incidentStrikes) {
         const value=powers[key]?.(h.targetEnemy,c,h) ?? 0;
+        if (key==='bell' && value) h.requiem=true;
         if(key==='memoryDungeon')echo=value;
         else bonus+=value;
     }

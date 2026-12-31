@@ -1,4 +1,4 @@
-import { lessonNames } from '../data/story-materials.mjs';
+import { lessonNames, storyHuntNames } from '../data/story-materials.mjs';
 import { payStoryHunt } from './story-hunt-loot.mjs';
 import { incidentTell } from './incident-common.mjs';
 
@@ -193,11 +193,8 @@ function recordHuntResult(counts,h) {
 }
 
 function huntSummary(env,h) {
-    const name=h.unique ? uniqueNames[h.kind] : names[h.kind];
+    const name=storyHuntNames[h.kind][h.unique ? 1 : 0];
     const learned=h.learned?'  '+env.deps._t('새 기억  {name}',{name:env.deps._t(lessonNames[h.learned])}):'';
     const filled=h.orderFilled?'  '+env.deps._t('지정 보상 지급'):'';
     return env.deps._t(name)+'  '+h.saved+'/'+(h.kind==='birth'?h.casts.length:3)+filled+learned;
 }
-
-const names={sap:'황금 길의 끝',birth:'여섯 번의 탄생',sky:'함 안의 하늘'};
-const uniqueNames={sap:'마지막 공납',birth:'빈손',sky:'누가 뚜껑을 닫는가'};

@@ -1,3 +1,5 @@
+import { compactHudValue } from './combat-hud-values.mjs';
+
 /** A rate as people say it: "1개 → 이슬 2.8" or "15개 → 이슬 1" (sell) / "이슬 1 → 4개" (buy). */
 export function rateText(runtime, quote) {
     const pay = `${coinArt(runtime, quote.pay)}${esc(runtime, coinName(runtime, quote.pay))}`;
@@ -22,8 +24,9 @@ export function orgaDoorHtml(runtime, npc) {
 
 export function orgaCellHtml(runtime, key) {
     const held = runtime.deps.game.currencies[key] || 0, on = key === runtime.state.chosen;
+    const label = held >= 10000 ? compactHudValue(runtime, held, true) : count(runtime, held);
     return `<button type="button" class="orga-cell${on ? ' is-chosen' : ''}${held ? '' : ' is-empty'}" data-orga-key="${key}"
-            aria-pressed="${on}" aria-label="${esc(runtime, coinName(runtime, key))}, ${esc(runtime, (0, runtime.deps._t)('보유 {currencies}', { currencies: count(runtime, held) }))}" data-tip="${esc(runtime, coinName(runtime, key))}">${coinArt(runtime, key, 'orga-cell-art')}${held ? `<b>${count(runtime, held)}</b>` : ''}</button>`;
+            aria-pressed="${on}" aria-label="${esc(runtime, coinName(runtime, key))}, ${esc(runtime, (0, runtime.deps._t)('보유 {currencies}', { currencies: count(runtime, held) }))}" data-tip="${esc(runtime, coinName(runtime, key))}">${coinArt(runtime, key, 'orga-cell-art')}${held ? `<b>${label}</b>` : ''}</button>`;
 }
 
 export function orgaBoardHtml(runtime) {
@@ -72,7 +75,13 @@ export function orgaBodyHtml(runtime) {
 
 export function orgaRedraw(runtime) {
     const root = runtime.deps.document.querySelector('[data-orga-exchange]');
-    if (root) root.outerHTML = orgaBodyHtml(runtime);
+    if (!root) return;
+    const scroll = root.querySelector('.orga-board').scrollTop;
+    const bodyScroll = root.querySelector('.orga-body').scrollTop;
+    const parent = root.parentElement;
+    root.outerHTML = orgaBodyHtml(runtime);
+    parent.querySelector('.orga-board').scrollTop = scroll;
+    parent.querySelector('.orga-body').scrollTop = bodyScroll;
 }
 
 export function orgaRedrawQuote(runtime) {

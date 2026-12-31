@@ -54,9 +54,16 @@ export function auctionSplitSizes(total, weights) {
     return sizes;
 }
 
+// A separate deterministic stream keeps supply independent of prices, refreshes and combat RNG.
+function listedInBucket(key, bucket) {
+    const chance = MATERIALS.listingChance[key];
+    return chance === undefined || createSeededRng(`stock:${bucket}:${key}`)() < chance;
+}
+
 /** The book of key on side ('buy' | 'sell') in bucket: [{ mult, size }], cheapest buy or best sale first. The bucket's quota Q is split
  * into min(5, Q) steps (materials.book.ask or bid), sizes from a stream seeded by (bucket, key, side) only: every player sees the same book. */
 export function auctionMaterialSteps(key, side, bucket) {
+    if (side === 'buy' && !listedInBucket(key, bucket)) return [];
     const book = MATERIALS.book, quota = auctionMaterialQuota(key), mults = (side === 'buy' ? book.ask : book.bid).slice(0, quota);
     const rng = createSeededRng(`book:${bucket}:${key}:${side}`), [low, high] = book.weight;
     const sizes = auctionSplitSizes(quota, mults.map(() => low + (high - low) * rng()));
@@ -66,6 +73,7 @@ export function auctionMaterialSteps(key, side, bucket) {
 /** The weight of count bundles taken after used bundles of steps (the cheapest or best-paying steps left first): sum of count_k x mult_k.
  * Bundles past the book (refused by the quota anyway) weigh the last step's multiplier. */
 export function auctionStepWeight(steps, used, count) {
+    if (!steps.length) return 0;
     let skip = used, left = count, weight = 0;
     for (const step of steps) {
         const take = Math.min(left, Math.max(0, step.size - skip));
@@ -102,7 +110,10 @@ export function auctionMaterialPriceHistory(owner, key) {
 export function auctionMaterialGroup(key) { return MATERIALS.groups.find(group => group.keys.includes(key)).id; }
 
 /** Bundles of key still tradable on side ('buy' | 'sell') in this bucket. */
-export function auctionQuotaLeft(state, side, key) { return Math.max(0, auctionMaterialQuota(key) - (state.quota[`${side}:${key}`] || 0)); }
+export function auctionQuotaLeft(state, side, key) {
+    if (side === 'buy' && !listedInBucket(key, state.bucket)) return 0;
+    return Math.max(0, auctionMaterialQuota(key) - (state.quota[`${side}:${key}`] || 0));
+}
 
 /** The material rows for the screen, in list order: [{ key, group, bundle, base (dew per unit), factor, seen (may be bought), held, quota (per side
  * per bucket), quotaLeft: { buy, sell }, ask (one bundle's cost at the cheapest buy step left, 0 when none), bid (one bundle's sale gross at the
@@ -112,7 +123,7 @@ export function auctionMaterialRows(env, owner) {
     return MATERIALS.keys.map(key => {
         const book = auctionMaterialBook(owner, key);
         return { key, group: auctionMaterialGroup(key), bundle: auctionMaterialBundle(key), base: auctionMaterialBase(key),
-            factor: auctionFactor(state, key, state.bucket), quota: auctionMaterialQuota(key),
+            factor: auctionFactor(state, key, state.bucket), quota: auctionMaterialQuota(key), listed: book.buy.length > 0,
             seen: currencyExchangeHasSeen(owner, key), held: Math.max(0, Math.floor(Number(owner.currencies[key]) || 0)),
             quotaLeft: { buy: auctionQuotaLeft(state, 'buy', key), sell: auctionQuotaLeft(state, 'sell', key) }, ask: open(book.buy), bid: open(book.sell) };
     });
@@ -144,6 +155,7 @@ export function auctionMaterialReason(env, owner, quote) {
 
 /** Why the quoted count cannot be traded (count, quota, purse or holdings, a sale worth nothing), or ''. */
 export function auctionMaterialCountReason(env, owner, quote) {
+    if (quote.unlisted) return env.deps._t('이번 시세에는 매물이 없습니다.');
     if (!quote.count) return env.deps._t('거래할 묶음 수를 입력하세요.');
     const left = auctionQuotaLeft(owner.auction, quote.side, quote.key);
     if (!left) return env.deps._t('이번 시세 구간에 거래할 수 있는 양을 모두 썼습니다.');
@@ -166,10 +178,16 @@ export function auctionMaterialQuote(env, owner, key, side, count) {
     const factor = auctionFactor(owner.auction, key, owner.auction.bucket), bundle = auctionMaterialBundle(key), wanted = Number(count);
     const counted = Number.isSafeInteger(wanted) && wanted >= 1 ? wanted : 0, weight = counted ? auctionTradeWeight(owner, key, side, counted) : 0;
     const sale = side === 'sell' && counted ? auctionSellAmounts(key, weight, factor) : { gross: 0, fee: 0, net: 0 };
+    const purchase = side === 'buy' ? materialPurchase(key, weight, factor, owner.auction.bucket) : {cost:0};
     const quote = { key, side, factor, bundle, count: counted, units: counted * bundle, max: auctionMaterialMax(owner, key, side, factor),
-        cost: side === 'buy' && counted ? auctionBuyCost(key, weight, factor) : 0, ...sale };
+        ...purchase, ...sale };
     const reason = auctionMaterialReason(env, owner, quote);
     return { ...quote, valid: !reason, reason };
+}
+
+function materialPurchase(key, weight, factor, bucket) {
+    if (!listedInBucket(key, bucket)) return {unlisted:true, cost:0};
+    return {cost:weight ? auctionBuyCost(key, weight, factor) : 0};
 }
 
 /** The checked order: { quote, into, gain } or { reason, stale? } (no expect, the quote's own reason, a moved price, a holding cap). */

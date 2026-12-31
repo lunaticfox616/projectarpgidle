@@ -43,6 +43,7 @@ function addEquipment(result,item) {
 }
 
 export function storyEquipment(sources,excluded,jewels) {
+    /** @type {{echo?: boolean, [effect: string]: unknown}} Effects populated by addEquipment and addRing. */
     const result={}, ids=[];
     for (const [slot,item] of sources) {
         if (!item || excluded.has(slot) || excluded.has('all:'+slot)) continue;
@@ -66,7 +67,6 @@ export function combatStoryStats(owner,stats,now) {
     const gear=stats.storyGear;
     if (!gear) { if (owner.storyCombat) delete owner.storyCombat; return stats; }
     const b=storyBuffer(owner,gear);
-    if (gear.echo && b.cool>now) stats={...stats,aspd:stats.aspd/1.12};
     if (!gear.rings?.discipline) return stats;
     const recent=Object.values(b.history).filter(at=>at>now-5000).length;
     const value=ringPower(gear.rings.discipline).discipline*Math.min(5,recent+(b.vowUntil>now?2:0));
@@ -78,14 +78,38 @@ export function combatStoryStats(owner,stats,now) {
 function captureExcess(owner,stats,excess) {
     const g=stats.storyGear;
     if (!(excess>0) || !g) return;
-    if (g.storeRate) {
-        const buffer=storyBuffer(owner,g);
-        buffer.store=Math.min(stats.maxHp*g.storeLimit,buffer.store+excess*g.storeRate*flowGain(g));
-    }
+    if (g.storeRate || g.shieldPoolRate || g.evadePoolRate) fillChannels(owner,stats,excess);
     if (!(g.rate || g.branch)) return;
     const b=storyBuffer(owner,g);
     if (g.rate) b.reserve=Math.min(stats.maxHp*g.limit,b.reserve+excess*g.rate);
     if (g.branch) b.excess=Math.min(stats.maxHp*0.06,b.excess+excess);
+}
+
+function fillChannels(owner,stats,excess) {
+    const g=stats.storyGear,b=storyBuffer(owner,g),input=excess*flowGain(g);
+    if(g.storeRate)b.store=Math.min(stats.maxHp*g.storeLimit,b.store+input*g.storeRate);
+    if(g.evadePoolRate)b.evadePool=Math.min(stats.maxHp*g.evadePoolLimit,(b.evadePool||0)+input*g.evadePoolRate);
+    if(g.shieldPoolRate)b.shieldPool=Math.min(stats.maxHp*g.shieldPoolLimit,(b.shieldPool||0)+input*g.shieldPoolRate);
+}
+
+export function onChannelEvade(c) {
+    const stats=c.pStats;
+    if(!stats.storyGear?.evadePoolRate || c.owner.playerHp<=0)return;
+    const b=storyBuffer(c.owner,stats.storyGear);
+    if(!(b.evadePool>0))return;
+    const spent=Math.min(b.evadePool,c.deps.getPlayerRecoveryHpCap(stats)-c.owner.playerHp);
+    if(spent<=0)return;
+    b.evadePool-=spent;
+    releaseChannel(c,stats,b,spent);
+}
+
+export function onChannelShieldLoss(c,lost) {
+    if(!(lost>0) || !c.pStats.storyGear?.shieldPoolRate || c.owner.playerHp<=0)return;
+    const b=storyBuffer(c.owner,c.pStats.storyGear);
+    if(!(b.shieldPool>0))return;
+    const spent=Math.min(b.shieldPool,lost);
+    b.shieldPool-=spent;
+    pour(c,c.pStats,spent,true);
 }
 
 export function storyRecovery(owner,stats,cap,amount,leech=false) {

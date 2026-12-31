@@ -34,7 +34,8 @@ export function currencyExchangeLoopFactor(env, key, loop) {
 export function currencyExchangeRate(env, key, side, state) {
     const [pay, price] = env.RULE.prices[key], loop = state.season || 1;
     const factor = currencyExchangeLoopFactor(env, key, loop), before = loop > 1 ? currencyExchangeLoopFactor(env, key, loop - 1) : factor;
-    return { pay, rate: price * factor * (side === 'sell' ? env.RULE.sell : env.RULE.buy), change: factor / before - 1 };
+    const multiplier = side === 'sell' ? env.RULE.sell : (env.RULE.buyMultipliers[key] ?? env.RULE.buy);
+    return { pay, rate: price * factor * multiplier, change: factor / before - 1 };
 }
 
 /** Whether state has held key at least once (the record, the purse now, or an older save's crafting discoveries). Read-only. */

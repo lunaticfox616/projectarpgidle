@@ -1,4 +1,5 @@
 import { uniqueIncidents } from '../data/unique-incidents.mjs';
+import { storyHuntNames, storyKeepsakes } from '../data/story-materials.mjs';
 import { encounterProfiles } from '../data/encounter-profiles.mjs';
 import { fieldProcessions } from '../data/field-incidents.mjs';
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
@@ -65,6 +66,11 @@ class UniqueHuntView {
     }
 
     sourceForDrop(drop, entry) {
+        if (drop.type === 'storyHunt') {
+            const kind = Object.keys(storyKeepsakes).find(key => storyKeepsakes[key].dropOnly.id === drop.id);
+            const label = storyHuntNames[kind].map(name => this.deps._t(name)).join(' / ');
+            return { label, mapSubtab: 'map-tab-zones', exploreSubtab: 'map-explore-hunting' };
+        }
         if (drop.type === 'atlasLate' && drop.bossId) {
             const boss = this.deps.ATLAS_ENDGAME.apexes.find(row => row.id === drop.bossId);
             if (boss) return { ...this.UNIQUE_HUNT_SOURCE_TYPES.atlasLate, label:this.deps._t(boss.name) };

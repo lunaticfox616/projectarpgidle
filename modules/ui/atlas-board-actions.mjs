@@ -1,4 +1,5 @@
 import { ringGrains, ringGrainIndex, ringCompletionBonus, ringGuardSteps } from '../data/region-work.mjs';
+import { materialOdds, palmKeys } from '../data/story-materials.mjs';
 /** 아래에서 위로 굽이쳐 오르는 길. 짝수 줄은 왼쪽에서 오른쪽, 홀수 줄은 반대로. */
 export function cell(runtime, i, cols, rows) {
     const r = Math.floor(i / cols), k = i % cols;
@@ -87,7 +88,8 @@ function grainDetail(runtime,t,i,b) {
     const d=runtime.deps;
     if(t.kind==='map'){
         const grain=ringGrains[ringGrainIndex(runtime.state.B.tiles,i,b.lap)];
-        return d._t('완주 시 {item} +1 / 문지기 기술  {attack}',{item:d.getCurrencyInfo(grain.key).name,attack:d._t(grain.attack)});
+        const item=grain.key===palmKeys[0]?d._t('무작위 손금'):d.getCurrencyInfo(grain.key).name;
+        return d._t('완주 시 {item} 확률 +{n}% (최대 {cap}%) / 문지기 기술  {attack}',{item,n:materialOdds.grain,cap:3*materialOdds.grain,attack:d._t(grain.attack)});
     }
     if(t.kind!=='boss')return effectText(runtime,t.kind);
     const moves=ringGuardSteps(b.grains).map(g=>d._t(g.attack));

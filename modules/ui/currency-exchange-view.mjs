@@ -1,17 +1,3 @@
-const CURRENCY_EXCHANGE_GROUPS = Object.freeze([
-        { label: '기본 재화', keys: ['magicBud', 'sapBud', 'formlessDew', 'goldenRule', 'blessing', 'blightSpore', 'pruningShears', 'fairyRing'] },
-        { label: '제작 재화', keys: ['emberBranch', 'burningEmberBranch', 'ouroboros', 'enchantedHoney', 'venomStinger', 'voidChisel', 'oceanRerollShard', 'altarEmber',
-                'altarIchor', 'memoryImprint', 'deepWhetstone', 'rootIron', 'jewelPolish', 'abyssCatalyst', 'catalystPhys', 'catalystFire', 'catalystCold',
-                'catalystLight', 'catalystChaos', 'catalystCrit', 'catalystSummon', 'oilFire', 'oilCold', 'oilLight', 'oilChaos'] },
-        { label: '화석', keys: ['fossil', 'fossilPrimal', 'fossilAncientPrimal', 'fossilPrimordial', 'fossilJagged', 'fossilBound', 'fossilGale', 'fossilPrismatic',
-                'fossilBulwark', 'fossilWedge', 'fossilAbyssal', 'fossilOld', 'fossilRift'] },
-        { label: '뿌리', keys: ['omenPruning', 'omenCompost', 'omenWeave', 'omenPyre', 'omenHunger'] },
-        { label: '입장권', keys: ['bossKeyFlame', 'bossKeyFrost', 'bossKeyStorm', 'beastKeyCerberus', 'trialKey3', 'chaosKey', 'coreKey', 'hiveKey', 'colonyTrace',
-                'rivalKey', 'cosmosSovereignKey', 'uberRootTicketFlame', 'uberRootTicketFrost', 'uberRootTicketStorm', 'uberRootTicketChaos'] },
-        { label: '재료', keys: ['bossCore', 'runeShard', 'underCopper', 'underSilver', 'underGold', 'skyEssence', 'jewelShard', 'pollen', 'beeswax', 'awakenedEcho',
-                'sealShard', 'strongSealShard', 'radiantSealShard', 'reefFragment', 'colonyShard'] }
-    ]);
-
 import { listenView, releaseViewEvents } from './view-events.mjs';
 import { listed, orgaCellHtml, orgaDoorHtml, orgaBodyHtml } from './currency-exchange-markup.mjs';
 import { orgaClick, orgaInput } from './currency-exchange-actions.mjs';
@@ -29,7 +15,7 @@ export function createCurrencyExchangeView(deps) {
 }
 
 function initialize(runtime) {
-    runtime.state.GROUPS = CURRENCY_EXCHANGE_GROUPS;
+    runtime.state.GROUPS = runtime.deps.NPC_CURRENCY_EXCHANGE.groups;
     runtime.state.WALLET = Object.freeze(['magicBud', 'formlessDew', 'goldenRule']);
     runtime.state.side = 'sell';
     runtime.state.chosen = '';

@@ -6,6 +6,9 @@ import { specialTitle,specialPreview,workNotes } from './region-forging.mjs';
 import { cocoonRisk, seasonTools, vacancyPercent } from '../data/season-forge.mjs';
 import { riskOf, rareShape } from '../common/season-gear.mjs';
 import { applySeasonTool, emberRange } from '../domain/season-forging.mjs';
+import { palmKeys, palmDecayPercent } from '../data/story-materials.mjs';
+import { flowProfile } from '../domain/story-channels.mjs';
+import { craftTierRange } from '../domain/equipment-affix-tiers.mjs';
 
 const invaders={aspd:'공격 속도',dotPctDmg:'지속 피해',move:'이동 속도',pctHp:'최대 생명력 증가',meleePctDmg:'근접 피해',
     physPctDmg:'물리 피해',resPen:'원소 관통',sight:'시야',aoePctDmg:'범위 피해',crit:'치명타 확률',resAll:'모든 저항'};
@@ -28,9 +31,49 @@ export function seasonGearLines(item,t) {
 }
 
 export function toolTitle(item,c,t) {
+    if(c.tool==='sapElbow')return c.index==null?t('수로 효율 다시 굴리기'):t(item.stats[c.index].statName);
+    if(palmKeys.includes(c.tool))return palmTitle(item,c,t);
     if(c.tool==='myrrh') return offeringTitle(item,c,t);
     if(c.tool==='reversedRing' && !c.region) return Number.isInteger(c.index)?t(item.stats[c.index].statName):t('전체 반전');
     return regularTitle(item,c,t);
+}
+
+function palmTitle(item,c,t) {
+    const name=i=>t(item.stats[i].statName)+' T'+item.stats[i].tier;
+    if(c.index!=null)return name(c.index);
+    const side=c.side==='prefix'?t('접두어'):t('접미어');
+    return side+'  '+(c.tool==='palmTrace4'?c.indexes.map(name).join(' / '):t('{n}줄',{n:c.indexes.length}));
+}
+
+function lineSummary(t,item,indexes) {
+    return indexes.map(i=>{
+        const s=item.stats[i];
+        return t(s.statName)+' T'+s.tier+' ('+s.val+')';
+    }).join(' / ');
+}
+
+function palmPreview(d,item,c) {
+    const t=d._t, indexes=c.indexes || [c.index,...(c.partners||[])];
+    const before=lineSummary(t,item,indexes), risk=palmDecayPercent;
+    if(c.tool==='palmTrace2')return [before,t('무작위 한 줄과 두 번 재분배해 선택한 줄이 높은 쪽을 적용합니다. {risk}%로 합계 −1.',{risk})];
+    if(c.tool==='palmTrace3')return [before,t('각 등급을 유지하고 종류를 전부 교체합니다. {risk}%로 대상 전부 한 단계 하락.',{risk})];
+    if(c.tool==='palmTrace4')return [before,t('각 50%로 한 줄만 남습니다. T{tier} 계승, {risk}%로 한 단계 하락.',{tier:c.high,risk})];
+    const {min,max}=craftTierRange(d.getItemCraftTier(item),'normal');
+    if(c.tool==='palmTrace5')return [before,t('T{min}~T{max} 한 줄 추가 후보  {list}',{min,max,list:c.candidates.map(v=>t(v)).join(', ')})];
+    return [before,t('옵션 종류를 유지하고 등급과 수치를 다시 굴립니다 (T{min}~T{max}).',{min,max})];
+}
+
+const routeNames={store:'피격 시 생명력 회복',return:'피격 후 생명력 회귀',shield:'피격 시 보호막 회복',evade:'회피 시 생명력 회복'};
+function sapPreview(t,item,c,after) {
+    const name=t(routeNames[c.route]);
+    if(after)return ['',t('{name} {rank}단계 / 효율 {n}%',{name,rank:c.rank,n:item.sapYield})];
+    const before=c.index==null?t('효율 {n}%',{n:item.sapYield}):lineSummary(t,item,[c.index]);
+    const profile=flowProfile({...item,sapRank:c.rank,sapRoute:c.route,sapYield:100});
+    const peak=c.route==='return'?profile.refund:profile.store;
+    const ratio={min:Number((peak*.8).toFixed(2)),max:peak};
+    const range=c.route==='return'?t('잃은 생명력의 {min}~{max}% 회복',ratio):t('초과 회복의 {min}~{max}% 저장',ratio);
+    const warning=c.index==null?'':t('선택한 접두어와 그 자리를 소모합니다.');
+    return [before,[warning,t('{name} {rank}단계',{name,rank:c.rank}),range,t('효율 80~100%')].filter(Boolean).join(' / ')];
 }
 
 function regularTitle(item,c,t) {
@@ -79,6 +122,8 @@ function ringComparison(d,item,pair,after) {
 }
 
 export function toolPreview(d,item,c,after=false,twin=null) {
+    if(palmKeys.includes(c.tool))return palmPreview(d,item,c);
+    if(c.tool==='sapElbow')return sapPreview(d._t,item,c,after);
     if(c.tool==='myrrh') return offeringPreview(d,item,c,after);
     return regularPreview(d,item,c,after,twin);
 }
@@ -130,14 +175,22 @@ export async function craftTool(ctx,item,token,ready,plan) {
     const result=(c.region?applyRegionTool:applySeasonTool)(d,item,snapshot,row);
     if (!result) return false;
     const after=outcome(d,item,c,result);
-    Object.assign(token.meta,{storyChanges:c,storyCost:1,storyExtra:extraCost(plan,t),toolResult:[before,after]});
+    const previous=previousLines(t,c,snapshot,result,before);
+    Object.assign(token.meta,{storyChanges:c,storyCost:1,storyExtra:extraCost(plan,t),toolResult:[previous,after]});
     ctx.state.storyChoice='';
     d.playerStatCache.invalidate();
     d.updateStaticUI();
     d.addLog(title+'  '+after,'item');
     return true;
 }
+function previousLines(t,c,snapshot,result,before) {
+    return c.tool==='palmTrace2'?lineSummary(t,JSON.parse(snapshot),result.indexes):before;
+}
 function outcome(d,item,c,result) {
+    if(palmKeys.includes(c.tool)){
+        const loss=result.loss?d._t('한 단계 하락')+'  ':'';
+        return loss+lineSummary(d._t,item,result.indexes);
+    }
     if(c.region && c.kind && c.kind!=='base')return shownAffixes(d,item).map(lineText).join(' / ');
     return result.detail??toolPreview(d,item,c,true,result.twin)[1];
 }

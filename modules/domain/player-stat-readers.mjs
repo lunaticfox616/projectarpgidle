@@ -9,6 +9,7 @@ function countInventoryRarity(owner) {
 export const PLAYER_STAT_READERS = Object.freeze({
     bossPresent: owner => (owner.enemies||[]).some(e=>e?.isBoss && e.hp>0),
     inventoryRarity: owner => countInventoryRarity(owner),
+    palmEchoCooldown: (owner, now) => owner.storyCombat?.cool > now ? owner.storyCombat.key : null,
     eliteTraitBuff: liveStolenTraits,
     incidentBreath: (owner, now) => {
             const breath = owner.incidentBreath; // 세계수의 숨결(js/combat-incidents.js breathe)
