@@ -2,6 +2,7 @@ import { commitCarry, updateCarry, endCarry, equipCarriedItemToSlot, cancelCarry
 import { focus, positionInspector } from './equipment-inventory-inspector.mjs';
 import { notify } from './equipment-inventory-model.mjs';
 import { listenView } from './view-events.mjs';
+import { bindTouchPreview } from './equipment-touch-preview.mjs';
 
 export function moveFocusedTo(runtime, event, column, row) {
     if (event) event.stopPropagation();
@@ -25,7 +26,7 @@ export function handleItemClick(runtime, event, itemKey) {
 /** A settled finger tap can end with pointerup alone after scrolling; native pans send pointercancel.
  * Keep the ordinary click for keyboards and mouse, and let the craft picker own its own taps. */
 function inspectBagTouch(runtime, event) {
-    if (event.pointerType !== 'touch' || !event.isPrimary || runtime.state.touchArrange) return;
+    if (event.pointerType !== 'touch' || !event.isPrimary || runtime.state.touchArrange || runtime.state.previewing) return;
     const item = event.target.closest?.('#item-tab-equip .equipment-grid-item');
     if (item) handleItemClick(runtime, event, item.dataset.equipmentGridKey);
 }
@@ -94,14 +95,20 @@ export function notifyBagRepacked(runtime) {
     notify(runtime, (0, runtime.deps._t)('빈칸이 흩어져 새 장비가 들어가도록 가방 빈칸 정리를 했습니다.'), 'info');
 }
 
+function canStartPointer(runtime, event) {
+    if (event.isPrimary === false || runtime.state.pointerState || !event.target.closest) return false;
+    if (event.pointerType !== 'touch' || runtime.state.touchArrange) return true;
+    return !!event.target.closest('body.mobile-story-navigation #item-tab-equip') && !event.target.closest('.equipment-slot button');
+}
+
 export function startPointer(runtime, event) {
-    if (event.pointerType === 'touch' && !runtime.state.touchArrange) return;
-    if (!event.target.closest) return;
+    if (!canStartPointer(runtime, event)) return;
     const candidate = inventoryPointerSource(event.target);
     if (!candidate || (event.button !== undefined && event.button !== 0)) return;
     const { source, equipped } = candidate;
+    const threshold = event.pointerType === 'touch' ? 10 : 6;
     runtime.state.pointerState = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-        dragging: false, source, equipped, origin: event };
+        dragging: false, source, equipped, origin: event, threshold };
     if (source.setPointerCapture) source.setPointerCapture(event.pointerId);
 }
 
@@ -113,18 +120,24 @@ function inventoryPointerSource(target) {
     return source ? { source, equipped: !item } : null;
 }
 
+function beginPointerCarry(runtime, pointer, event) {
+    const distance = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
+    if (distance < pointer.threshold) return false;
+    runtime.state.releasePreview?.();
+    if (pointer.equipped) return beginEquippedCarry(runtime, pointer.origin, pointer.source, pointer.source.dataset.slot);
+    return beginCarry(runtime, pointer.origin, pointer.source);
+}
+
 export function updatePointer(runtime, event) {
-    if (runtime.state.carryState) scheduleCarryUpdate(runtime, event);
-    if (!runtime.state.pointerState || runtime.state.pointerState.pointerId !== event.pointerId) return;
-    let distance = Math.hypot(event.clientX - runtime.state.pointerState.startX, event.clientY - runtime.state.pointerState.startY);
-    if (!runtime.state.pointerState.dragging && distance < 6) return;
-    if (!runtime.state.pointerState.dragging) {
-        let { source, equipped, origin } = runtime.state.pointerState;
-        if (equipped) beginEquippedCarry(runtime, origin, source, source.dataset.slot);
-        else beginCarry(runtime, origin, source);
-        if (!runtime.state.carryState) return;
+    const pointer = runtime.state.pointerState;
+    if (!pointer) {
+        if (runtime.state.carryState) scheduleCarryUpdate(runtime, event);
+        return;
     }
-    runtime.state.pointerState.dragging = true;
+    // Once a hold opens the tooltip, sliding should only inspect the next item.
+    if (pointer.pointerId !== event.pointerId || runtime.state.previewing) return;
+    if (!pointer.dragging && !beginPointerCarry(runtime, pointer, event)) return;
+    pointer.dragging = true;
     scheduleCarryUpdate(runtime, event);
     event.preventDefault();
 }
@@ -208,9 +221,29 @@ export function leaveEquipment(runtime, event) {
     if (card && !card.contains(event.relatedTarget)) (0, runtime.deps.dismissItemTooltipNow)();
 }
 
+function toggleComparison(runtime, event) {
+    const button = event.target.closest?.('.eqw-compare-toggle, .eqw-detail-toggle');
+    if (!button || !runtime.state.focusedItemKey) return;
+    const root = button.closest('#ui-equipment-inventory-inspector');
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+    focus(runtime, runtime.state.focusedItemKey, runtime.state.focusedEquipmentSlot);
+    if (!event.detail) root.querySelector(button.matches('.eqw-detail-toggle') ? '.eqw-detail-toggle' : '.eqw-compare-toggle')?.focus({ preventScroll: true });
+}
+
+function resizeInspector(runtime) {
+    if (!runtime.state.focusedItemKey) return;
+    const root = runtime.deps.document.getElementById('ui-equipment-inventory-inspector');
+    if (!root) return;
+    const sheet = runtime.deps.equipmentWindowUi.inspectorDock(root) === 'sheet';
+    if (sheet !== (root.dataset.eqwMode !== 'desktop')) {
+        focus(runtime, runtime.state.focusedItemKey, runtime.state.focusedEquipmentSlot);
+    } else positionInspector(runtime);
+}
+
 export function bindPointerEvents(runtime) {
     if (!runtime.active || runtime.bound) return;
     runtime.bound = true;
+    bindTouchPreview(runtime);
     const listen = (type, listener, options) => listenView(runtime, runtime.deps.document, type, listener, options);
     listen('pointerover', runtime.handlers.hoverEquipment);
     listen('pointermove', runtime.handlers.hoverEquipment, { passive: true });
@@ -229,7 +262,8 @@ export function bindPointerEvents(runtime) {
     listen('scroll', event => {
         if (runtime.state.focusedItemKey && !event.target.closest?.('#ui-equipment-inventory-inspector')) positionInspector(runtime);
         }, true);
-    listenView(runtime, runtime.deps.window, 'resize', runtime.handlers.positionInspector);
+    listen('click', event => toggleComparison(runtime, event));
+    listenView(runtime, runtime.deps.window, 'resize', () => resizeInspector(runtime));
     listen('dragstart', event => {
         if (event.target.closest && event.target.closest('.equipment-slot,.equipment-grid-item')) event.preventDefault();
     });

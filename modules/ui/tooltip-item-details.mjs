@@ -1,3 +1,5 @@
+import { comparisonKeys } from './equipment-comparison-summary.mjs';
+
 /** The '세계수 기운' line of an item that remembers its atlas region (item.dropRegion), in the region's colour; '' otherwise. */
 export function getItemDropRegionLineHtml(runtime, item) {
     const region = item && item.dropRegion ? runtime.deps.ATLAS.regions.find(row => row.id === item.dropRegion) : null;
@@ -99,12 +101,12 @@ export function getUniqueEffectApplicationHint(runtime, item, isEquipped, equipS
 }
 
 export function getPlayerStatComparisonLines(runtime, before, after) {
-    return Object.keys(runtime.deps.COMPARE_STAT_META).map(key => {
+    const { keys, fold } = comparisonKeys(runtime.deps.COMPARE_STAT_META, before, [after]);
+    return keys.map(key => {
         let diff = (after[key] || 0) - (before[key] || 0);
-        if (Math.abs(diff) < 0.001) return null;
         let meta = runtime.deps.COMPARE_STAT_META[key];
         let color = diff > 0 ? '#2ecc71' : '#e74c3c';
         let sign = diff > 0 ? '▲' : '▼';
-        return `<div class="tooltip-line item-compare-line"><span style="color:${color}">${sign}</span> ${(0, runtime.deps._t)(meta.label)}: <span style="color:${color}">${meta.format(Math.abs(diff))}</span></div>`;
-    }).filter(Boolean);
+        return `<div class="tooltip-line item-compare-line${fold.includes(key) ? ' is-rest' : ''}"><span style="color:${color}">${sign}</span> ${(0, runtime.deps._t)(meta.label)}: <span style="color:${color}">${meta.format(Math.abs(diff))}</span></div>`;
+    });
 }

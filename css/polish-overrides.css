@@ -141,18 +141,16 @@ img[src*="assets/items/pixel-32/"] {
     border-image: var(--portrait-compact-normal) 34 / 10px / 0 stretch;
     border-radius: 3px;
     box-shadow: inset 0 0 0 1px rgba(10, 8, 7, 0.72), 0 2px 6px rgba(0, 0, 0, 0.45);
-    image-rendering: auto;
-    overflow: visible;
-    position: absolute;
+    image-rendering: pixelated;
     transition: background-color 100ms ease, filter 100ms ease;
 }
 
 :root body.mobile-story-navigation.mobile-battle-split:not(.high-contrast) #tab-battle #btn-combat-gear::after {
     content: "";
     position: absolute;
-    inset: 5px;
-    background: url(../assets/ui/pixel/nav-clean/equipment-normal.png) center center / contain no-repeat;
-    image-rendering: auto;
+    inset: 2px 4px 16px;
+    background: url(../assets/ui/pixel/nav-clean/equipment-normal.png) center / contain no-repeat;
+    image-rendering: pixelated;
     pointer-events: none;
     transition: transform 90ms ease, filter 100ms ease;
 }
@@ -430,35 +428,36 @@ img[src*="assets/items/pixel-32/"] {
     min-height: 0;
 }
 
-/* Position "가득 참" badge cleanly ABOVE the bag icon (#btn-combat-gear) without covering the icon */
-:root body.mobile-story-navigation.mobile-battle-split #tab-battle #battle-column :is(.player-hud, .player-hud-shell) {
-    overflow: visible;
-}
-:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear > #inventory-full-combat-gear {
+/* The warning replaces the caption inside the same button, even on short screens. */
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear > :is(.combat-gear-label, #inventory-full-combat-gear) {
+    display: block;
     position: absolute;
-    left: 50%;
-    bottom: calc(100% - 7px);
-    top: auto;
-    right: auto;
-    transform: translateX(-50%);
+    inset: auto 4px 4px;
     margin: 0;
-    padding: 1px 5px;
-    background: linear-gradient(180deg, #9c2b20, #6f1c14);
-    border: 1px solid #f09582;
-    border-radius: 3px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 215, 200, 0.25);
-    color: #fff0ea;
-    font: 700 9.5px/1.2 var(--font-pixel, sans-serif);
-    letter-spacing: -0.02em;
+    padding: 1px 0;
+    color: var(--px-gold-bright);
+    font: 12px/14px var(--font-pixel);
+    text-align: center;
     white-space: nowrap;
     pointer-events: none;
-    z-index: 12;
+    z-index: 2;
+}
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear > #inventory-full-combat-gear {
+    display: none;
+    font-size: 10px;
+    background: #6f1c14;
+    color: #fff0ea;
+}
+:root body.mobile-story-navigation.mobile-battle-split #tab-battle #btn-combat-gear.is-full .combat-gear-label {
+    display: none;
 }
 :root body[data-ui-skin].mobile-primary-navigation #tab-header-bottom > .tab-btn > .inventory-full-warning {
-    top: -8px;
-    bottom: auto;
+    inset: auto 4px 4px auto;
+    width: max-content;
+    max-width: calc(100% - 8px);
+    transform: none;
     padding: 1px 4px;
-    border-radius: 3px;
+    text-align: center;
     border: 1px solid #f09582;
     font-size: 10px;
     line-height: 1.25;
@@ -574,13 +573,21 @@ img[src*="assets/items/pixel-32/"] {
     outline-offset: 1px;
 }
 
-/* =========================================================================
- * 6. COMPACT TOP ZONE NAME & RETURN BUTTON (.combat-zone-row / #btn-combat-return)
- * ========================================================================= */
-:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel {
-    grid-template-areas: "zone" "field" "status" "feed" "actions" !important;
-    grid-template-rows: auto 40% auto minmax(0, 1fr) auto !important;
+/* Keep the zone on the stage, leaving the saved portrait layout in control of custom rows. */
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel:not([data-custom-rows]) {
+    grid-template-areas: "zone" "field" "status" "feed" "actions";
+    grid-template-rows: max-content minmax(0, 40%) auto minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
+}
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel:not([data-custom-rows]) .combat-stage {
+    grid-row: zone-start / field-end;
+}
+:root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-panel:not([data-custom-rows]) .combat-zone-row {
+    text-shadow: 0 1px 2px black, 0 0 4px black;
+    pointer-events: none;
+}
+:root body.mobile-battle-split #tab-battle .combat-zone-row :is(button, [tabindex], .loop-mutation-chip, .combat-currencies) {
+    pointer-events: auto;
 }
 :root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row,
 :root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-zone-row:has(> #ui-map-progress-row[hidden]) {
@@ -593,10 +600,9 @@ img[src*="assets/items/pixel-32/"] {
     gap: 2px 8px;
     min-height: 32px;
     margin: 0;
-    padding: 4px 10px;
-    border-top: 0;
-    border-bottom: 1px solid var(--px-bronze-lo, #5b4930);
-    background: linear-gradient(180deg, #1b1611, #110e0b);
+    padding: 8px 12px 10px;
+    border: none;
+    background: linear-gradient(to bottom, rgb(9 6 8 / 80%), rgb(9 6 8 / 42%) 65%, transparent);
 }
 :root body[data-ui-skin=rift].mobile-battle-tab.mobile-battle-split #tab-battle .combat-stage {
     margin-top: 0;
@@ -823,62 +829,49 @@ img[src*="assets/items/pixel-32/"] {
     :root body.mobile-story-navigation #tab-stump .cl-exchange { order: 4; }
     :root body.mobile-story-navigation #tab-stump #stump-box-more { order: 5; }
 
-    /* Top panel: clearly framed & labeled 장착칸 (no position:relative so frameGhost aligns to #stump-board-section) */
+    /* Keep the frame and the current storage page within one reach. */
     :root body.mobile-story-navigation #tab-stump #stump-box-board {
-        padding: 6px 8px 8px;
-        border: 1px solid #635035;
-        border-radius: 4px;
-        background: linear-gradient(180deg, rgba(34, 28, 21, 0.94), rgba(16, 14, 11, 0.96));
-        box-shadow: inset 0 1px 0 rgba(243, 210, 140, 0.16);
+        position: relative;
+        padding: 3px 4px;
+        border-block: 1px solid #635035;
+        background: radial-gradient(ellipse at center, #221c15, #100e0b);
     }
-    :root body.mobile-story-navigation #tab-stump #stump-box-board::before {
-        content: "장착칸 · 그루터기 함";
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 2px 4px;
-        margin-bottom: 4px;
-        border-bottom: 1px solid rgba(215, 173, 105, 0.24);
-        color: #f4d99f;
-        font-size: 11.5px;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-    }
-    :root body.mobile-story-navigation #tab-stump #stump-box-board:has(.stump-board.is-cube)::before {
-        content: "조합칸 · 그루터기 조합창";
-        color: #d6b8ff;
-    }
-    :root body.mobile-story-navigation #tab-stump #stump-box-board:has(.stump-board.is-nursery)::before {
-        content: "생육칸 · 그루터기 생육함";
-        color: #b4e89a;
-    }
-
-    /* 222x233 board = exact 256x256 integer frame (0.5x of 512px 2x pixel art), 0px subpixel drift */
     :root body.mobile-story-navigation #tab-stump .stump-board {
-        width: min(222px, calc(100% / 1.15315));
-        margin: 6px auto 20px;
+        width: min(clamp(152px, calc(26dvh - 4px), 256px), calc(100% / 1.15315));
+        margin: 0 auto 14px;
     }
     :root body.mobile-story-navigation #tab-stump .stump-board-foot {
-        margin-top: 4px;
-        gap: 4px;
-    }
-    :root body.mobile-story-navigation #tab-stump .stump-board-foot:empty {
-        display: none;
+        position: absolute;
+        inset: auto 4px 6px;
+        margin: 0;
+        pointer-events: none;
     }
     :root body.mobile-story-navigation #tab-stump .stump-board-foot button {
-        min-height: 28px;
+        min-height: 32px;
         min-width: 0;
-        padding: 2px 8px;
-        font-size: 11px;
+        padding: 2px 5px;
+        pointer-events: auto;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-recipe-book {
+        display: grid;
+        gap: 0;
+        font: var(--font-size-meta)/14px var(--font-pixel);
     }
     :root body.mobile-story-navigation #tab-stump .stump-recipe-book img {
-        width: 28px;
-        height: 36px;
+        width: 24px; height: 30px; margin: auto;
     }
 
-    /* Bottom panel: clearly labeled 소지창, compact filters/tools so item grid is immediately visible */
+    /* Storage tools share one dropdown so that a drag never has to cross a row of actions. */
     :root body.mobile-story-navigation #tab-stump #stump-box-storage {
-        padding: 10px 8px 8px;
+        position: relative;
+        padding: 7px 8px;
+    }
+    :root body.mobile-story-navigation #tab-stump .stump-drag-comparison {
+        position: absolute; inset: 6px 8px auto; z-index: 7; pointer-events: none;
+        border: 1px solid #8a6a36; background: var(--px-panel); color: var(--px-copy);
+        padding: 8px 12px; font: var(--font-size-ui)/18px var(--font-pixel);
+        box-shadow: var(--px-drop);
+        & ul, & p { margin: 3px 0 0; }
     }
     :root body.mobile-story-navigation #tab-stump .stump-storage-head {
         display: flex;
@@ -889,7 +882,7 @@ img[src*="assets/items/pixel-32/"] {
     }
     :root body.mobile-story-navigation #tab-stump .stump-storage-head > h3 {
         margin: 0;
-        font-size: 12.5px;
+        font-size: 12px;
         color: #f3d79e;
         flex: 0 0 auto;
     }
@@ -945,6 +938,48 @@ img[src*="assets/items/pixel-32/"] {
         gap: 3px;
         margin-top: 6px;
         justify-content: center;
+    }
+
+    :root body.mobile-story-navigation #tab-stump .stump-storage-head.is-paged {
+        position: relative;
+        gap: 6px;
+        & .stump-pages { display: flex; gap: 2px; flex-wrap: nowrap; }
+        & .stump-pages button, & .stump-pages select, & .stump-sort-menu summary {
+            box-sizing: border-box; min-height: 32px; padding: 2px 5px;
+            font: var(--font-size-ui)/16px var(--font-pixel); color: var(--px-copy);
+        }
+        & .stump-pages button { min-width: 30px; }
+        & .stump-pages select { min-width: 0; max-width: 74px; background: var(--px-panel); }
+        & .stump-sort-menu summary {
+            display: flex; align-items: center; list-style: none; cursor: pointer;
+            border: 1px solid var(--px-bronze-lo); background: var(--px-panel);
+        }
+        & .stump-sort-menu[open] summary, & .stump-sort-menu .is-on { color: #f3d79e; border-color: #c79a4a; }
+        & .stump-sort-menu > div {
+            position: absolute; inset: calc(100% + 3px) 0 auto; z-index: 6; padding: 6px;
+            background: var(--px-panel); border: 1px solid #8a6a36; box-shadow: var(--px-drop);
+            max-height: 30dvh; overflow: auto;
+        }
+    }
+    :root body.mobile-story-navigation #tab-stump .is-paged + .stump-storage-grid {
+        grid-template-columns: repeat(8, minmax(0, min(48px, 5.25dvh)));
+        justify-content: center;
+        margin-top: 4px;
+        & > :is(.stump-item, .stump-slot) { width: 100%; aspect-ratio: 1; height: auto; }
+    }
+    :root body.mobile-story-navigation #tab-stump:has(.is-paged) [data-stump-drag] { touch-action: none; }
+    :root body.mobile-story-navigation #tab-stump .stump-title-row [data-pip-toggle] {
+        min-height: 32px; padding-block: 1px;
+    }
+    @media (max-height: 680px), (max-width: 350px) {
+        :root body.mobile-story-navigation #tab-stump .stump-box-head { gap: 2px; font-size: 11px; }
+        :root body.mobile-story-navigation #tab-stump .stump-title-row { position: relative; margin-bottom: 2px; }
+        :root body.mobile-story-navigation #tab-stump .stump-box-head .stump-rules-button { position: absolute; right: 90px; top: 2px; }
+        :root body.mobile-story-navigation #tab-stump .stump-box-head .stump-line { letter-spacing: -0.5px; }
+        :root body.mobile-story-navigation #tab-stump .stump-box-head .stump-chip { padding-inline: 2px; }
+        :root body.mobile-story-navigation #tab-stump .stump-board { width: clamp(148px, 25dvh, 170px); }
+        :root body.mobile-story-navigation #tab-stump .stump-box-head :is(button, .stump-rules-button) { padding-inline: 3px; }
+        :root body.mobile-story-navigation #tab-stump .stump-storage-head.is-paged { gap: 2px; }
     }
 
     /* Compact secondary controls below storage */
@@ -1615,6 +1650,8 @@ img[src*="assets/items/pixel-32/"] {
 
 :root body .background-combat-progress-card .away-hunt-title {
     align-items: flex-end;
+    flex-wrap: nowrap;
+    justify-content: space-between;
     border-bottom: 1px solid rgba(168, 134, 82, 0.36);
     color: #f3d79e;
     display: flex;
@@ -1673,6 +1710,16 @@ img[src*="assets/items/pixel-32/"] {
     color: #eadec7;
     font-size: 12.5px;
     margin-top: 8px;
+    display: grid;
+    gap: 3px 6px;
+    grid-template-columns: 1fr max-content;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+}
+:root body #background-combat-progress-duration strong {
+    text-align: right;
+    white-space: nowrap;
+    color: var(--px-gold-bright);
 }
 
 :root body .background-combat-speed-guide {

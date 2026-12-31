@@ -71,6 +71,7 @@ function initialize(runtime) {
 }
 
 function disposeEquipmentInventory(runtime) {
+    runtime.state.releasePreview?.();
     releaseViewEvents(runtime);
     const pointer = runtime.state.pointerState;
     if (pointer?.source.hasPointerCapture?.(pointer.pointerId)) pointer.source.releasePointerCapture(pointer.pointerId);

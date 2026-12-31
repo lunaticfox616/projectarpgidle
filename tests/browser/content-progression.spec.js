@@ -476,7 +476,14 @@ test('Records replays in place and automatically returns after each completed ac
         return !!pulse && node.getAnimations().includes(pulse);
     })).toBe(true);
     await item.click();
-    await expect(frame.locator('#ui-equipment-inventory-inspector .eqw-deltas')).toBeVisible();
+    const inspector = frame.locator('#ui-equipment-inventory-inspector');
+    await expect(inspector).toBeVisible();
+    if (await inspector.locator('.eqw-compare-toggle').isVisible()) {
+        await expect(inspector.locator('.equipment-inspection-tooltip')).toBeVisible();
+        await expect(inspector.locator('.eqw-deltas')).toHaveCount(0);
+    } else {
+        await expect(inspector.locator('.eqw-deltas')).toBeVisible();
+    }
     await expect(replayBar).toBeVisible();
     expect(await page.evaluate(previous => localStorage.getItem(getSaveSlot().key) === previous, slotBefore)).toBe(true);
     const equip = frame.locator('#ui-equipment-inventory-inspector .equipment-card-primary.tutorial-action-target');

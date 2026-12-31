@@ -241,6 +241,7 @@
 
     & .subtab-btn {
       min-height: 46px;
+      @media (max-height: 740px) { min-height: 32px; }
       font: var(--font-weight-emphasis) var(--font-size-ui)/18px var(--font-pixel);
       border: 0;
       border-radius: 0;
@@ -338,7 +339,7 @@
     .combat-zone-row > #btn-combat-return, #btn-combat-return, #btn-combat-chat-settings,
     #ui-goal-pin, #ui-goal-toggle, #mobile-effects-sheet > header > button,
     #tab-char .passive-mobile-camera button, #tab-stump :is(.stump-rules-button, .stump-rules-close),
-    #ui-equipment-inventory-inspector .equipment-grid-inspector-close
+    #ui-equipment-inventory-inspector :is(.equipment-grid-inspector-close, .equipment-grid-inspector-actions button)
   ) {
     --portrait-wood-normal: var(--portrait-compact-normal);
     --portrait-wood-hover: var(--portrait-compact-hover);
@@ -350,8 +351,7 @@
     #tab-battle :is(.combat-feed-title > button:not(#btn-combat-chat-settings), #mobile-effects-toggle), #mobile-combat-map-dock > header > button,
     #act-exploration-dialog :is(.act-exploration-modes, .act-exploration-dialog-actions) > button,
     #tab-skills :is(.subtab-row > .subtab-btn, .skill-picker-tab, [data-gem-page], [data-gem-fold]),
-    #tab-items :is(.equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange, .eqw-dl-more, .eqw-summary-toggle, #ui-equipment-tag-reset),
-    #ui-equipment-inventory-inspector .eqw-compare-tabs > button,
+    #tab-items :is(.equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange, .eqw-dl-more, .eqw-compare-toggle, .eqw-detail-toggle, .eqw-summary-toggle, #ui-equipment-tag-reset),
     #tab-map :is(.subtab-btn, .vertical-tab-btn, #mobile-map-navigation select),
     #tab-season :is(.window-tab, .vertical-tab-btn, #btn-toggle-past-loop-milestones),
     #tab-settings :is(.settings-sections > button, .cfg-select, .cfg-disclosure > summary),
@@ -373,9 +373,9 @@
     .game-dialog-card .game-dialog-actions > .game-dialog-btn:not(.game-dialog-btn-primary),
     #battle-hud-layout-dialog .battle-layout-tools button,
     .ui-goal-panel :is(#ui-goal-action, #ui-goal-pin, #ui-goal-toggle),
-    #item-tab-equip :is(.eqw-summary-toggle, .eqw-dl-more, #ui-equipment-tag-reset),
+    #item-tab-equip :is(.eqw-summary-toggle, .eqw-dl-more, .eqw-compare-toggle, .eqw-detail-toggle, #ui-equipment-tag-reset),
     :is(#item-tab-equip, #stump-equip-host) :is(#eqw-bag-tools, .eqw-rail-tool:not(.is-danger), .equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange),
-    #ui-equipment-inventory-inspector :is(.equipment-grid-inspector-actions > button, .equipment-grid-inspector-close, .eqw-compare-tabs > button),
+    #ui-equipment-inventory-inspector :is(.equipment-grid-inspector-actions button, .equipment-grid-inspector-close),
     #tab-skills :is(.subtab-row > .subtab-btn, .skill-picker-tab, [data-gem-page], [data-gem-fold], [data-gem-bulk-seal], .gem-upgrade-btn, [data-condition-action], .cl-exchange > summary),
     #tab-map :is(.subtab-btn, .vertical-tab-btn, .exploration-toolbar button, #mobile-map-navigation select, .map-route-action, .map-enter-btn, .map-reward-btn, .encounter-footer > button),
     #ui-exploration-atlas :is(.atlas-hunt-now, .atlas-hunt-select, .atlas-claim, .atlas-arena, .exploration-home, .exploration-place-tab, .wm-go, .wm-chip, .wm-brief-row > button),
@@ -439,6 +439,17 @@
       color: #ebd4b0;
       opacity: .62;
       &:is(#cl-materials #cl-refine-result button) { opacity:1; }
+    }
+
+    /* The 44px button owns input. Only its wood is inset, using the same hover and pressed images. */
+    @media (max-width: 1080px) {
+      &:is(#ui-equipment-inventory-inspector .equipment-grid-inspector-actions button) {
+        position: relative; isolation: isolate; background: transparent; border-image-slice: 0; border-image-width: 0;
+        &::before {
+          content: ""; position: absolute; inset: 5px 0; z-index: -1; pointer-events: none;
+          border-image: var(--portrait-compact-slice); border-image-source: inherit; image-rendering: pixelated;
+        }
+      }
     }
   }
 

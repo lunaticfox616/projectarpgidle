@@ -16,7 +16,7 @@ export function createPlayerGuideView(deps) {
 function initialize(runtime) {
     runtime.state.lessons = [
         { key: 'unlock_items', tabId: 'tab-items', title: '장비 비교와 교체',
-            body: '장비 창에서 가방의 장비를 눌러 착용 중인 장비와 비교하세요. 바꾸려면 장착을 누르세요.' },
+            body: '가방에서 장비를 고르세요. 모바일은 ‘비교’를 누르면 착용 중인 장비와 비교할 수 있어요. 바꾸려면 ‘장착’을 누르세요.' },
         { key: 'unlock_skills', tabId: 'tab-skills', title: '스킬룬 장착',
             body: '스킬룬에서 현재 무기로 쓸 수 있는 룬을 고르고 장착하세요.' },
         { key: 'unlock_char', tabId: 'tab-char', title: '스킬트리 투자',

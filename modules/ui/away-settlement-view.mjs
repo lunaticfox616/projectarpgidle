@@ -6,6 +6,7 @@ export class AwaySettlementView {
     constructor(deps, links = {}) {
         this.deps=deps;
         this.hunt=links.hunt || null;
+        this.nextProgressPaint=0;
         for(const name of ["formatBackgroundMasteryLine","formatBackgroundDuration","getBackgroundProgressOverlay","renderBackgroundSpeedControls","updateBackgroundProgressOverlay","backgroundProgressPhaseText","hideBackgroundProgressOverlay","updateBackgroundSkippedTime","formatBackgroundProjection","formatBackgroundSkippedReward","formatBackgroundRealLimits","showBackgroundCombatResult","renderBackgroundResultHeader","formatBackgroundResultTime","renderBackgroundResultTiles","renderBackgroundResultTile","renderBackgroundResultLoot","renderBackgroundResultAtlas","renderBackgroundResultCurrencies","renderBackgroundResultCoin","backgroundResultCurrencyIcon","renderBackgroundResultGrowth","renderBackgroundResultNotes","backgroundNoExpReason","renderBackgroundStoryLine","restoreBattlefieldBeforeBackgroundReplay"]) this[name]=this[name].bind(this);
     }
 
@@ -35,7 +36,10 @@ export class AwaySettlementView {
             <h2 class="away-hunt-title"><span>${title}</span><span id="background-combat-progress-percent" aria-live="polite"></span></h2>
             ${this.huntFrame()}
             <div class="background-combat-progress-track" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="background-combat-progress-bar-fill"></div></div>
-            <div id="background-combat-progress-duration"></div><div class="background-combat-speed-guide"></div>
+            <div id="background-combat-progress-duration">
+                <span>${this.deps._t('자리 비움')}</span><strong id="background-combat-away-time"></strong>
+                <span>${this.deps._t('전투 진행')}</span><strong id="background-combat-sim-time"></strong>
+            </div><div class="background-combat-speed-guide"></div>
             <p id="background-combat-skipped" aria-live="polite"></p>
             <p id="background-combat-sacrifice">${this.deps._t('건너뛴 시간은 보상을 받지 못해요.')}</p>
             <div class="background-combat-actions">
@@ -78,6 +82,10 @@ export class AwaySettlementView {
     updateBackgroundProgressOverlay(doneMs, totalMs, actualElapsedMs, skippedMs = 0, work = { phase:'', projectedMs:0 }) {
         let overlay = this.getBackgroundProgressOverlay();
         if (!overlay) return;
+        const now = this.deps.performance.now();
+        if (doneMs < totalMs && now < this.nextProgressPaint && overlay.dataset.skipped === String(skippedMs)) return;
+        this.nextProgressPaint = now + 80;
+        overlay.dataset.skipped = String(skippedMs);
         const { phase, projectedMs } = work;
         const calculated = Math.max(0, doneMs - skippedMs);
         const estimate = this.progressPercent(doneMs, totalMs, Math.max(0, calculated - projectedMs));
@@ -90,20 +98,32 @@ export class AwaySettlementView {
         this.updateBackgroundSkippedTime(skippedMs);
         this.paintWork(pct, phase, actualElapsedMs, calculated, Math.max(0, totalMs - skippedMs));
     }
+    clock(ms) {
+        const seconds = Math.floor(Math.max(0, ms) / 1000);
+        return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+            .map(value => String(value).padStart(2, '0')).join(':');
+    }
     paintWork(pct, phase, actualElapsedMs, calculated, targetMs) {
         let percent = this.deps.document.getElementById('background-combat-progress-percent');
         let progressBar = this.deps.document.querySelector('.background-combat-progress-track');
         let progressFill = this.deps.document.getElementById('background-combat-progress-bar-fill');
-        let duration = this.deps.document.getElementById('background-combat-progress-duration');
-        let guide = this.deps.document.querySelector('.background-combat-speed-guide');
-        if (percent) percent.textContent = this.deps._t('계산 진행 {pct}%{phase}', { pct, phase: this.backgroundProgressPhaseText(phase) });
-        if (progressBar) progressBar.setAttribute('aria-valuenow', String(pct));
+        const away = this.deps.document.getElementById('background-combat-away-time');
+        const fight = this.deps.document.getElementById('background-combat-sim-time');
+        const elapsed = this.clock(actualElapsedMs);
+        if (percent) percent.textContent = `${pct.toFixed(1)}%`;
+        if (progressBar) {
+            progressBar.setAttribute('aria-valuenow', String(pct));
+            progressBar.setAttribute('aria-valuetext', this.deps._t('계산 진행 {pct}%{phase}', { pct, phase: this.backgroundProgressPhaseText(phase) }));
+        }
         if (progressFill) progressFill.style.width = `${pct}%`;
-        if (duration) duration.textContent = this.deps._t('자리 비움 {actualElapsedMs}, 계산 {max}', {
-            actualElapsedMs: this.formatBackgroundDuration(actualElapsedMs),
-            max: this.formatBackgroundDuration(calculated) + ' / ' + this.formatBackgroundDuration(targetMs)
-        });
-        if (guide) {
+        if (away && away.textContent !== elapsed) away.textContent = elapsed;
+        if (fight) fight.textContent = this.clock(calculated) + ' / ' + this.clock(targetMs);
+        this.paintProgressGuide(actualElapsedMs);
+    }
+    paintProgressGuide(actualElapsedMs) {
+        const guide = this.deps.document.querySelector('.background-combat-speed-guide');
+        if (guide && guide.dataset.elapsed !== String(actualElapsedMs)) {
+            guide.dataset.elapsed = String(actualElapsedMs);
             const limits = this.limits(this.deps.game), full = this.deps.backgroundCombatRuntime.rest?.visibleMs;
             guide.textContent = full
                 ? this.restFormula(limits, actualElapsedMs, full, ' / ')
@@ -119,7 +139,7 @@ export class AwaySettlementView {
     }
     updateBackgroundSkippedTime(skippedMs) {
         const skipped = this.deps.document.getElementById('background-combat-skipped');
-        if (skipped) skipped.textContent = this.formatBackgroundSkippedReward(skippedMs);
+        if (skipped && (skippedMs || skipped.textContent)) skipped.textContent = this.formatBackgroundSkippedReward(skippedMs);
     }
     formatBackgroundProjection(result) {
         if (!(result.projectedMs > 0)) return '';

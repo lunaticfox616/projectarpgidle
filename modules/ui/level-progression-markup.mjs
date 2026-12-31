@@ -8,15 +8,16 @@ export function itemRequirementStatus(runtime, item, equipped, slot) {
         available: available.length < slots.length ? available.map(runtime.deps.getDualSlotDisplayLabel).join(', ') : '' };
 }
 
-export function item(runtime, item, equipped, slot) {
+export function item(runtime, item, equipped, slot, statusOnly = false) {
+    const { reason, available } = itemRequirementStatus(runtime, item, equipped, slot);
+    const warning = reason ? `<div class="tooltip-line" style="color:var(--danger,#ed8d83)">${equipped ? `${(0, runtime.deps._t)('효과 비활성')}, ` : ''}${(0, runtime.deps.escapeHTML)(reason)}</div>` : '';
+    const grace = equipped && item.legacyRequirementGrace ? `, ${(0, runtime.deps._t)('기존 장착 유예')}` : '';
+    const slotHint = available ? `<div class="tooltip-line equipment-slot-hint" style="color:var(--color-success)">${(0, runtime.deps._t)('장착 가능')}: ${(0, runtime.deps.escapeHTML)(available)}</div>` : '';
+    if (statusOnly) return warning + slotHint;
     const required = runtime.deps.levelProgression.requirements(item);
     const attributes = Object.entries(required.attributes).filter(([, value]) => value > 0)
         .map(([key, value]) => `${(0, runtime.deps.getStatName)(key)} ${value}`);
     const level = (0, runtime.deps._t)('요구 Lv.{level}', { level: required.level });
-    const { reason, available } = itemRequirementStatus(runtime, item, equipped, slot);
-    const warning = reason ? `<div class="tooltip-line" style="color:var(--danger,#ed8d83)">${equipped ? `${(0, runtime.deps._t)('효과 비활성')}, ` : ''}${(0, runtime.deps.escapeHTML)(reason)}</div>` : '';
-    const grace = equipped && item.legacyRequirementGrace ? `, ${(0, runtime.deps._t)('기존 장착 유예')}` : '';
-    const slotHint = available ? `<div class="tooltip-line" style="color:var(--color-success)">${(0, runtime.deps._t)('장착 가능')}: ${(0, runtime.deps.escapeHTML)(available)}</div>` : '';
     return `<div class="tooltip-line tooltip-meta tooltip-meta-base">${(0, runtime.deps.escapeHTML)([level,...attributes].join(', ') + grace)}</div>${warning}${slotHint}`;
 }
 
@@ -44,7 +45,7 @@ export function rewardData(runtime, zone) {
 }
 
 /** 비활성 장비의 요구치는 합산하지 않고, 최종 능력치에서 각 최고 요구치까지의 차이만 알린다. */
-function missingStats(runtime, disabled, totals) {
+export function missingStats(runtime, disabled, totals) {
     const { game, levelProgression, getStatName, _t } = runtime.deps;
     const slots = Object.keys(disabled);
     if (!slots.length) return '';

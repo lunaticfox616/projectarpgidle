@@ -19,10 +19,11 @@ export function getInactiveAffixIds(runtime, stats, summonSkills = []) {
     return inactive;
 }
 
-export function tooltipBox(runtime, item, slot, equipped) {
+export function tooltipBox(runtime, item, slot, equipped, compact = false) {
     const tip = runtime.deps.document.createElement('div');
     tip.className = 'equipment-inspection-tooltip';
-    (0, runtime.deps.showItemTooltip)(null, slot, equipped, item, { target: tip });
+    if (compact) tip.dataset.touchPeek = 'active';
+    (0, runtime.deps.showItemTooltip)(null, slot, equipped, item, { target: tip, compact });
     return tip;
 }
 
@@ -30,6 +31,7 @@ export function tooltipBox(runtime, item, slot, equipped) {
 export function readView(runtime, root) {
     const panes = [...root.querySelectorAll('.eqw-compare-pane')];
     return {
+        expanded: !!root.querySelector('.eqw-full-items[open]'),
         pane: root.querySelector('.eqw-compare-pane.active > h5')?.textContent,
         scroll: root.scrollTop,
         bodyScroll: root.querySelector('.eqw-inspector-body')?.scrollTop || 0,
@@ -63,21 +65,55 @@ export function replaceShell(runtime, root, html, view) {
     });
 }
 
-/** The selected item's tooltip under the panel's buttons, with the worn items it would replace next to it (2026-10-11: the
-* 2026-10-10 redesign had dropped the worn items' options and they were hard to check). The 바꾸면 tables above the buttons
-* fill in through js/equipment-window-ui.js. */
-export function render(runtime, root, item, equippedSlot, html) {
+// Only the current mobile selection can be expanded. Closing the inspector replaces its details.
+function inspectorMode(runtime, root, sameSelection) {
+    if (runtime.deps.equipmentWindowUi.inspectorDock(root) !== 'sheet') return 'desktop';
+    const comparing = sameSelection && root.querySelector('.eqw-compare-toggle[aria-expanded="true"]');
+    if (comparing) return 'compare';
+    if (!root.closest('#item-tab-equip') || (sameSelection && root.querySelector('.eqw-detail-toggle[aria-expanded="true"]'))) return 'single';
+    return 'peek';
+}
+
+function tooltipSignature(deps, item, mode) {
+    const equipment = mode === 'single' || mode === 'peek' ? null : deps.game.equipment;
+    return JSON.stringify([item, equipment, deps.cachedTooltipStats], (key, value) => key === 'breakdowns' ? undefined : value);
+}
+
+export function render(runtime, root, item, equippedSlot, info) {
     const selection = `${runtime.deps.equipmentInventoryGridRuntime.getItemKey(item)}:${equippedSlot || ''}`;
-    const signature = JSON.stringify([item, runtime.deps.game.equipment, runtime.deps.cachedTooltipStats], (key, value) => key === 'breakdowns' ? undefined : value);
     const sameSelection = selection === runtime.state.activeSelection && root.contains(runtime.state.activeDetails);
+    const mode = inspectorMode(runtime, root, sameSelection);
+    const html = runtime.deps.equipmentWindowUi.inspectorHtml(item, equippedSlot, info, mode);
+    const signature = tooltipSignature(runtime.deps, item, mode);
     if (sameSelection && root.__lastHtml === html && signature === runtime.state.activeSignature) return;
-    const view = sameSelection ? readView(runtime, root) : null;
+    const view = sameSelection && root.dataset.eqwMode === mode ? readView(runtime, root) : null;
     replaceShell(runtime, root, html, view);
-    const details = root.querySelector('.equipment-inspection-details');
-    runtime.state.activeDetails = details;
+    root.dataset.eqwMode = mode;
+    runtime.state.activeDetails = root.querySelector('.equipment-inspection-details');
     runtime.state.activeSignature = signature;
     runtime.state.activeSelection = selection;
     runtime.deps.itemTooltipComparisonScheduler.cancel();
+    if (['single', 'peek'].includes(mode)) renderSingle(runtime, root, item, equippedSlot);
+    else renderComparison(runtime, root, item, equippedSlot, view);
+    // An empty set of tables also cancels pending calculations from the previous view.
+    runtime.deps.equipmentWindowUi.fillDeltas(root, item, signature);
+    if (view) restoreView(runtime, root, view);
+    else root.scrollTop = root.querySelector('.eqw-inspector-body').scrollTop = 0;
+}
+
+function renderSingle(runtime, root, item, equippedSlot) {
+    const compact = root.dataset.eqwMode === 'peek';
+    const tip = tooltipBox(runtime, item, equippedSlot, !!equippedSlot, compact);
+    const title = tip.querySelector('.tooltip-title');
+    if (title) root.querySelector('.eqw-single-name').replaceChildren(title);
+    if (compact && !runtime.deps.bagItems.isSpecial(item)) {
+        tip.insertAdjacentHTML('afterbegin', runtime.deps.levelProgressionUi.item(item, !!equippedSlot, equippedSlot, true));
+    }
+    root.dataset.eqwPanes = '1';
+    runtime.state.activeDetails.replaceChildren(tip);
+}
+
+function renderComparison(runtime, root, item, equippedSlot, view) {
     const worn = equippedSlot ? [] : runtime.deps.equipmentWindowUi.wornSlots(item);
     const panes = [{ tab: '선택한 장비', label: (0, runtime.deps._t)('선택한 장비'), node: tooltipBox(runtime, item, equippedSlot, !!equippedSlot) }];
     worn.forEach(slot => {
@@ -86,10 +122,7 @@ export function render(runtime, root, item, equippedSlot, html) {
     });
     // 세 칸(고른 장비, 지금 낀 왼쪽과 오른쪽)도 한 줄에 놓는다(2026-11-08 사용자): 뜨는 창 폭이 칸 수를 따른다(css/equipment-window.css).
     root.dataset.eqwPanes = String(Math.min(3, panes.length));
-    details.replaceChildren(runtime.deps.equipmentWindowUi.compareNode(panes, view?.pane));
-    runtime.deps.equipmentWindowUi.fillDeltas(root, item, signature);
-    if (view) restoreView(runtime, root, view);
-    else root.scrollTop = 0;
+    runtime.state.activeDetails.replaceChildren(runtime.deps.equipmentWindowUi.compareNode(panes, view?.pane, { item, worn, view }));
 }
 
 export function decorateLoadout(runtime) {

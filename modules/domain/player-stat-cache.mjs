@@ -97,8 +97,10 @@ class PlayerStatCache {
         return this.recalculate(slots, includeBreakdowns, current, tick, state);
     }
 
-    settlementContext(includeBreakdowns, state) {
-        return JSON.stringify([!!includeBreakdowns, this.fieldValues(state)]) + this.zonePrint(state);
+    settlementContext(includeBreakdowns, state, current) {
+        // A normal cache miss already took these snapshots for this same read.
+        const fields = current?.fields ?? JSON.stringify(this.fieldValues(state));
+        return '[' + !!includeBreakdowns + ',' + fields + ']' + (current?.zone ?? this.zonePrint(state));
     }
 
     matchesSigned(entry, settlement, tick, state) {
@@ -109,7 +111,7 @@ class PlayerStatCache {
     readSigned(includeBreakdowns, tick, state, current) {
         let slots = this.signed.get(state);
         if (!slots) this.signed.set(state, slots = [null, null]);
-        const slot = includeBreakdowns ? 1 : 0, settlement = this.settlementContext(includeBreakdowns, state), entry = slots[slot];
+        const slot = includeBreakdowns ? 1 : 0, settlement = this.settlementContext(includeBreakdowns, state, current), entry = slots[slot];
         if (this.matchesSigned(entry, settlement, tick, state)) {
             if (current) this.slotsOf(state)[slot] = { context: current, core: entry.core, reads: entry.reads, answers: 0 };
             return this.answer(entry, includeBreakdowns, state);

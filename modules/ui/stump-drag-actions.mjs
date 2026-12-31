@@ -24,7 +24,9 @@ export function startPress(runtime, event) {
 }
 
 export function holdSource(runtime, event, source) {
-    const touch = event.pointerType === 'touch', cube = source.dataset.stumpDragCube !== undefined ? cubeGrab(runtime, source, event) : null;
+    const paged = source.closest('#tab-stump')?.querySelector('.stump-storage-head.is-paged');
+    const touch = event.pointerType === 'touch' && !(paged && source.hasAttribute('data-stump-drag'));
+    const cube = source.dataset.stumpDragCube !== undefined ? cubeGrab(runtime, source, event) : null;
     runtime.state.press = { owner: runtime.deps.game, pointerId: event.pointerId, id: cube ? null : Number(source.dataset.stumpDrag), cube, source, x: event.clientX, y: event.clientY, armed: !touch, timer: 0 };
     if (touch) runtime.state.press.timer = runtime.deps.setTimeout(() => {
         if (!currentStumpPointer(runtime, runtime.state.press) || !source.isConnected) return clearPress(runtime);
@@ -70,6 +72,12 @@ export function beginDrag(runtime, event) {
     runtime.state.drag = { owner: runtime.state.press.owner, pointerId: runtime.state.press.pointerId, id: runtime.state.press.id, cube: runtime.state.press.cube, source: runtime.state.press.source, ghost: ghostFor(runtime, runtime.state.press.source), zone: null, point: null };
     clearPress(runtime);
     runtime.state.drag.source.classList.add('is-dragging');
+    const storage = runtime.deps.document.getElementById('stump-box-storage');
+    if (storage && !storage.hidden && storage.querySelector('.is-paged')) {
+        const panel = runtime.deps.document.createElement('div');
+        panel.className = 'stump-drag-comparison';
+        runtime.state.drag.panel = panel;
+    }
     runtime.deps.document.getElementById('tab-stump')?.classList.add('is-stump-dragging');
     (0, runtime.deps.hideInfoTooltip)();
     follow(runtime, event);
@@ -110,6 +118,15 @@ export function markZone(runtime, zone) {
     if (zone) zone.classList.add(zoneAccepts(runtime, zone) ? 'is-drop-ok' : 'is-drop-bad');
     if (!runtime.state.drag.cube && zone?.dataset.stumpDropCell !== undefined && zoneAccepts(runtime, zone)) runtime.deps.stumpBoxUi.previewCell(runtime.state.drag.id, Number(zone.dataset.stumpDropCell), false, true);
     else runtime.deps.stumpBoxUi.clearPlacementPreview(true);
+    showPlacementPanel(runtime, runtime.state.drag.panel);
+}
+
+function showPlacementPanel(runtime, panel) {
+    if (!panel) return;
+    const tip = runtime.deps.stumpBoxUi.placementTip();
+    if (!tip) return panel.remove();
+    panel.innerHTML = tip.html;
+    runtime.deps.document.getElementById('stump-box-storage').append(panel);
 }
 
 /** Over a board cell the placement preview rides with the pointer as a tooltip (2026-11-04 사용자: 끌어 바꿀 때도 탭 대신 툴팁). */
@@ -123,9 +140,9 @@ export function showDragTip(runtime, point) {
 export function flipStoragePage(runtime, point) {
     const hit = runtime.deps.document.elementFromPoint(point.clientX, point.clientY);
     const button = runtime.state.drag.cube || !hit || !hit.closest ? null : hit.closest('#tab-stump [data-stump-action="storage-page"]');
-    if (button === (runtime.state.pageHover && runtime.state.pageHover.button)) return;
+    if (button === (runtime.state.pageHover?.button ?? null)) return;
     (0, runtime.deps.clearTimeout)(runtime.state.pageHover && runtime.state.pageHover.timer);
-    runtime.state.pageHover = button ? { button, timer: (0, runtime.deps.setTimeout)(() => { if (currentStumpPointer(runtime, runtime.state.drag)) runtime.deps.stumpBoxUi.showStoragePage(Number(button.dataset.page)); runtime.state.pageHover = null; }, runtime.state.PAGE_HOVER_MS) } : null;
+    runtime.state.pageHover = button && !button.disabled ? { button, timer: (0, runtime.deps.setTimeout)(() => { if (currentStumpPointer(runtime, runtime.state.drag)) runtime.deps.stumpBoxUi.showStoragePage(Number(button.dataset.page)); runtime.state.pageHover = null; }, runtime.state.PAGE_HOVER_MS) } : null;
 }
 
 export function follow(runtime, point) {
@@ -134,7 +151,7 @@ export function follow(runtime, point) {
     runtime.state.drag.point = point;
     runtime.state.drag.ghost.style.transform = `translate3d(${Math.round(point.clientX / scale)}px,${Math.round(point.clientY / scale)}px,0)`;
     markZone(runtime, zoneAt(runtime, point.clientX, point.clientY));
-    showDragTip(runtime, point);
+    if (!runtime.state.drag.panel) showDragTip(runtime, point);
     flipStoragePage(runtime, point);
 }
 
@@ -152,6 +169,7 @@ export function endDrag(runtime) {
     runtime.state.pageHover = null;
     runtime.state.drag.zone?.classList.remove('is-drop-ok', 'is-drop-bad');
     runtime.state.drag.source.classList.remove('is-dragging');
+    runtime.state.drag.panel?.remove();
     runtime.state.drag.ghost.remove();
     runtime.deps.document.getElementById('tab-stump')?.classList.remove('is-stump-dragging');
     runtime.state.drag = null;
@@ -175,7 +193,7 @@ export function dropStumpItem(runtime, id, zone, event) {
     if (zone.dataset.stumpStorageSlot !== undefined) runtime.deps.stumpBoxUi.dropOnStorage(id, Number(zone.dataset.stumpStorageSlot));
     else if (zone.dataset.stumpDropStorage) runtime.deps.stumpBoxUi.dropOnStorage(id);
     else if (zone.dataset.stumpDropCube !== undefined) runtime.deps.stumpBoxUi.dropOnCube(id, Number(zone.dataset.stumpDropCube));
-    else if (event.pointerType === 'touch') runtime.deps.stumpBoxUi.previewCell(id, Number(zone.dataset.stumpDropCell), true);
+    else if (event.pointerType === 'touch' && !zone.closest('#tab-stump')?.querySelector('.stump-storage-head.is-paged')) runtime.deps.stumpBoxUi.previewCell(id, Number(zone.dataset.stumpDropCell), true);
     else runtime.deps.stumpBoxUi.dropOnCell(id, Number(zone.dataset.stumpDropCell));
 }
 

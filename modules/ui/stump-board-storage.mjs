@@ -69,15 +69,26 @@ export function storageToolsHtml(runtime, count, total) {
         + storageSelect(runtime, 'sort', (0, runtime.deps._t)('정렬'), runtime.state.storageSort, runtime.state.STORAGE_SORTS) + (bulk ? runtime.deps.stumpRipeningUi.bulkHtml(runtime.state.colorFilter) : '') + shown + '</div>';
 }
 
-/** Cells to lay out on the shown page: the whole capacity like the equipment bag (2026-10-16 사용자 "창크기에따라 아이템크기 변경시키지
-* 말고, 장비 인벤토리처럼 칸을 놓고 하나씩 들어가게"; css/stump-box.css: 10 columns), 100 a page (2026-10-25 사용자). A filter shows only
-* its items. */
+/** Page boundaries are only a view onto the same absolute storage slots. */
+export function storagePageSize(runtime) {
+    const { document, uiDisplay } = runtime.deps;
+    if (!document.body.classList.contains('mobile-story-navigation') || !uiDisplay.matches('(orientation: portrait)')) return 100;
+    if (uiDisplay.matches('(max-height: 640px)')) return 24;
+    return uiDisplay.matches('(max-height: 740px)') ? 32 : 40;
+}
 export function stumpStorageCells(runtime, count) {
     return storageShowsSlots(runtime) ? Math.max(count, runtime.deps.stumpBox.storageLimit(runtime.deps.game)) : count;
 }
 
 export function storagePagesHtml(runtime, pages) {
     if (pages <= 1) return '';
+    if (runtime.state.pageSize < 100) {
+        const current = runtime.state.storagePage;
+        const options = Array.from({ length: pages }, (_, i) =>
+            `<option value="${i}"${i === current ? ' selected' : ''}>${i + 1}/${pages}</option>`).join('');
+        const arrow = (page, label) => `<button type="button" data-stump-action="storage-page" data-page="${page}"${page < 0 || page >= pages ? ' disabled' : ''}>${label}</button>`;
+        return `<div class="stump-pages">${arrow(current - 1, '◀')}<select data-stump-select="page" aria-label="${runtime.deps._t('보관함')}">${options}</select>${arrow(current + 1, '▶')}</div>`;
+    }
     return '<div class="stump-pages" role="group" aria-label="보관함 쪽">' + Array.from({ length: pages }, (_, page) => `<button type="button"`
             + ` data-stump-action="storage-page" data-page="${page}" aria-pressed="${page === runtime.state.storagePage}">${page + 1}</button>`).join('') + '</div>';
 }
@@ -117,10 +128,10 @@ export function storageFiltersHtml(runtime, all) {
 
 /** 보이는 쪽의 칸들. 직접 배치는 칸 번호대로, 그 밖에는 차례대로 채운다. */
 export function storageCellsHtml(runtime, all, items, cells, layout) {
-    const from = runtime.state.storagePage * runtime.state.STORAGE_PAGE_CELLS;
-    if (layout) return storageSlotCells(runtime, layout, from, Math.min(cells, from + runtime.state.STORAGE_PAGE_CELLS));
-    const shown = items.slice(from, from + runtime.state.STORAGE_PAGE_CELLS);
-    const slots = '<span class="stump-slot" aria-hidden="true"></span>'.repeat(Math.max(0, Math.min(runtime.state.STORAGE_PAGE_CELLS, cells - from) - shown.length));
+    const from = runtime.state.storagePage * runtime.state.pageSize;
+    if (layout) return storageSlotCells(runtime, layout, from, Math.min(cells, from + runtime.state.pageSize));
+    const shown = items.slice(from, from + runtime.state.pageSize);
+    const slots = '<span class="stump-slot" aria-hidden="true"></span>'.repeat(Math.max(0, Math.min(runtime.state.pageSize, cells - from) - shown.length));
     return `${shown.map(item => stumpStorageCard(runtime, item)).join('') || `<p class="stump-hint">${(0, runtime.deps._t)('이 분류는 비어 있습니다.')}</p>`}${slots}`;
 }
 
@@ -128,11 +139,22 @@ export function stumpStorageHtml(runtime) {
     runtime.deps.stumpBox.settleStorageSlots(runtime.deps.game);
     const all = runtime.deps.stumpBox.storage(runtime.deps.game), items = all.filter(runtime.handlers.stumpFilterMatch).filter(runtime.handlers.stumpStateMatch).sort(runtime.handlers.compareStorageItems);
     const layout = storageShowsSlots(runtime) ? storageLayout(runtime, items) : null;
-    const cells = layout ? layout.length : stumpStorageCells(runtime, items.length), pages = Math.max(1, Math.ceil(cells / runtime.state.STORAGE_PAGE_CELLS));
+    const cells = layout ? layout.length : stumpStorageCells(runtime, items.length), pages = Math.max(1, Math.ceil(cells / runtime.state.pageSize));
     runtime.state.storagePage = Math.min(runtime.state.storagePage, pages - 1);
-    return `<div class="stump-storage-head"><h3>${(0, runtime.deps._t)('보관함 {length}/{storageLimit}', { length: all.length, storageLimit: runtime.deps.stumpBox.storageLimit(runtime.deps.game) })}</h3><div class="stump-filters">${storageFiltersHtml(runtime, all)}</div>${storagePagesHtml(runtime, pages)}</div>`
-        + (all.length || !storageShowsSlots(runtime) ? storageToolsHtml(runtime, items.length, all.length) : '')
-        + `<div class="stump-storage-grid${showQuality(runtime) ? ' has-quality' : ''}" data-stump-action="storage" data-stump-drop-storage="1">${storageCellsHtml(runtime, all, items, cells, layout)}</div>`;
+    const title = `<h3>${runtime.deps._t('보관함 {length}/{storageLimit}', { length: all.length, storageLimit: runtime.deps.stumpBox.storageLimit(runtime.deps.game) })}</h3>`;
+    const filters = `<div class="stump-filters">${storageFiltersHtml(runtime, all)}</div>`;
+    const tools = all.length || !storageShowsSlots(runtime) ? storageToolsHtml(runtime, items.length, all.length) : '';
+    const head = storageHeader(runtime, { title, filters, tools, pages });
+    return head + `<div class="stump-storage-grid${showQuality(runtime) ? ' has-quality' : ''}" data-stump-action="storage" data-stump-drop-storage="1">${storageCellsHtml(runtime, all, items, cells, layout)}</div>`;
+}
+
+function storageHeader(runtime, { title, filters, tools, pages }) {
+    const links = storagePagesHtml(runtime, pages);
+    if (runtime.state.pageSize === 100) return `<div class="stump-storage-head">${title}${filters}${links}</div>${tools}`;
+    const label = runtime.deps._t('필터');
+    const menu = tools ? `<details class="stump-sort-menu"><summary class="${storageShowsSlots(runtime) ? '' : 'is-on'}">${label} ▾</summary>
+        <div>${filters}${tools}</div></details>` : '';
+    return `<div class="stump-storage-head is-paged">${title}${menu}${links}</div>`;
 }
 
 export function storageShowsSlots(runtime) { return runtime.state.colorFilter === 'all' && runtime.state.stateFilter === 'all' && runtime.state.kindFilter === 'all'; }

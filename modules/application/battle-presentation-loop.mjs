@@ -9,13 +9,13 @@ export class BattlePresentationLoop {
     }
 
     throttle(frameNow) {
+        // A 50 ms preview cadence must not be rounded up to two 33 ms exploration frames.
+        if (this.preview.handlesFrame(frameNow)) return;
         const exploration = !!this.deps.explorationState.current(this.deps.game);
         const interval = exploration ? this.deps.display.explorationFrameMs : this.deps.display.battleFrameMs;
         const elapsed = frameNow - this.lastDrawAt;
         if (elapsed + .5 < interval) return;
         this.lastDrawAt = exploration ? this.lastDrawAt + Math.max(1, Math.floor((elapsed + .5) / interval)) * interval : frameNow;
-        this.preview.updateVisibility();
-        // PiP renders and copies on its adaptive timer; avoid copying again on the main RAF.
         const began = this.deps.now();
         if (this.deps.renderBattlefield(false, interval)) this.deps.frameStats.noteBattleDraw(began, this.deps.now(), interval);
     }

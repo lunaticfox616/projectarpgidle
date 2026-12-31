@@ -49,7 +49,7 @@ export function isSelectedSubtab(runtime, subtabId) {
     return !!(panel && button && panel.classList.contains('active') && button.classList.contains('active'));
 }
 
-export function switchItemSubtab(runtime, subtabId) {
+export function switchItemSubtab(runtime, subtabId, { opening = false } = {}) {
     const { deps } = runtime, owner = deps.game;
     if (subtabId === 'item-tab-fossil') subtabId = 'item-tab-craft';
     if (redirectTradeTab(runtime, subtabId)) return;
@@ -58,10 +58,16 @@ export function switchItemSubtab(runtime, subtabId) {
     acknowledgeEquipmentTab(owner, subtabId);
     if (subtabId === owner.itemSubtab && isSelectedSubtab(runtime, subtabId)) return;
     selectSubtab(owner, 'itemSubtab', subtabId);
-    if (subtabId === 'item-tab-equip' && deps.equipmentTriage) deps.equipmentTriage.onOpen();
+    renderItemSelection(runtime, subtabId, opening);
+}
+
+function renderItemSelection(runtime, subtabId, opening) {
+    const { deps } = runtime;
+    // Opening the parent tab runs triage and paints the complete tab once.
+    if (!opening && subtabId === 'item-tab-equip' && deps.equipmentTriage) deps.equipmentTriage.onOpen();
     showItemSubtabPanel(runtime, subtabId);
     deps.systemTutorialUi.visit(subtabId);
-    deps.updateStaticUI();
+    if (!opening) deps.updateStaticUI();
 }
 
 function redirectTradeTab(runtime, subtabId) {

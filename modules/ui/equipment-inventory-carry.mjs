@@ -99,10 +99,30 @@ export function updateEquipmentDropTarget(runtime, event) {
     runtime.deps.document.querySelectorAll('#ui-equip-list .equipment-slot.is-equip-drop-valid,#ui-equip-list .equipment-slot.is-equip-drop-invalid').forEach(slot => {
         if (slot !== target?.element) slot.classList.remove('is-equip-drop-valid', 'is-equip-drop-invalid');
     });
+    updateDragComparison(runtime, target);
     if (!target) return null;
     target.element.classList.toggle('is-equip-drop-valid', target.valid);
     target.element.classList.toggle('is-equip-drop-invalid', !target.valid);
     return target;
+}
+
+// Keep the target visible. Only rebuild the comparison on entry to a different slot.
+function updateDragComparison(runtime, target) {
+    const carry = runtime.state.carryState;
+    if (!carry?.mobileBag) return;
+    const slot = target?.valid ? target.slot : null;
+    if (slot === carry.previewSlot) return;
+    carry.previewSlot = slot;
+    carry.comparison?.remove();
+    if (!slot) return;
+    const box = runtime.deps.document.createElement('div');
+    box.className = 'eqw-drag-comparison';
+    const name = runtime.deps.document.createElement('strong');
+    name.textContent = carry.entry.item.name || carry.entry.item.baseName;
+    box.append(name);
+    carry.grid.closest('.eqw-bag-card').append(box);
+    runtime.deps.equipmentWindowUi.previewDrop(box, carry.entry.item, slot);
+    carry.comparison = box;
 }
 
 function equipmentDropTargetAt(runtime, event) {
@@ -274,6 +294,8 @@ export function createInitializeCarry(runtime) {
         grid.appendChild(preview);
         runtime.state.carryState = {
             mode: options.mode,
+            mobileBag: !!itemElement.closest('body.mobile-story-navigation #item-tab-equip'),
+            previewSlot: null, comparison: null,
             sourceSlot: options.sourceSlot || null,
             itemKey: entry.key,
             entry,
@@ -328,6 +350,7 @@ export function endCarry(runtime) {
     if (runtime.state.carryFrame) (0, runtime.deps.cancelAnimationFrame)(runtime.state.carryFrame);
     runtime.state.carryFrame = 0;
     runtime.state.pendingPointer = null;
+    runtime.state.carryState.comparison?.remove();
     runtime.state.carryState.source.classList.remove('is-carried');
     runtime.state.carryState.grid.classList.remove('is-drag-active');
     clearInteractionArtifacts(runtime);

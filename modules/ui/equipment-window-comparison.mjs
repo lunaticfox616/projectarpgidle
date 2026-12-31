@@ -1,3 +1,4 @@
+import { comparisonKeys, DELTA_TINT, swapWarning } from './equipment-comparison-summary.mjs';
 import { pretty, slotName } from './equipment-window-actions.mjs';
 
 /** Stats with `item` in `slot`, by the comparison tooltip's own swap (js/ui.js buildSlotPanel). @returns [before, after]
@@ -23,8 +24,10 @@ export function deltaText(runtime, key, a, d) {
 
 export function deltaRow(runtime, key, a, b, rest) {
     const meta = runtime.deps.COMPARE_STAT_META[key], d = b - a;
-    return `<div class="eqw-dl ${d > 0 ? 'up' : 'down'}${rest ? ' is-rest' : ''}">${deltaLabel(runtime, key)}<b>${pretty(runtime, meta.format(a))}</b><i>→</i>`
-        + `<b>${pretty(runtime, meta.format(b))}</b><em>${deltaText(runtime, key, a, d)}</em></div>`;
+    const from = pretty(runtime, meta.format(a)), to = pretty(runtime, meta.format(b)), change = deltaText(runtime, key, a, d);
+    const wide = Math.max(from.length, to.length, change.length) > 8;
+    return `<div class="eqw-dl ${d > 0 ? 'up' : 'down'}${rest ? ' is-rest' : ''}${wide ? ' is-long' : ''}">${deltaLabel(runtime, key)}<b>${from}</b><i>→</i>`
+        + `<b>${to}</b><em>${change}</em></div>`;
 }
 
 /** One stat across the sides of a two-slot item: the value now, then each side's value after the swap with its change, - where that
@@ -39,21 +42,36 @@ export function multiDeltaRow(runtime, key, now, sides, rest) {
     return `<tr role="row"${rest ? ' class="is-rest"' : ''}><th scope="row" role="rowheader">${deltaLabel(runtime, key)}</th><td role="cell"><b>${pretty(runtime, meta.format(a))}</b></td>${cells}</tr>`;
 }
 
+function previewSide(runtime, item, slot, now) {
+    const check = runtime.deps.combatEquipmentStats.inspect(item, slot);
+    if (!check.ok) return { slot, after: now, blocked: true, warning: runtime.deps.escapeHTML(check.reason) };
+    const [, after] = swapStats(runtime, item, slot, now);
+    return { slot, after, blocked: false, warning: swapWarning(runtime, now, after, slot) };
+}
+
+function warningHtml(side) {
+    return side.warning ? `<div class="eqw-conflict">${side.warning}</div>` : '';
+}
+
 /** A side's ward and unique effect changes, under the side's name. */
-export function sideNotes(runtime, item, slot) {
-    const notes = wardRows(runtime, item, slot) + uniqueRows(runtime, item, runtime.deps.game.equipment[slot]);
+export function sideNotes(runtime, item, side) {
+    const { slot } = side;
+    const notes = warningHtml(side) + (side.blocked ? '' : wardRows(runtime, item, slot) + uniqueRows(runtime, item, runtime.deps.game.equipment[slot]));
     return notes ? `<div class="eqw-dl-side-name">${(0, runtime.deps.escapeHTML)(slotName(runtime, slot))}</div>${notes}` : '';
 }
 
 /** The card of a two-slot item: a head row (지금, then each side's name) and a row per stat any side changes. */
 export function multiDeltaHtml(runtime, item, slots, now) {
-    const sides = slots.map(slot => ({ slot, after: swapStats(runtime, item, slot, now)[1] }));
-    const keys = Object.keys(runtime.deps.COMPARE_STAT_META).filter(key => sides.some(side => Math.abs((Number(side.after[key]) || 0) - (Number(now[key]) || 0)) >= 0.001));
-    const rest = keys.filter(key => !runtime.state.DELTA_TINT[key]), fold = rest.length < keys.length ? rest : [];
+    // Keep both worn items in the option table, but only forecast swaps the player can make.
+    // When none fit, show each slot's reason for refusing the item.
+    const candidates = slots.map(slot => previewSide(runtime, item, slot, now));
+    const eligible = candidates.filter(side => !side.blocked);
+    const sides = eligible.length ? eligible : candidates;
+    const { keys, fold } = comparisonKeys(runtime.deps.COMPARE_STAT_META, now, sides.map(side => side.after));
     const head = `<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" aria-label="${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)('능력치'))}"></th><th scope="col" role="columnheader">${(0, runtime.deps._t)('지금')}</th>${sides.map(side => `<th scope="col" role="columnheader">${(0, runtime.deps.escapeHTML)(slotName(runtime, side.slot))}</th>`).join('')}</tr></thead>`;
     const rows = keys.map(key => multiDeltaRow(runtime, key, now, sides, fold.includes(key))).join('');
-    const table = rows ? `<table class="eqw-dl-multi" role="table">${head}<tbody role="rowgroup">${rows}</tbody></table>` + restButton(runtime, fold.length) : '';
-    return (table + sides.map(side => sideNotes(runtime, item, side.slot)).join('')) || '<p class="eqw-none">능력치 변화 없음</p>';
+    const table = rows ? `<table class="eqw-dl-multi" role="table">${head}<tbody role="rowgroup">${rows}</tbody></table>` : '';
+    return comparisonBody(runtime, fold.length, sides.map(side => sideNotes(runtime, item, side)).join('') + table);
 }
 
 /** The card's body for its slots (data-eqw-slot, commas between the sides of a two-slot item). */
@@ -72,28 +90,32 @@ export function uniqueRows(runtime, item, worn) {
 export function wardRows(runtime, item, slot) {
     const change = runtime.deps.colonyWards.slotChange(item, slot);
     if (!change) return '';
+    const { colonyWards, game } = runtime.deps;
+    if (change.from === colonyWards.beltRoll(game.equipment[slot]) && change.to === colonyWards.beltRoll(item)) return '';
     return `<div class="eqw-dl-note ${change.to > change.from ? 'is-gain' : 'is-loss'}">${(0, runtime.deps._t)('액막이 칸 {from} → {to}', { from: change.from, to: change.to })}</div>`;
 }
 
-/** 휴대폰의 바꾸면 표는 요약에 있는 능력치(DPS, 생명력, 보호막, 방어, 저항)만 먼저 보인다. 표가 열다섯 줄까지 길어져 그 아래 고른 장비의
-* 옵션이 밀렸다(2026-10-11). 나머지 줄은 이 단추로 편다(css/equipment-window.css .eqw-dl-more, PC에서는 단추 없이 다 보인다). */
-export function restButton(runtime, count) {
-    return count ? `<button type="button" class="eqw-dl-more" data-rest="${count}" onclick="equipmentWindowUi.toggleDeltas(this)">${(0, runtime.deps._t)('나머지 변화 {count}줄 보기', { count })}</button>` : '';
+/** Keep the toggle above the rows so expanding doesn't scroll the summary off the screen. */
+function comparisonBody(runtime, count, content) {
+    if (!content) return `<p class="eqw-none">${runtime.deps._t('교체 시 변화 없음')}</p>`;
+    const toggle = count ? `<button type="button" class="eqw-dl-more" aria-expanded="false" data-rest="${count}" onclick="equipmentWindowUi.toggleDeltas(this)">${runtime.deps._t('더 보기 ({count})', { count })}</button>` : '';
+    return `<div class="eqw-dl-head">${runtime.deps._t('바꾸면')}${toggle}</div>${content}`;
 }
 
 export function toggleDeltas(runtime, button) {
     const open = button.closest('.eqw-dl-body').classList.toggle('is-open');
-    button.textContent = open ? (0, runtime.deps._t)('접기') : (0, runtime.deps._t)('나머지 변화 {rest}줄 보기', { rest: button.dataset.rest });
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? (0, runtime.deps._t)('접기') : runtime.deps._t('더 보기 ({count})', { count: button.dataset.rest });
     runtime.deps.equipmentInventoryInteraction.positionInspector();
 }
 
 export function deltaHtml(runtime, item, slot, now) {
-    const [before, after] = swapStats(runtime, item, slot, now);
-    const keys = Object.keys(runtime.deps.COMPARE_STAT_META).filter(key => Math.abs((Number(after[key]) || 0) - (Number(before[key]) || 0)) >= 0.001);
-    const rest = keys.filter(key => !runtime.state.DELTA_TINT[key]);
-    const fold = rest.length < keys.length ? rest : []; // 요약 능력치가 하나도 안 바뀌면 접지 않는다
+    const side = previewSide(runtime, item, slot, now);
+    if (side.blocked) return warningHtml(side);
+    const before = now, { after } = side;
+    const { keys, fold } = comparisonKeys(runtime.deps.COMPARE_STAT_META, before, [after]);
     const rows = keys.map(key => deltaRow(runtime, key, Number(before[key]) || 0, Number(after[key]) || 0, fold.includes(key))).join('');
-    return (rows + restButton(runtime, fold.length) + wardRows(runtime, item, slot) + uniqueRows(runtime, item, runtime.deps.game.equipment[slot])) || '<p class="eqw-none">능력치 변화 없음</p>';
+    return comparisonBody(runtime, fold.length, warningHtml(side) + rows + wardRows(runtime, item, slot) + uniqueRows(runtime, item, runtime.deps.game.equipment[slot]));
 }
 
 /** A short key for the long gear signature (FNV-1a). */
@@ -121,12 +143,20 @@ export function fillDeltas(runtime, root, item, signature) {
     const fill = table => {
         if (!table.isConnected) return;
         const key = `${sig}|${runtime.deps.i18n.locale}|${table.dataset.eqwSlot}`;
-        if (!runtime.state.deltaCache.has(key)) runtime.state.deltaCache.set(key, slotsDeltaHtml(runtime, item, table.dataset.eqwSlot, now || (now = (0, runtime.deps.getUiPlayerStats)({}, false))));
+        let html = signature ? runtime.state.deltaCache.get(key) : undefined;
+        if (html === undefined) {
+            now ||= (0, runtime.deps.getUiPlayerStats)({}, false);
+            html = slotsDeltaHtml(runtime, item, table.dataset.eqwSlot, now);
+            if (signature) runtime.state.deltaCache.set(key, html);
+        }
         const body = table.querySelector('.eqw-dl-body');
         const focused = body.contains(runtime.deps.document.activeElement);
-        body.innerHTML = runtime.state.deltaCache.get(key);
+        body.innerHTML = html;
         const more = body.querySelector('.eqw-dl-more');
-        if (more && body.classList.contains('is-open')) more.textContent = (0, runtime.deps._t)('접기');
+        if (more && body.classList.contains('is-open')) {
+            more.setAttribute('aria-expanded', 'true');
+            more.textContent = (0, runtime.deps._t)('접기');
+        }
         if (focused) more?.focus({ preventScroll: true });
     };
     const run = () => {
@@ -153,6 +183,6 @@ export function cancelDeltaJob(runtime, job) {
 }
 
 export function deltaLabel(runtime, key) {
-    const tint = runtime.state.COLOR[runtime.state.DELTA_TINT[key]];
+    const tint = runtime.state.COLOR[DELTA_TINT[key]];
     return `<span${tint ? ` style="color:${tint}"` : ''}>${(0, runtime.deps._t)(runtime.deps.COMPARE_STAT_META[key].label)}</span>`;
 }

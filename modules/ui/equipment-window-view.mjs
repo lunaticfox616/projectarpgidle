@@ -1,4 +1,4 @@
-import { salvageKind, slotName, render, renderBag, newDotHtml, tierHtml, baseStepHtml, inspectorDock, inspectorHtml, emptyHtml, wornSlots, compareNode, showPane, openSalvage, openItemFilter, toggleTools, salvageSummaryHtml, closeMenus, keepOnePanel, fitBagTools, closePanelOnEscape, runRailToolOnDoubleClick } from './equipment-window-actions.mjs';
+import { deltaTablesHtml, salvageKind, slotName, render, renderBag, newDotHtml, tierHtml, baseStepHtml, inspectorDock, inspectorHtml, emptyHtml, wornSlots, compareNode, showPane, openSalvage, openItemFilter, toggleTools, salvageSummaryHtml, closeMenus, keepOnePanel, fitBagTools, closePanelOnEscape, runRailToolOnDoubleClick } from './equipment-window-actions.mjs';
 import { fillDeltas, toggleDeltas, cancelDeltaJob } from './equipment-window-comparison.mjs';
 import { listenView, releaseViewEvents } from './view-events.mjs';
 import { fillEmptySlots, renderLoadoutSummary, updateFullWarnings } from './equipment-window-actions.mjs';
@@ -11,6 +11,10 @@ export function createEquipmentWindowView(deps) {
     initialize(runtime);
 
     runtime.api = Object.freeze({ render: runtime.handlers.render, renderBag: runtime.handlers.renderBag, newDotHtml: runtime.handlers.newDotHtml, tierHtml: runtime.handlers.tierHtml, baseStepHtml: runtime.handlers.baseStepHtml, inspectorDock: runtime.handlers.inspectorDock, inspectorHtml: runtime.handlers.inspectorHtml, emptyHtml: runtime.handlers.emptyHtml, fillDeltas: runtime.handlers.fillDeltas, wornSlots: runtime.handlers.wornSlots, compareNode: runtime.handlers.compareNode, showPane: runtime.handlers.showPane, toggleDeltas: runtime.handlers.toggleDeltas,
+        previewDrop: (root, item, slot) => {
+            root.insertAdjacentHTML('beforeend', deltaTablesHtml(runtime, [slot]));
+            fillDeltas(runtime, root, item, null);
+        },
         openSalvage: runtime.handlers.openSalvage, openItemFilter: runtime.handlers.openItemFilter, toggleTools: runtime.handlers.toggleTools, salvageSummaryHtml: runtime.handlers.salvageSummaryHtml,
         fillEmptySlots: runtime.handlers.fillEmptySlots,
         renderLoadoutSummary: runtime.handlers.renderLoadoutSummary, updateFullWarnings: runtime.handlers.updateFullWarnings,
@@ -29,8 +33,6 @@ function initialize(runtime) {
     runtime.state.COLOR = Object.freeze({ dps: '#ffcf6e', life: '#ff6b6b', es: '#7fd3ff', fire: '#ff8a50', cold: '#6cb8ff', light: '#ffd54f', chaos: '#c39bff',
         armor: '#d2b98c', evasion: '#8fe08f', phys: '#d6cdb8' });
     runtime.state.EHP = Object.freeze([['물리', 'phys'], ['화염', 'fire'], ['냉기', 'cold'], ['번개', 'light'], ['카오스', 'chaos']]);
-    runtime.state.DELTA_TINT = Object.freeze({ dps: 'dps', summonDps: 'dps', maxHp: 'life', energyShield: 'es', resF: 'fire', resC: 'cold', resL: 'light',
-        resChaos: 'chaos', armor: 'armor', evasion: 'evasion' });
     runtime.state.RAIL_DOUBLE_CLICK = Object.freeze({
         'eqw-arrange-menu': () => runtime.deps.equipmentInventoryInteraction.autoArrange(),
         'eqw-salvage-menu': () => (0, runtime.deps.bulkSalvageAllInventory)(),

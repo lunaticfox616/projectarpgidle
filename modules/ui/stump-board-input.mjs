@@ -6,6 +6,7 @@ import { renderStumpBoxTab } from './stump-board-render.mjs';
 
 /** A press outside the box (another window, the battle) drops the pick and its panel, as the equipment window does. */
 export function onStumpOutsidePress(runtime, event) {
+    if (!event.target.closest?.('.stump-sort-menu')) runtime.deps.document.querySelector('.stump-sort-menu[open]')?.removeAttribute('open');
     if (runtime.state.selectedId === null && runtime.state.selectedCell === null) return;
     if (runtime.deps.document.querySelector('dialog:modal') || event.target.closest?.('#tab-stump, body > .selection-overlay, #info-tooltip')) return;
     selectStumpItem(runtime, null);
@@ -61,7 +62,8 @@ export function onStumpTabClick(runtime, event) {
 export function onStumpSelectionChange(runtime, event) {
     if (!runtime.active || syncStumpBoardOwner(runtime)) return;
     const key = event.target.dataset.stumpSelect, value = event.target.value;
-    if (key === 'comparison') runtime.state.comparedId = Number(value);
+    if (key === 'page') runtime.state.storagePage = Math.max(0, event.target.selectedIndex);
+    else if (key === 'comparison') runtime.state.comparedId = Number(value);
     else {
         const fields = { state: ['stateFilter', 'STORAGE_STATES'], kind: ['kindFilter', 'STORAGE_KINDS'], sort: ['storageSort', 'STORAGE_SORTS'] };
         if (!Object.hasOwn(fields, key)) return;

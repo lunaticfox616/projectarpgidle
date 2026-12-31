@@ -12,6 +12,19 @@ function markBlocked(cells, blocked, width, height) {
     }
 }
 
+// The common 1x1 walker needs no footprint scan. Both sides of a diagonal
+// are within bounds when its start and destination are in bounds.
+function singleCellMove(cells, walk, width, inside) {
+    const wall = i => (cells[i] & BLOCKED) || (walk && !walk[i]);
+    return (gx, gy, d) => {
+        const x = gx + d.dx, y = gy + d.dy, at = y * width + x;
+        if (!inside(x, y) || cells[at] || (walk && !walk[at])) return false;
+        if (d.dx && d.dy && (wall(gy * width + x) || wall(y * width + gx))) return false;
+        cells[at] = VISITED;
+        return true;
+    };
+}
+
 export function cellCreateGridStepSearch(env, unit, tx, ty, blocked) {
     const footprint = cellGetGridUnitFootprint(env, unit), cols = footprint.columns, rows = footprint.rows;
     const terrain = cellGetGridPlacementTerrain(env), map = terrain.map, width = map.columns, height = map.rows;
@@ -37,7 +50,7 @@ export function cellCreateGridStepSearch(env, unit, tx, ty, blocked) {
         stopDistance: cols===1 && rows===1 && (cells[ty*width+tx] & BLOCKED) ? 1 : 0,
         man: (gx, gy) => Math.abs(gx + (cols - 1) / 2 - tx) + Math.abs(gy + (rows - 1) / 2 - ty),
         // Discard visited destinations before testing the two sides of a diagonal.
-        move(gx, gy, d) {
+        move: cols === 1 && rows === 1 ? singleCellMove(cells, walk, width, inside) : (gx, gy, d) => {
             const x = gx + d.dx, y = gy + d.dy, at = y * width + x;
             if (!inside(x, y) || cells[at] || !free(x, y)) return false;
             if (d.dx && d.dy && (!side(x, gy) || !side(gx, y))) return false;
@@ -56,6 +69,7 @@ export function cellSortedGridSteps(unit, search, diagonal) {
 export function cellGridStepToward(env, unit, {tx, ty, blocked, diagonal}) {
     if (!cellHasGridCell(env, unit)) return false;
     const search = cellCreateGridStepSearch(env, unit, tx, ty, blocked);
+    if (search.man(unit.gx, unit.gy) <= search.stopDistance) return false;
     const directions = cellSortedGridSteps(unit, search, diagonal);
     return walkSearch(unit,search,directions);
 }

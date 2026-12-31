@@ -39,6 +39,7 @@ export function createPresentItemTooltip(runtime) {
         tt.dataset.rarity = item.rarity || 'normal';
         tt.classList.toggle('item-compare-tooltip', false);
         tt.classList.toggle('dual-compare-tooltip', false);
+        tt.classList.toggle('is-comparison-expanded', !!event.shiftKey);
         invalidateTooltipSize(runtime, tt);
         tt.style.display = 'block';
         positionTooltipElement(runtime, tt, event.clientX, event.clientY);

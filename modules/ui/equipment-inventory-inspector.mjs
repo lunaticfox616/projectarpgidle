@@ -41,7 +41,10 @@ export function positionInspector(runtime) {
     const anchor = runtime.deps.document.querySelector(selector);
     if (!anchor?.getClientRects().length) { focus(runtime, null); return; }
     anchor.classList.toggle('is-menu-selected', !!runtime.state.focusedEquipmentSlot);
-    if (placeDocked(runtime, inspector)) return;
+    if (placeDocked(runtime, inspector)) {
+        anchorPeek(runtime, inspector, anchor);
+        return;
+    }
     const rect = anchor.getBoundingClientRect();
     if (!inspector.matches(':popover-open')) inspector.showPopover();
     const bottom = fitInspector(runtime, inspector, rect);
@@ -70,6 +73,21 @@ export function matchSheetOrder(runtime, inspector, sheet) {
     if (sheet && actions.parentElement !== inspector) inspector.append(actions);
     if (!sheet && actions.nextElementSibling !== details) details.before(actions);
     groupSheetActions(runtime, actions, sheet);
+}
+
+function anchorPeek(runtime, inspector, anchor) {
+    if (inspector.dataset.eqwMode !== 'peek') return;
+    const { uiDisplay, innerWidth, innerHeight, document } = runtime.deps;
+    const rect = anchor.getBoundingClientRect();
+    const size = inspector.getBoundingClientRect();
+    const bar = document.getElementById('tab-header-bottom')?.getBoundingClientRect();
+    const bottom = bar?.height ? Math.min(innerHeight, bar.top) : innerHeight;
+    const top = rect.top >= size.height + 12 || rect.top > bottom - rect.bottom;
+    const x = (rect.left + rect.right - size.width) / 2;
+    const y = top ? rect.top - size.height - 6 : rect.bottom + 6;
+    const clamp = (value, limit) => Math.round(Math.max(6, Math.min(value, limit - 6))) / uiDisplay.factor + 'px';
+    inspector.style.left = clamp(x, innerWidth - size.width);
+    inspector.style.top = clamp(y, bottom - size.height);
 }
 
 export function groupSheetActions(runtime, actions, sheet) {
