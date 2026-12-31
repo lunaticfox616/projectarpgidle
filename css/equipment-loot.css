@@ -10,6 +10,25 @@
 .loot-filter-fields input, .loot-filter-fields select, .loot-target-rule input, .loot-target-rule select { width: 100%; box-sizing: border-box; min-height: 38px; padding: 6px; color: #eee6d6; background: #171919; border: 1px solid #655639; border-radius: 5px; }
 .loot-target-rule { display: grid; grid-template-columns: minmax(0, 2fr) 1fr 1fr auto; align-items: end; gap: 8px; margin-bottom: 10px; }
 .loot-target-rule button { min-height: 38px; }
+.loot-colors { padding: 5px 0; }
+.loot-colors summary small { margin-inline-start: 6px; color: var(--color-text-secondary); }
+.loot-colors .loot-filter-fields { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.loot-colors [data-ink-conditions] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.loot-colors [data-ink-conditions][hidden] { display: none; }
+.loot-ink-picker, .loot-ink-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-block: 6px; }
+.loot-ink-row { border-top: 1px solid #544735; }
+.loot-ink-row > div { flex: 1 1 150px; overflow-wrap: anywhere; }
+.loot-ink-sample { display: inline-block; padding: 4px 8px; margin-inline-end: 4px; border: 1px solid #796346; max-width: 100%; overflow-wrap: anywhere; }
+.loot-ink-picker input { width: 48px; height: 36px; background: #171919; border: 1px solid #655639; cursor: pointer; }
+.loot-ink-body button { min-height: 36px; padding: 4px 10px; }
+.loot-ink-picker .loot-ink-sample { flex: 1; min-width: 68px; text-align: center; }
+.loot-ink-body [role="status"]:empty { display: none; }
+.loot-ink-body [data-ink-action="save"] { color: #ffe7a3; border-color: #cc9d40; }
+.loot-ink-body .is-error { color: #ff9784; }
+@media (min-width: 380px) and (max-width: 600px) {
+    .loot-colors .loot-target-rule { grid-template-columns: minmax(0, 1fr) 66px 66px auto; gap: 6px; }
+    .loot-colors .loot-target-rule label:first-child { grid-column: auto; }
+}
 .loot-filter-grades, .loot-filter-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
 /* 켜짐은 초록, 꺼짐은 흐린 글, 중복 경고는 경고색(전에는 꺼짐과 경고도 초록이라 켜진 것처럼 읽혔다). */
 #loot-target-preview { color: #9edac3; font-size: .85rem; }

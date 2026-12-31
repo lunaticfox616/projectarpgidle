@@ -1,4 +1,4 @@
-import { groundLootKind, equipmentPickupOptions } from './exploration-ground-loot.mjs';
+import { groundLootKind, equipmentPickupOptions, orderedFloorRows } from './exploration-ground-loot.mjs';
 
 /** Deliver already rolled rewards. No DOM, logging, FX or event dispatch; callers consume notices in order.
  * The inventory/currency ports still belong to their existing owners. A caller must use the same active state as those ports.
@@ -102,49 +102,67 @@ class LootDelivery {
         return this.deps.floor.dropThread(state, enemy, id, home) ? null : id;
     }
     /** Resume only after presenting each notice: listeners may update state before the next reward. */
-    *collect(state, rows) {
+    *collect(state, rows, preferred = null) {
         const currencies = rows.filter(row => groundLootKind(row) === 'currency');
         currencies.forEach(row => this.deps.commitCurrencyGain(row.currency, row.count));
-        // Match forEach's captured length: notices may append rows, but cannot add a second acquisition in this pass.
-        const length = rows.length;
-        for (let index = 0; index < length; index++) if (index in rows) yield* this.receiveRow(state, rows[index]);
-        const { kept, fresh } = this.collectEquipment(state, rows);
-        if (kept.length || currencies.length) yield { event: 'floor-loot-collected', detail: {
-            items: kept, fresh,
-            currencies: currencies.map(row => ({ key: row.currency, count: row.count })) } };
-        return kept.length + currencies.length;
+        const result = { items: [], fresh: [], targets: new Map(), collected: [...currencies], salvaged: [],
+            currencies: currencies.map(row => ({ key: row.currency, count: row.count })) };
+        const batch = orderedFloorRows(rows, this.deps.policy, state, preferred);
+        // Capture length before dispatch. A listener may append rows during pickup.
+        const length = batch.length;
+        for (let index = 0; index < length; index++) {
+            const row = batch[index];
+            if (!row || groundLootKind(row) === 'currency') continue;
+            const accepted = groundLootKind(row) === 'equipment'
+                ? this.collectEquipment(state, row, result) : yield* this.receiveRow(state, row, result);
+            if (accepted) result.collected.push(row);
+        }
+        if (result.collected.length || result.salvaged.length) yield { event: 'floor-loot-collected', detail: result };
+        return result.items.length + currencies.length;
     }
 
-    collectEquipment(state, rows) {
-        const kept = [], fresh = [];
-        rows.forEach(row => {
-            if (groundLootKind(row) !== 'equipment') return;
-            const { item } = row;
-            const key = this.deps.getUniqueCodexKeyByItem(item);
-            // Pickup registers the codex synchronously. The next copy sees the result of this attempt.
-            const undiscovered = key && !state.uniqueCodex?.[key];
-            if (!this.deps.addItemToInventory(item, equipmentPickupOptions(row))) return;
-            kept.push(item);
-            if (undiscovered && state.uniqueCodex?.[key]) fresh.push(item.id);
-        });
-        return { kept, fresh };
+    collectEquipment(state, row, result) {
+        const { item } = row;
+        const key = this.deps.getUniqueCodexKeyByItem(item);
+        // Pickup registers the codex synchronously. The next copy sees the result of this attempt.
+        const undiscovered = key && !state.uniqueCodex?.[key];
+        // Registering a hunted unique removes the target. Capture its mark before committing.
+        const target = item.rarity === 'unique' && this.deps.policy.targetTone(item, state);
+        const outcome = { salvaged: false };
+        if (!this.deps.addItemToInventory(item, equipmentPickupOptions(row), outcome)) {
+            if (outcome.salvaged) result.salvaged.push(row);
+            return false;
+        }
+        if (target) result.targets.set(item.id, target);
+        result.items.push(item);
+        if (undiscovered && state.uniqueCodex?.[key]) result.fresh.push(item.id);
+        return true;
     }
-    *receiveRow(state, row) {
+    *receiveRow(state, row, result) {
         const kind = groundLootKind(row);
         if (kind === 'core') {
-            if (this.deps.coreItems.keep(row.item, state)) yield { event: 'core-item-received', detail: row.item };
+            if (!this.deps.coreItems.keep(row.item, state)) return false;
+            yield { event: 'core-item-received', detail: row.item };
         } else if (kind === 'talisman') {
             yield { action: 'talisman', detail: this.deps.talismans.receiveWild(state, { talisman: row.item, overflow: row.overflow }) };
         } else if (kind === 'leaf') {
             // Atlas still owns leaf acquisition and its notification; do not duplicate that implementation here.
             yield { action: 'leaf', detail: row.leaf };
-        } else yield* this.receiveNamedRow(state, row, kind);
+        } else return yield* this.receiveNamedRow(state, row, kind, result);
+        return true;
     }
-    *receiveNamedRow(state, row, kind) {
-        if (kind === 'jewel') yield { event: 'jewel-drop-received', detail: this.deps.receiveJewelDrop(row.item) };
+    *receiveNamedRow(state, row, kind, result) {
+        if (kind === 'jewel') {
+            const detail = this.deps.receiveJewelDrop(row.item);
+            if (!detail.stored && !detail.inventoryFull && detail.shardGain !== undefined) result.salvaged.push(row);
+            yield { event: 'jewel-drop-received', detail };
+            return detail.stored;
+        }
         else if (kind === 'stump') yield { event: 'stump-box-changed', detail: this.receiveStump(state, row) };
         else if (kind === 'rune') yield { event: 'gem-loot-received', detail: this.receiveRune(state, row) };
         else if (kind === 'yarn') yield { action: 'yarn', detail: row.yarn };
+        else return false;
+        return true;
     }
 }
 

@@ -66,8 +66,9 @@ export class BattlePresentationLoop {
         const queue = this.deps.explorationState.groundLoot.viewFloor(this.deps.game)?.lootEvents;
         if (!queue?.length) return;
         const now = this.deps.getCombatTime();
-        while (queue.length && queue[0].landAt <= now) {
-            const row = queue.shift();
+        for (let i = 0; i < queue.length;) {
+            if (queue[i].landAt > now) { i++; continue; }
+            const [row] = queue.splice(i, 1);
             const rare = row.tier >= 4;
             this.deps.playUiFeedbackSound(rare ? 'threadRing' : 'threadPluck');
             if (row.beam) this.deps.addBattleFx('threadLanding', {duration:240});

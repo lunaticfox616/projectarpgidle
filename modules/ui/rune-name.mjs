@@ -6,7 +6,7 @@ export function slotRole(deps, name) {
 }
 
 /** Name colour follows the library category, including skills promoted to the basic slot. */
-function runeRole(deps, name, support) {
+export function runeRole(deps, name, support) {
     if (support) return 'support';
     const kind = slotRole(deps, name);
     if (kind !== 'active') return kind;

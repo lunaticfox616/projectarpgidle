@@ -63,7 +63,8 @@ playUiFeedbackSound.disposeControls = installFeedbackAudioControls({ document, w
 });
 // Stop BGM first: both players share this device. Closing it is a bootstrap lifecycle operation.
 playUiFeedbackSound.dispose = () => { playUiFeedbackSound.disposeControls(); return audio.dispose(); };
-const playLootDropSound = (major, unique = false) => {
+const playLootDropSound = (major, unique = false, accent = '') => {
+    if (accent) return playUiFeedbackSound(accent);
     if (unique || major) playUiFeedbackSound(unique ? 'lootUnique' : 'lootMajor');
 };
 safeExposeGlobals({ playUiFeedbackSound, playLootDropSound });

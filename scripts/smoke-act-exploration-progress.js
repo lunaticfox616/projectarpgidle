@@ -124,4 +124,35 @@ assert.equal(run('game.currencies.magicBud'),budsBefore+5);
 assert.equal(run('actExplorationProgress.collectPile(game.gridPlayer)'),0,'the second lot is still falling');
 run('game.combatTimeMs+=1200;actExplorationProgress.collectPile(game.gridPlayer);actExplorationProgress.collectPile(game.gridPlayer);');
 assert.equal(run('game.currencies.magicBud'),budsBefore+12,'the second landing pays exactly once');
+
+// Only one ring fits. A clicked name has first claim; without a click the rare ring wins.
+start(1,'manual');
+run(`{
+    const base=BASE_ITEM_DB.find(row=>row.slot==='반지'&&!row.dropOnly&&!row.realmBase);
+    const ring=()=>createItemFromBase(base,'normal',7);
+    game.inventory=[];
+    game.settings.autoEquipEmptySlots=true;
+    game.settings.itemFilterEnabled=true;
+    game.settings.itemFilterAlways={};
+    game.settings.itemFilterRarities={normal:false};
+    game.equipment['반지1']=null;
+    if(addItemToInventory(ring()) || game.equipment['반지1'])throw Error('Filtered ring reached an empty slot');
+    game.settings.itemFilterEnabled=false;
+    game.settings.autoEquipEmptySlots=false;
+    game.settings.autoSalvageEnabled=false;
+    const test=ring();
+    while(canStoreEquipmentItems([test],game) && game.inventory.length<600)game.inventory.push(ring());
+    if(canStoreEquipmentItems([test],game))throw Error('Expected a finite bag');
+    const run=game.actExploration, ground=actExplorationState.groundLoot;
+    for(const manual of [false,true]){
+        game.inventory.pop();
+        const chosen=ring(), rare=createItemFromBase(base,'rare',7);
+        const order=manual?[rare,chosen]:[chosen,rare];
+        for(const item of order)ground.place(run,game.gridPlayer,item);
+        game.combatTimeMs+=1200;
+        if(manual)actExplorationProgress.collectPile(game.gridPlayer,run.groundLoot.find(row=>row.item===chosen));
+        else collectExplorationFloorLoot(ground.takeAll(run));
+        if(!game.inventory.includes(manual?chosen:rare)||game.inventory.includes(manual?rare:chosen))throw Error('Wrong ring in last bag cell');
+    }
+}`);
 console.log('Real coreLoop: 10 acts, direct travel, reconnect, manual destination and once-only completion: OK');

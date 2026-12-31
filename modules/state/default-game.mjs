@@ -197,6 +197,7 @@ const DEFAULT_GAME_BLUEPRINT = {
         // 발견 연출(js/battle-ground-loot-ui.js 빛기둥, 알림창): 플레이어가 고른다.
         lootFx: { beams: { jackpot: true, great: true, good: true }, notices: { chase: true, goldenRule: true, treasure: true, codex: true, leaf: true } },
         equipmentTargets: { enabled: false, slot: 'any', scope: 'explicit', minMatches: 1, rules: [] },
+        lootNameColors: [],
         autoEnterMeteor: false,
         autoEnterGrandBreach: false,
         autoRediveOcean: false,

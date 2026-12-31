@@ -1869,7 +1869,7 @@ const CURRENCY_NAME_TONES = Object.freeze({
     fairyRing: ['#82dc8b', ' text-shadow:0 0 7px rgba(105,238,143,.35);'], voidChisel: ['#d7a6ff', ' text-shadow:0 0 7px rgba(192,125,255,.4);'],
     memoryImprint: ['#ece0ff', ' border:1px solid #6b4fa0; border-radius:4px; padding:0 4px; background:#120f1a; text-shadow:0 0 7px rgba(201,178,240,.5);']
 });
-/** 이름에는 색이 없거나 어두운 바탕에서 안 보이는 재화의 칸 색(정산 결과 창). 계열마다 한 색: 불, 얼음, 번개, 카오스는 옵션 색과 같다. */
+/** 바닥 이름표와 정산 결과의 어두운 배경에 쓰는 재화 색. 속성 재화는 옵션 색과 맞춘다. */
 const CURRENCY_CARD_TONES = Object.freeze({
     goldenRule: '#ffe9a8', emberBranch: '#d4596f', ouroboros: '#8fe0a8',
     bossKeyFlame: '#ff9a76', bossKeyFrost: '#8fd3ff', bossKeyStorm: '#ffe083', beastKeyCerberus: '#ff8fa3', trialKey3: '#e9c46a', chaosKey: '#c7a6ff', coreKey: '#e9c46a', rivalKey: '#d8cfc0', cosmosSovereignKey: '#c2a8e8',
@@ -1883,16 +1883,20 @@ const CURRENCY_CARD_TONES = Object.freeze({
     hiveKey: '#ffd56a', enchantedHoney: '#ffc24d', venomStinger: '#b8e05a', pollen: '#f0e27a', beeswax: '#e8cf8a',
     sealShard: '#d8c8a0', strongSealShard: '#e9c46a', radiantSealShard: '#fff0b0',
     reefFragment: '#7fd8c8', oceanRerollShard: '#6fb8e8', altarEmber: '#ff9a55', altarIchor: '#e07a8f',
+    secondBark: '#d9c08a', rootInvasion: '#a8e08a', unfinishedCocoon: '#c2a8e8', emptyGrace: '#ece0ff',
+    reversedRing: '#9fd3ff', twistedEmber: '#ff8a3d', twinSeed: '#a8e6cf', interlockedRings: '#e9c46a',
+    myrrh: '#ffbc8a', sapElbow: '#ffd56a', sapHeart: '#ff8fa3', firstPalm: '#ffe9a8', skyDew: '#8cd8ef', skySeed: '#bfeaff',
+    palmTrace2: '#ff9a76', palmTrace3: '#8fd3ff', palmTrace4: '#b8e05a', palmTrace5: '#c7a6ff', palmTrace6: '#ff8fa3',
+    transferStone: '#7fd8c8', artManual: '#b9a8e0', balanceWeight: '#e8cf8a', wardCord: '#ffc24d',
     omenPruning: '#a8e08a', omenCompost: '#c9a36a', omenWeave: '#9fd3ff', omenPyre: '#ff9a55', omenHunger: '#e07a8f'
 });
-/** 재화의 칸 색: 칸 색이 따로 있으면 그 색, 없으면 이름의 색. */
-function getCurrencyTone(key) {
-    return CURRENCY_CARD_TONES[key] || CURRENCY_NAME_TONES[key]?.[0] || '#d8cfc0';
+/** 바닥 이름표는 이름색을 우선한다. 정산 칸과 장식은 기존 칸 색을 유지한다. */
+function getCurrencyTone(key, surface = 'card') {
+    const nameTone = CURRENCY_NAME_TONES[key]?.[0];
+    if (surface === 'name' && nameTone) return nameTone;
+    return CURRENCY_CARD_TONES[key] || nameTone || '#d8cfc0';
 }
-/** A currency name in its colour (orb-tone): the woodsman's lettering for ouroboros, the plain name for the rest. It lives with the
- * currency data so that it exists from load: the floor loot labels (js/battle-ground-loot-ui.js) call it on the first battlefield
- * draw of the boot, before any UI refresh. 2026-10-11: while it was nested in performUpdateStaticUI (js/ui.js) that draw threw,
- * the rest of init (cloud save and login setup) never ran, and a save with currency on the exploration floor could not sign in. */
+/** Inline currency names for logs and panels. Floor labels use getCurrencyTone directly, including on the first draw of a save. */
 function getStyledOrbName(orbKey, name = getCurrencyInfo(orbKey).name) {
     if (orbKey === 'ouroboros') return `<span class="woodsman-touch-name">${name}</span>`;
     if (!Object.hasOwn(CURRENCY_NAME_TONES, orbKey)) return name;

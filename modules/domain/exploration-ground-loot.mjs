@@ -1,3 +1,7 @@
+import { LootWave } from '../common/loot-wave.mjs';
+import { isSacredRelic } from '../data/sacred-relics.mjs';
+import { craftBeamColors } from '../data/loot-beams.mjs';
+
 const distance = (a, b) => Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy));
 const cellOf = row => `${row.gx},${row.gy}`;
 const rows = run => run && Array.isArray(run.groundLoot) ? run.groundLoot : [];
@@ -78,6 +82,17 @@ function validators(deps) {
 /** A floor equipment row's pickup options: the filter and auto-salvage it dropped under, and its guaranteed keep. */
 export const equipmentPickupOptions = row => ({ ignoreFilter: !row.filterOnPickup, ignoreAutoSalvage: !!row.ignoreAutoSalvage, guaranteedKeep: row.guaranteed });
 
+// Only gear and jewels compete for bag space. Keep the order of every other award and of equal ranks.
+export function orderedFloorRows(batch, policy, state, preferred = null) {
+    const usesBag = row => groundLootKind(row) === 'equipment' || row.kind === 'jewel';
+    const bag = batch.filter(usesBag);
+    if (bag.length < 2) return batch;
+    const ranked = bag.map(row => ({ row, rank: row === preferred ? Infinity : policy.floorPriority(row, state) }));
+    ranked.sort((a, b) => b.rank - a.rank);
+    let index = 0;
+    return batch.map(row => usesBag(row) ? ranked[index++].row : row);
+}
+
 /** Restore-only settlement uses the supplied state, never the live wallet or its UI. Gear and jewels take the live pickup's
  * filter, auto-salvage and bag rules for that state (deps.restoredPickup); a restore never puts gear on. */
 function restoredRewards(deps) {
@@ -104,15 +119,31 @@ function restoredRewards(deps) {
 class ExplorationGroundLoot {
     constructor(deps) {
         this.deps = deps;
-        this.queueEnds = new WeakMap();
+        this.waves = new WeakMap();
+        this.origins = new WeakMap();
         this.validKind = validators(deps);
         this.settleRow = restoredRewards(deps);
     }
-    dropTurn(run) {
-        const now = this.deps.now(), timing = this.deps.timing;
-        const turn = Math.max(now, Math.min(this.queueEnds.get(run) || 0, now + timing.queueCapMs));
-        this.queueEnds.set(run, turn + timing.gapMs);
-        return turn;
+    prizeRank(row, state) {
+        if (isSacredRelic(row.item)) return 5;
+        const kind = groundLootKind(row);
+        if ((kind === 'equipment' || kind === 'jewel') && this.deps.policy.targetTone(row.item, state)) return 4;
+        if (this.hasThreadBeam(row)) return 2;
+        const moments = this.deps.moments;
+        const tier = row.currency ? moments.ofCurrency(row.currency) : moments.ofItem(row.item, kind);
+        return Math.max(moments.rank(tier), Object.hasOwn(craftBeamColors, row.currency) ? 2 : 0);
+    }
+    schedule(state, run, row, origin) {
+        const now = this.deps.now();
+        if (state.isBackgroundCalculation) { row.dropAt = now; return; }
+        if (validEncounterCell(origin)) this.origins.set(row, {gx:origin.gx, gy:origin.gy});
+        let wave = this.waves.get(run);
+        if (wave?.now !== now) {
+            wave = new LootWave(now, this.deps.timing, rows(run));
+            this.waves.set(run, wave);
+        }
+        const entry = wave.add(row, this.prizeRank(row, state));
+        if (row.kind === 'yarn') entry.event = this.threadDropEvent(state,run,row);
     }
     landed(row, now) { return row.dropAt===undefined || now-row.dropAt>=this.deps.timing.readyMs; }
     touchedDown(row, now) { return row.dropAt===undefined || now-row.dropAt>=this.deps.timing.flightMs+this.deps.timing.flightSpreadMs; }
@@ -140,8 +171,7 @@ class ExplorationGroundLoot {
     storeRow(run,row,source,state) {
         if (heldByBossFight(run,source)) { run.bossLoot.pendingLoot.push(row); return true; }
         Object.assign(row,this.clearOfDoors(run,row));
-        row.dropAt=this.dropTurn(run);
-        if (row.kind === 'yarn' && !state.isBackgroundCalculation) this.threadDropEvent(state,run,row);
+        this.schedule(state,run,row,source?.lootOrigin || source);
         if (row.currency) this.addCurrencyLot(run,row);
         else floor(run).push(row);
         return false;
@@ -169,8 +199,7 @@ class ExplorationGroundLoot {
     placeOnField(state,row) {
         const field = state.knitting.fieldDrops ??= {zoneId:state.currentZoneId,groundLoot:[]};
         this.anchorField(state,field);
-        row.dropAt = this.dropTurn(field);
-        if (row.kind === 'yarn') this.threadDropEvent(state,field,row);
+        this.schedule(state,field,row,row);
         field.groundLoot.push(row);
     }
     anchorField(state,field) {
@@ -183,7 +212,7 @@ class ExplorationGroundLoot {
     advanceField(state) {
         const field = state.knitting.fieldDrops;
         if (!validEncounterCell(state.gridPlayer)) return [];
-        if (!this.queueEnds.has(field)) this.restoreClock(field,this.deps.now());
+        if (!this.waves.has(field)) this.restoreClock(field,this.deps.now());
         this.anchorField(state,field);
         const active = this.viewFloor(state);
         if (active && active !== field && !active.arrival && !active.completionApplied && active.status !== 'failed') {
@@ -204,8 +233,10 @@ class ExplorationGroundLoot {
         const lying = floor(run).filter(other => other.yarn === row.yarn).length;
         if (!run.lootEvents) Object.defineProperty(run,'lootEvents',{value:[], configurable:true});
         if (run.lootEvents.length >= 24) run.lootEvents.shift();
-        run.lootEvents.push({kind:'thread',landAt:row.dropAt+this.deps.timing.flightMs+this.deps.timing.flightSpreadMs,threadId:row.yarn,tier:thread.grade,beam:this.hasThreadBeam(row),
-            gx:row.gx,gy:row.gy,isSetCompleting:(state.knitting.counts[row.yarn] || 0) + lying + 1 === thread.set});
+        const event={kind:'thread',landAt:row.dropAt+this.deps.timing.flightMs+this.deps.timing.flightSpreadMs,threadId:row.yarn,tier:thread.grade,beam:this.hasThreadBeam(row),
+            gx:row.gx,gy:row.gy,isSetCompleting:(state.knitting.counts[row.yarn] || 0) + lying + 1 === thread.set};
+        run.lootEvents.push(event);
+        return event;
     }
     addCurrencyLot(run,row) {
         const target=floor(run),now=this.deps.now();
@@ -232,7 +263,11 @@ class ExplorationGroundLoot {
     }
     take(run, test) {
         const taken = rows(run).filter(test);
-        if (taken.length) run.groundLoot = rows(run).filter(row => !taken.includes(row));
+        if (taken.length) {
+            const removed = new Set(taken);
+            run.groundLoot = rows(run).filter(row => !removed.has(row));
+            if (!run.groundLoot.length) this.waves.delete(run);
+        }
         return taken;
     }
     takeNear(run, cell, now, range) {
@@ -315,7 +350,7 @@ class ExplorationGroundLoot {
         if (!cache.pendingLoot.length) return;
         const cells=state.isBackgroundCalculation ? [] : this.encounterDropCells(state,run,cell,Math.min(cache.pendingLoot.length,8));
         if (!cells.length) cells.push(this.clearOfDoors(run,state.gridPlayer));
-        cache.pendingLoot.forEach((row,i)=>this.storeRow(run,{...row,...cells[i%cells.length]},undefined,state));
+        cache.pendingLoot.forEach((row,i)=>this.storeRow(run,{...row,...cells[i%cells.length]},cell,state));
     }
     /** Empty the buffer first. The returned rows need immediate live pickup, or burst requests only a visual.
      * The caller must finish that work before the next settlement; the domain never calls UI or replays rewards. */
@@ -329,7 +364,7 @@ class ExplorationGroundLoot {
         if (zoneId !== state.currentZoneId) return result;
         const run = this.deps.exploration.current(state), cells = this.releaseCells(state, zoneId, run, cell);
         if (!cells.length) result.collect = this.carryCollectibles(state,pending,cell);
-        else { this.layEncounterRows(state, run, pending, cells); result.burst = true; }
+        else { this.layEncounterRows(state, run, pending, cells, cell); result.burst = true; }
         result.count = pending.length;
         return result;
     }
@@ -348,11 +383,10 @@ class ExplorationGroundLoot {
         const cells = this.encounterDropCells(state,run,at);
         return cells.length ? cells : [this.clearOfDoors(run,state.gridPlayer ?? at)];
     }
-    layEncounterRows(state, run, pending, cells) {
+    layEncounterRows(state, run, pending, cells, origin) {
         pending.forEach((row, index) => {
             const at = cells[index % cells.length];
-            if (groundLootKind(row) === 'currency') this.placeCurrency(state, run, at, row.currency, row.count);
-            else this.lay(state, run, { ...row, ...at });
+            this.lay(state, run, { ...row, ...at }, {lootOrigin:origin});
         });
     }
     dropEncounterBuffer(state, zoneId) {
@@ -366,7 +400,7 @@ class ExplorationGroundLoot {
         if (run?.zoneId !== zoneId) return [];
         const won = this.takeOnExit(run);
         if (live) return this.carryCollectibles(state,won,state.gridPlayer);
-        won.forEach(row => this.settleRow[groundLootKind(row)](state, row));
+        this.restoreBatch(state, won);
         return [];
     }
     /** Consume fully. A stale live encounter's earned floor must settle before the next owner's validation. */
@@ -399,9 +433,12 @@ class ExplorationGroundLoot {
         const boss=state.actExploration?.bossLoot?.pendingLoot || [];
         return [...rows(state.actExploration), ...boss, ...held].filter(inventoryItem).map(row => row.item);
     }
+    restoreBatch(state, batch) {
+        for (const row of orderedFloorRows(batch, this.deps.policy, state)) this.settleRow[groundLootKind(row)](state, row);
+    }
     settleOnLoad(state, run) {
         if (ENCOUNTER_ZONES.includes(run.zoneId)) this.dropEncounterBuffer(state, run.zoneId);
-        for (const row of this.takeOnExit(run)) this.settleRow[groundLootKind(row)](state, row);
+        this.restoreBatch(state, this.takeOnExit(run));
     }
     leaveFloor(state,run) {
         return this.carryCollectibles(state,this.takeOnExit(run),state.gridPlayer);
@@ -410,6 +447,7 @@ class ExplorationGroundLoot {
         const all=rows(run).concat(run.bossLoot?.pendingLoot || []);
         delete run.bossLoot;
         run.groundLoot = [];
+        this.waves.delete(run);
         return all;
     }
     validate(run,clock) {
@@ -429,13 +467,11 @@ class ExplorationGroundLoot {
     }
     restoreClock(run,clock) {
         if (!Number.isFinite(clock)) return;
-        let next=clock;
         for (const row of run.groundLoot) {
             if (row.dropAt===undefined) continue;
             if (!Number.isFinite(row.dropAt) || row.dropAt>clock+this.deps.timing.queueCapMs) delete row.dropAt;
-            else next=Math.max(next,row.dropAt+this.deps.timing.gapMs);
         }
-        this.queueEnds.set(run,next);
+        this.waves.set(run,new LootWave(clock,this.deps.timing,run.groundLoot));
     }
     validateBoss(run,ids) {
         const cache=run.bossLoot;

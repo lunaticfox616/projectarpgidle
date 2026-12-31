@@ -119,7 +119,7 @@ const copyCraftResultStat = rules.copyCraftResultStat;
 const snapshotCraftResultItem = rules.snapshotCraftResultItem;
 const getEquipCandidateSlots = (...args) => rules.getEquipCandidateSlots(game, ...args);
 const canEquipItemToSlot = (...args) => rules.canEquipItemToSlot(game, ...args);
-const tryAutoEquipEmptySlot = (item, owner = game) => rules.tryAutoEquipEmptySlot(owner, item);
+const tryAutoEquipEmptySlot = (item, owner = game, preview = false) => rules.tryAutoEquipEmptySlot(owner, item, preview);
 const equipIntoFirstEmptySlot = (...args) => rules.equipIntoFirstEmptySlot(game, ...args);
 const equipIntoEmptySlots = (...args) => rules.equipIntoEmptySlots(game, ...args);
 const countFillableEmptySlots = (...args) => rules.countFillableEmptySlots(game, ...args);

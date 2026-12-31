@@ -4,6 +4,8 @@ import { createExplorationGroundLoot, groundLootKind } from './domain/exploratio
 // Remove this adapter when exploration, save and pickup consumers import the owner directly.
 const floor = createExplorationGroundLoot({
     get playerSpawn() { return COMBAT_GRID_CONFIG.playerSpawn; },
+    get policy() { return equipmentLootPolicy; },
+    get moments() { return lootMoments; },
     timing: GROUND_LOOT_DROP, now: () => getCombatTime(),
     get maps() { return actExplorationMap; }, get rooms() { return actExplorationRooms; },
     get doors() { return actExplorationDoors; }, get exploration() { return actExplorationState; },
@@ -16,6 +18,7 @@ const floor = createExplorationGroundLoot({
 const collect = rows => { if (rows.length) collectExplorationFloorLoot(rows); };
 actExplorationState.groundLoot = {
     kindOf: groundLootKind,
+    launchOrigin: row => floor.origins.get(row),
     hasThreadBeam: row => floor.hasThreadBeam(row),
     viewFloor: state => floor.viewFloor(state),
     dropThread: (state, source, yarn, home) => floor.dropCollectible(state,source,{kind:'yarn',yarn,home}),

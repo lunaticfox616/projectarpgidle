@@ -1,5 +1,8 @@
 import { GroundLootPresentation } from './ground-loot-presentation.mjs';
-import { place, projectEntries, originFor, packClearedPiles } from './ground-loot-layout.mjs';
+import { GroundLootEffects } from './ground-loot-effects.mjs';
+import { LootWave } from '../common/loot-wave.mjs';
+import { isSacredRelic } from '../data/sacred-relics.mjs';
+import { place, projectEntries, originFor, GroundLootLayout } from './ground-loot-layout.mjs';
 import { fly, landingPop } from './ground-loot-motion.mjs';
 import { listenView, releaseViewEvents } from './view-events.mjs';
 
@@ -22,7 +25,9 @@ class GroundLootView {
         this.entries = new Map();
         this.motes = new Set();
         this.dropQueue = [];
-        this.dropQueueEnd = 0;
+        this.effects = new GroundLootEffects(this);
+        this.motionPreference = deps.window?.matchMedia?.('(prefers-reduced-motion: reduce)');
+        this.flightSerial = 0;
         this.floorPiles = new Map();
         this.landedFloorIds = new Set();
         this.talismanKeys = new WeakMap();
@@ -30,16 +35,20 @@ class GroundLootView {
         this.flyers = new Map();
         this.reported = new Set();
         this.reveals = new Map();
+        this.pendingReveals = [];
+        this.collectedRows = new WeakSet();
+        this.salvagedRows = new WeakSet();
         this.stateIdentity = undefined;
         this.runIdentity = undefined;
         this.namesShown = true;
-        for (const name of ["reduced","narrow","displayLimit","later","remove","clear","mount","canvasBox","resize","room","spawn","launch","land","absorb","absorbMote","receive","pendingDrops","consume","revealUnique","floorRowKey","pickFloor","drawPile","floorMarker","launchFlyer","syncFlyers","addFloorPile","syncFloor","visible","prepare","hasPresentation","prepared","actorContext","onIncident","onAtlasFind","onFloorCollected","landingMarks","glint","noteCell"]) this[name] = this[name].bind(this);
+        for (const name of ["reduced","narrow","displayLimit","later","remove","clear","mount","canvasBox","resize","room","spawn","launch","land","absorb","absorbMote","receive","pendingDrops","consume","revealUnique","floorRowKey","pickFloor","drawPile","floorMarker","launchFlyer","syncFlyers","addFloorPile","syncFloor","visible","prepare","hasPresentation","prepared","actorContext","onIncident","onAtlasFind","onFloorCollected","noteCell"]) this[name] = this[name].bind(this);
     }
 
     start() {
         listenView(this, this.deps.eventTarget, 'project-idle:incident', this.onIncident);
         listenView(this, this.deps.eventTarget, 'project-idle:atlas-find', this.onAtlasFind);
         listenView(this, this.deps.eventTarget, 'project-idle:floor-loot-collected', this.onFloorCollected);
+        listenView(this, this.deps.eventTarget, 'project-idle:unique-hunt-changed', () => { this.labelsDirty = true; });
         listenView(this, this.deps.document, 'visibilitychange', () => {
             if (this.deps.document.hidden) this.clear();
         });
@@ -60,6 +69,7 @@ class GroundLootView {
         this.clear();
         for (const node of [this.ground, this.air, this.edge, this.foreground]) node?.remove();
         this.ground = this.air = this.edge = this.foreground = this.canvas = undefined;
+        this.nameLayout = undefined;
         this.geometry = '';
     }
 
@@ -76,11 +86,10 @@ class GroundLootView {
             this.talismanKeys = new WeakMap();
             this.nextTalismanKey = 0;
             this.landedFloorIds.clear();
-            this.dropQueueEnd = 0;
         }
     }
 
-    reduced() { return this.deps.uiDisplay.reducedEffects(); }
+    reduced() { return this.motionPreference?.matches || this.deps.uiDisplay.reducedEffects(); }
 
     narrow() { return this.canvasBox(this.canvas).width < 600; }
 
@@ -96,15 +105,21 @@ class GroundLootView {
     }
 
     remove(entry) {
+        if (!entry.flightAnimations) this.floorChanged = true;
         entry.timers.forEach(this.deps.clearTimeout);
         entry.timers.clear();
-        entry.marker.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+        // In-flight floor pictures have only the two animations started by fly. Looking them up
+        // from the DOM after each preceding removal forces a new style pass for the whole batch.
+        const animations = entry.flightAnimations ?? entry.marker.getAnimations({ subtree: true });
+        animations.forEach(animation => animation.cancel());
         entry.marker.remove();
         this.entries.delete(entry.marker);
     }
 
     clear() {
+        this.effects.clear();
         this.entries.forEach(this.remove);
+        this.nameLayout?.reset();
         this.floorPiles.clear();
         this.flyers.clear();
         this.dropQueue.length = 0;
@@ -112,18 +127,23 @@ class GroundLootView {
         this.motes.clear();
         this.reveals.forEach((timer, label) => { this.deps.clearTimeout(timer); label.remove(); });
         this.reveals.clear();
+        this.pendingReveals.length = 0;
         if (this.foreground) { this.foreground.width = 1; this.foreground.height = 1; this.foreground.hidden = true; }
     }
 
     mount(source) {
         this.canvas = source;
         this.ground = this.deps.document.createElement('div'); this.ground.className = 'battle-loot-layer';
+        this.nameLayout = new GroundLootLayout(this.ground);
         this.namesShown = true; // a new layer starts with its names shown (syncNames)
         this.air = this.deps.document.createElement('div'); this.air.className = 'battle-loot-air';
         this.air.style.transformOrigin = '0 0';
         this.foreground = this.deps.document.createElement('canvas'); this.foreground.className = 'battle-loot-foreground';
         // The edge glint hugs the screen's edges: its layer is never moved by the stage camera (the air layer is, 2026-11-19).
         this.edge = this.deps.document.createElement('div'); this.edge.className = 'battle-loot-edge';
+        this.revealStack = this.deps.document.createElement('div');
+        this.revealStack.className = 'battle-loot-reveals';
+        this.edge.append(this.revealStack);
         [this.ground, this.foreground, this.air, this.edge].forEach(node => this.canvas.parentElement.append(node));
         [this.foreground, this.air, this.edge].forEach(node => node.setAttribute('aria-hidden', 'true'));
     }
@@ -138,7 +158,9 @@ class GroundLootView {
         const box = this.canvasBox(this.canvas), next = [box.left, box.top, box.width, box.height].join(':');
         if (this.geometry === next) return;
         this.geometry = next;
-        this.entries.forEach(entry => { delete entry.marker.dataset.labelRow; });
+        this.nameLayout.reset();
+        this.entries.forEach(entry => { entry.labels = null; });
+        this.floorChanged = true;
         const rect = { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' };
         [this.ground, this.foreground, this.air, this.edge].forEach(node => Object.assign(node.style, rect));
         this.ground.style.setProperty('--loot-width', box.width + 'px');
@@ -152,7 +174,8 @@ class GroundLootView {
         if (this.namesShown === shown) return;
         this.namesShown = shown;
         this.ground.classList.toggle('hides-names', !shown);
-        this.entries.forEach(entry => { delete entry.marker.dataset.labelRow; });
+        this.entries.forEach(entry => { entry.labels = null; });
+        this.nameLayout.reset();
         this.floorChanged = true;
     }
 
@@ -172,64 +195,46 @@ class GroundLootView {
         marker.setAttribute('aria-hidden', 'true');
         const point = originFor(cell, projection);
         marker.dataset.gx = String(cell.gx); marker.dataset.gy = String(cell.gy);
-        marker.style.setProperty('--rest-angle', (receipts[0].item?.slot === '무기' ? 54 : -16) + 'deg');
-        const flight = this.presentation.appearance(marker, receipts, this.narrow()); this.presentation.beam(marker, receipts[0]); this.ground.append(marker); place(marker, point, this.canvasBox(this.canvas), this.entries);
+        const flight = this.presentation.appearance(marker, receipts);
+        this.presentation.beam(marker, receipts[0]);
+        this.ground.append(marker);
+        place(marker, point);
+        this.floorChanged = true;
         const entry = { marker, cell: { gx: cell.gx, gy: cell.gy }, timers: new Set() }; this.entries.set(marker, entry);
-        this.launch(entry, flight, point, marker.dataset.tier, receipts.some(row => row.item?.rarity === 'unique'));
+        this.launch(entry, flight, point, receipts[0]);
         this.later(entry, () => this.absorb(entry), important ? 3300 : 2400);
     }
 
-    launch(entry, flight, point, tier, unique) {
-        this.later(entry, () => this.land(entry, tier, unique), fly(flight, entry.marker, point, { reduced: this.reduced(), drop: this.deps.GROUND_LOOT_DROP, getComputedStyle: this.deps.getComputedStyle }));
+    launch(entry, flight, point, receipt) {
+        const { duration } = fly(flight, entry.marker, point, {
+            reduced: this.reduced(), drop: this.deps.GROUND_LOOT_DROP, serial: this.flightSerial++
+        });
+        this.later(entry, () => this.land(entry, receipt), duration);
     }
 
-    land(entry, tier, unique) {
-        entry.marker.classList.add('landed');
-        const contact = this.deps.document.createElement('span'); contact.className = 'battle-loot-contact'; entry.marker.append(contact);
-        if (tier !== 'plain' || unique) this.deps.playLootDropSound?.(tier === 'major' || tier === 'jackpot', unique);
-        if (!this.reduced()) landingPop(entry.marker.querySelector('.battle-loot-item'), tier);
-        this.later(entry, () => contact.remove(), 550);
-        this.landingMarks(entry, tier);
-    }
-
-    /** 2026-11-19 연출 보강: a great or chase drop landing under its beam rings the floor in the beam's colour; a chase drop adds
-     * eight sparks and a gold glint along the battlefield's edges. A tier whose beam is switched off (lootFx.beams) gets none. */
-    landingMarks(entry, tier) {
+    land(entry, receipt) {
         const marker = entry.marker;
-        if (this.reduced() || marker.dataset.beam !== 'true' || !['major', 'jackpot'].includes(tier) || !this.deps.uiDisplay.richPresentation()) return;
-        const ring = this.deps.document.createElement('span'); ring.className = 'battle-loot-ring'; marker.append(ring);
-        ring.addEventListener('animationend', () => ring.remove(), { once: true });
-        if (tier !== 'jackpot') return;
-        const cell = parseFloat(this.ground.style.getPropertyValue('--loot-cell')) || 48;
-        for (let index = 0; index < 8; index++) {
-            const spark = this.deps.document.createElement('span'), angle = index / 8 * Math.PI * 2 + 0.2;
-            spark.className = 'battle-loot-spark';
-            spark.style.setProperty('--dx', Math.round(Math.cos(angle) * cell * 1.1) + 'px');
-            spark.style.setProperty('--dy', Math.round(Math.sin(angle) * cell * 0.4 - cell * 0.5) + 'px');
-            marker.append(spark);
-            spark.addEventListener('animationend', () => spark.remove(), { once: true });
-        }
-        this.glint();
+        marker.classList.add('landed');
+        const tier = this.presentation.pileTier(receipt, receipt.item?.rarity || 'normal');
+        const unique = receipt.item?.rarity === 'unique';
+        const accent = unique && tier === 'jackpot' ? 'relicImpact' : '';
+        if (tier === 'major' || tier === 'jackpot') this.deps.playLootDropSound?.(true, unique, accent);
+        if (!this.reduced()) landingPop(marker.querySelector('.battle-loot-item'), marker.dataset.material);
+        this.effects.mark(marker, tier, receipt);
     }
 
-    glint() {
-        if (!this.edge || this.motes.size >= 48) return;
-        const edge = this.deps.document.createElement('span'); edge.className = 'battle-loot-glint';
-        this.edge.append(edge); this.motes.add(edge);
-        edge.addEventListener('animationend', () => { edge.remove(); this.motes.delete(edge); }, { once: true });
-    }
-
-    absorb(entry) {
+    absorb(entry, lift = true) {
         const marker = entry.marker;
-        const from = originFor(entry.cell, this.worldProjection);
-        const to = { x: this.deps.battleVisualState.playerPos.x, y: this.deps.battleVisualState.playerPos.y - 24 };
         marker.classList.add('collected');
-        if (!this.reduced()) {
-            for (let trail = 0; trail < 3; trail++) this.absorbMote(from, to, marker.style.getPropertyValue('--loot-color'), trail);
+        if (!this.reduced() && lift) {
+            const from = originFor(entry.cell, this.worldProjection);
+            const to = { x: this.deps.battleVisualState.playerPos.x, y: this.deps.battleVisualState.playerPos.y - 24 };
+            const color = marker.style.getPropertyValue('--beam-color') || marker.style.getPropertyValue('--loot-color');
+            const trails = marker.dataset.beam ? 3 : 1;
+            for (let trail = 0; trail < trails; trail++) this.absorbMote(from, to, color, trail);
+            if (marker.dataset.kind === 'equipment') marker.classList.add('is-lifted');
         }
-        // The picture and label leave immediately. A beam tapped on landing finishes its rise and fades.
-        const tail = marker.dataset.beam === 'true' && !this.reduced() ? 480 : 200;
-        this.later(entry, () => this.remove(entry), tail);
+        this.later(entry, () => this.remove(entry), this.reduced() ? 80 : 400);
     }
 
     absorbMote(from, to, color, trail) {
@@ -267,33 +272,53 @@ class GroundLootView {
     }
 
     consume(now, projection) {
-        const pending = this.pendingDrops(now).sort((a, b) => this.presentation.importance(b.loot) - this.presentation.importance(a.loot));
-        for (const fx of pending) {
-            if (!this.deps.hasGridCell(fx.loot.sourceCell) || (fx.loot.currency && !(fx.loot.count > 0))) continue;
-            const turn = Math.max(now, Math.min(this.dropQueueEnd, now + this.deps.GROUND_LOOT_DROP.queueCapMs));
-            this.dropQueueEnd = turn + this.deps.GROUND_LOOT_DROP.gapMs;
-            this.dropQueue.push({ receipt: fx.loot, turn });
+        const pending = this.pendingDrops(now);
+        if (pending.length) {
+            const wave = new LootWave(now, this.deps.GROUND_LOOT_DROP);
+            for (const { loot } of pending) {
+                if (!this.deps.hasGridCell(loot.sourceCell) || (loot.currency && !(loot.count > 0))) continue;
+                wave.add({receipt:loot}, this.presentation.importance(loot));
+            }
+            this.dropQueue.push(...wave.order.map(entry => entry.row));
+            this.dropQueue.sort((a, b) => a.dropAt - b.dropAt);
         }
-        while (this.dropQueue.length && this.dropQueue[0].turn <= now) {
+        while (this.dropQueue.length && this.dropQueue[0].dropAt <= now) {
             const { receipt } = this.dropQueue.shift();
             this.spawn([receipt], receipt.sourceCell, projection);
         }
     }
 
-    revealUnique(item, fresh) {
+    revealUnique(item, fresh, target) {
         const jackpot = this.deps.lootMoments.ofItem(item) === 'jackpot';
         const name = this.deps._t(item.name);
-        if (jackpot) this.presentation.notice('chase', this.deps._t('체이싱 고유 장비를 획득했습니다. 「{name}」', { name }), 'chase', 6000);
-        if (fresh) this.presentation.notice('codex', this.deps._t('도감에 고유 장비를 등록했습니다. 「{name}」', { name }), 'unique', 4500);
-        if (!this.air || !this.deps.battleVisualState.playerPos) return;
+        if (!this.edge || this.edge.hidden) {
+            if (jackpot) this.presentation.notice('chase', this.deps._t('체이싱 고유 장비를 획득했습니다. 「{name}」', { name }), 'chase', 6000);
+            else if (fresh) this.presentation.notice('codex', this.deps._t('도감에 고유 장비를 등록했습니다. 「{name}」', { name }), 'unique', 4500);
+            return;
+        }
+        const relic = isSacredRelic(item);
+        this.pendingReveals.push({ name, fresh, jackpot, target, relic });
+        this.showNextReveal();
+    }
+
+    showNextReveal() {
+        if (!this.pendingReveals.length || this.reveals.size >= 3) return;
+        const { name, fresh, jackpot, target, relic } = this.pendingReveals.shift();
         const label = this.deps.document.createElement('span');
-        label.className = `battle-loot-reveal${jackpot ? ' is-jackpot' : ''}${fresh ? ' is-new' : ''}`;
+        label.className = 'battle-loot-reveal';
+        label.classList.toggle('is-jackpot', jackpot);
+        label.classList.toggle('is-new', fresh);
+        label.classList.toggle('is-relic', relic);
+        this.presentation.markTarget(label, target);
         label.textContent = `「${name}」`;
-        if (fresh) label.prepend(Object.assign(this.deps.document.createElement('b'), { textContent: this.deps._t('새 고유') }));
-        label.style.left = this.deps.battleVisualState.playerPos.x + 'px';
-        label.style.top = (this.deps.battleVisualState.playerPos.y - 40) + 'px';
-        this.air.append(label);
-        const timer = this.deps.setTimeout(() => { this.reveals.delete(label); label.remove(); }, 2400);
+        if (relic) label.prepend(Object.assign(this.deps.document.createElement('strong'), { textContent: this.deps._t('성유물') }));
+        if (fresh && this.presentation.fxOn('notices', 'codex')) label.prepend(Object.assign(this.deps.document.createElement('b'), { textContent: this.deps._t('새 고유') }));
+        this.revealStack.append(label);
+        const timer = this.deps.setTimeout(() => {
+            this.reveals.delete(label);
+            label.remove();
+            this.showNextReveal();
+        }, 2400);
         this.reveals.set(label, timer);
     }
 
@@ -309,39 +334,39 @@ class GroundLootView {
         event.preventDefault(); event.stopPropagation();
         if (!this.active || !entry.floor || !entry.marker.isConnected) return;
         if (entry.run !== this.deps.viewRun() || entry.state !== this.deps.stateIdentity()) return;
-        this.deps.actExplorationProgress.collectPile(entry.cell);
+        const label = event.target.closest('.battle-loot-name');
+        const index = label ? Array.prototype.indexOf.call(label.parentElement.children, label) : 0;
+        this.deps.actExplorationProgress.collectPile(entry.cell, entry.labelRows[index]);
     }
 
     drawPile(entry, receipts) {
-        const marker = entry.marker, lead = this.floorRowKey(receipts[0].row);
+        const marker = entry.marker, lead = this.floorRowKey(receipts[0].row) + (receipts[0].target || '');
         if (entry.lead === lead) {
             marker.querySelector(':scope > .battle-loot-labels')?.remove();
-            marker.append(this.presentation.labelBlock(receipts, this.narrow(), true));
+            marker.append(this.presentation.labelBlock(receipts, true));
             return;
         }
         entry.lead = lead;
         marker.replaceChildren();
-        marker.style.setProperty('--rest-angle', this.presentation.restAngle(receipts[0]));
-        this.presentation.appearance(marker, receipts, this.narrow()); this.presentation.beam(marker, receipts[0]);
+        this.presentation.appearance(marker, receipts); this.presentation.beam(marker, receipts[0]);
     }
 
-    floorMarker(entry, pile, projection, fresh) {
+    floorMarker(entry, pile, fresh) {
         const marker = entry.marker, receipts = this.presentation.floorReceipts(pile, fresh);
         this.floorChanged = true;
-        marker.classList.toggle('in-cleared-room', entry.run.status === 'cleared');
-        delete marker.dataset.labelRow; // Changed contents need their new width, even on the same floor cell.
+        entry.labels = null;
         this.presentation.threadLight(marker, pile.rows);
+        entry.labelRows = receipts.map(receipt => receipt.row);
         this.drawPile(entry, receipts);
         const names = receipts.map(receipt => (receipt.currency ? `${this.deps.getCurrencyInfo(receipt.currency).name} ×${receipt.count}` : this.presentation.leadName(receipt)));
         const pickup = marker.querySelector('.battle-loot-flight');
         pickup.setAttribute('role', 'button'); pickup.tabIndex = 0;
         const rest = names.length > 3 ? this.deps._t(' 외 {value}개', { value: names.length - 3 }) : '';
         pickup.setAttribute('aria-label', this.deps._t('이 칸 줍기') + ' ' + names.slice(0, 3).join(', ') + rest);
-        place(marker, originFor(entry.cell, projection), this.canvasBox(this.canvas), this.entries);
         // The permanent marker shows the best item in the pile, but only newly landed rows choose the landing sound/pop.
         if (fresh.length) {
             const lead = this.presentation.floorReceipts({ rows: fresh }, fresh)[0];
-            this.land(entry, this.presentation.pileTier(lead, lead.item?.rarity || 'normal'), fresh.some(row => row.item?.rarity === 'unique'));
+            this.land(entry, lead);
         }
         else marker.classList.add('landed');
     }
@@ -350,22 +375,31 @@ class GroundLootView {
         const marker = this.deps.document.createElement('div'); marker.className = 'battle-loot-drop';
         marker.setAttribute('aria-hidden', 'true');
         const receipt = this.presentation.floorReceipts({ rows: [row] }, [row])[0];
-        marker.style.setProperty('--rest-angle', this.presentation.restAngle(receipt));
-        const flight = this.presentation.appearance(marker, [receipt], this.narrow());
-        marker.querySelectorAll('.battle-loot-labels').forEach(arm => arm.remove());
-        marker.dataset.labelRow = '0'; // no names to measure (needsPlacement)
+        const flight = this.presentation.prepareFlight(marker, receipt);
         this.ground.append(marker);
-        const point = originFor(row, projection);
-        place(marker, point, this.canvasBox(this.canvas), this.entries);
+        const point = originFor(this.deps.floorLoot.launchOrigin(row) || row, projection);
+        place(marker, originFor(row, projection));
         const entry = { marker, cell: { gx: row.gx, gy: row.gy }, timers: new Set(), floor: true };
         this.entries.set(marker, entry); this.flyers.set(key, entry);
-        fly(flight, marker, point, { ageMs: Math.max(0,this.deps.getCombatTime()-row.dropAt), reduced: this.reduced(), drop: this.deps.GROUND_LOOT_DROP, getComputedStyle: this.deps.getComputedStyle });
+        entry.flightAnimations = fly(flight, marker, point, {
+            ageMs: Math.max(0, this.deps.getCombatTime() - row.dropAt), reduced: this.reduced(), drop: this.deps.GROUND_LOOT_DROP,
+            serial: this.flightSerial++
+        }).animations;
     }
 
     syncFlyers(run, now, projection) {
+        if (this.reduced()) {
+            this.flyers.forEach(this.remove);
+            this.flyers.clear();
+            return;
+        }
         const airborne = new Map((run ? this.deps.floorLoot.inAir(run, now) : []).map(row => [this.floorRowKey(row), row]));
-        airborne.forEach((row, key) => { if (!this.flyers.has(key)) this.launchFlyer(key, row, projection); });
         this.flyers.forEach((entry, key) => { if (!airborne.has(key)) { this.flyers.delete(key); this.remove(entry); } });
+        if (!airborne.size) return;
+        const limit = this.displayLimit();
+        airborne.forEach((row, key) => {
+            if (this.flyers.size < limit && !this.flyers.has(key)) this.launchFlyer(key, row, projection);
+        });
     }
 
     addFloorPile(key, pile) {
@@ -382,19 +416,40 @@ class GroundLootView {
         return entry;
     }
 
-    syncFloor(projection) {
-        const run = this.deps.viewRun(), now = this.deps.getCombatTime();
+    // Settings can change while the same loot stays on the ground. Re-evaluate labels only on a change.
+    salvageFlags(settings) {
+        const rates = settings.autoSalvageRarities || {};
+        return settings.autoSalvageEnabled ? 1 + (rates.normal ? 2 : 0) + (rates.magic ? 4 : 0)
+            + (rates.rare ? 8 : 0) + (rates.unique ? 16 : 0) + (settings.autoEquipEmptySlots ? 32 : 0) : 0;
+    }
+
+    refreshPickupHints() {
+        const settings = this.deps.viewSettings(), mask = this.salvageFlags(settings);
+        const changed = this.labelsDirty || this.salvageMask !== mask || this.targetRules !== settings.equipmentTargets
+            || this.nameColors !== settings.lootNameColors;
+        this.nameColors = settings.lootNameColors;
+        this.salvageMask = mask;
+        this.targetRules = settings.equipmentTargets;
+        this.labelsDirty = false;
+        return changed;
+    }
+
+    syncFloor(projection, run) {
+        const now = this.deps.getCombatTime();
         this.syncFlyers(run, now, projection);
         const piles = run ? this.deps.floorLoot.piles(run, now) : [];
+        const refresh = piles.length && this.refreshPickupHints();
         const live = new Set(), liveRows = new Set();
         for (const pile of piles) {
             pile.rows.forEach(row => liveRows.add(this.floorRowKey(row)));
             const key = `${pile.gx},${pile.gy}`, ids = pile.rows.map(row => `${this.floorRowKey(row)}:${row.count || 1}`).join(',');
             live.add(key);
             const existing = this.floorPiles.get(key), entry = existing || this.addFloorPile(key, pile);
-            if (entry.ids === ids) continue;
-            const fresh = pile.rows.filter(row => !this.landedFloorIds.has(this.floorRowKey(row)));
-            this.floorMarker(entry, pile, projection, fresh);
+            if (!refresh && entry.ids === ids) continue;
+            const fresh = pile.rows.filter(row => now - row.dropAt < this.deps.GROUND_LOOT_DROP.readyMs
+                && !this.landedFloorIds.has(this.floorRowKey(row)));
+            this.floorMarker(entry, pile, fresh);
+            place(entry.marker, originFor(entry.cell, projection));
             // Remembered only once the marker is built: a failed build is tried again instead of leaving an empty marker.
             entry.ids = ids;
             pile.rows.forEach(row => this.landedFloorIds.add(this.floorRowKey(row)));
@@ -409,8 +464,17 @@ class GroundLootView {
             if (live.has(key)) continue;
             this.floorChanged = true;
             this.floorPiles.delete(key); entry.floor = false; entry.marker.inert = true;
-            this.absorb(entry);
+            this.retire(entry);
         }
+    }
+
+    retire(entry) {
+        const kept = entry.labelRows.some(row => this.collectedRows.has(row));
+        const broken = entry.labelRows.some(row => this.salvagedRows.has(row));
+        if (!kept && !broken) return this.remove(entry);
+        if (broken && !this.reduced()) this.effects.sparks(entry.marker, 'shard', 6);
+        this.deps.playLootDropSound?.(false, false, kept ? 'lootGather' : 'lootBreak');
+        this.absorb(entry, kept && !this.salvagedRows.has(entry.labelRows[0]));
     }
 
     visible(source) {
@@ -457,8 +521,17 @@ class GroundLootView {
         if (this.air.style.transform !== airTransform) this.air.style.transform = airTransform;
         this.noteCell(floor);
         const moved = projectEntries(this.entries, floor, view);
-        this.consume(now, floor); this.syncFloor(floor);
-        if (moved || this.floorChanged) packClearedPiles(this.floorPiles, view);
+        this.consume(now, floor);
+        const run = this.deps.viewRun();
+        this.syncFloor(floor, run);
+        this.arrangeNames(view, moved, run?.status === 'cleared');
+    }
+
+    arrangeNames(view, moved, cleared) {
+        if (this.namesShown && (moved || this.floorChanged || this.cleared !== cleared)) {
+            this.nameLayout.update(this.entries, view, cleared, this.floorChanged);
+        }
+        this.cleared = cleared;
         this.floorChanged = false;
     }
 
@@ -513,6 +586,9 @@ class GroundLootView {
     }
 
     onFloorCollected({ detail }) {
+        for (const row of detail.collected) this.collectedRows.add(row);
+        for (const row of detail.salvaged || []) this.salvagedRows.add(row);
+        if (detail.items.length && this.deps.viewSettings().autoEquipEmptySlots && this.salvageMask) this.labelsDirty = true;
         this.revealCollectedUniques(detail);
         if (!this.deps.viewSettings().showLootLog) return;
         // The same lines a drop picked up at once writes (js/combat-kill-rewards.js rollLootForEnemy).
@@ -521,14 +597,14 @@ class GroundLootView {
         detail.items.forEach(item => this.deps.addLog(this.deps._t("🛡️ <span class='loot-{rarity}'>[{name}]</span> 획득!{item}", { rarity: item.rarity, name: this.deps._t(item.name), item: this.presentation.fineNote(item) }), '', { item }));
     }
 
-    revealCollectedUniques({ items, fresh }) {
+    revealCollectedUniques({ items, fresh, targets }) {
         const discovered = new Set(fresh || []), shown = new Set();
         for (const item of items) {
             if (item.rarity !== 'unique') continue;
             const key = this.deps.getUniqueCodexKeyByItem(item) || item.id;
             if (shown.has(key)) continue;
             shown.add(key);
-            this.revealUnique(item, discovered.has(item.id));
+            this.revealUnique(item, discovered.has(item.id), targets.get(item.id));
         }
     }
 }

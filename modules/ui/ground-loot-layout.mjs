@@ -1,151 +1,279 @@
-// DOM placement only; coordinates and inventory ownership remain in the domain.
-const EDGE_PAD = 4;
-const EDGE_GRIP = 12;
-// Space kept between two piles' names, so names that touch read as one pile.
-const STACK_GAP = 10;
+// Placement stays on the presentation side. Every name remains inside the marker that owns pickup.
+const EDGE = 5;
+const GAP = 1;
 
-function edgeShift(x, half, width) {
-    const atEdge = x < EDGE_PAD + EDGE_GRIP || x > width - EDGE_PAD - EDGE_GRIP;
-    const reach = atEdge ? Infinity : Math.max(0, half - EDGE_GRIP), left = x - half, right = x + half;
-    const want = left < EDGE_PAD ? EDGE_PAD - left : right > width - EDGE_PAD ? width - EDGE_PAD - right : 0;
-    return Math.round(Math.max(-reach, Math.min(reach, want)));
-}
-
-function setStyle(marker, name, value) {
-    if (marker.style.getPropertyValue(name) !== value) marker.style.setProperty(name, value);
-}
-
-function measure(marker, labels) {
-    const row = labels.querySelector('.battle-loot-name')?.offsetHeight || 20;
-    marker.dataset.labelRow = String(row);
-    marker.dataset.labelHeight = String(labels.offsetHeight || row);
-    marker.dataset.labelHalf = String(labels.offsetWidth / 2);
-}
-
-/** Place each name relative to its world-space drop, independently of moving actors. */
-function place(marker, point, view, entries) {
-    const x = Math.round(point.x), y = Math.round(point.y);
-    setStyle(marker, 'left', x + 'px'); setStyle(marker, 'top', y + 'px');
-    const labels = marker.querySelector('.battle-loot-labels');
-    if (!labels) return; // a falling picture has no names; a marker whose labels failed to build is rebuilt on the next frame (syncFloor)
-    if (marker.hidden) return; // Measure when shown again, not as a zero-width hidden element.
-    if (!marker.dataset.labelRow) measure(marker, labels);
-    const half = Number(marker.dataset.labelHalf), shift = edgeShift(x, half, view.width);
-    const height = Number(marker.dataset.labelHeight);
-    // A visible pile whose names cannot fit above it uses the less-clipped side, keeping its first name nearest the picture.
-    const caption = marker.classList.contains('in-cleared-room') ? Math.min(view.height * .43, view.width < 600 ? 188 : 145) : EDGE_PAD;
-    const above = caption - (y - 30 - height), below = y + 24 + height - (view.height - EDGE_PAD);
-    const under = y >= 0 && above > 0 && below < above;
-    setStyle(marker, '--label-shift', shift + 'px');
-    stackLabel(marker, { x, y, half, shift, height, under, ceiling: caption, floor: view.height - EDGE_PAD }, entries);
-}
-
-function needsPlacement(marker, point) {
-    return marker.style.left !== Math.round(point.x) + 'px' || marker.style.top !== Math.round(point.y) + 'px'
-        || (!marker.hidden && !marker.dataset.labelRow);
-}
-
-function projectEntries(entries, projection, box) {
-    const projected = [];
-    let changed = false;
-    for (const entry of entries.values()) {
-        const point = originFor(entry.cell, projection), marker = entry.marker;
-        const off = point.x < -64 || point.y < -64 || point.x > box.width + 64 || point.y > box.height + 64;
-        if (marker.hidden !== off) {
-            marker.hidden = off; changed = true;
-            if (!off) delete marker.dataset.labelRow;
-        }
-        projected.push({ marker, point });
-        if (needsPlacement(marker, point)) changed = true;
-    }
-    if (!changed) return;
-    entries.forEach(entry => { delete entry.marker.dataset.labelTop; });
-    projected.forEach(({ marker, point }) => place(marker, point, box, entries));
-    return true;
-}
-
-function collides(a, b) {
-    return a.x < b.x + b.w + 3 && b.x < a.x + a.w + 3 && a.y < b.y + b.h + 3 && b.y < a.y + a.h + 3;
-}
-
-function closestSlot(anchor, bounds, taken) {
-    const { w, h } = anchor;
-    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    const neighbours = taken.slice(-8);
-    const xs = [anchor.x, ...neighbours.flatMap(r => [r.x - w - 4, r.x + r.w + 4])];
-    const ys = [anchor.y, ...neighbours.flatMap(r => [r.y - h - 4, r.y + r.h + 4])];
-    let best, distance = Infinity;
-    for (const rawX of xs) for (const rawY of ys) {
-        const x = clamp(rawX, EDGE_PAD, bounds.width - w - EDGE_PAD);
-        const y = clamp(rawY, bounds.top, bounds.height - h - EDGE_PAD);
-        const score = Math.abs(anchor.x - x) + Math.abs(anchor.y - y);
-        if (score >= distance || taken.some(box => collides({ x, y, w, h }, box))) continue;
-        if (score === 0) return { x, y, w, h };
-        best = { x, y, w, h }; distance = score;
-    }
-    return best || { ...anchor, x: clamp(anchor.x, EDGE_PAD, bounds.width - w - EDGE_PAD), y: clamp(anchor.y, bounds.top, bounds.height - h - EDGE_PAD) };
-}
-
-function clearedStacks(piles) {
-    const stacks = [];
-    for (const { marker } of piles.values()) {
-        if (marker.hidden || !marker.classList.contains('in-cleared-room')) continue;
-        const arm = marker.querySelector('.battle-loot-labels');
-        if (arm) stacks.push({ marker, arm, rank: Number(!!arm.querySelector('.is-priority')) });
-    }
-    return stacks.sort((a, b) => b.rank - a.rank);
-}
-
-/** Reserve the caption and place each pile's names near its picture. Run only after positions or contents change. */
-export function packClearedPiles(piles, view) {
-    const stacks = clearedStacks(piles);
-    const mobile = view.width < 350 ? 207 : 186;
-    const bounds = { ...view, top: Math.min(view.height * .5, view.width < 600 ? mobile : 145) };
-    const taken = [];
-    for (const { marker, arm } of stacks) {
-        const x = parseFloat(marker.style.left), y = parseFloat(marker.style.top);
-        const w = Number(marker.dataset.labelHalf) * 2, h = Number(marker.dataset.labelHeight);
-        const box = closestSlot({ x: Math.round(x - w / 2), y: Math.round(y - 25 - h), w, h }, bounds, taken);
-        taken.push(box);
-        setStyle(marker, '--floor-stack-x', (box.x - x) + 'px');
-        setStyle(marker, '--floor-stack-y', (box.y - y) + 'px');
-        arm.classList.add('is-packed');
-    }
-}
-
-/** What a pile's names must clear: the names already placed, as { top, height, centre, half }. */
-function blockersFor(marker, entries) {
-    return [...entries.keys()].filter(other => other !== marker && other.dataset.labelTop).map(other => ({
-        top: Number(other.dataset.labelTop), height: Number(other.dataset.labelHeight),
-        centre: Number(other.dataset.labelCentre), half: Number(other.dataset.labelHalf) }));
-}
-
-/** Where a pile's names sit on one side of its picture: right by it, never lifted away on a line (2026-11-26 사용자: 위로 늘어나서
- * 선 연장되는거 삭제). clear: they cover no other names and stay inside the battlefield. */
-function settle(box, blockers, under) {
-    const centre = box.x + box.shift, top = under ? box.y + 24 : box.y - 30 - box.height;
-    const covers = blockers.some(other => top < other.top + other.height + STACK_GAP && other.top < top + box.height + STACK_GAP
-        && Math.abs(other.centre - centre) < box.half + other.half + 4);
-    return { top, clear: !covers && (under ? top + box.height <= box.floor : top >= box.ceiling) };
-}
-
-/** A clear STACK_GAP between two piles' names shows which names belong together (2026-11-26). Names that find no clear place on
- * their side of the picture take the other side when that one is clear (a crowded phone screen runs out of room above). */
-function stackLabel(marker, box, entries) {
-    const blockers = blockersFor(marker, entries);
-    let under = box.under, spot = settle(box, blockers, under);
-    if (!spot.clear) {
-        const other = settle(box, blockers, !under);
-        if (other.clear) { under = !under; spot = other; }
-    }
-    marker.classList.toggle('is-under', under);
-    marker.dataset.labelTop = String(spot.top);
-    marker.dataset.labelCentre = String(box.x + box.shift);
+function setStyle(node, name, value) {
+    if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value);
 }
 
 function originFor(cell, projection) {
     const point = projection.cellToScreen(cell.gx, cell.gy);
     return { x: point.x, y: point.y + projection.actorGroundOffsetY };
+}
+
+function place(marker, point) {
+    const left = Math.round(point.x) + 'px', top = Math.round(point.y) + 'px';
+    if (marker.style.left === left && marker.style.top === top) return false;
+    marker.style.left = left;
+    marker.style.top = top;
+    return true;
+}
+
+function projectEntries(entries, projection, box) {
+    let changed = false;
+    for (const entry of entries.values()) {
+        const point = originFor(entry.cell, projection), marker = entry.marker;
+        const off = point.x < -64 || point.y < -64 || point.x > box.width + 64 || point.y > box.height + 64;
+        if (marker.hidden !== off) {
+            marker.hidden = off;
+            changed = true;
+            if (!off) entry.labels = null;
+        }
+        if (place(marker, point) && !entry.flightAnimations) changed = true;
+    }
+    return changed;
+}
+
+/** Read the entire landing batch before writing any positions. Camera movement only changes anchors. */
+function visibleNames(entries) {
+    const first = [], leads = [], rest = [];
+    for (const entry of entries.values()) {
+        const { marker } = entry;
+        if (marker.hidden || marker.inert || entry.flightAnimations || marker.classList.contains('collected')) continue;
+        if (!entry.labels) {
+            entry.labels = Array.from(marker.querySelectorAll('.battle-loot-name'), (node, i) => ({
+                node, key: entry.labelRows?.[i] ?? node, w: node.offsetWidth, h: node.offsetHeight, priority: node.classList.contains('is-priority')
+            }));
+        }
+        for (const label of entry.labels) {
+            label.x = parseFloat(marker.style.left);
+            label.y = parseFloat(marker.style.top);
+            if (label.priority) first.push(label);
+            else if (label === entry.labels[0]) leads.push(label);
+            else rest.push(label);
+        }
+    }
+    return first.concat(leads, rest);
+}
+
+/** CSS pixels relative to the combat surface. Read fixed UI together with label sizes, never on every camera step. */
+function labelArea(ground, view) {
+    const doc = ground.ownerDocument;
+    const area = { width: view.width, bottom: view.height - EDGE, top: 43, occupied: [] };
+    if (!doc.body.classList.contains('desktop-windowed-ui')) return area;
+    const layer = ground.getBoundingClientRect();
+    const scale = view.width / layer.width;
+    area.top = 64;
+    const hud = doc.querySelector('.player-hud-shell')?.getBoundingClientRect();
+    if (hud?.height && hud.top > layer.top) area.bottom = Math.min(area.bottom, Math.floor((hud.top - layer.top) * scale - EDGE));
+    for (const panel of doc.querySelectorAll('.ui-goal-panel, .message-frame-bar')) {
+        const r = panel.getBoundingClientRect();
+        if (!r.height || !r.width) continue;
+        area.occupied.push({
+            left: (r.left - layer.left) * scale - EDGE, right: (r.right - layer.left) * scale + EDGE,
+            top: (r.top - layer.top) * scale - EDGE, bottom: (r.bottom - layer.top) * scale + EDGE
+        });
+    }
+    area.occupied.sort((a, b) => a.left - b.left);
+    return area;
+}
+
+function blocked(occupied, x, y, w, h) {
+    return occupied.some(b => x < b.right && x + w > b.left && y < b.bottom && y + h > b.top);
+}
+
+// Test the actual open spans at this height. A short label can fit beside a long one.
+function nearestLeft(row, name, bounds, target) {
+    let start = EDGE, best, distance = Infinity;
+    for (const b of bounds.taken) {
+        if (b.bottom <= row || b.top >= row + name.h) continue;
+        if (b.left >= bounds.width) break;
+        const end = b.left - name.w;
+        if (end >= start) {
+            const left = Math.min(end, Math.max(start, target));
+            const delta = Math.abs(left - target);
+            if (delta < distance) { best = left; distance = delta; }
+            if (end >= target) return best;
+        }
+        start = Math.max(start, b.right);
+    }
+    const left = Math.max(start, target);
+    if (left + name.w <= bounds.width - EDGE && left - target < distance) return left;
+    return best;
+}
+
+function nextOutside(row, name, bounds) {
+    let left = -EDGE, right = bounds.width + EDGE;
+    for (const b of bounds.taken) {
+        if (b.bottom <= row || b.top >= row + name.h) continue;
+        left = Math.min(left, b.left);
+        right = Math.max(right, b.right);
+    }
+    return name.x - left < right - name.x ? left - name.w : right;
+}
+
+function candidateRows(name, bounds, ideal) {
+    const first = bounds.top, last = bounds.bottom - name.h;
+    const rows = new Set([ideal, first, last]);
+    for (const b of bounds.taken) {
+        if (b.top - name.h >= first && b.top - name.h <= last) rows.add(b.top - name.h);
+        if (b.bottom >= first && b.bottom <= last) rows.add(b.bottom);
+    }
+    return rows;
+}
+
+function placementCost(name, bounds, dx, top, ideal) {
+    const span = bounds.bottom - bounds.top;
+    const icon = top < name.y + 16 && top + name.h > name.y - 16 && dx < name.w / 2 + 12;
+    // Keep the drop's x until its stack fills. Then hug the closest neighbour on either side.
+    const drift = dx > 0 ? span + dx : 0;
+    return drift + Math.abs(top - ideal) * (dx ? .65 : 1) + (icon ? 60 : 0);
+}
+
+function findPlace(name, bounds) {
+    const target = Math.round(Math.max(EDGE, Math.min(name.x - name.w / 2, bounds.width - EDGE - name.w)));
+    const ideal = Math.max(bounds.top, Math.min(name.y - name.h - 22, bounds.bottom - name.h));
+    let best, cost = Infinity;
+    for (const top of candidateRows(name, bounds, ideal)) {
+        const free = nearestLeft(top, name, bounds, target);
+        const left = free ?? nextOutside(top, name, bounds);
+        const outside = free === undefined ? bounds.width * 2 + bounds.bottom : 0;
+        const score = outside + placementCost(name, bounds, Math.abs(left - target), top, ideal);
+        if (score < cost) { best = { left, top }; cost = score; }
+        if (!cost) break;
+    }
+    return best;
+}
+
+function reserve(name, rect, bounds) {
+    const { left, top } = rect;
+    const right = left + name.w, bottom = top + name.h;
+    const taken = bounds.taken;
+    const index = taken.findIndex(b => b.left > left - GAP);
+    taken.splice(index < 0 ? taken.length : index, 0, { left: left - GAP, top: top - GAP, right: right + GAP, bottom: bottom + GAP });
+    bounds.min = Math.min(bounds.min, bounds.width - EDGE - right);
+    bounds.max = Math.max(bounds.max, EDGE - left);
+    const dx = left - name.x, dy = top - name.y;
+    setStyle(name.node, 'left', dx + 'px');
+    setStyle(name.node, 'top', dy + 'px');
+    bounds.positions.set(name.key, { dx, dy, outside: right <= 0 || left >= bounds.width });
+}
+
+function fitsWidth(left, right, bounds, wasOutside) {
+    // Do not let a small camera adjustment expose a sliver of the next off-screen label.
+    if (left >= EDGE && right <= bounds.width - EDGE) return true;
+    return wasOutside && bounds.keepOverflow && (right <= -GAP || left >= bounds.width + GAP);
+}
+
+function retain(name, bounds) {
+    const saved = bounds.positions.get(name.key);
+    if (!saved) return false;
+    const left = name.x + saved.dx, top = name.y + saved.dy;
+    if (top < bounds.top || top + name.h > bounds.bottom) return false;
+    if (!fitsWidth(left, left + name.w, bounds, saved.outside)) return false;
+    if (blocked(bounds.taken, left, top, name.w, name.h)) return false;
+    reserve(name, { left, top }, bounds);
+    return true;
+}
+
+function arrange(names, bounds) {
+    // Keep settled labels still during pickups. A newly highlighted drop gets first claim on visible space.
+    for (const priority of [true, false]) {
+        const pending = names.filter(name => name.priority === priority && !retain(name, bounds));
+        for (const name of pending) reserve(name, findPlace(name, bounds), bounds);
+    }
+}
+
+/** A single continuous strip. Only overflowing names pan, never the floor or pickup coordinates. */
+export class GroundLootLayout {
+    constructor(layer) {
+        this.layer = layer;
+        this.reset();
+        layer.addEventListener('pointerdown', e => this.begin(e));
+        layer.addEventListener('pointermove', e => this.move(e));
+        layer.addEventListener('pointercancel', () => { this.releasePress(); this.drag = null; this.touch = null; });
+        layer.addEventListener('pointerup', () => { this.releasePress(); this.drag = null; });
+        layer.addEventListener('touchend', e => this.finishTouch(e), { passive: false });
+        layer.addEventListener('click', e => {
+            if (this.dragged && e.detail) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+        layer.addEventListener('wheel', e => {
+            if (e.ctrlKey || !e.target.closest('.battle-loot-name') || this.min === this.max) return;
+            e.preventDefault();
+            this.shift(this.pan - (e.deltaX || e.deltaY) * (e.deltaMode ? 18 : 1));
+        }, { passive: false });
+    }
+
+    reset() {
+        this.releasePress();
+        this.positions = new WeakMap();
+        this.area = this.drag = this.touch = null;
+        this.min = this.max = 0;
+        this.shift(0);
+        this.layer.classList.remove('can-pan');
+    }
+
+    releasePress() {
+        this.pressed?.classList.remove('is-pressed');
+        this.pressed = null;
+    }
+
+    begin(e) {
+        this.releasePress();
+        this.touch = null;
+        this.dragged = false;
+        if (!e.isPrimary || e.button) return;
+        const label = e.target.closest('.is-floor .battle-loot-name');
+        if (!label) return;
+        if (e.pointerType === 'touch') {
+            this.pressed = label;
+            label.classList.add('is-pressed');
+        }
+        if (this.min === this.max) return;
+        if (e.pointerType === 'touch') this.touch = label;
+        this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pan: this.pan };
+        e.target.setPointerCapture(e.pointerId);
+    }
+
+    // Some touch browsers swallow the first synthetic click after a swipe.
+    // Consume the touch once and use the same pickup handler as mouse and keyboard.
+    finishTouch(e) {
+        const label = this.touch;
+        this.touch = null;
+        if (!label || !label.contains(e.target) || e.touches.length) return;
+        e.preventDefault();
+        if (!this.dragged && label.isConnected) label.click();
+    }
+
+    move(e) {
+        if (this.drag?.id !== e.pointerId) return;
+        const delta = e.clientX - this.drag.x;
+        if (!this.dragged && Math.max(Math.abs(delta), Math.abs(e.clientY - this.drag.y)) < 6) return;
+        if (!this.dragged) this.releasePress();
+        this.dragged = true;
+        this.shift(this.drag.pan + delta);
+    }
+
+    shift(next) {
+        this.pan = Math.max(this.min, Math.min(this.max, Math.round(next)));
+        setStyle(this.layer, '--loot-pan', this.pan + 'px');
+    }
+
+    update(entries, view, cleared, changed) {
+        const names = visibleNames(entries);
+        if (!names.length) { this.reset(); return; }
+        if (changed || !this.area) this.area = labelArea(this.layer, view);
+        const caption = view.width < 350 ? 207 : (view.width < 600 ? 186 : 145);
+        const { width, bottom, occupied } = this.area;
+        const top = Math.min(Math.floor(bottom / 2), cleared ? caption : this.area.top);
+        const bounds = { width, bottom, top, taken: occupied.slice(), positions: this.positions,
+            keepOverflow: !changed || !!this.pan, min: 0, max: 0 };
+        arrange(names, bounds);
+        this.min = bounds.min;
+        this.max = bounds.max;
+        this.layer.classList.toggle('can-pan', this.min !== this.max);
+        this.shift(this.pan);
+    }
 }
 
 export { place, projectEntries, originFor };
