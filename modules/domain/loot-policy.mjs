@@ -9,11 +9,14 @@ const PICK_GROUPS = Object.freeze({
 
 /** The same normalized pickup targets and retained-item highlights; read state explicitly. */
 class EquipmentLootPolicy {
-    constructor(tables, deps) { this.tables = tables; this.deps = deps; }
+    constructor(tables, deps) { this.tables = tables; this.deps = deps; this.limitedBases = null; }
+    statIds() {
+        return new Set(this.tables.MOD_DB.flatMap(mod => [mod.statId || mod.id,
+            ...(mod.compound || []).map(stat => stat.statId || stat.id)]).filter(Boolean));
+    }
+    statName(id) { return this.deps.getStatName(id); }
     statOptions() {
-        const ids = new Set(this.tables.MOD_DB.flatMap(mod => [mod.statId || mod.id,
-            ...(mod.compound || []).map(stat => stat.statId || stat.id)]));
-        return [...ids].filter(Boolean).map(id => ({ id, name: this.deps.getStatName(id) }))
+        return [...this.statIds()].map(id => ({ id, name: this.statName(id) }))
             .sort((a, b) => a.name.localeCompare(b.name, this.deps.i18n.locale));
     }
     tagOptions() {
@@ -23,7 +26,7 @@ class EquipmentLootPolicy {
         if (!rule || !Number.isFinite(rule.minTier)) return null;
         const minTier = clampNumber(Math.floor(Number(rule.minTier)), 0, 20);
         if (typeof rule.tag === 'string') {
-            return this.tables.AFFIX_TAG_LABELS[rule.tag] && Number.isFinite(rule.minCount)
+            return Object.hasOwn(this.tables.AFFIX_TAG_LABELS, rule.tag) && Number.isFinite(rule.minCount)
                 ? { tag: rule.tag, minCount: clampNumber(Math.floor(Number(rule.minCount)), 1, 6), minTier } : null;
         }
         return validIds.has(rule.statId) && Number.isFinite(rule.minValue) ? { statId: rule.statId, minValue: Math.max(0, Number(rule.minValue)), minTier } : null;
@@ -31,9 +34,8 @@ class EquipmentLootPolicy {
     ruleKey(rule) {
         return rule.tag ? 'tag:' + rule.tag : rule.statId;
     }
-    normalizeTargets(input) {
+    normalizeTargets(input, validIds = this.statIds()) {
         const source = input && typeof input === 'object' ? input : {};
-        const validIds = new Set(this.statOptions().map(stat => stat.id));
         const seen = new Set();
         const rules = (Array.isArray(source.rules) ? source.rules : []).map(rule => this.normalizeRule(rule, validIds)).filter(rule => {
             if (!rule || seen.has(this.ruleKey(rule))) return false;
@@ -52,6 +54,7 @@ class EquipmentLootPolicy {
         settings.itemFilterTierThreshold = clampNumber(Math.floor(Number(settings.itemFilterTierThreshold) || 10), 1, 20);
         settings.itemFilterMinTierCount = clampNumber(Math.floor(Number(settings.itemFilterMinTierCount) || 0), 0, 6);
         settings.equipmentTargets = this.normalizeTargets(settings.equipmentTargets);
+        settings.lootNameColors = this.restoreNameColors(settings.lootNameColors);
         this.normalizePickupDetail(settings);
     }
     normalizePickupDetail(settings) {
@@ -115,7 +118,9 @@ class EquipmentLootPolicy {
         return true;
     }
     addTarget(settings, kind) {
-        const filter = settings.equipmentTargets;
+        return this.appendRule(settings.equipmentTargets, kind);
+    }
+    appendRule(filter, kind) {
         if (filter.rules.length >= 6 || !['stat', 'tag'].includes(kind)) return false;
         const field = kind === 'tag' ? 'tag' : 'statId';
         const options = kind === 'tag' ? this.tagOptions() : this.statOptions();
@@ -141,12 +146,68 @@ class EquipmentLootPolicy {
     ruleMet(rule, lines, expanded) {
         return rule.tag ? lines.filter(line => this.lineMatchesRule(line, rule)).length >= rule.minCount : expanded.some(stat => this.lineMatchesRule(stat, rule));
     }
+    meetsOptions(filter, lines) {
+        const expanded = this.targetStats(lines);
+        return filter.rules.filter(rule => this.ruleMet(rule, lines, expanded)).length >= filter.minMatches;
+    }
     matches(item, targetGame) {
         const filter = targetGame.settings && targetGame.settings.equipmentTargets;
         if (!filter || !filter.enabled || !filter.rules.length || !item) return false;
         if (filter.slot !== 'any' && filter.slot !== item.slot) return false;
-        const lines = this.targetLines(item, filter.scope), expanded = this.targetStats(lines);
-        return filter.rules.filter(rule => this.ruleMet(rule, lines, expanded)).length >= filter.minMatches;
+        return this.meetsOptions(filter, this.targetLines(item, filter.scope));
+    }
+    // Colour rules are independent of pickup, salvage and target protection. Never widen a damaged rule.
+    get nameColorLimit() { return 12; }
+    colorBases(slot) {
+        return this.tables.BASE_ITEM_DB.filter(base => slot === 'any' || base.slot === slot);
+    }
+    validColorInput(input) {
+        if (typeof input?.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(input.color)) return false;
+        if (!Array.isArray(input.rules) || input.rules.length > 6 || typeof input.baseId !== 'string') return false;
+        return input.baseId ? this.colorBases(input.slot).some(base => base.id === input.baseId) : input.rules.length > 0;
+    }
+    normalizeNameColor(input, ids = this.statIds()) {
+        if (!this.validColorInput(input)) return null;
+        const { slot, scope, minMatches, rules } = this.normalizeTargets(input, ids);
+        if (slot !== input.slot || scope !== input.scope || rules.length !== input.rules.length || minMatches !== input.minMatches) return null;
+        return { baseId: input.baseId, slot, scope, minMatches, rules, color: input.color.toLowerCase() };
+    }
+    restoreNameColors(saved) {
+        if (!Array.isArray(saved) || !saved.length) return [];
+        const ids = this.statIds();
+        return saved.slice(0, this.nameColorLimit).map(row => this.normalizeNameColor(row, ids)).filter(Boolean);
+    }
+    setNameColor(settings, index, input) {
+        const list = settings.lootNameColors;
+        if (!Number.isInteger(index) || index < 0 || index > list.length || index >= this.nameColorLimit) return false;
+        const row = this.normalizeNameColor(input);
+        if (!row) return false;
+        const next = list.slice();
+        next[index] = row;
+        settings.lootNameColors = next;
+        return true;
+    }
+    moveNameColor(settings, index, remove) {
+        const list = settings.lootNameColors;
+        if (!Number.isInteger(index) || !list[index]) return false;
+        const next = list.filter((_, i) => i !== index);
+        if (!remove) next.unshift(list[index]);
+        settings.lootNameColors = next;
+        return true;
+    }
+    colorBaseMatches(item, rule) {
+        return (rule.slot === 'any' || rule.slot === item.slot) && (!rule.baseId || rule.baseId === item.baseId);
+    }
+    nameColor(item, settings) {
+        if (!settings.lootNameColors?.length) return null;
+        const lines = {};
+        for (const rule of settings.lootNameColors) {
+            if (!this.colorBaseMatches(item, rule)) continue;
+            if (!rule.rules.length) return rule.color;
+            lines[rule.scope] ??= this.targetLines(item, rule.scope);
+            if (this.meetsOptions(rule, lines[rule.scope])) return rule.color;
+        }
+        return null;
     }
     isNewUnique(item, state) {
         if (!item || item.rarity !== 'unique') return false;
@@ -161,6 +222,24 @@ class EquipmentLootPolicy {
         if (item.exceptionalAllLines && item.baseStats?.length >= 2) return 'exceptional';
         if (this.isNewUnique(item, before)) return 'first';
         return '';
+    }
+    specialBase(item) {
+        this.limitedBases ??= new Set(this.tables.BASE_ITEM_DB.filter(base => base.realmBase || base.dropOnly).map(base => base.id));
+        return this.limitedBases.has(item.baseId) || item.baseStats?.some(line => line?.exceptional || line?.altar)
+            || item.stats?.some(line => line?.lockedByHoney) || item.latent?.length
+            || ['corrupted','influence','voidSocket','encroached','chaosInfusion','exceptionalBase',
+                'exceptionalAllLines','regionFind','blankBase','dualBirth'].some(key => item[key]);
+    }
+    floorPriority(row, state) {
+        const item = row.item;
+        if (this.targetTone(item, state)) return 5;
+        if (item.rarity === 'unique') return 4;
+        if (row.kind !== 'jewel' && this.specialBase(item)) return 3;
+        return { rare: 2, magic: 1 }[item.rarity] || 0;
+    }
+    targetTone(item, state) {
+        const match = this.highlight(item, state);
+        return match?.priority === 3 ? match.color : null;
     }
     highlight(item, targetGame) {
         if (item.rarity === 'unique' && (targetGame.uniqueHuntTargets || []).includes(this.deps.getUniqueCodexKeyByItem(item))) return { targetUnique: true, reason: this.deps.translate('목표 고유 획득'), color: '#7fffd2', priority: 3 };

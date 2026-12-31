@@ -42,7 +42,7 @@ const actExplorationProgress={
     tick(now,stats) {return present(movement.progressTick({owner:game,deps,memo}, now,stats));},
     moving() {return movement.progressMoving({owner:game,deps,memo});},
     takeWalkedMs() {return movement.progressTakeWalkedMs({owner:game,deps,memo});},
-    collectPile(cell) {return present(loot.progressCollectPile({owner:game,deps,memo}, cell));},
+    collectPile(cell, preferred) {return present(loot.progressCollectPile({owner:game,deps,memo}, cell, preferred));},
     canMove(run) {return loot.progressCanMove({owner:game,deps,memo}, run);},
     canFinish() {return lifecycle.progressCanFinish({owner:game,deps,memo});},
     beginCompletion(zone) {return present(lifecycle.progressBeginCompletion({owner:game,deps,memo}, zone));},

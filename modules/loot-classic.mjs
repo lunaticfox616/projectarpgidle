@@ -75,6 +75,9 @@ const moments = createLootMoments(tables, deps, policy);
 const equipmentLootPolicy = Object.freeze({
     ...Object.fromEntries(['statOptions','tagOptions','ruleKey','normalizeTargets','normalizeSettings','pickupPreset','lineMatchesRule','collectHighlights']
         .map(name => [name, policy[name].bind(policy)])),
+    floorPriority: (row, state) => policy.floorPriority(row, state),
+    nameColor: (item, settings) => policy.nameColor(item, settings),
+    targetTone: (item, state = game) => policy.targetTone(item, state),
     matches: (item, state = game) => policy.matches(item, state),
     highlight: (item, state = game) => policy.highlight(item, state)
 });

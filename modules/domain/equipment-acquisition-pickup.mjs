@@ -1,13 +1,6 @@
 import { acquireSalvageItemObject, acquireSalvageJewelObject } from './equipment-salvage-execution.mjs';
-import { acquireIsGuaranteedEquipmentPickup, acquirePassesItemPickupFilter } from './equipment-acquisition-filters.mjs';
+import { pickupAdmission, acquirePassesItemPickupFilter, acquireGetAcquiredItemAutoEquipSlot } from './equipment-acquisition-filters.mjs';
 import { acquireRecordEquipmentAcquisition } from './equipment-acquisition-codex.mjs';
-
-// Explicit returns from crafting stay in inventory; ordinary drops keep the auto-equip setting. The first loop's starter weapon waits in the
-// bag for its equip guide (js/combat-kill-rewards.js grantLoopStarterWeaponOnFirstKill, starterWeaponTutorialPending).
-export function acquireGetAcquiredItemAutoEquipSlot(env, owner, item, options) {
-    if (options?.skipAutoEquip || (item && item.id === owner.starterWeaponTutorialPending)) return null;
-    return typeof env.deps.tryAutoEquipEmptySlot === 'function' ? env.deps.tryAutoEquipEmptySlot(item, owner) : null;
-}
 
 /** A bought item into the bag (the NPC shops js/npc-shop.js, the black market js/black-market.js): kept whatever the pickup filter
  * and auto-salvage say, never worn on its own, then moved to place (a bag cell { column, row }, row over all pages) when given.
@@ -35,30 +28,23 @@ export function* acquireSalvageEquipmentPickup(env, owner, item) {
     return { accepted: false, kind: 'salvaged', rewards, log: true };
 }
 
-export function* acquireAddItemToInventory(env, owner, item, options) {
+export function* acquireAddItemToInventory(env, owner, item, options, outcome = null) {
     env.deps.normalizeItem(item);
     const logLoot = owner.settings.showLootLog;
     const { guaranteedKeep, ignoreFilter, ignoreAutoSalvage } = pickupAdmission(env, owner, item, options);
-    let autoEquipSlot = acquireGetAcquiredItemAutoEquipSlot(env, owner, item, options);
+    if (!ignoreFilter && !acquirePassesItemPickupFilter(env, owner, item)) return false;
+    const autoEquipSlot = acquireGetAcquiredItemAutoEquipSlot(env, owner, item, options);
     if (autoEquipSlot) {
         (yield* acquireRecordEquipmentAcquisition(env, owner, item));
         if (logLoot) (yield { kind: 'acquisitionLog', args: [env.deps._t("🛡️ 빈 {autoEquipSlot} 슬롯에 자동 장착: <span class='loot-{rarity}'>[{name}]</span>", { autoEquipSlot, rarity: item.rarity, name: env.deps._t(item.name) }), 'loot-rare', { item }] });
         (yield { kind: 'acquisitionUnlocks', args: [] });
         return true;
     }
-    // Gear the filter turns away shows nothing, like gear lost to a full bag (2026-11-25 사용자: 필터 미습득 로그도 지워줘).
-    if (!ignoreFilter && !acquirePassesItemPickupFilter(env, owner, item)) return false;
     const result = (yield* acquireStoreEquipmentPickup(env, owner, item, { guaranteedKeep, ignoreAutoSalvage }));
+    if (outcome) outcome.salvaged = result.kind === 'salvaged';
     if (result.accepted) { (yield* acquireRecordEquipmentAcquisition(env, owner, item)); (yield { kind: 'acquisitionUnlocks', args: [] }); }
     yield* publishPickupResult(env, item, result, logLoot);
     return result.accepted;
-}
-
-function pickupAdmission(env, owner, item, options) {
-    let guaranteedKeep = acquireIsGuaranteedEquipmentPickup(env, owner, item, options), alwaysPicked = env.deps.bagItems.keptOnPickup(item, owner);
-    let ignoreFilter = guaranteedKeep || alwaysPicked || !!(options && options.ignoreFilter);
-    let ignoreAutoSalvage = guaranteedKeep || alwaysPicked || !!(options && options.ignoreAutoSalvage);
-    return { guaranteedKeep, ignoreFilter, ignoreAutoSalvage };
 }
 
 function* publishPickupResult(env, item, result, logLoot) {

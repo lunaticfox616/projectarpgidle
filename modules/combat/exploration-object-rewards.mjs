@@ -6,13 +6,14 @@ import { objectRemember } from './exploration-object-setup.mjs';
 export function* objectReward(env, run,row) {
     if(row.phase==='spent')return;
     const prop=['pot','crate'].includes(row.kind),rng=env.deps.state.random((run.objects.seed+Math.abs(env.deps.hashSeed(row.id)))>>>0);
-    const drop=env.deps.state.solid({...row,phase:'spent'})?objectSpillCell(env, run,row):row;
-    const enemy=objectChestEnemy(env, run,drop);
+    const cells=prop ? [row] : objectSpillCells(env,run,row);
+    const enemy=objectChestEnemy(env, run,cells[0]);
+    enemy.lootOrigin={gx:row.gx,gy:row.gy};
     const items=prop?objectRollPropItems(env, run,enemy,rng):objectRollItems(env, run,row,enemy,rng);
     row.phase='spent';row.remainingMs=0;
     if(run.objects.pendingId===row.id){objectCancel(run);run.destination=null;}
     objectRemember(env, run);
-    env.deps.combatLootReceipts.capture(env.owner,()=>objectPay(env, run,row,{prop,items,enemy,rng}));
+    env.deps.combatLootReceipts.capture(env.owner,()=>objectPay(env, run,row,{prop,items,enemy,rng,cells}));
     (yield {kind:'dispatchRuntimeEvent',args:['exploration-object',{kind:'reward',encounterRoll:row.encounterRoll,name:env.deps.state.name(row),objectKind:row.kind,
         grade:row.grade,cell:{gx:row.gx,gy:row.gy}}]});
     if(!env.owner.isBackgroundCalculation)(yield {kind:'queueImportantSave',args:[220]});
@@ -28,13 +29,14 @@ function objectChestEnemy(env, run,cell) {
 
 /** An opened chest still stands on its cell: its loot falls beside it (a free neighbour near the hero, not the hero's cell), in front of it
  * or at its side, never on the cell behind it: the standing chest is drawn over that cell (2026-10-16 사용자: 아이템이 상자에 가려짐). */
-function objectSpillCell(env, run,row) {
+function objectSpillCells(env, run,row) {
     const map=env.deps.actExplorationMap.forRun(run),solid=env.deps.state.solidCells(run);
     const hero=env.owner.gridPlayer,free=env.deps.actExplorationMap.neighbors(map,row).filter(c=>!solid.has(`${c.gx},${c.gy}`));
     // Nearest the hero, but never under the hero's own feet.
     const behind=c=>Number(c.gy<row.gy);
     free.sort((a,b)=>behind(a)-behind(b)||Number(objectDistance(a,hero)===0)-Number(objectDistance(b,hero)===0)||objectDistance(a,hero)-objectDistance(b,hero));
-    return free[0]||row;
+    const clear=free.filter(c=>!behind(c)&&objectDistance(c,hero)>0&&env.deps.actExplorationMap.route(map,hero,c).length);
+    return clear.length ? clear : [free[0]||row];
 }
 
 /** Item rolls: the map quantity plus the chest grade's extra rolls. The grade's first rolls always give an item, the first
@@ -77,8 +79,11 @@ function dropEventPrize(env,run,row,enemy) {
 }
 
 function objectPay(env, run,row,drop) {
-    const {prop,items,enemy,rng}=drop;
-    for(const item of items)env.deps.keepEquipmentDrop(enemy,item);
+    const {prop,items,enemy,rng,cells}=drop;
+    items.forEach((item,i)=>{
+        const {gx,gy}=cells[i%cells.length];
+        env.deps.keepEquipmentDrop({...enemy,gx,gy},item);
+    });
     dropEventPrize(env,run,row,enemy);
     objectPayChestContent(env, run,row,enemy,rng);
     if(prop&&rng()>=env.deps.EXPLORATION_PROP_LOOT.currencyChance)return;

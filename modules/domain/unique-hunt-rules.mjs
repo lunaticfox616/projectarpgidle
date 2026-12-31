@@ -10,14 +10,18 @@ export function huntGetUniqueHuntEntry(env, key) {
     return env.deps.UNIQUE_DB.find(entry => !entry.realmCodexOnly && huntGetUniqueHuntEntryKey(entry) === targetKey) || null;
 }
 
-export function huntEnsureUniqueHuntState(env, targetGame) {
+function validTargets(env, targetGame) {
     let source = Array.isArray(targetGame.uniqueHuntTargets) ? targetGame.uniqueHuntTargets : [];
     let seen = new Set();
-    targetGame.uniqueHuntTargets = source.filter(key => {
+    return source.filter(key => {
         if (typeof key !== 'string' || seen.has(key) || !huntGetUniqueHuntEntry(env, key)) return false;
         seen.add(key);
         return true;
     }).slice(0, env.UNIQUE_HUNT_TARGET_LIMIT);
+}
+
+export function huntEnsureUniqueHuntState(env, targetGame) {
+    targetGame.uniqueHuntTargets = validTargets(env, targetGame);
     return targetGame.uniqueHuntTargets;
 }
 
@@ -45,7 +49,7 @@ export function* huntToggleUniqueHuntTarget(env, key, targetGame) {
 
 export function huntIsUniqueHuntTargetItem(env, item, targetGame) {
     if (!item || item.rarity !== 'unique' || typeof item.slot !== 'string' || typeof item.name !== 'string') return false;
-    return huntEnsureUniqueHuntState(env, targetGame).includes(`${item.slot}|${item.name}`);
+    return validTargets(env, targetGame).includes(`${item.slot}|${item.name}`);
 }
 
 export function* huntCompleteUniqueHuntTarget(env, item, targetGame, notify) {

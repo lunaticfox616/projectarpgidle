@@ -1,4 +1,5 @@
 import { listenView, releaseViewEvents, releaseViewTarget } from './view-events.mjs';
+import { LootColorEditor } from './loot-color-editor.mjs';
 
 /** Owns screen state and subscriptions. Saves and domain rules are supplied by the application. */
 class EquipmentLootView {
@@ -8,6 +9,7 @@ class EquipmentLootView {
         this.listeners = [];
         for (const name of ["renderPresets","pickChip","pickRow","rarityTierChip","renderPickup","renderFx","togglePick","renderRuleTargets","renderRuleAmount","renderRule","renderTargets","renderAutoSalvage","renderSettings","saveAndPreview","previewTargets","updatePickup","readRule","applyPreset","updateTargets","addRule","addTagRule","removeRule","renderHighlights","renderHighlight","showHighlight"]) this[name] = this[name].bind(this);
         this.rarityNames = this.deps.ITEM_RARITY_LABELS;
+        this.colors = new LootColorEditor(this);
         this.host = null;
         this.owner = null;
         this.ALWAYS_CHIPS = Object.freeze([['exceptional', '특출난 베이스', '#9fe0c0'], ['fineRare', '상급 옵션 희귀', '#f3d28c'], ['socket', '소켓', '#d7a6ff'],
@@ -90,14 +92,22 @@ class EquipmentLootView {
             <button type="button" aria-label="${this.deps._t('목표 옵션')} ${index + 1} ${this.deps._t('삭제')}" data-loot-rule="${index}">${this.deps._t('삭제')}</button></div>`;
     }
 
+    slotOptions(selected) {
+        return ['any', ...this.deps.EQUIPMENT_DROP_SLOTS].map(slot => `<option value="${this.deps.escapeHTML(slot)}" ${selected === slot ? 'selected' : ''}>${slot === 'any' ? this.deps._t('모든 장비 부위') : this.deps.escapeHTML(this.deps.getItemSlotDisplayLabel(null, slot))}</option>`).join('');
+    }
+
+    scopeOptions(scope) {
+        return `<option value="explicit" ${scope === 'explicit' ? 'selected' : ''}>${this.deps._t('추가 옵션만')}</option><option value="all" ${scope === 'all' ? 'selected' : ''}>${this.deps._t('기본/추가/지하 마법부여')}</option>`;
+    }
+
     renderTargets() {
         const filter = this.deps.game.settings.equipmentTargets;
-        const slots = ['any', ...this.deps.EQUIPMENT_DROP_SLOTS].map(slot => `<option value="${this.deps.escapeHTML(slot)}" ${filter.slot === slot ? 'selected' : ''}>${slot === 'any' ? this.deps._t('모든 장비 부위') : this.deps.escapeHTML(this.deps.getItemSlotDisplayLabel(null, slot))}</option>`).join('');
+        const slots = this.slotOptions(filter.slot);
         return `<div class="loot-filter-section loot-target-section"><h3>${this.deps._t('노리는 옵션, 우선 보관')}</h3>
             <label><input id="loot-target-enabled" type="checkbox" ${filter.enabled ? 'checked' : ''} data-loot-change="targets">${this.deps._t('목표 옵션 보호 사용')}</label>
             <p class="loot-filter-note">${this.deps._t('일치한 장비는 습득 제한/자동해체/일괄해체에서 보호합니다. 개별 해체는 가능합니다.')}</p>
             <div class="loot-filter-fields"><label>${this.deps._t('장비 부위')}<select id="loot-target-slot" data-loot-change="targets">${slots}</select></label>
-            <label>${this.deps._t('검사할 옵션')}<select id="loot-target-scope" data-loot-change="targets"><option value="explicit" ${filter.scope === 'explicit' ? 'selected' : ''}>${this.deps._t('추가 옵션만')}</option><option value="all" ${filter.scope === 'all' ? 'selected' : ''}>${this.deps._t('기본/추가/지하 마법부여')}</option></select></label>
+            <label>${this.deps._t('검사할 옵션')}<select id="loot-target-scope" data-loot-change="targets">${this.scopeOptions(filter.scope)}</select></label>
             <label>${this.deps._t('충족할 조건 수')}<input id="loot-target-count" type="number" min="1" max="${Math.max(1, filter.rules.length)}" value="${filter.minMatches}" data-loot-change="targets"></label></div>
             <div id="loot-target-rules">${filter.rules.map(this.renderRule).join('') || `<p class="loot-filter-note">${this.deps._t('노리는 옵션을 추가해 주세요.')}</p>`}</div>
             <div class="loot-filter-actions"><button type="button" id="loot-target-add" ${filter.rules.length >= 6 ? 'disabled' : ''} data-loot-rule="stat">${this.deps._t('옵션 추가')}</button>
@@ -122,7 +132,7 @@ class EquipmentLootView {
         this.bindSettings(host);
         this.owner = this.deps.game;
         this.settings = this.owner.settings;
-        host.innerHTML = `<div id="loot-target-config">${this.renderTargets()}</div>${this.renderPickup()}${this.renderFx()}`;
+        host.innerHTML = `${this.colors.render()}<div id="loot-target-config">${this.renderTargets()}</div>${this.renderPickup()}${this.renderFx()}`;
         this.previewTargets();
     }
 
@@ -142,8 +152,8 @@ class EquipmentLootView {
 
     updatePickup() {
         if (!this.settingsCurrent()) return;
-        const root = this.deps.document.getElementById('ui-settings-item-filter');
-        if ([...root.querySelectorAll('.loot-filter-section input[type="number"]')].some(input => !input.reportValidity())) return;
+        const root = this.deps.document.getElementById('loot-pickup-config');
+        if ([...root.querySelectorAll('input[type="number"]')].some(input => !input.reportValidity())) return;
         const input = {
             itemFilterEnabled: root.querySelector('#chk-item-filter-enabled').checked,
             itemFilterMinTiers: Object.fromEntries([...root.querySelectorAll('[data-tier]')].map(field => [field.dataset.tier, Number(field.value)])),
@@ -272,14 +282,28 @@ class EquipmentLootView {
         if (this.host === host) return;
         releaseViewTarget(this, this.host);
         this.host = host;
+        listenView(this, host, 'toggle', event => {
+            if (event.target.matches('.loot-colors[open]') && this.settingsCurrent()) this.colors.open(event.target);
+        }, true);
+        listenView(this, host, 'input', event => {
+            if (event.target.closest('.loot-colors') && this.settingsCurrent()) this.colors.input(event.target);
+        });
         listenView(this, host, 'click', event => this.onClick(event));
         listenView(this, host, 'change', event => {
+            if (event.target.closest('.loot-colors')) {
+                if (this.settingsCurrent()) this.colors.change(event.target);
+                return;
+            }
             if (event.target.closest('[data-loot-change="pickup"]')) this.updatePickup();
             else if (event.target.closest('[data-loot-change="targets"]')) this.updateTargets();
         });
     }
 
     onClick(event) {
+        if (event.target.closest('.loot-colors')) {
+            if (this.settingsCurrent()) this.colors.click(event.target);
+            return;
+        }
         const button = event.target.closest('[data-loot-pick], [data-pickup-preset], [data-loot-rule]');
         if (!button || button.disabled || !this.host.contains(button)) return;
         if (button.hasAttribute('data-loot-pick')) this.togglePick(button.dataset.lootPick, button.dataset.lootKey);

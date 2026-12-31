@@ -42,7 +42,7 @@ class LootMoments {
         if (receipt.yarn) return 'good';
         if (receipt.gem) return this.ofRune(receipt.gem);
         const tier = this.ofItem(receipt.item, receipt.itemKind || 'equipment');
-        const hunted = receipt.highlight && (this.policy.highlight(receipt.item, state)?.priority || 0) >= 3;
+        const hunted = receipt.target || (receipt.highlight && this.policy.targetTone(receipt.item, state));
         return hunted ? higherMoment(tier, 'great') : tier;
     }
 }

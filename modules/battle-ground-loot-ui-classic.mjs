@@ -1,6 +1,12 @@
 import { createGroundLootView } from './ui/ground-loot-view.mjs';
 
 const battleGroundLoot = createGroundLootView({
+    window,
+    get BASE_ITEM_DB() { return BASE_ITEM_DB; },
+    get policy() { return equipmentLootPolicy; },
+    get bagItems() { return bagItems; },
+    get previewEquipmentPickup() { return previewEquipmentPickup; },
+    get SKILL_DB() { return SKILL_DB; },
     get EMBER_CORRUPTION_TONE() { return typeof EMBER_CORRUPTION_TONE === 'undefined' ? undefined : EMBER_CORRUPTION_TONE; },
     get GROUND_LOOT_DROP() { return typeof GROUND_LOOT_DROP === 'undefined' ? undefined : GROUND_LOOT_DROP; },
     get LOOT_OMENS() { return typeof LOOT_OMENS === 'undefined' ? undefined : LOOT_OMENS; },
@@ -18,8 +24,8 @@ const battleGroundLoot = createGroundLootView({
     get document() { return typeof document === 'undefined' ? undefined : document; },
     get floorLoot() { return actExplorationState.groundLoot; },
     get getCombatTime() { return typeof getCombatTime === 'undefined' ? undefined : getCombatTime; },
-    getComputedStyle: getComputedStyle.bind(window),
     get getCurrencyInfo() { return typeof getCurrencyInfo === 'undefined' ? undefined : getCurrencyInfo; },
+    get getCurrencyTone() { return getCurrencyTone; },
     get getInventoryItemVisualAsset() { return typeof getInventoryItemVisualAsset === 'undefined' ? undefined : getInventoryItemVisualAsset; },
     get getItemSlotDisplayLabel() { return typeof getItemSlotDisplayLabel === 'undefined' ? undefined : getItemSlotDisplayLabel; },
     get getUniqueCodexKeyByItem() { return window.getUniqueCodexKeyByItem; },

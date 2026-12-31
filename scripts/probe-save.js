@@ -10,6 +10,7 @@
  * --query   a query string for the game page, e.g. dev=1 for the local test panel (js/dev-test-panel-ui.js).
  * --root    . (default), dist or www; tests an existing release build without modifying it.
  * --profile captures the script's Chromium CPU profile at <out>.cpuprofile (opt-in; adds profiling overhead).
+ * --precise-memory opts the isolated Chromium process into unbucketed performance.memory samples.
  * --script  the body of an async function run in the page once the game is up; what it returns is printed as JSON. It may call
  *           `await window.__shot(name)` for a screenshot at <out>-NN-<name>.png (out defaults to probe-output/shot).
  * The save goes in before the page's own scripts run (addInitScript, once per tab), the title screen's 이어하기 is pressed, and the
@@ -79,7 +80,7 @@ async function main() {
     const savePath = option('save', 'none'), scriptPath = option('script', null), out = option('out', path.join(ROOT, 'probe-output', 'shot'));
     const [width, height] = option('size', '1280x720').split('x').map(Number);
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(process.argv.includes('--precise-memory') ? { args: ['--enable-precise-memory-info'] } : {});
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, serviceWorkers: 'block' });
     await serveRepo(context);
     const entry = savePath === 'none' ? null : await storedSave(context, savePath);

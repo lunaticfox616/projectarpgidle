@@ -1,3 +1,10 @@
+// Frequency, end frequency, decay (seconds) and peak gain for each inharmonic partial.
+const floorSounds = Object.freeze({
+    relicImpact: { group:'relic', cooldown:850, priority:4, tones:[[790,759,1.13,.21],[1940,1874,.69,.093],[3240,2960,.36,.045],[340,155,.085,.16]] },
+    lootGather: { group:'gather', cooldown:180, priority:1, tones:[[770,1330,.089,.095],[1750,2740,.064,.04]] },
+    lootBreak: { group:'gather', cooldown:180, priority:1, tones:[[2360,920,.058,.07],[1450,460,.09,.07]] }
+});
+
 // Presentation audio engine. Browser device/network/clock and current settings are explicit boundaries.
 // Constructing it never opens a device or starts a download. Gameplay randomness is never consumed.
 class FeedbackAudio {
@@ -179,9 +186,29 @@ class FeedbackAudio {
         return !this.disposed && this.inputs.permitted() && this.context?.state === 'running';
     }
 
+    playFloorSound(spec) {
+        if (this.throttled(spec)) return;
+        const at = this.context.currentTime;
+        this.updateMuffle();
+        for (const [from, to, seconds, level] of spec.tones) {
+            if (!this.makeRoom(spec.priority)) break;
+            const node = this.context.createOscillator(), gain = this.context.createGain();
+            node.frequency.setValueAtTime(from, at);
+            node.frequency.exponentialRampToValueAtTime(to, at + seconds);
+            gain.gain.setValueAtTime(0, at);
+            gain.gain.linearRampToValueAtTime(level, at + .004);
+            gain.gain.exponentialRampToValueAtTime(.0001, at + seconds);
+            const voice = this.attach(node, gain, spec.priority);
+            try { node.start(at); node.stop(at + seconds); }
+            catch (error) { this.release(voice); throw error; }
+            this.lastPlayed.set(spec.group, this.environment.performance.now());
+        }
+    }
+
     playUiFeedbackSound(kind, speed = 1, delayMs = 0) {
         if (!this.readyToPlay()) return;
         try {
+            if (Object.hasOwn(floorSounds, kind)) return this.playFloorSound(floorSounds[kind]);
             const spec = this.bank?.[this.uiKinds[kind] || kind];
             if (!spec || spec.enabled === false) return;
             this.playSample(spec, speed, delayMs);

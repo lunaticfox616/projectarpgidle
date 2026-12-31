@@ -53,10 +53,24 @@ export function acquireIsGuaranteedEquipmentPickup(env, owner, item, options) {
         || env.deps.bagItems.ownShape(item);
 }
 
-/** Preview of pickup admission before capacity. Physical drops use the live rules only at collection. */
+export function pickupAdmission(env, owner, item, options) {
+    const guaranteedKeep = acquireIsGuaranteedEquipmentPickup(env, owner, item, options);
+    const protectedItem = guaranteedKeep || env.deps.bagItems.keptOnPickup(item, owner);
+    return { guaranteedKeep, ignoreFilter: protectedItem || !!options?.ignoreFilter,
+        ignoreAutoSalvage: protectedItem || !!options?.ignoreAutoSalvage };
+}
+
+// Explicit returns from crafting and the starter weapon waiting for the equip guide stay in the bag.
+export function acquireGetAcquiredItemAutoEquipSlot(env, owner, item, options, preview = false) {
+    if (options?.skipAutoEquip || (item && item.id === owner.starterWeaponTutorialPending)) return null;
+    return env.deps.tryAutoEquipEmptySlot?.(item, owner, preview) ?? null;
+}
+
+/** Floor items are already normalized. Never change equipment or the item while preparing its label. */
 export function acquirePreviewEquipmentPickup(env, owner, item, options) {
-    env.deps.normalizeItem(item);
-    if (acquireIsGuaranteedEquipmentPickup(env, owner, item, options) || env.deps.bagItems.keptOnPickup(item, owner)) return 'kept';
-    if (!acquirePassesItemPickupFilter(env, owner, item)) return 'filtered';
-    return owner.settings.autoSalvageEnabled && owner.settings.autoSalvageRarities?.[item.rarity] ? 'salvaged' : 'kept';
+    if (!options?.onFloor) env.deps.normalizeItem(item);
+    const { ignoreFilter, ignoreAutoSalvage } = pickupAdmission(env, owner, item, options);
+    if (!ignoreFilter && !acquirePassesItemPickupFilter(env, owner, item)) return 'filtered';
+    if (ignoreAutoSalvage || !owner.settings.autoSalvageEnabled || !owner.settings.autoSalvageRarities?.[item.rarity]) return 'kept';
+    return acquireGetAcquiredItemAutoEquipSlot(env, owner, item, options, true) ? 'kept' : 'salvaged';
 }

@@ -3,7 +3,7 @@
    놓인다. 2026-10-17 사용자 "아이템 이름을 상자가 가려": 층 전체가 12라 상자, 문틀, 주인공이 이름표를 덮었다. */
 .battle-loot-layer{position:absolute;pointer-events:none;overflow:hidden}
 .battle-loot-foreground{position:absolute;z-index:13;pointer-events:none;max-width:none}
-/* 줍기 알갱이, 고유 이름 띄우기, 가장자리 반짝임은 모든 이름표 위에 그린다: 우선 이름표(15)와 같은 값이고 문서에서 뒤에 있어 위에 놓인다. */
+/* Pickup trails and unique reveals sit above the names, outside the camera's ground transform. */
 .battle-loot-air{position:absolute;z-index:15;pointer-events:none;overflow:hidden}
 .battle-loot-edge{position:absolute;z-index:15;pointer-events:none;overflow:hidden}
 /* 표지 자체는 불투명: 불투명도가 1보다 작으면 표지마다 쌓임 맥락이 생겨 다른 더미의 그림이 이름표를 덮었다. 그림과 빛기둥만 82%. */
@@ -14,67 +14,81 @@
 .battle-loot-item{position:absolute;width:28px;height:26px;max-width:none;object-fit:contain;left:-14px;top:-14px;filter:drop-shadow(1px 2px 1px #14130f);transform:rotate(var(--rest-angle,-15deg))}
 .battle-loot-glyph{width:12px;height:12px;left:-6px;top:-8px;background:var(--loot-color,#e8c46a);border:2px solid #14130f;transform:rotate(45deg)}
 .battle-loot-item.weapon{width:38px;height:38px;left:-19px;top:-19px;transform:rotate(var(--rest-angle,58deg)) scaleY(.8)}
-/* 한 더미의 이름표 묶음(2026-11-26 사용자 "재료 4종으로 묶지 말고 모두 표시"): 아이템마다 이름 하나, 가장 중요한 이름이 그림에
-   가장 가깝다. 한 줄기에 넓은 화면 6개, 좁은 화면 4개까지 쌓고 더 많으면 줄기를 옆에 더한다(ground-loot-presentation.mjs labelBlock).
-   z-index 14라 모든 더미의 그림(12)과 캐릭터 판(13)보다 위에 그려진다(날아가는 알갱이 층 battle-loot-air 15가 그 위).
-   가장자리에서는 묶음을 안쪽으로 밀되 더미 지점은 이름표 아래에 남긴다. */
-.battle-loot-labels{position:absolute;left:0;bottom:30px;transform:translateX(calc(-50% + var(--label-shift,0px)));display:flex;align-items:flex-end;gap:4px;z-index:14}
-.battle-loot-column{display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
-/* 위쪽 공간이 부족하면 이름을 그림 아래로 뒤집는다(첫 이름이 여전히 그림에 가장 가깝다). */
-.battle-loot-drop.is-under .battle-loot-labels{bottom:auto;top:24px;align-items:flex-start}
-.battle-loot-drop.is-under .battle-loot-column{flex-direction:column}
-/* 바닥 아이템 이름 보기 끔(settings.showFloorLootNames, 단축키 Z): 이름표와 이름표로 이어지는 줄만 숨기고 더미 그림과 줍기는 그대로다. */
+/* 이름표는 원래 드랍의 클릭 영역을 유지한다. 실제 전장 높이만큼 쌓은 뒤 양옆으로 이어진다. */
+.battle-loot-labels{position:absolute;left:var(--loot-pan,0px);top:0;z-index:14}
+.battle-loot-layer.can-pan .battle-loot-name{touch-action:none;user-select:none;cursor:grab}
+.battle-loot-layer.can-pan .battle-loot-name:active{cursor:grabbing}
 .battle-loot-layer.hides-names .battle-loot-labels{display:none}
-.battle-loot-name{position:relative;white-space:nowrap;max-width:min(220px,calc((var(--loot-width) - 16px) / var(--loot-columns,1) - 4px));overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--loot-color) 58%,#26231d);background:rgba(6,7,9,.94);box-shadow:0 0 0 1px rgba(0,0,0,.88),0 2px 4px rgba(0,0,0,.55);padding:2px 7px;color:var(--loot-color);font:600 12px/1.4 sans-serif;text-shadow:0 1px 1px #000;opacity:0}
+.battle-loot-name{position:absolute;width:max-content;white-space:nowrap;max-width:min(220px,calc(var(--loot-width) - 20px));overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--loot-color) 22%,#14100e);background:rgba(6,7,9,.84);box-shadow:0 0 0 1px rgba(0,0,0,.8);padding:1px 5px;color:var(--loot-color);font:600 12px/15px sans-serif;text-shadow:0 1px 1px #000;opacity:0}
 .battle-loot-drop.landed .battle-loot-name{opacity:1;animation:loot-name-in 120ms cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--row,0) * 20ms)}
 /* 차례로 쌓이는 드랍: 새 이름만 튀어 오르고 이미 떠 있던 이름은 가만히 있다(js/battle-ground-loot-ui.js nameRow). */
 .battle-loot-drop.landed .battle-loot-name.is-settled,.battle-loot-drop.landed .battle-loot-name.is-settled.is-major::after{animation:none}
-.battle-loot-name[data-rarity="rare"]{border-color:color-mix(in srgb,var(--loot-color) 85%,#000)}
-.battle-loot-name[data-rarity="unique"]{border-color:#d0813f;background:rgba(28,18,10,.96);color:#ffb469}
+.battle-loot-name[data-rarity="rare"]{border-color:color-mix(in srgb,var(--loot-color) 28%,#000)}
+.battle-loot-name[data-rarity="unique"]{border-color:#d0813f;background:rgba(28,18,10,.96)}
+.battle-loot-name.is-gear[data-rarity="rare"]{color:#d7b56b;border-color:#5f4928;background:#15110ef5}
+.battle-loot-name.is-gear.is-fine{color:#ffdc49}
+.battle-loot-name.is-fine:not(.is-special,.is-corrupted,[data-influence]){border-color:#cc9d40;box-shadow:0 0 0 1px #000,0 0 8px #f3d28c70}
+.battle-loot-name.is-gear[data-rarity="unique"]{color:#ffb05b;background:#381707;border-color:#ff8b43}
 .battle-loot-name.is-major::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-115%);pointer-events:none}
 .battle-loot-drop.landed .battle-loot-name.is-major::after{animation:loot-name-shine 650ms ease-out both;animation-delay:calc(var(--row,0) * 20ms + 110ms)}
-.battle-loot-beam{position:absolute;left:0;bottom:0;width:32px;margin-left:-16px;height:var(--loot-beam-reach);pointer-events:none;opacity:0;transform-origin:center bottom;background:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--beam-color,#f4b76c) 15%,transparent) 37%,color-mix(in srgb,var(--beam-color,#f4b76c) 48%,transparent) 48%,color-mix(in srgb,var(--beam-color,#f4b76c) 15%,transparent) 63%,transparent 100%)}
-.battle-loot-beam::before{content:'';position:absolute;inset:0 29%;border-inline:1px solid color-mix(in srgb,var(--beam-color,#f4b76c) 70%,transparent);clip-path:polygon(16% 0,100% 0,70% 100%,0 100%)}
-.battle-loot-beam::after{content:'';position:absolute;inset:0 calc(50% - 1px);background:var(--beam-core,#fff1d2);box-shadow:0 0 4px 1px var(--beam-color,#f4b76c)}
-.battle-loot-drop.landed .battle-loot-beam{opacity:.82;animation:loot-beam-arrival 220ms ease-out}
-/* One thread of light stays attached to the loot cell, including when a different item leads the pile. */
+.battle-loot-beam{
+    position:absolute;bottom:0;left:0;z-index:10;pointer-events:none;
+    width:var(--shaft,32px);margin-left:calc(-.5 * var(--shaft,32px));height:var(--loot-beam-reach);
+    transform-origin:center bottom;opacity:0;
+    background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--beam-color) 15%,transparent) 22%,var(--beam-color) 49% 51%,color-mix(in srgb,var(--beam-color) 15%,transparent) 78%,transparent),
+        radial-gradient(ellipse 50% 26% at bottom,var(--beam-color),transparent);
+}
+.battle-loot-beam::before,.battle-loot-beam::after{content:'';position:absolute;inset:0}
+.battle-loot-beam::before{inset-inline:31%;border-inline:1px solid var(--beam-color);opacity:.84;clip-path:polygon(5% 0,94% 2%,100% 100%,0 100%)}
+.battle-loot-beam::after{inset-inline:calc(50% - 1px);background:var(--beam-core);box-shadow:0 0 4px 1px var(--beam-color)}
+.battle-loot-drop[data-light="unique"]{--shaft:23px;--rest-light:.48}
+.battle-loot-drop[data-light="gold"]{--shaft:38px;--rest-light:.76}
+.battle-loot-drop[data-light="target"]{--shaft:31px;--rest-light:.71}
+.battle-loot-drop[data-tier="jackpot"]{--shaft:43px;--rest-light:.72}
+.battle-loot-drop[data-light="relic"]{--shaft:54px;--rest-light:.8}
+.battle-loot-drop[data-light="relic"] .battle-loot-beam::before{
+    inset-inline:29%;border-width:2px;box-shadow:inset 5px 0 0 -4px #fff7bb,inset -5px 0 0 -4px #fff7bb;
+    clip-path:polygon(0 0,100% 0,100% 100%,0 100%);
+}
+.battle-loot-drop[data-tier="jackpot"] .battle-loot-beam::after{inset-inline:calc(50% - 2px);box-shadow:0 0 9px 3px var(--beam-color)}
+.battle-loot-drop.landed .battle-loot-beam{opacity:var(--rest-light,.56);animation:loot-beam-arrival 840ms ease-out}
+.battle-loot-drop.landed:not(.collected) .battle-loot-beam.is-resting{animation:none}
+@keyframes loot-beam-arrival{
+    0%{transform:scale(1.6,.008);opacity:.95}
+    24%{transform:scale(1.24,1);opacity:1}
+    38%{transform:scale(1,1);opacity:.98}
+    100%{transform:scale(1);opacity:var(--rest-light,.56)}
+}
+/* One intertwined thread per pickup cell. The saved clock advances its initial rise. */
 .battle-loot-drop[data-thread-light].landed:not(.collected)::after{
-    content:'';position:absolute;left:-9px;bottom:0;width:18px;height:var(--loot-beam-reach);pointer-events:none;
-    transform-origin:center bottom;opacity:.32;
-    background:radial-gradient(ellipse 9px 8px at 50% 100%,#fff1d2,transparent),
-        linear-gradient(90deg,transparent 0%,#e7ad5433 26%,#e7ad54 43%,#fff1d2 47% 53%,#e7ad54 57%,#e7ad5433 74%,transparent 100%);
+    content:'';position:absolute;left:-9px;bottom:0;width:18px;height:var(--loot-beam-reach);pointer-events:none;z-index:10;
+    transform-origin:center bottom;opacity:.46;
+    background:url(../assets/ui/loot-twined-light.svg) center bottom repeat-y,
+      linear-gradient(90deg,transparent,#ffcc6955 44% 56%,transparent);
 }
 .battle-loot-drop[data-thread-light="landed"].landed:not(.collected)::after{animation:loot-thread-arrival 1s ease-out var(--thread-light-delay,0ms)}
 @keyframes loot-thread-arrival{
-    0%{transform:scale(.65,.01);opacity:.92}
-    22%,36%{transform:scale(1);opacity:.95}
-    100%{transform:scale(1);opacity:.32}
+    0%{transform:scale(.6,.01);opacity:.88;background-position:center bottom}
+    24%,40%{transform:scale(1);opacity:1}
+    100%{transform:scale(1);opacity:.46;background-position:center calc(100% - 76px)}
 }
 body.reduced-effects .battle-loot-drop[data-thread-light].landed:not(.collected)::after{animation:none}
 @media (prefers-reduced-motion:reduce){.battle-loot-drop[data-thread-light="landed"].landed:not(.collected)::after{animation:none}}
 .battle-loot-drop:is([data-tier="rare"],[data-tier="major"]).landed::before{animation:loot-glow-pulse 560ms ease-out}
 .battle-loot-drop[data-tier="rare"].landed::before{width:44px;height:14px;left:-22px;top:-4px;background:radial-gradient(ellipse,color-mix(in srgb,var(--loot-color) 55%,transparent),transparent 72%)}
 .battle-loot-drop[data-beam="true"].landed::before{width:56px;height:18px;left:-28px;top:-7px;background:radial-gradient(ellipse,color-mix(in srgb,var(--beam-core,#ffe2ac) 70%,transparent),color-mix(in srgb,var(--beam-color,#f4b76c) 35%,transparent) 30%,transparent 72%)}
-.battle-loot-name[data-currency="goldenRule"]{border-color:#e0533f;background:#120d0b;color:#fff3d8;box-shadow:0 0 0 1px #000,0 0 8px rgba(255,196,110,.55)}
-.battle-loot-name .orb-tone{/* 재화 이름 함수가 인라인으로 그리는 테두리와 여백 대신 이름표 줄이 틀이 된다(황금률도 다른 줄과 같은 크기). */all:unset !important}
+.battle-loot-name[data-currency]{border-color:color-mix(in srgb,var(--loot-color) 47%,#090709);background:color-mix(in srgb,var(--loot-color) 7%,#060709)}
+/* 짙은 적색 글자가 전장에 묻히지 않도록 잿불가지의 바탕만 밝힌다. */
+.battle-loot-name[data-currency="emberBranch"]{border-color:var(--loot-color);background:color-mix(in srgb,var(--loot-color) 12%,var(--color-text));text-shadow:none}
 .battle-loot-drop[data-kind="currency"] .battle-loot-item{width:23px;height:23px;left:-11.5px;top:-13px;transform:rotate(var(--rest-angle,-8deg)) scaleY(.86)}
-.battle-loot-contact{position:absolute;left:-23px;top:-9px;width:46px;height:18px;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--loot-color) 50%,transparent),transparent 70%);animation:loot-contact 450ms ease-out both}
-.battle-loot-drop[data-beam="true"] .battle-loot-contact{width:64px;height:25px;left:-32px;top:-12px;--loot-color:var(--beam-core,#fff1d2)}
-.battle-loot-drop.collected{opacity:0;transition:opacity 100ms}
-.battle-loot-drop[data-beam="true"].collected{transition:none;animation:loot-beam-release 480ms linear both}
-.battle-loot-drop[data-beam="true"].collected > :not(.battle-loot-beam){visibility:hidden}
-@keyframes loot-beam-release{0%,48%{opacity:1}100%{opacity:0}}
-body.reduced-effects .battle-loot-drop[data-beam="true"].collected{animation:none;opacity:0}
-/* 체이싱 티어(js/loot.js lootMoments jackpot: 요정의 고리, 우로보로스, 체이싱 고유, 2026-10-09 사용자 "빛기둥을 더 강조"): 훨씬 넓고
-   높은 붉은 금빛 기둥이 숨 쉬듯 밝아지고, 발밑에서 빛살이 돌며, 이름표가 붉게 빛난다. 백 판에 한 번꼴이라 계속 움직여도 된다. */
-.battle-loot-drop[data-tier="jackpot"] .battle-loot-beam{width:48px;margin-left:-24px}
-.battle-loot-drop[data-tier="jackpot"] .battle-loot-beam::after{inset:0 calc(50% - 2px);box-shadow:0 0 8px 2px var(--beam-color,#ff5e6c)}
-.battle-loot-drop[data-tier="jackpot"].landed .battle-loot-beam{opacity:1;animation:loot-beam-arrival 220ms ease-out,loot-chase-breathe 2.4s ease-in-out 220ms infinite}
-.battle-loot-rays{position:absolute;left:-48px;top:-48px;width:96px;height:96px;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(255,231,163,.6) 0deg 7deg,transparent 7deg 30deg);-webkit-mask-image:radial-gradient(circle,#000 16%,transparent 68%);mask-image:radial-gradient(circle,#000 16%,transparent 68%)}
-.battle-loot-drop.landed .battle-loot-rays{opacity:1;transition:opacity 400ms;animation:loot-rays-spin 7s linear infinite}
-.battle-loot-drop[data-tier="jackpot"] .battle-loot-name{border-color:#ff6b6b;background:#1a0b0b;color:#ffe7a3;box-shadow:0 0 0 1px #000,0 0 10px rgba(255,94,108,.6)}
-.battle-loot-drop[data-tier="jackpot"].landed .battle-loot-name{animation:loot-name-in 120ms cubic-bezier(.2,.9,.3,1.3) both,loot-chase-name 1.6s ease-in-out infinite;animation-delay:calc(var(--row,0) * 20ms),400ms}
-.battle-loot-drop[data-tier="jackpot"].landed .battle-loot-name.is-settled{animation:loot-chase-name 1.6s ease-in-out infinite}
+.battle-loot-contact{position:absolute;left:-23px;top:-9px;width:46px;height:18px;background:radial-gradient(ellipse,color-mix(in srgb,var(--loot-color) 50%,transparent),transparent 70%)}
+.battle-loot-drop[data-beam="true"] .battle-loot-contact{width:68px;height:26px;left:-34px;top:-13px;--loot-color:var(--beam-core)}
+.battle-loot-drop.collected::before,.battle-loot-drop.collected .battle-loot-labels,.battle-loot-drop.collected:not(.is-lifted) .battle-loot-flight{display:none}
+.battle-loot-drop.collected.is-lifted .battle-loot-flight{animation:loot-lift 245ms cubic-bezier(.24,.75,.44,1) both}
+.battle-loot-drop.collected.landed .battle-loot-beam{animation:loot-collapse 270ms cubic-bezier(.56,.06,.81,.37) both}
+@keyframes loot-lift{0%{opacity:.9}55%{opacity:.9}100%{opacity:0;transform:translateY(-24px) scale(.6)}}
+@keyframes loot-collapse{0%{opacity:var(--rest-light,.56)}75%{opacity:.92;transform:scale(.48,.085)}100%{opacity:0;transform:scale(.14,0)}}
+.battle-loot-name[data-moment="jackpot"]{border-color:var(--loot-color);background:color-mix(in srgb,var(--loot-color) 15%,#090709);box-shadow:0 0 0 1px #000,0 0 9px color-mix(in srgb,var(--loot-color) 52%,transparent)}
 .battle-loot-drop[data-tier="jackpot"].landed::before{animation:loot-glow-pulse 760ms ease-out}
 /* 기억의 잎(data/memory-leaves.js): 잎 모양 문양과 옥빛 이름표. */
 .battle-loot-leaf{width:22px;height:22px;left:-11px;top:-15px}
@@ -82,46 +96,94 @@ body.reduced-effects .battle-loot-drop[data-beam="true"].collected{animation:non
 .battle-loot-leaf-icon .m{fill:#d6ffe6}
 .battle-loot-leaf-icon .f{fill:var(--loot-color,#9fe0c0)}
 .battle-loot-name[data-rarity="leaf"]{border-color:#3f8f6a;background:rgba(8,22,16,.95);color:#bdf0d6}
-/* 미확인 고유: 바닥에서는 그림이 그림자이고 이름표는 베이스 이름만. 주우면 이름이 영웅 위로 떠오른다(battle-loot-reveal). */
+/* 바닥의 고유는 실루엣으로 남기고, 획득한 고유는 카메라 배율에 관계없이 세 줄까지 쌓는다. */
 .battle-loot-drop.is-unidentified .battle-loot-item{filter:brightness(0) drop-shadow(0 0 3px #ffb469) drop-shadow(1px 2px 1px #14130f)}
-.battle-loot-reveal{position:absolute;z-index:6;transform:translate(-50%,-100%);padding:4px 10px;border:1px solid #d0813f;background:rgba(28,18,10,.96);color:#ffb469;font:700 14px/1.3 sans-serif;white-space:nowrap;box-shadow:0 0 0 1px #000,0 0 14px rgba(255,180,105,.55);pointer-events:none;animation:loot-reveal 2400ms ease-out both}
+.battle-loot-reveals{position:absolute;inset:0 8px 12%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.battle-loot-reveal{position:relative;box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:4px 8px;border:1px solid #d0813f;background:rgba(28,18,10,.96);color:#ffb469;font:700 14px/1.3 sans-serif;white-space:nowrap;box-shadow:0 0 0 1px #000,0 0 14px rgba(255,180,105,.55);pointer-events:none;animation:loot-reveal 2400ms ease-out both}
 .battle-loot-reveal.is-jackpot{border-color:#ff6b6b;background:#1a0b0b;color:#ffe7a3;box-shadow:0 0 0 1px #000,0 0 18px rgba(255,94,108,.7)}
-/* 도감에 처음 오르는 고유: 이름 위에 초록 '새 고유' 표. 좋은 희귀(옵션 등급이 높은 희귀, data/loot-omens.js fineRare)는 이름표에 금빛 테. */
-.battle-loot-reveal b{display:block;width:max-content;margin:0 auto 3px;padding:0 6px;background:#2f6f50;color:#e6fff0;font-size:11px;line-height:1.5}
-.battle-loot-name[data-rarity="rare"]:is([data-moment="good"],[data-moment="great"]){border-color:#f3d28c;box-shadow:0 0 0 1px #000,0 0 8px rgba(243,210,140,.6)}
-@keyframes loot-reveal{0%{opacity:0;transform:translate(-50%,-60%) scale(.6)}12%{opacity:1;transform:translate(-50%,-110%) scale(1.15)}22%{transform:translate(-50%,-110%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
+/* 도감에 처음 오르는 고유는 초록색, 성유물은 밝은 금빛 바탕. */
+.battle-loot-reveal.is-relic{border-color:#fff7dc;color:#381908;background:#ffe7a3;box-shadow:0 0 0 1px #442a17,0 0 8px #ffe7a38c}
+.battle-loot-reveal :is(b,strong){display:inline-block;margin-right:4px;padding:0 4px;font-size:11px;line-height:1.5;vertical-align:1px}
+.battle-loot-reveal b{background:#2f6f50;color:#e6fff0}
+.battle-loot-reveal strong{background:#593717;color:#fff7dc}
+.battle-loot-reveal.is-target{border-color:var(--loot-target);box-shadow:0 0 0 1px #000,0 0 12px color-mix(in srgb,var(--loot-target) 54%,transparent)}
+@keyframes loot-reveal{0%{opacity:0;transform:translateY(4px)}10%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-2px)}}
 /* Floor piles on an exploration map wait to be picked up: the picture and the names take a click or a tap (the layer itself stays
    click-through so the battlefield keeps its move commands). */
 .battle-loot-drop.is-floor :is(.battle-loot-item,.battle-loot-name){pointer-events:auto;cursor:pointer}
 .battle-loot-flight:focus-visible .battle-loot-item{outline:2px solid #f2d27a;outline-offset:2px}
-.battle-loot-name.is-priority{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;text-align:center;width:max-content;max-width:min(290px,calc((var(--loot-width) - 24px) / var(--loot-columns,1) - 4px));border-inline-start:3px solid var(--loot-color)}
-.battle-loot-drop.is-floor.in-cleared-room .battle-loot-labels.is-packed{left:var(--floor-stack-x);top:var(--floor-stack-y);bottom:auto;transform:none;align-items:flex-start}
-.battle-loot-drop.is-floor.in-cleared-room .battle-loot-labels.is-packed .battle-loot-column{flex-direction:column}
+.battle-loot-name.is-priority{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;text-align:center;width:max-content;max-width:min(290px,calc(var(--loot-width) - 28px));border-inline-start:3px solid var(--loot-color)}
 /* 고유와 강조 장비의 이름표는 다른 더미의 이름표(14)를 덮는다. 알갱이 층보다 높이면 줍기 연출과 고유 이름 띄우기를 가린다(2026-12-11). */
 .battle-loot-labels:has(.is-priority){z-index:15}
-.battle-loot-drop.is-floor:hover .battle-loot-name{filter:brightness(1.18)}
+/* 글자색은 등급, 테두리와 안쪽 빛은 속성을 나타낸다. 이름표의 치수는 그대로 둔다. */
+.battle-loot-name.is-gear.is-special{border-color:var(--loot-accent);background:linear-gradient(90deg,color-mix(in srgb,var(--loot-accent) 34%,#070608),color-mix(in srgb,var(--loot-accent) 8%,#070608) 55%)}
+.battle-loot-name.is-corrupted,.battle-loot-name.is-gear.is-corrupted{border-color:#ff685c;background:linear-gradient(90deg,#651922,#280b12 50%,#651922)}
+.battle-loot-name.is-special::before{content:'';position:absolute;inset:0 auto 0 0;width:2px;background:var(--loot-accent);pointer-events:none}
+.battle-loot-name.is-gear.is-relic:not(.is-corrupted){background:#ffe7a3;border-color:#fff7dc;color:#381908;text-shadow:none;box-shadow:0 0 0 1px #442a17,0 0 8px #ffe7a38c}
+.battle-loot-name.is-gear.is-target:not(.is-corrupted,.is-relic,[data-influence]){background:#0d332d;border-color:var(--loot-target)}
+.battle-loot-name.is-target{outline:1px solid var(--loot-target);outline-offset:0;box-shadow:0 0 6px #7fffd273}
+.battle-loot-name.is-gear.is-exceptional{border-color:#e3edff;box-shadow:0 0 0 1px #171822,0 0 5px #bed9ff66}
+.battle-loot-name.is-exceptional[data-influence]{box-shadow:inset 0 0 0 1px #e3edff,0 0 0 1px #171822}
+/* 전용 바탕만 더한다. 글자는 재화 이름과 같은 색을 유지한다. */
+.battle-loot-name[data-currency="goldenRule"]{background:#58151d;border-color:#fc6451;box-shadow:0 0 0 1px #17090a,0 0 7px #fe916180}
+.battle-loot-name[data-currency="sapHeart"]{background:#481322;border-color:#df697f}
+.battle-loot-name[data-currency="firstPalm"]{background:#513110;border-color:#f5b550}
+.battle-loot-name[data-currency="skySeed"]{background:#0d334e;border-color:#72c9ed}
+.battle-loot-name[data-currency="emptyGrace"]{background:#35214d;border-color:#c9a5f7}
+.battle-loot-name[data-currency="myrrh"]{background:#462014;border-color:#e79460}
+.battle-loot-name[data-currency="twinSeed"]{background:#103935;border-color:#7ad5b6}
+.battle-loot-name[data-currency="rootInvasion"]{background:#1a3716;border-color:#86c66a}
+.battle-loot-name[data-currency="ouroboros"]{background:#0d3026;border-color:#9dffc8}
+.battle-loot-name[data-currency="memoryImprint"]{background:#291a48;border-color:#bfa1ed}
+.battle-loot-name[data-currency="fairyRing"]{background:#173315;border-color:#82dc8b}
+.battle-loot-name[data-currency="burningEmberBranch"]{background:#421609;border-color:#f57932}
+.battle-loot-name[data-currency="enchantedHoney"]{background:#36210b;border-color:#db941e}
+.battle-loot-name[data-currency="abyssCatalyst"]{background:#21113a;border-color:#9a6de9}
+.battle-loot-name[data-currency="voidChisel"]{background:#2e173f;border-color:#b17adc}
+/* Custom ink gets a contrasting centre. Keep the influence border, target outline and corrupted edges. */
+.has-loot-ink{--loot-paper:#070608}
+.has-loot-ink.needs-light-paper{--loot-paper:#fff}
+.battle-loot-name.is-gear.has-loot-ink[data-rarity],.loot-ink-sample.has-loot-ink{background:var(--loot-paper);color:var(--loot-ink);text-shadow:none}
+.battle-loot-name.has-loot-ink.is-corrupted[data-rarity]{background:linear-gradient(90deg,#921b32,var(--loot-paper) 5px,var(--loot-paper) calc(100% - 5px),#921b32)}
+.battle-loot-name.is-salvage{filter:brightness(.75) saturate(.72)}
+.battle-loot-drop.is-floor .battle-loot-name.is-pressed{filter:brightness(1.18);outline:1px solid var(--loot-target,currentColor)}
+.battle-loot-drop.is-floor:has(.battle-loot-name.is-pressed,.battle-loot-flight:focus-visible) .battle-loot-flight{opacity:1;filter:brightness(1.4) drop-shadow(0 0 4px #fff7d1)}
+@media (hover:hover){
+.battle-loot-drop.is-floor .battle-loot-name:hover{filter:brightness(1.18);outline:1px solid var(--loot-target,currentColor)}
+.battle-loot-drop.is-floor:has(.battle-loot-name:hover) .battle-loot-flight{opacity:1;filter:brightness(1.4) drop-shadow(0 0 4px #fff7d1)}
+}
 .battle-loot-mote{position:absolute;z-index:5;width:25px;height:4px;margin:-2px 0 0 -12.5px;border-radius:50%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--loot-color) 70%,transparent) 55%,#fff 91%,transparent);filter:drop-shadow(0 0 3px var(--loot-color));pointer-events:none}
 .battle-loot-mote::after{content:'';position:absolute;right:2px;top:0;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 5px var(--loot-color)}
 .battle-loot-receive{position:absolute;z-index:5;width:30px;height:30px;margin:-15px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),color-mix(in srgb,var(--loot-color) 32%,transparent) 24%,transparent 65%);animation:loot-receive 280ms ease-out both}
-@keyframes loot-contact{0%{opacity:0;transform:scale(.4)}20%{opacity:.8}100%{opacity:0;transform:scale(1.45)}}
-@keyframes loot-beam-arrival{from{transform:scale(.55,.015)}to{transform:scale(1)}}
-@keyframes loot-chase-breathe{0%,100%{opacity:.82}50%{opacity:1}}
-@keyframes loot-rays-spin{to{transform:rotate(360deg)}}
-@keyframes loot-chase-name{0%,100%{box-shadow:0 0 0 1px #000,0 0 8px rgba(255,94,108,.5)}50%{box-shadow:0 0 0 1px #000,0 0 18px rgba(255,94,108,.95)}}
-@keyframes loot-name-in{0%{opacity:0;transform:translateY(7px) scale(.9)}100%{opacity:1;transform:none}}
+@keyframes loot-name-in{0%{opacity:0;transform:scale(.9)}100%{opacity:1;transform:none}}
 @keyframes loot-name-shine{0%{transform:translateX(-115%)}100%{transform:translateX(115%)}}
 @keyframes loot-glow-pulse{0%{transform:scale(1.8);opacity:0}30%{opacity:1}100%{transform:scale(1)}}
 @keyframes loot-receive{0%{opacity:0;transform:scale(.3)}22%{opacity:.75}100%{opacity:0;transform:scale(1.25)}}
-body.reduced-effects :is(.battle-loot-drop,.battle-loot-drop.landed .battle-loot-name,.battle-loot-beam,.battle-loot-reveal,.battle-loot-rays,.battle-loot-drop.landed .battle-loot-beam,.battle-loot-drop[data-tier="jackpot"].landed .battle-loot-name),
+/* The short, pooled landing accents are driven by ground-loot-effects.mjs. */
+.battle-loot-shade{position:absolute;inset:0;pointer-events:none;background:#07030a}
+.battle-loot-ring,.battle-loot-seal,.battle-loot-flash,.battle-loot-silver,.battle-loot-spark,.battle-loot-shard{position:absolute;pointer-events:none;z-index:11}
+.battle-loot-ring{
+    --ring-r:clamp(32px,var(--loot-cell,48px),70px);
+    left:0;top:0;width:calc(var(--ring-r) * 2);height:calc(var(--ring-r) * .72);
+    margin:calc(var(--ring-r) * -.36) 0 0 calc(var(--ring-r) * -1);
+    background:radial-gradient(ellipse closest-side,transparent 73%,var(--beam-color) 92%,var(--beam-core) 96%,transparent 100%);
+}
+.battle-loot-drop[data-tier="jackpot"] .battle-loot-ring{--ring-r:clamp(62px,calc(var(--loot-cell,48px) * 1.65),118px)}
+.battle-loot-seal{
+    --seal:clamp(112px,calc(var(--loot-cell,48px) * 2.65),186px);
+    left:calc(var(--seal) * -.5);top:calc(var(--seal) * -.22);
+    width:var(--seal);height:calc(var(--seal) * .44);
+    background:url(../assets/ui/loot-relic-knot.svg) center/100% 100% no-repeat;
+}
+.battle-loot-flash{left:-77px;top:-70px;width:154px;height:128px;background:radial-gradient(ellipse,#fff 3%,#fff2c2a6 17%,transparent 68%),radial-gradient(ellipse 50% 3%,#fff,transparent),radial-gradient(ellipse 4% 49%,#ffeca6,transparent)}
+.battle-loot-silver{left:-60px;top:-14px;width:120px;height:28px;background:radial-gradient(ellipse 48% 6%,white 35%,transparent),radial-gradient(ellipse 45% 44%,#bddbff,transparent)}
+.battle-loot-spark{left:-1px;top:-1px;width:3px;height:3px;background:var(--beam-core,#fff4af);box-shadow:0 0 4px 1px var(--beam-color,#ffbd3a)}
+.battle-loot-shard{left:-2px;top:0;width:4px;height:4px;background:var(--loot-color);box-shadow:2px -2px 0 #fff3d2}
+body.reduced-effects :is(.battle-loot-drop,.battle-loot-drop.landed .battle-loot-name,.battle-loot-reveal,.battle-loot-drop.landed .battle-loot-beam),
 body.reduced-effects .battle-loot-name::after,body.reduced-effects .battle-loot-drop.landed::before{transition:none;animation:none}
-/* 큰 드랍이 땅에 닿는 순간(2026-11-19 연출 보강, modules/ui/ground-loot-view.mjs landingMarks): 빛기둥 색 고리가 바닥에 퍼진다(대단함
-   반지름 1칸 400 ms, 체이싱 1.6칸 520 ms, --loot-cell은 무대의 한 칸). 픽셀 스킨이 모서리를 각지게 하므로(themes/pixel.css) 테두리 대신 그라데이션으로 고리를 그린다. 체이싱은 불꽃 여덟과 전장 가장자리의 금빛이 더해진다. */
-.battle-loot-ring{--ring-r:var(--loot-cell,48px);position:absolute;left:0;top:0;width:calc(var(--ring-r) * 2);height:calc(var(--ring-r) * .72);margin:calc(var(--ring-r) * -.36) 0 0 calc(var(--ring-r) * -1);background:radial-gradient(ellipse closest-side,transparent 74%,var(--beam-color,#f4b76c) 80%,var(--beam-color,#f4b76c) 95%,transparent 100%);pointer-events:none;animation:loot-ring 400ms ease-out both}
-.battle-loot-drop[data-tier="jackpot"] .battle-loot-ring{--ring-r:calc(var(--loot-cell,48px) * 1.6);animation-duration:520ms}
-.battle-loot-spark{position:absolute;left:-3px;top:-3px;width:6px;height:6px;background:#ffe7a3;box-shadow:0 0 3px var(--beam-color,#ff5e6c);pointer-events:none;animation:loot-spark 520ms ease-out both}
-.battle-loot-glint{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,214,128,.22),inset 0 0 42px 12px rgba(255,200,96,.22);animation:loot-glint 500ms ease-out both}
-@keyframes loot-ring{0%{transform:scale(0);opacity:1}55%{opacity:.9}100%{transform:scale(1);opacity:0}}
-@keyframes loot-spark{0%{translate:0 0;opacity:1}100%{translate:var(--dx) var(--dy);opacity:0}}
-@keyframes loot-glint{0%{opacity:1}100%{opacity:0}}
-body.reduced-effects :is(.battle-loot-contact,.battle-loot-receive,.battle-loot-ring,.battle-loot-spark,.battle-loot-glint){display:none}
+body.reduced-effects .battle-loot-drop.collected{display:none}
+@media (prefers-reduced-motion:reduce){
+    .battle-loot-drop.landed .battle-loot-beam,.battle-loot-drop.landed .battle-loot-name,.battle-loot-name::after{animation:none}
+    .battle-loot-drop.collected{display:none}
+}
 }

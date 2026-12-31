@@ -19,6 +19,7 @@ class StageSkillStrokes {
         this.dotAt = g => (x, y) => g.fillRect(x, y, 1, 1);
         this.SWING_FRAMES = 8;
         this.swingSheets = new Map();
+        this.lensSheets = new Map();
     }
 
     /** 같은 씨앗이면 같은 난수열. */
@@ -43,12 +44,39 @@ class StageSkillStrokes {
         const { ang, len, wMax, ext, fade } = look;
         if (fade <= 0 || ext <= 0) return;
         g.save(); g.translate(Math.round(at[0]), Math.round(at[1])); g.rotate(ang); g.globalAlpha *= fade;
-        const L = Math.round(len * ext);
-        for (let x = 0; x <= L; x++) {
-            const w = wMax * Math.sin(Math.PI * Math.min(1, x / len)) ** 0.8 * (x > L - 6 ? (L - x) / 6 + 0.2 : 1);
-            if (w >= 0.4) this.strokeLensColumn(g, x - Math.round(len / 2), w, ramp);
+        g.translate(-Math.round(len / 2), 0);
+        const end = Math.round(len * ext);
+        // 그려지는 동안 끝 여섯 열만 폭이 변한다. 다 그어진 뒤에는 끝까지 같은 그림을 쓴다.
+        const width = end === len ? len + 1 : Math.max(0, end - 5);
+        if (width) {
+            const sheet = this.lensSheet(look, ramp);
+            g.imageSmoothingEnabled = false;
+            g.drawImage(sheet, 0, 0, width, sheet.height, 0, -Math.ceil(wMax), width, sheet.height);
         }
+        if (width <= end) this.paintLensRange(g, look, ramp, width, end);
         g.restore();
+    }
+
+    lensSheet(look, ramp) {
+        const { len, wMax } = look;
+        const key = [len, wMax, ramp[1], ramp[3], ramp[4], ramp[5]].join('|');
+        if (this.lensSheets.has(key)) return this.lensSheets.get(key);
+        const sheet = this.deps.document.createElement('canvas');
+        sheet.width = len + 1;
+        sheet.height = Math.ceil(wMax) * 2 + 1;
+        const ink = sheet.getContext('2d');
+        ink.translate(0, Math.ceil(wMax));
+        this.paintLensRange(ink, look, ramp, 0, len);
+        if (this.lensSheets.size >= 8) this.lensSheets.delete(this.lensSheets.keys().next().value);
+        this.lensSheets.set(key, sheet);
+        return sheet;
+    }
+
+    paintLensRange(g, { len, wMax }, ramp, start, end) {
+        for (let x = start; x <= end; x++) {
+            const w = wMax * Math.sin(Math.PI * Math.min(1, x / len)) ** 0.8 * (x > end - 6 ? (end - x) / 6 + 0.2 : 1);
+            if (w >= 0.4) this.strokeLensColumn(g, x, w, ramp);
+        }
     }
 
     /** 렌즈 선의 한 세로줄: 테는 어둡게, 가운데 한 줄은 흰 심, 그 둘레는 밝게. */

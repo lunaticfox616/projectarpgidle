@@ -43,6 +43,9 @@
     border-width: 2px;
     border-image: linear-gradient(90deg, var(--infl-a) 0 50%, var(--infl-b) 50% 100%) 1;
 }
+.battle-loot-name[data-influence]:not(.is-corrupted,.is-relic,.has-loot-ink) {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--infl-a) 24%, #070608), #09080c 50%, color-mix(in srgb, var(--infl-b) 24%, #070608));
+}
 
 /* 장비 이름 아래 한 줄: 설명 없이 "태양 아이템" 같은 이름만, 영향마다 그 색으로. */
 .infl-tags { display: flex; flex-wrap: nowrap; gap: 10px; margin: 2px 0 4px; white-space: nowrap; }
