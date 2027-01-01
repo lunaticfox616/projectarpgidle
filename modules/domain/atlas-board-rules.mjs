@@ -1,3 +1,4 @@
+import { questPaid } from '../state/npc-quests.mjs';
 
 
 export function atlasBoardRuleCount(v, max = 1000000) { return Math.min(max, Math.max(0, Math.floor(Number(v) || 0))); }
@@ -68,6 +69,9 @@ function stepCount(b,random,target) {
     b.aimed=true;
     return target-b.position;
 }
+function ringDiceReturnChance(state, base) {
+    return questPaid(state, 'rings') && state.atlas.board.grains.every(n=>n>0) ? base + .05 : base;
+}
 export function atlasBoardRuleRoll(env, state, random = Math.random,target) {
     atlasBoardRuleSync(env, state);
     const why = atlasBoardRuleReason(env, state);
@@ -81,7 +85,7 @@ export function atlasBoardRuleRoll(env, state, random = Math.random,target) {
     b.message = from === 23 ? '문지기에게 다시 도전합니다.' : env.deps._t('{value}칸 이동, {name}', { value: b.position - from, name: current.name });
     // Roll the rare refund once when opening the final path, never on entry/load/completion.
     if (['map', 'boss'].includes(current.kind)) b.pending = { id: ++b.serial, position: b.position,
-        diceFound: current.kind === 'boss' && random() < env.C.diceReturnChance };
+        diceFound: current.kind === 'boss' && random() < ringDiceReturnChance(state, env.C.diceReturnChance) };
     else if (current.kind === 'choice') b.choice = true;
     else return { reason: '', rewards: atlasBoardRuleApplyEvent(env, b, current.kind) };
     return { reason: '', rewards: [] };
@@ -170,6 +174,7 @@ export function atlasBoardRuleComplete(env, state, run) {
         b.message=env.T.messages.clear+'  '+env.deps._t('{name}의 결 +1',{name:env.deps._t(ringGrains[index].name)});
         return { rewards: [], gear: 0, boss: false };
     }
+    state.npcQuests.lap = true;
     return atlasBoardRuleSettleBoss(env, b, run);
 }
 

@@ -21,7 +21,10 @@ export function clearAdvanceUnderworldFloor(env, zone, mapAction) {
     env.owner.loopProgressCurrent.bestUnderworldFloor = Math.max(env.owner.loopProgressCurrent.bestUnderworldFloor || 0, floor);
     uw.highestFloor = Math.max(Math.floor(uw.highestFloor || 1), floor + 1);
     uw.currentFloor = ['repeatZone', 'stop'].includes(mapAction) ? floor : Math.min(uw.highestFloor, floor + 1);
-    if (floor >= 10) uw.floor10Cleared = true;
+    if (floor >= 10) {
+        uw.floor10Cleared = true;
+        env.owner.npcQuests.deepStone = true;
+    }
     return { uw, floor };
 }
 

@@ -15,6 +15,7 @@ export function journalRow(runtime, row, grown) {
 /** Where an unlock comes from. A hidden journal page keeps its name until it is found. */
 export function unlockWhen(runtime, row, open) {
     const when = row.when;
+    if (when.journal === 'labyrinth_10') return runtime.deps._t('베른의 의뢰 「열 번째 문」');
     if (when.harvestRows) return (0, runtime.deps._t)('수확 일지 {harvestRows}줄', { harvestRows: when.harvestRows });
     if (when.harvestCells) return (0, runtime.deps._t)('수확 일지 {harvestCells}칸', { harvestCells: when.harvestCells });
     if (when.harvestRow) return (0, runtime.deps._t)('수확 일지 {harvestRow} 줄', { harvestRow: rowLabel(runtime, when.harvestRow) });

@@ -1,3 +1,4 @@
+import { questPaid } from '../state/npc-quests.mjs';
 import { SKY_TOWER_REWARDS } from '../data/sky-tower-limit.mjs';
 
 /** domain/sky-tower-rules: native owner; state is read from the supplied current-game port. */
@@ -53,7 +54,7 @@ export class SkyTowerRules {
 
     getSkyStoneReductionPct() {
         const level = this.deps.game.skyTower?.skyStone?.level || 0;
-        return Math.max(0, Math.min(75, Math.floor(level * 5)));
+        return Math.max(0, Math.min(75, Math.floor(level * 5) + (questPaid(this.deps.game,'weight') ? 2 : 0)));
     }
 
     getSkyStoneNextCost() {

@@ -34,7 +34,7 @@ function runPierceCarry(c, carry) {
         chain.visited.add(target.id);
         const damage = resolveCarryDamage(c, carry.hitElement, target, chain.remaining);
         const dealt = c.deps.applyDamageToEnemyResource(target, Math.max(1, damage), '연쇄 관통', carry.hitElement);
-        recordCarryHit(c, carry, chain, target, dealt);
+        recordCarryHit(c, carry, chain, target, { damage, dealt });
         advanceCarry(chain, target, dealt);
     }
 }
@@ -53,7 +53,7 @@ function resolveCarryDamage(c, element, target, remaining) {
     return damage;
 }
 
-function recordCarryHit(c, carry, chain, target, dealt) {
+function recordCarryHit(c, carry, chain, target, { damage, dealt }) {
     c.deps.maybeUnlockChaosRealmFromWoodsman(target);
     target.recentHitsTaken = (target.recentHitsTaken || 0) + 1;
     target.recentHitsTimer = 1.8;
@@ -62,6 +62,7 @@ function recordCarryHit(c, carry, chain, target, dealt) {
     c.deps.notePlayerHitSummary(c.hitSummary, target, dealt);
     c.deps.addBattleFx('hit', {
         enemyId: target.id, color: c.deps.getElementColor(carry.hitElement), crit: carry.hitCrit,
+        overkill: target.hp <= 0 && damage > dealt,
         projectile: true, chain: true, stageKind: 'chainJump', chainFromEnemyId: chain.source && chain.source.id,
         skillName: c.skillName, damage: dealt, duration: 320, element: carry.hitElement, syncToSwing: true
     });

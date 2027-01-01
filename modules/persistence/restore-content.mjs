@@ -1,3 +1,4 @@
+import { restoreQuestBook } from '../state/npc-quests.mjs';
 import { normalizeSavedTacticRules } from './saved-settings.mjs';
 import { highlights } from '../state/session-highlights.mjs';
 import { clampFiniteNumber } from './saved-number.mjs';
@@ -89,6 +90,7 @@ export function restoreJournalAndNpcs(deps, context) {
     context.merged.timeRift.fusionCount = Math.max(0, Math.floor(clampFiniteNumber(context.merged.timeRift.fusionCount, 0, 0)));
     context.merged.timeRift.lastFusion = deps.window.GameModules.state.normalizeTimeRiftResult(context.merged.timeRift.lastFusion);
     (0, deps.repairJournalEntriesFromProgress)(context.merged);
+    restoreQuestBook(context.merged, context.save?.npcQuests);
     // 저널 보너스는 기록 정의에서 항상 재구축한다. 저장 배열을 그대로 신뢰하면
     // 클라우드 병합·구버전 이관 과정에서 같은 기록이 중복되어 능력치가 누적될 수 있다.
     let journalLoadState = (0, deps.rebuildJournalBonusStateForLoad)(context.merged);

@@ -24,7 +24,7 @@ const damageRenderer = new DamageTextRenderer({
     get damageNumberFormat() { return window.GameModules.state.game?.settings?.damageNumberFormat; },
     translate: (...args) => _t(...args),
     damageElementColor: element => getElementColor(element),
-    get drawCrispCanvasText() { return drawCrispCanvasText; }
+    reducedEffects: () => window.uiDisplay?.reducedEffects() ?? false
 }, runtime);
 const spawnDamageText = Object.assign(damageQueue.spawnDamageText.bind(damageQueue), {
     fromHit: damageQueue.fromHit.bind(damageQueue), finishBoss: damageQueue.finishBoss.bind(damageQueue)

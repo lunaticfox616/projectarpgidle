@@ -49,6 +49,7 @@ const directivesDeps = {
 const directives = new CosmosAtlasDirectives(directivesDeps, { state, graph, progress });
 
 const rulesDeps = {
+    get getCosmosUnlockChecks() { return getCosmosUnlockChecks; },
     get COSMOS_GALAXY_ENVIRONMENT_DB() { return typeof COSMOS_GALAXY_ENVIRONMENT_DB === 'undefined' ? undefined : COSMOS_GALAXY_ENVIRONMENT_DB; },
     get _t() { return typeof _t === 'undefined' ? undefined : _t; },
     get calculateCosmosDifficultyTarget() { return typeof calculateCosmosDifficultyTarget === 'undefined' ? undefined : calculateCosmosDifficultyTarget; },

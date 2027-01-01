@@ -1,7 +1,6 @@
 import { nextGoalBuildTabAction } from './goal-actions.mjs';
 import { nextGoalWithMapAct } from './goal-actions.mjs';
 import { nextGoalClampCount } from './goal-actions.mjs';
-import { nextGoalGetCosmosJourney } from './goal-progress.mjs';
 
 export const GOAL_RULES = [
     {
@@ -15,7 +14,7 @@ export const GOAL_RULES = [
         build(env, g) {
             const item = g.inventory.find(row => row && row.id === g.starterWeaponTutorialPending);
             return nextGoalBuildTabAction(env, {
-                id: 'first-weapon-equip', type: 'progression', categoryLabel: env.deps._t('첫 무기'),
+                id: 'first-weapon-equip', weaponId: item.id, type: 'progression', categoryLabel: env.deps._t('첫 무기'),
                 title: env.deps._t('{name} 장착', { name: env.deps._t(item.name) })
             }, env.deps._t('장비 열기'), 'tab-items');
         }
@@ -76,9 +75,7 @@ export const GOAL_RULES = [
         priority: 700,
         matches(env, g) {
             if (typeof env.deps.LAST_STORY_ZONE_ID === 'undefined') return false;
-            // 액트 밀기 안내는 첫 플레이에서만 사용한다. 첫 루프 이후에는 영구 진행/루프
-            // 목표를 안내하고, 반복 액트 구간을 새 스토리 목표처럼 다시 띄우지 않는다.
-            if (nextGoalClampCount(g.loopCount) > 0 || Math.max(1, Math.floor(Number(g.season) || 1)) > 1) return false;
+            if (g.pendingLoopHeroSelection) return false;
             return nextGoalClampCount(g.maxZoneId) <= env.deps.LAST_STORY_ZONE_ID;
         },
         build(env, g) {
@@ -89,10 +86,9 @@ export const GOAL_RULES = [
             const title = nextGoalStoryTitle(env, act, zone);
             let onFrontier = nextGoalClampCount(g.currentZoneId) === frontier && Number(g.currentZoneId) === frontier;
             let goal = {
-                id: `story-zone-${frontier}`,
+                id: `story-zone-${frontier}`, frontier,
                 type: 'progression',
-                iconKind: 'attack',
-                categoryLabel: env.deps._t('이야기'),
+                categoryLabel: g.season>1 ? env.deps._t('{n}루프',{n:g.season}) : env.deps._t('이야기'),
                 title,
                 description: onFrontier ? '' : env.deps._t('지도에서 {zone} 선택', { zone: env.deps._t(zone.name) })
             };
@@ -104,29 +100,6 @@ export const GOAL_RULES = [
                 goal.progressText = '';
             }
             return nextGoalWithMapAct(nextGoalBuildTabAction(env, goal, env.deps._t('지도 열기'), 'tab-map', 'map-explore-atlas'), frontier);
-        }
-    },
-    {
-        id: 'cosmos-endgame-path',
-        priority: 650,
-        matches(env, g) {
-            const journey = nextGoalGetCosmosJourney(g);
-            return !!journey && journey.stage !== 'complete';
-        },
-        build(env, g) {
-            const journey = nextGoalGetCosmosJourney(g);
-            if (journey.stage === 'unlock') {
-                return nextGoalBuildTabAction(env, {
-                    id: 'cosmos-unlock-underworld', type: 'progression', categoryLabel: env.deps._t('지하계'),
-                    title: env.deps._t('지하계 30층을 돌파하여 우주계 해금'),
-                    current: journey.highestFloor, target: 30, progressText: env.deps._t('현재 최고 {floor}층', { floor: journey.highestFloor })
-                }, env.deps._t('지하계 열기'), 'tab-map', 'map-tab-underworld');
-            }
-            return nextGoalBuildTabAction(env, {
-                id: `cosmos-galaxy-${journey.nextGalaxy}`, type: 'progression', categoryLabel: env.deps._t('우주계'),
-                title: env.deps._t('G{n} 은하 보스 처치', { n: journey.nextGalaxy }),
-                description: env.deps._t('별길 {n}개 안정화 후 도전', { n: env.deps.COSMOS_ROUTE_G1.requiredClears })
-            }, env.deps._t('우주계 열기'), 'tab-map', 'map-tab-cosmos');
         }
     },
     {
@@ -142,31 +115,33 @@ export const GOAL_RULES = [
         build(env, g) {
             let season = Math.max(1, Math.floor(Number(g.season) || 1));
             let cap = Math.max(1, Math.floor(env.deps.getSeasonAbyssDepthCap(season)));
-            let met = (typeof env.deps.hasCurrentLoopAbyssRequirementClear === 'function') && env.deps.hasCurrentLoopAbyssRequirementClear(season);
-            if (met) {
+            const paths = env.deps.getAvailableLoopAdvancePaths(season);
+            if (paths.length) {
                 let goal = {
                     id: 'loop-requirement-met',
                     stage: `season-${season}`,
                     type: 'progression',
-                    categoryLabel: env.deps._t('루프'),
-                    title: env.deps._t('다음 루프 진행'),
-                    mandatory: true
+                    categoryLabel: env.deps._t('{n}루프',{n:season}),
+                    title: env.deps._t('다음 루프 진행 가능'),
+                    description: paths.map(p=>p==='chaos'?env.deps._t('혼돈 돌파'):env.deps._t('에니프론 돌파')).join(' / '),
+                    progressPct:100
                 };
                 return nextGoalBuildTabAction(env, goal, env.deps._t('루프 화면 열기'), 'tab-season');
             }
             let progress = (g.loopProgressCurrent && typeof g.loopProgressCurrent === 'object') ? g.loopProgressCurrent : {};
-            let best = Math.max(0, Math.min(cap, Math.floor(Number(progress.bestAbyssDepth) || 0)));
+            const depth = (g.abyssClearedDepths || []).reduce((n,v)=>Math.max(n,nextGoalClampCount(v)),0);
+            const best = Math.min(cap, Math.max(depth,cap >= 20 ? nextGoalClampCount(progress.bestAbyssDepth) : 0));
             let goal = {
                 id: `loop-chaos-${cap}`,
                 stage: `season-${season}`,
                 type: 'progression',
-                categoryLabel: env.deps._t('루프 조건'),
+                categoryLabel: env.deps._t('{n}루프',{n:season}),
                 title: env.deps._t(cap > 20 ? '혼돈 심화 {n}층 돌파' : '혼돈 {n}층 돌파', { n: cap }),
                 current: best,
                 target: cap,
-                progressText: env.deps._t('현재 최고 {floor}층', { floor: best })
+                progressText: env.deps._t('이번 루프 최고 {floor}층', { floor: best })
             };
-            return nextGoalBuildTabAction(env, goal, env.deps._t('혼돈 열기'), 'tab-map', env.CHAOS_EXPLORE_SUBTAB);
+            return nextGoalBuildTabAction(env, goal, env.deps._t(cap>20?'혼돈 심화 열기':'혼돈 열기'), 'tab-map', env.CHAOS_EXPLORE_SUBTAB);
         }
     },
     {
@@ -194,22 +169,6 @@ export const GOAL_RULES = [
             return nextGoalBuildTabAction(env, goal, env.deps._t('혼돈 열기'), 'tab-map', env.CHAOS_EXPLORE_SUBTAB);
         }
     },
-    {
-        // 다른 필수 진행 목표가 없을 때 새로 열린 세계 기록을 놓치지 않게 한다.
-        id: 'journal-unread',
-        priority: 150,
-        matches(env, g) {
-            return !!(g.noti && g.noti.journal) && env.deps.contentProgression.canOpen('tab-journal', g);
-        },
-        build(env) {
-            return nextGoalBuildTabAction(env, {
-                id: 'journal-unread',
-                type: 'discovery',
-                categoryLabel: env.deps._t('저널'),
-                title: env.deps._t('새 이야기 저널 확인')
-            }, env.deps._t('이야기 저널 열기'), 'tab-journal');
-        }
-    }
 ].sort((a, b) => b.priority - a.priority);
 
 function nextGoalStoryTitle(env, act, zone) {

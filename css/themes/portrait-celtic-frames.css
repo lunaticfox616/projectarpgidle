@@ -337,7 +337,7 @@
   /* Shared action art. The mobile frames and layout stay portrait-only. */
   :root body[data-ui-skin="rift"]:not(.high-contrast) :is(
     .combat-zone-row > #btn-combat-return, #btn-combat-return, #btn-combat-chat-settings,
-    #ui-goal-pin, #ui-goal-toggle, #mobile-effects-sheet > header > button,
+    #ui-goal-choose, #mobile-effects-sheet > header > button,
     #tab-char .passive-mobile-camera button, #tab-stump :is(.stump-rules-button, .stump-rules-close),
     #ui-equipment-inventory-inspector :is(.equipment-grid-inspector-close, .equipment-grid-inspector-actions button)
   ) {
@@ -372,7 +372,7 @@
     #act-exploration-dialog :is(.act-exploration-modes, .act-exploration-dialog-actions) > button,
     .game-dialog-card .game-dialog-actions > .game-dialog-btn:not(.game-dialog-btn-primary),
     #battle-hud-layout-dialog .battle-layout-tools button,
-    .ui-goal-panel :is(#ui-goal-action, #ui-goal-pin, #ui-goal-toggle),
+    .ui-goal-panel :is(#ui-goal-action, #ui-goal-choose), #npc-dialog .npc-commission-actions button,
     #item-tab-equip :is(.eqw-summary-toggle, .eqw-dl-more, .eqw-compare-toggle, .eqw-detail-toggle, #ui-equipment-tag-reset),
     :is(#item-tab-equip, #stump-equip-host) :is(#eqw-bag-tools, .eqw-rail-tool:not(.is-danger), .equipment-page-button, .eqw-arrange-orders > [data-arrange-order], .eqw-direct-arrange),
     #ui-equipment-inventory-inspector :is(.equipment-grid-inspector-actions button, .equipment-grid-inspector-close),

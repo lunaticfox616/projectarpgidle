@@ -37,10 +37,3 @@ export function nextGoalWithMapAct(target, zoneId) {
     if (target.actionTabId && Number.isInteger(zoneId)) target.actionMapAct = zoneId;
     return target;
 }
-
-export function nextGoalBuildNotice(env, text, actionTabId, actionSubtabId) {
-    let notice = { text };
-    if (actionTabId && nextGoalIsTabActionAvailable(env, actionTabId)) notice.actionTabId = actionTabId;
-    if (notice.actionTabId && actionSubtabId) notice.actionSubtabId = actionSubtabId;
-    return notice;
-}

@@ -250,6 +250,7 @@ export class CosmosAtlasRewards {
             const completedLoopGate = this.deps.markLoopCosmosPlanetClear(node.id);
             if (completedLoopGate && this.deps.canLog) (yield { kind: 'addLog', args: ['🪐 루프 대체 경로 달성: 우주계 에니프론 행성 돌파', 'season-up'] });
         }
+        if (node.id === 'planet-45') this.deps.game.npcQuests.lastStar = true;
         if (node.tag === 'boss') this.recordCosmosBossClear(state, node);
     }
 

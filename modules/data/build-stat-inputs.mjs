@@ -18,7 +18,7 @@ const BUILD_STAT_PARTS = {
     beyondBoundary: ['seals'], colony: ['wardEquipped', 'wardSlots'],
     cosmosAtlas: ['mastery', 'equippedStones', 'equippedStoneGalaxy', 'bossStoneOptions'],
     chaosRealm: ['permanentBonuses'],
-    skyTower: ['skyStone', 'gemBoosts'], ocean: ['permanentUpgrades']
+    npcQuests: ['claimed'], skyTower: ['skyStone', 'gemBoosts'], ocean: ['permanentUpgrades']
 };
 // Other game fields the stat calculation reads, with the reason each is not a build field. They are part of a kept calculation's
 // context (js/player-stat-cache.js), so a change is seen on the next call. Values that change during a fight go through

@@ -1,112 +1,95 @@
-import { nextGoalWithMapAct } from './goal-actions.mjs';
-import { nextGoalClampCount } from './goal-actions.mjs';
-import { nextGoalBuildNotice } from './goal-actions.mjs';
-import { nextGoalGetCosmosJourney } from './goal-progress.mjs';
-import { nextGoalGetAstraProgress } from './goal-progress.mjs';
-import { nextGoalGetPinnacleJourney } from './goal-progress.mjs';
-import { nextGoalGetPinnacleJourneySubtab } from './goal-progress.mjs';
-import { nextGoalHasEquippableInventoryItem } from './goal-progress.mjs';
-import { nextGoalHasAffordableGemUpgrade } from './goal-progress.mjs';
+import { nextGoalBuildTabAction } from './goal-actions.mjs';
+import { npcErrands, questTag } from './npc-quest-view.mjs';
+import { entryBlock } from './goal-progress.mjs';
 
-export const GOAL_NOTICE_RULES = [
-    {
-        id: 'journal-unread-notice',
-        matches(env, g, primary) {
-            return primary !== 'journal-unread' && !!(g.noti && g.noti.journal) && env.deps.contentProgression.canOpen('tab-journal', g);
-        },
-        build(env) { return nextGoalBuildNotice(env, env.deps._t('새 이야기 저널 확인'), 'tab-journal'); }
-    },
-    {
-        id: 'act-reward-notice',
-        matches(env, g, primary) {
-            return primary !== 'claim-act-reward' && env.deps.getAvailableActRewardZoneIds(g).length > 0;
-        },
-        build(env, g) { return nextGoalWithMapAct(nextGoalBuildNotice(env, env.deps._t('액트 보상 {n}개 선택', { n: env.deps.getAvailableActRewardZoneIds(g).length }), 'tab-map', 'map-explore-atlas'), env.deps.getAvailableActRewardZoneIds(g)[0]); }
-    },
-    {
-        id: 'cosmos-journey-notice',
-        matches(env, g, primary) {
-            let journey = nextGoalGetCosmosJourney(g);
-            let primaryId = String(primary || '');
-            return !!journey && journey.stage !== 'complete' && primaryId !== 'cosmos-unlock-underworld' && !primaryId.startsWith('cosmos-galaxy-');
-        },
-        build(env, g) {
-            let journey = nextGoalGetCosmosJourney(g);
-            if (journey.stage === 'unlock') {
-                return nextGoalBuildNotice(env, env.deps._t('지하계 30층을 돌파하여 우주계 해금 (현재 {floor}층)', { floor: journey.highestFloor }), 'tab-map', 'map-tab-underworld');
-            }
-            return nextGoalBuildNotice(env, env.deps._t('G{n} 은하 보스 처치', { n: journey.nextGalaxy }), 'tab-map', 'map-tab-cosmos');
-        }
-    },
-    {
-        id: 'cosmos-astra-progress',
-        matches(env, g) {
-            return !!(g.unlocks && g.unlocks.map) && !!nextGoalGetAstraProgress(g);
-        },
-        build(env, g) {
-            let progress = nextGoalGetAstraProgress(g);
-            if (progress.canChallenge) return nextGoalBuildNotice(env, env.deps._t('아리안로드 도전'), 'tab-map', 'map-explore-root-boss');
-            if (progress.ready) return nextGoalBuildNotice(env, env.deps._t('아리안로드 도전권(표식: 잔향) 획득'), 'tab-map', 'map-tab-cosmos');
-            return nextGoalBuildNotice(env, env.deps._t('아리안로드 조건, 은하 보스 {done}/{total} 처치', { done: progress.clearedCount, total: progress.total }), 'tab-map', 'map-tab-cosmos');
-        }
-    },
-    {
-        id: 'atlas-pinnacle-progress',
-        matches(env, g) {
-            let journey = nextGoalGetPinnacleJourney(env, g);
-            return !!(g.unlocks && g.unlocks.map) && !!journey && !journey.complete;
-        },
-        build(env, g) {
-            let journey = nextGoalGetPinnacleJourney(env, g);
-            let next = journey.next, text = journey.gate.met ? env.deps._t('{name} 도전', { name: env.deps._t(next.name) }) : `${env.deps._t(next.name)}, ${env.deps._t(journey.gate.label)}`;
-            // 최종 관문의 조건 줄(gate.label)이 이미 수호자 수를 세므로 관문 앞에서만 붙인다.
-            if (!next.pinnacleCapstone) text += ` ${env.deps._t('(수호자 격파 {done}/{total})', { done: journey.guardiansCleared, total: journey.guardianTotal })}`;
-            return nextGoalBuildNotice(env, text, 'tab-map', nextGoalGetPinnacleJourneySubtab(journey, g));
-        }
-    },
-    {
-        id: 'passive-points',
-        matches(env, g) { return nextGoalClampCount(g.passivePoints) > 0 && !!(g.unlocks && g.unlocks.char) && env.deps.contentProgression.canOpen('tab-char', g); },
-        build(env, g) { return nextGoalBuildNotice(env, env.deps._t('스킬트리 포인트 {n} 사용', { n: nextGoalClampCount(g.passivePoints) }), 'tab-char'); }
-    },
-    {
-        id: 'equippable-equipment',
-        matches(env, g) { return !!(g.unlocks && g.unlocks.items) && env.deps.contentProgression.canOpen('tab-items', g) && nextGoalHasEquippableInventoryItem(env, g); },
-        build(env) { return nextGoalBuildNotice(env, env.deps._t('빈 장비 칸에 장비 장착'), 'tab-items', 'item-tab-equip'); }
-    },
-    {
-        id: 'gem-upgrade',
-        matches(env, g) { return !!(g.unlocks && g.unlocks.skills) && nextGoalHasAffordableGemUpgrade(env, g); },
-        build(env) { return nextGoalBuildNotice(env, env.deps._t('룬 강화'), 'tab-skills', 'skill-tab-enhance'); }
-    },
-    {
-        id: 'season-points',
-        matches(env, g) {
-            return nextGoalClampCount(g.seasonPoints) > 0 && !!(g.unlocks && g.unlocks.season)
-                && (typeof env.deps.hasSpendableSeasonPoint !== 'function' || env.deps.hasSpendableSeasonPoint());
-        },
-        build(env, g) { return nextGoalBuildNotice(env, env.deps._t('루프 포인트 {n} 사용', { n: nextGoalClampCount(g.seasonPoints) }), 'tab-season'); }
-    },
-    {
-        id: 'cosmos-alt-path',
-        matches(env, g, primary) {
-            if (primary !== null && !String(primary).startsWith('loop-chaos-')) return false;
-            if (typeof env.deps.getAvailableLoopAdvancePaths !== 'function') return false;
-            return env.deps.getAvailableLoopAdvancePaths(Math.max(1, Math.floor(Number(g.season) || 1))).includes('cosmos');
-        },
-        build(env) { return nextGoalBuildNotice(env, env.deps._t('우주계 경로로도 루프 진행'), 'tab-map', 'map-tab-cosmos'); }
-    },
-    {
-        id: 'inventory-near-full',
-        matches(env, g) {
-            if (typeof env.deps.getInventoryLimit !== 'function' || !Array.isArray(g.inventory)) return false;
-            let limit = Math.max(1, Math.floor(env.deps.getInventoryLimit(g)));
-            return env.deps.getInventoryUsedCellCount(g) >= Math.floor(limit * env.INVENTORY_NOTICE_RATIO);
-        },
-        build(env, g) {
-            let used = env.deps.getInventoryUsedCellCount(g);
-            let limit = Math.floor(env.deps.getInventoryLimit(g));
-            return nextGoalBuildNotice(env, env.deps._t('가방 {used}/{limit}칸, 자동 해체 설정', { used, limit }), 'tab-items', 'item-tab-equip');
-        }
+function liveGauge(g,step) {
+    switch(step) {
+        case 'ocean_500': return [Math.floor(g.ocean.depthM),500,'수심 {current} / {target}m'];
+        case 'labyrinth_10': return [Math.max(0,(g.labyrinthUnlockedMaxFloor||1)-1),10,'미궁 {current} / {target}층'];
+        case 'colony_wave_10': return [g.colony.highestWave,10,'공세 {current} / {target}'];
+        case 'deepStone': return [Math.max(0,(g.underworldProgress?.highestFloor||1)-1),10,'지하계 {current} / {target}층'];
+        default: return null;
     }
-];
+}
+
+function activeObjective(env,g,goal,row) {
+    const d=env.deps,t=d._t;
+    const [step,label,route]=row.next;
+    goal.description=t(label);
+    const gauge=liveGauge(g,step);
+    if (gauge && gauge[0]<gauge[1]) {
+        goal.current=gauge[0];
+        goal.target=gauge[1];
+        goal.progressText=t(gauge[2],goal);
+    } else if (row.q.steps.length>1) {
+        goal.current=row.count;
+        goal.target=row.q.steps.length;
+    }
+    return objectiveRoute(env,g,goal,row.q,[step,route]);
+}
+
+function objectiveRoute(env,g,goal,q,[step,route]) {
+    const d=env.deps,t=d._t;
+    if (step==='sky_tower_10') {
+        const label=d.getMapPrimaryContentEntryCondition(route,g);
+        if (label) return entryBlock(env,g,goal,{label,route:'map-explore-chaos'});
+    }
+    if (step==='deepStone' && d.getUnderworldEntryBlock(g)) return entryBlock(env,g,goal,d.getUnderworldEntryBlock(g));
+    if (!canVisit(d,g,route)) return nextGoalBuildTabAction(env,goal,t('해금 확인'),'tab-unlocks');
+    if (q.id==='rings') goal.atlasView='board';
+    if (q.id==='flame') goal.atlasView='late';
+    return nextGoalBuildTabAction(env,goal,step==='ocean_500'?t('심해 열기'):t('지도 열기'),'tab-map',route);
+}
+
+function canVisit(d,g,route) {
+    return d.contentProgression.canOpen(route,g) && (!route.startsWith('map-tab-') || d.isMapPrimaryContentUnlocked(g,route));
+}
+
+function offerArea(d,row) {
+    if (!row.next) return d._t('기록 보유');
+    if (row.q.id==='weight') return d._t('창공과 지하계');
+    if (row.q.id==='flame') return d._t('고대 존재');
+    const def=d.CONTENT_UNLOCK_CATALOG.find(entry=>entry.id===row.q.requires);
+    return def ? d._t(def.name) : '';
+}
+
+function commission(env,g,row) {
+    const d=env.deps, t=d._t, {q,stage}=row;
+    const name=t(d.STORY_NPCS[q.npc].name).split(/[ ,]+/).pop();
+    const goal={ id:'quest-'+q.id, track:'quest-'+q.id, stage, type:'commission', title:t(q.title),
+        categoryLabel:t('{name}의 의뢰',{name}), npc:q.npc, requestId:q.id,
+        status:questTag(t,stage), reward:t(q.reward), rewardBrief:q.rewardBrief || q.reward, contact:name };
+    if (stage==='active') return activeObjective(env,g,goal,row);
+    if (stage==='offer') goal.area=offerArea(d,row);
+    goal.actionLabel=t('대화하기');
+    if (stage==='report') {
+        goal.progressPct=100;
+        goal.progressText=t('목표 달성');
+        goal.description=goal.reward;
+        goal.actionLabel=t('{name}에게 보고',{name});
+    }
+    return goal;
+}
+
+export function commissions(env,g) {
+    return npcErrands(env.deps,'').filter(row=>!row.q.hidden || row.stage!=='offer').map(row=>commission(env,g,row));
+}
+
+export function goalNotices(selected,rows) {
+    if (selected.type==='blocking') return [];
+    const notices=[];
+    const loop=rows.find(r=>r.track==='loop-requirement');
+    if (loop && loop.id!==selected.id) notices.push({...loop,text:loop.title, switchTo:loop.track});
+    else if (loop && rows.some(r=>r.alternate)) {
+        const alt=rows.find(r=>r.alternate);
+        notices.push({...alt,text:alt.title,switchTo:alt.track});
+    }
+    const requests=rows.filter(row=>row.requestId && row.id!==selected.id);
+    const npc=requests.find(row=>row.stage==='report') || requests.find(row=>row.stage==='offer');
+    if (npc) notices.push({...npc,text:npc.contact});
+    if (!notices.length) {
+        const reward=rows.find(r=>r.type==='claim' && selected.id!==r.id);
+        if (reward) notices.push({...reward,text:reward.title});
+    }
+    return notices;
+}

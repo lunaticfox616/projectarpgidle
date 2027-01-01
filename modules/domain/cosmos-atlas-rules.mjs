@@ -127,18 +127,16 @@ export class CosmosAtlasRules {
         return { nodeId: node.id, mechanic, directive, target, readiness };
     }
 
-    getCosmosProgressGuide() {
+    // The goal drawer only needs counts. Skip camera/stone normalization and route selection.
+    getCosmosProgressGuide(summaryOnly = false) {
         this.graph.buildCosmosAtlasData();
-        const state = this.state.getState();
-        const woodsmanCleared = Array.isArray(this.deps.game && this.deps.game.journalEntries)
-            && this.deps.game.journalEntries.includes('woodsman');
-        if (!woodsmanCleared) return { stage: 'unlock', title: this.deps._t('혼돈 5층 돌파'), detail: this.deps._t('규율의 그림자를 지나 지하계 30층에 도달하세요.'), targetId: null };
-        if (!this.progress.isCosmosUnlocked()) return { stage: 'unlock', title: this.deps._t('지하계 30층 도달'), detail: this.deps._t('지하계 30층에서 우주계 관문을 여세요.'), targetId: null };
+        const state = summaryOnly ? this.guideRecords() : this.state.getState();
+        if (!this.progress.isCosmosUnlocked()) return this.cosmosGateGuide();
         if (!state.cleared.includes('planet-0')) return { stage: 'entry', title: this.deps._t('시리온 관문 돌파'), detail: this.deps._t('중앙 관문을 클리어하면 첫 은하의 별길이 열립니다.'), targetId: 'planet-0' };
         for (const galaxy of GALAXY_SEQUENCE) {
             const bossId = `planet-${GALAXY_BOSS_PLANET_INDEX[galaxy]}`;
             if (state.bossClears.includes(bossId)) continue;
-            return this.cosmosGalaxyGuide(state, galaxy, bossId);
+            return this.cosmosGalaxyGuide(state, galaxy, bossId, summaryOnly);
         }
         const capstone = this.progress.getCosmosCapstoneProgress(state);
         if (!capstone.eligibleSeason) {
@@ -149,10 +147,22 @@ export class CosmosAtlasRules {
             : { stage: 'key', title: this.deps._t('표식: 잔향 확보'), detail: this.deps._t('은하 보스를 반복 처치해 아리안로드 도전권을 확보하세요.'), targetId: COSMOS_CAPSTONE_BOSS_IDS[0] };
     }
 
-    cosmosGalaxyGuide(state, galaxy, bossId) {
+    cosmosGateGuide() {
+        const missing=this.deps.getCosmosUnlockChecks(this.deps.game).find(check=>!check[1]);
+        const t=this.deps._t;
+        if (!missing) return {stage:'unlock',title:t('우주계 해금'),detail:t('우주계 해금 조건 확인'),targetId:null};
+        return {stage:'unlock',title:t(missing[0]),detail:t('혼돈 5층 돌파 후 지하계 30층 도달'),targetId:null};
+    }
+
+    guideRecords() {
+        const atlas=this.deps.game.cosmosAtlas || {};
+        return {cleared:Array.isArray(atlas.cleared)?atlas.cleared:[],bossClears:Array.isArray(atlas.bossClears)?atlas.bossClears:[]};
+    }
+
+    cosmosGalaxyGuide(state, galaxy, bossId, summaryOnly) {
             const clearCount = this.progress.getGalaxyClearCount(state, galaxy);
             const bossReady = clearCount >= GALAXY_BOSS_REQUIRED_CLEARS;
-            const candidates = this.graph.nodes.filter(node => node.orbit === galaxy
+            const candidates = summaryOnly ? [] : this.graph.nodes.filter(node => node.orbit === galaxy
                 && this.progress.getNodeStatus(node, state) === 'available' && (bossReady || node.tag !== 'boss'))
                 .sort((a, b) => a.routeOrder - b.routeOrder);
             const target = bossReady ? this.graph.byId.get(bossId) : candidates[0];
