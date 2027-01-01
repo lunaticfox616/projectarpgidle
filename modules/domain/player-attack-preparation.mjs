@@ -161,6 +161,7 @@ function queueInitialCast(c) {
             skillName: c.skillName, forcedCrit: c.isCrit, forcedElement: c.swingElement, stageCount: c.stageCount,
             talentAttackMultiplier: c.talentAttackMul, attackDamageMultiplier: c.colosseumStrikeMul,
             talentMoonReturn: c.talentMoonReturn, attackHitGuardCounts: c.attackHitGuardCounts, passiveKarmaContext: c.passiveKarmaContext,
+            echoWeapon:c.options.echoWeapon,
             channelContinuation: c.channelContinuationRequested, repeatChannelCast: !!c.options.repeatChannelCast, landingMs: c.landingMs, kickoff: c.kickoff
         });
         return false;

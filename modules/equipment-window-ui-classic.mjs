@@ -35,6 +35,7 @@ const equipmentWindowUi = createEquipmentWindowView({
     get getUiPlayerStats() { return getUiPlayerStats; },
     get combatEquipmentStats() { return combatEquipmentStats; },
     get COMPARE_STAT_META() { return COMPARE_STAT_META; },
+    get splitRoles() { return globalThis.BasicMainSplit; },
     get requestAnimationFrame() { return windowRequestAnimationFrame; },
     get setTimeout() { return windowSetTimeout; },
     get clearTimeout() { return windowClearTimeout; },

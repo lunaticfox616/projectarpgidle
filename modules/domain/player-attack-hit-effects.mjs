@@ -77,6 +77,7 @@ function recordContactSummary(c, h) {
     if (h.hitElement === 'chaos') c.totalChaosDamage += h.dealtToEnemy;
     c.hits.push(h.dealtToEnemy);
     c.deps.notePlayerHitSummary(c.hitSummary, h.targetEnemy, h.dealtToEnemy);
+    if (c.owner.isBackgroundCalculation) return;
     const from = h.linkedFrom;
     const options = from ? { ...c.options, chainFromEnemyId: from.id, sourceCell: from } : c.options;
     c.deps.addPlayerHitVisualFx(c.pStats, options, h.targetEnemy, {

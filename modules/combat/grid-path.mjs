@@ -7,6 +7,7 @@ const VISITED = 1, BLOCKED = 2;
 
 function markBlocked(cells, blocked, width, height) {
     for (const key of blocked) {
+        if (typeof key === 'number') { cells[key] = BLOCKED; continue; }
         const comma = key.indexOf(','), gx = Number(key.slice(0, comma)), gy = Number(key.slice(comma + 1));
         if (gx >= 0 && gy >= 0 && gx < width && gy < height) cells[gy * width + gx] = BLOCKED;
     }

@@ -1,4 +1,5 @@
 import { clearedSkyFloor, skyClimbLimit } from '../common/sky-tower.mjs';
+import { COMBAT_STEP_MS } from '../common/combat-clock.mjs';
 import { optionalIncidents } from '../data/field-incidents.mjs';
 import { repeatHunt, splitHunt, advanceHuntRoom } from './replay-hunt.mjs';
 // Projection generates each reward afresh; only measured combat pace is carried forward.
@@ -358,7 +359,8 @@ export class ReplayProjection {
         const [low, high] = this.deps.rules.timeScale, expected = plan.dies ? 0 : calibration.killedHp * plan.share;
         const scale = expected > 0 ? Math.min(high, Math.max(outcome.interrupted ? 0 : low, outcome.hp / expected)) : 1;
         const spent = plan.started === undefined ? 0 : replay.processedMs - plan.started;
-        return Math.min(replay.elapsedMs - replay.processedMs, Math.max(0, Math.round(calibration.cycleMs * plan.share * scale / 100) * 100 - spent));
+        const ticks = Math.round(calibration.cycleMs * plan.share * scale / COMBAT_STEP_MS);
+        return Math.min(replay.elapsedMs - replay.processedMs, Math.max(0, ticks * COMBAT_STEP_MS - spent));
     }
 
     advanceProjectedClock(replay, ms) {
@@ -447,29 +449,20 @@ export class ReplayProjection {
         log.run = where === 'start' ? null : this.measuredRun(this.owner.game);
     }
 
-    /** Projected maps for one slice, on the replay's own state like advanceCombatReplay. */
+    /** Runs inside CombatReplay.withReplay, with the settlement state already installed. */
     projectReplaySlice(replay, budgetMs) {
-        const committed = this.owner.game, committedRuntime = this.deps.captureCombatRuntime(), log = replay.projection, started = this.deps.performance.now();
-        try {
-            this.owner.game = replay.game;
-            this.deps.restoreCombatRuntime(replay.runtime);
-            this.owner.game.backgroundProjecting = true;
-            let handBack = '';
-            while (!handBack && replay.processedMs < replay.elapsedMs && !this.isProjectionStopped(this.owner.game)) {
-                // One projected map is one tick for build validation (a level-up or a new item inside it still re-validates).
-                handBack = this.deps.combatEquipmentStats.withinTick(() => this.projectReplayCycle(replay, log.active, log.fresh));
-                log.fresh = false;
-                if (this.deps.performance.now() - started >= budgetMs) break;
-            }
-            if (handBack) this.handBackProjection(log, handBack);
-            delete this.owner.game.backgroundProjecting;
-            replay.game = this.owner.game;
-            replay.runtime = this.deps.captureCombatRuntime();
-        } finally {
-            this.owner.game = committed;
-            this.deps.restoreCombatRuntime(committedRuntime);
+        const log = replay.projection, started = this.deps.performance.now();
+        this.owner.game.backgroundProjecting = true;
+        let handBack = '';
+        while (!handBack && replay.processedMs < replay.elapsedMs && !this.isProjectionStopped(this.owner.game)) {
+            // One projected map is one tick for build validation (a level-up or a new item inside it still re-validates).
+            handBack = this.deps.combatEquipmentStats.withinTick(() => this.projectReplayCycle(replay, log.active, log.fresh));
+            log.fresh = false;
+            if (this.deps.performance.now() - started >= budgetMs) break;
         }
-        return replay.processedMs < replay.elapsedMs && !this.isProjectionStopped(replay.game);
+        if (handBack) this.handBackProjection(log, handBack);
+        delete this.owner.game.backgroundProjecting;
+        return replay.processedMs < replay.elapsedMs && !this.isProjectionStopped(this.owner.game);
     }
 
     // ------------------------------------------------------------------ settlement entry points (js/combat-replay.js)

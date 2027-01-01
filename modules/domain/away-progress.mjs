@@ -1,3 +1,5 @@
+export const MIN_OFFLINE_MS = 60 * 1000;
+
 export function awayProgressLimits(getConfig, state) {
     const config = getConfig(state);
     return {...config,effectiveLimitMs:Math.max(0,Number(config.effectiveLimitMs) || 0)};

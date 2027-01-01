@@ -6,6 +6,12 @@ export function readCombatTime(game, wallClockNow) {
 /** One combat step in milliseconds: anything due between two steps resolves on the next one. */
 export const COMBAT_STEP_MS = 100;
 
+// Real rewards keep their wall-clock IDs and timestamps. Only a detached test
+// fight needs a repeatable date, even when played back hours later.
+export function combatRewardTime(game) {
+    return game?.isSeededReplay ? readCombatTime(game, Date.now) : Date.now();
+}
+
 /** Scheduler-owned monotonic clock; paused time is discarded.
  * `nowMs` is performance.now(), not a save timestamp. One step is COMBAT_STEP_MS.
  * Production callers always use the default multiplier; only the stripped dev bridge supplies another value. */

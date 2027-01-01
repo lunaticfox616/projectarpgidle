@@ -281,6 +281,8 @@ export class GroundLootPresentation {
     restAngle(receipt) { return (receipt.item?.slot === '무기' ? 54 : -16) + 'deg'; }
 
     fineNote(item) {
+        const reason=this.deps.policy.rareRoll(item);
+        if(reason)return this.deps._t(', {reason}',{reason});
         const lines = item.rarity === 'rare' ? this.deps.lootMoments.fineLines(item) : 0;
         return lines >= this.deps.LOOT_OMENS.fineRare.good ? this.deps._t(', 좋은 옵션 {lines}줄', { lines }) : '';
     }

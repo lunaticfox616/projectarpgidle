@@ -1,4 +1,4 @@
-import { cellGetClosestGridUnitCell, cellGetGridUnitCells, cellGridCellKey, cellIsGridUnitInCellSet, cellGetGridUnitDistance, cellIsGridCellInBounds, cellHasGridCell } from './grid-units.mjs';
+import { cellGetCombatGridSize, cellDistanceInside, cellGetClosestGridUnitCell, cellGetGridUnitCells, cellGridCellKey, cellIsGridUnitInCellSet, cellGetGridUnitDistance, cellIsGridCellInBounds, cellHasGridCell } from './grid-units.mjs';
 import { skillGetGridFanDirections, skillGetGridFanRayEnds, skillGetGridDiagonalAttackDirection, skillIsGridUnitOnDiagonalRay } from './grid-area-geometry.mjs';
 import { cellGridLineCells } from './grid-lines.mjs';
 import { skillGetGridAttackAreaCells, skillIsGridPrimaryInReach } from './grid-attack-area.mjs';
@@ -116,8 +116,9 @@ export function skillExtendGridTargetsByProjectileChain(env, hits, chains, candi
 export function skillSelectGridSkillTargets(env, skillName, skill, attackerCell, {enemies, options}) {
     if (!attackerCell || !cellIsGridCellInBounds(env, attackerCell.gx, attackerCell.gy)) return [];
     let profile = skillGetSkillGridProfile(env, skillName, skill);
-    let candidates = (enemies || []).filter((...args)=>cellHasGridCell(env,...args))
-        .map(enemy => ({ enemy, dist: cellGetGridUnitDistance(env, attackerCell, enemy) }))
+    const map = cellGetCombatGridSize(env), valid = cellHasGridCell(env, attackerCell, map);
+    let candidates = (enemies || []).filter(enemy => cellHasGridCell(env, enemy, map))
+        .map(enemy => ({ enemy, dist: valid ? cellDistanceInside(env, attackerCell, enemy) : Infinity }))
         .sort(skillCompareGridCandidateTie);
     let primary = skillSelectGridPrimaryCandidate(env, skillGetGridPrimaryPool(candidates, options), profile, attackerCell, options);
     if (!primary) return [];

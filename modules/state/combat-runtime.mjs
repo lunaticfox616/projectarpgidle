@@ -26,6 +26,7 @@ export function captureCombatSnapshot(runtime, clock, participants) {
         pendingEnemyCombatAttacks, combatTacticsRuntime, combatChannelRuntime,
         combatChannelResumeSkillName, nextCombatChannelId, nextPlayerDamageTextGroupId,
         trialHazardRuntime, skillGemCombatRuntime, soulShield,
+        ...(participants.splitSkills ? { splitSkills: participants.splitSkills.capture() } : {}),
         mobilitySkill: participants.mobilitySkill.capture(),
         wispSummons: participants.wispSummons.capture(),
         ascendancyNodeRules: participants.ascendancyNodeRules.capture() };
@@ -42,6 +43,7 @@ export function restoreCombatSnapshot(runtime, clock, participants, snapshot) {
     Object.assign(runtime, { pendingSkillStageHits, pendingEnemyCombatAttacks, combatTacticsRuntime,
         combatChannelRuntime, combatChannelResumeSkillName, nextCombatChannelId,
         nextPlayerDamageTextGroupId, trialHazardRuntime, skillGemCombatRuntime, soulShield });
+    if (snapshot.splitSkills) participants.splitSkills?.restore(snapshot.splitSkills);
     participants.mobilitySkill.restore(snapshot.mobilitySkill);
     participants.wispSummons.restore(snapshot.wispSummons);
     participants.ascendancyNodeRules.restore(snapshot.ascendancyNodeRules);

@@ -3,6 +3,8 @@ import { tickBuildRadialBurstVisualRow, tickGroupsSkillTravelOnRay, tickBuildLin
 
 /** 발마다 제 길로 난다(js/combat-projectile-shots.js). 더 나가는 발이 없으면 전부 한 발이다. */
 export function* tickAddPendingSkillTravelFxRows(env, rows, attackContext, now) {
+    // Chain timing depends on shot order. Other away casts need no travel pass.
+    if (env.owner.isBackgroundCalculation && !rows?.some(row => row?.delivery === 'instantTarget' && row.options.chainFromEnemyId != null)) return;
     const shots = new Map();
     (rows || []).filter(Boolean).forEach(row => shots.set(row.shot, (shots.get(row.shot) || []).concat(row)));
     for (const shotRows of shots.values()) yield* tickAddShotTravelFx(env, shotRows, attackContext, now);

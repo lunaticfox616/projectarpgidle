@@ -1,4 +1,5 @@
 import { oceanGetOceanFishingStrategyDef, oceanGetOceanFishCollectionBonus, oceanGetOceanFishCollectionProgress } from './ocean-progress-collection.mjs';
+import { combatRewardTime } from '../common/combat-clock.mjs';
 
 export function* oceanAdvanceOceanDiveFromKill(env, owner, zone) {
     // 일반 심해 전투 구간 전체 완료 시 호출한다. 개별 몬스터나 가디언 보상과 중복하지 않는다.
@@ -43,7 +44,7 @@ export function* oceanCatchOceanFish(env, owner, depthTier) {
     rareChanceBonusPct += oceanGetOceanFishCollectionBonus(env, owner, 'rareChancePct', st);
     let picked = rollOceanFish(env, eligible, safeTier, strategy, rareChanceBonusPct);
     let wasDiscovered = (st.fishCaughtTotal[picked] || 0) > 0;
-    let rarityRank = recordOceanCatch(env, st, picked, strategy, guaranteed);
+    let rarityRank = recordOceanCatch(env, st, picked, strategy, { guaranteed, at: combatRewardTime(owner) });
     (yield { kind: 'progressBattleFx', args: ['fishCatch', {duration:400, background:owner.isBackgroundCalculation}] });
     let logType = rarityRank >= 4 ? 'loot-unique' : (rarityRank >= 2 ? 'loot-rare' : 'loot-magic');
     (yield { kind: 'progressLog', args: [env.deps._t('{omen}{fish} 낚았습니다!', { omen: guaranteed ? `${env.deps._t('✨ 희귀 조짐 적중!')} ` : '🐟 ', fish: env.deps.withObjectParticle(env.deps._t(env.deps.OCEAN_FISH_DB[picked].name)) }), logType] });
@@ -69,12 +70,12 @@ function rollOceanFish(env, eligible, safeTier, strategy, rareChanceBonusPct) {
     return picked;
 }
 
-function recordOceanCatch(env, st, picked, strategy, guaranteed) {
+function recordOceanCatch(env, st, picked, strategy, { guaranteed, at }) {
     st.fishStock[picked] = Math.max(0, Math.floor(st.fishStock[picked] || 0)) + 1;
     st.fishCaughtTotal[picked] = Math.max(0, Math.floor(st.fishCaughtTotal[picked] || 0)) + 1;
     let rarityRank = (env.deps.OCEAN_FISH_RARITY_META[env.deps.OCEAN_FISH_DB[picked].rarity] || {}).rank || 0;
     st.rareFishPity = rarityRank >= 2 ? 0 : Math.min(100, st.rareFishPity + Math.max(1, Number(strategy.pityGain) || 8));
-    st.lastCatch = { key: picked, at: Date.now(), guaranteed };
+    st.lastCatch = { key: picked, at, guaranteed };
     return rarityRank;
 }
 

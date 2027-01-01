@@ -1,4 +1,4 @@
-import { swapWarning } from './equipment-comparison-summary.mjs';
+import { combatChanges, swapWarning } from './equipment-comparison-summary.mjs';
 import { cancelTooltipComparison, invalidateTooltipSize, positionTooltipElement } from './tooltip-core.mjs';
 import { getPlayerStatComparisonLines, getUniqueEffectApplicationHint } from './tooltip-item-details.mjs';
 
@@ -49,6 +49,8 @@ export function buildTooltipComparisonPanel(runtime, item, targetSlot) {
     });
     let changedLines = getPlayerStatComparisonLines(runtime, before, after);
     appendEffectChanges(runtime, changedLines, item, targetSlot, backup);
+    const impact=combatChanges(runtime,before,after,true);
+    if(impact)changedLines.unshift(impact);
     const warning = swapWarning(runtime, before, after, targetSlot);
     if (warning) changedLines.unshift(`<div class="tooltip-line item-compare-line" style="color:#ff9a80;">${warning}</div>`);
     let label = (0, runtime.deps.getDualSlotDisplayLabel)(targetSlot);

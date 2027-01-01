@@ -1,10 +1,5 @@
 import { skillGetSkillHitSequenceProfile } from './grid-hit-profile.mjs';
 
-/** 집중의 마무리 일격 배율, 없으면 0. */
-export function skillGetChannelFinisherMultiplier(pattern) {
-    return pattern.kind === 'channel' && pattern.finisher ? Math.max(0.01, Number(pattern.finisher.damagePct) || 100) / 100 : 0;
-}
-
 export function skillGetConfiguredSkillDpsMultiplier(pattern) {
     if (!pattern) return null;
     if (pattern.kind === 'authored') return pattern.stages.reduce((sum, stage) => sum + stage.damagePct / 100, 0);
@@ -14,7 +9,7 @@ export function skillGetConfiguredSkillDpsMultiplier(pattern) {
     }
     if (['field', 'channel'].includes(pattern.kind)) {
         let hits = Math.max(1, Math.min(12, Math.floor(Number(pattern.hits) || 1)));
-        return hits * Math.max(0.01, Number(pattern.damagePct) || 100) / 100 + skillGetChannelFinisherMultiplier(pattern);
+        return hits * Math.max(0.01, Number(pattern.damagePct) || 100) / 100;
     }
     return null;
 }

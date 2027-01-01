@@ -47,7 +47,7 @@ export function* killHandleEnemyDeath(env, enemy, pStats) {
     (yield* killCountKillForContent(env, enemy, zone, pStats));
     (yield* killGrantLoopStarterWeaponOnFirstKill(env, enemy));
     killTickTalentKillRuntime(env, enemy);
-    yield* announceKilledEnemy(env, enemy);
+    if (!env.owner.isBackgroundCalculation) yield* announceKilledEnemy(env, enemy);
     yield* playerGrantEliteTraitOnKill(env, enemy, pStats);
     const gemLeveled = (yield* killGrantExpAndGem(env, enemy, pStats));
     const currencyDropVersionBefore = Math.max(0, Math.floor(env.owner.currencyDropVersion || 0));
@@ -104,6 +104,7 @@ function* announceKilledEnemy(env, enemy) {
     yield { kind: 'addBattleFx', args: ['enemyDeath', {
         enemyId: enemy.id, name: enemy.name, color: env.deps.getElementColor(enemy.ele),
         defeatStyle: enemy.isBoss ? undefined : defeatStyle(enemy),
+        excess: (enemy.lastOverkillDamage || 0) / Math.max(1,enemy.maxHp),
         // Reviving bosses keep their standing fade until the story animation ends.
         duration: enemy.isBoss ? (storyRevive?.total || 1600) : (enemy.isElite ? 500 : 340),
         boss: !!enemy.isBoss, elite: !!enemy.isElite, encounterBoss: isEncounterBoss(enemy), revives: !!storyRevive,

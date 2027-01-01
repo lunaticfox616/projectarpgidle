@@ -11,13 +11,17 @@ export function killGetEnemyExperienceReward(env, enemy, pStats, kind = 'experie
 export function killGrantWornGemExp(env, amount, stats) { return env.deps.progressionRules.wornGems(env.owner, stats, amount,
     { main: env.deps.mobilitySkill.mainGem(), mobility: env.deps.mobilitySkill.equipped() }); }
 
+function showExperienceLog(owner, exp) {
+    return !owner.isBackgroundCalculation && owner.settings.showExpLog && exp > 0;
+}
+
 export function* killGrantExpAndGem(env, enemy, pStats) {
     let gemLeveled = false;
     const experience = (kind, scale = 1) => [enemy, ...(enemy.cerberusRewards || [])].reduce(
         (sum, part) => sum + Math.floor(killGetEnemyExperienceReward(env, part, pStats, kind) * scale), 0);
     const exp = experience('experience');
     env.owner.exp += exp;
-    if (env.owner.settings.showExpLog && exp > 0) (yield { kind: 'addLog', args: [env.deps._t('✨ 경험치 +{exp}', { exp }), "exp-txt"] });
+    if (showExperienceLog(env.owner, exp)) (yield { kind: 'addLog', args: [env.deps._t('✨ 경험치 +{exp}', { exp }), "exp-txt"] });
     const gemExp = experience('gemExperience', 0.45), progression = env.deps.progressionRules;
     for (const name of killGrantWornGemExp(env, gemExp, pStats)) {
         gemLeveled = true;

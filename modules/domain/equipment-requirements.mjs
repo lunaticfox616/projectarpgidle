@@ -29,7 +29,9 @@ class EquipmentRequirements {
     permanentSnapshot(owner) {
         // Exploration is not a stat input and is never mutated here. Keep it shared instead of copying the whole room map, and
         // the karma history too (deps.copySpecialization): a save can hold tens of thousands of old entries.
-        const snapshot = JSON.parse(JSON.stringify({ ...owner, inventory: [], actExploration: undefined, passiveSpecialization: undefined }));
+        const snapshot = JSON.parse(JSON.stringify({ ...owner, inventory: [], actExploration: undefined,
+            passiveSpecialization: undefined, lastCombatStats: undefined, equipmentTemporaryStorage: [],
+            combatLog: [], battlefieldEnemySprites: {} }));
         if (owner.actExploration !== undefined) snapshot.actExploration = owner.actExploration;
         if (owner.passiveSpecialization !== undefined) snapshot.passiveSpecialization = this.deps.copySpecialization(owner.passiveSpecialization);
         snapshot.isBackgroundCalculation = true;
@@ -68,7 +70,7 @@ class EquipmentRequirements {
         return kept && kept.level === owner.level && this.sameEquipment(kept, owner) ? kept : null;
     }
 
-    evaluate(owner) {
+    evaluate(owner, read = null) {
         const scoped = this.scoped(owner);
         if (scoped) return scoped;
         const memo = this.deps.memo(owner);
@@ -78,7 +80,7 @@ class EquipmentRequirements {
             this.tickResults?.set(owner, kept);
             return kept;
         }
-        const result = this.evaluateBuild(owner);
+        const result = this.evaluateBuild(owner, read);
         this.tickResults?.set(owner, result);
         memo?.set('equipment-evaluation', result);
         return result;
@@ -97,8 +99,10 @@ class EquipmentRequirements {
         return { disabled, totals };
     }
 
-    evaluateBuild(owner) {
+    evaluateBuild(owner, read) {
         const signature = this.deps.signature(owner), previous = this.cache.get(owner);
+        // Only this path read the full build now. A scope or memo hit may predate an in-place edit.
+        if (read) read.signature = signature;
         if (previous?.signature === signature && this.sameEquipment(previous, owner)) return previous;
         const snapshot = this.permanentSnapshot(owner), equipment = { ...snapshot.equipment };
         const { disabled, totals } = this.resolveActive(snapshot, equipment, owner);
@@ -162,13 +166,15 @@ class EquipmentRequirements {
     }
 
     read(owner, includeBreakdowns) {
-        const status = this.evaluate(owner), originalEquipment = owner.equipment;
+        const read = owner.isBackgroundCalculation ? { signature: undefined } : null;
+        const status = this.evaluate(owner, read), originalEquipment = owner.equipment;
         const memo = this.deps.memo(owner);
         try {
             // Keep live normalization on this owner while masking disabled gear only for the synchronous calculation.
             owner.equipment = status.active;
             this.evaluating.add(owner);
-            const result = this.deps.readStats(owner, includeBreakdowns, memo, status);
+            const fresh = status.active === originalEquipment ? read?.signature : undefined;
+            const result = this.deps.readStats(owner, includeBreakdowns, memo, status, fresh);
             result.disabledEquipment = status.disabled;
             result.requirementAttributes = status.totals;
             return result;

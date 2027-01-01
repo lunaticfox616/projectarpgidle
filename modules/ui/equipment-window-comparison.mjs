@@ -1,4 +1,4 @@
-import { comparisonKeys, DELTA_TINT, swapWarning } from './equipment-comparison-summary.mjs';
+import { combatChanges, comparisonKeys, DELTA_TINT, swapWarning } from './equipment-comparison-summary.mjs';
 import { pretty, slotName } from './equipment-window-actions.mjs';
 
 /** Stats with `item` in `slot`, by the comparison tooltip's own swap (js/ui.js buildSlotPanel). @returns [before, after]
@@ -46,11 +46,12 @@ function previewSide(runtime, item, slot, now) {
     const check = runtime.deps.combatEquipmentStats.inspect(item, slot);
     if (!check.ok) return { slot, after: now, blocked: true, warning: runtime.deps.escapeHTML(check.reason) };
     const [, after] = swapStats(runtime, item, slot, now);
-    return { slot, after, blocked: false, warning: swapWarning(runtime, now, after, slot) };
+    return { slot, after, blocked: false, warning: swapWarning(runtime, now, after, slot), impact: combatChanges(runtime,now,after) };
 }
 
 function warningHtml(side) {
-    return side.warning ? `<div class="eqw-conflict">${side.warning}</div>` : '';
+    const warning=side.warning ? `<div class="eqw-conflict">${side.warning}</div>` : '';
+    return warning+(side.impact || '');
 }
 
 /** A side's ward and unique effect changes, under the side's name. */

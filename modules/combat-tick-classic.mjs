@@ -94,11 +94,6 @@ const deps = {
     get getSkillBandSide() { return getSkillBandSide; },
     get createContinuousChannelStages() { return createContinuousChannelStages; },
     get getSkillStageFootprint() { return getSkillStageFootprint; },
-    get getGridUnitDistance() { return getGridUnitDistance; },
-    get actExplorationState() { return actExplorationState; },
-    get beginExplorationGridStep() { return beginExplorationGridStep; },
-    get gridStepToward() { return gridStepToward; },
-    get getGridBlockedCells() { return getGridBlockedCells; },
     get UNIQUE_DB() { return typeof UNIQUE_DB === 'undefined' ? undefined : UNIQUE_DB; }
 };
 const runtime = {
@@ -149,7 +144,6 @@ const combatTick = {
     addChainHopTravelFx(row, attackContext, now) { return runTickCommands(tickPart8.tickAddChainHopTravelFx(env, row, attackContext, now)); },
     queuePlayerAttackSequence(pStats, stages, context) { return runTickCommands(tickPart9.tickQueuePlayerAttackSequence(env, pStats, stages, context)); },
     queuePendingSkillStageHits(stages, pStats, attackContext) { return runTickCommands(tickPart9.tickQueuePendingSkillStageHits(env, stages, pStats, attackContext)); },
-    advanceHeroForStage(row) { return tickPart10.tickAdvanceHeroForStage(env, row); },
     processPendingSkillStageHits() { return tickPart10.tickProcessPendingSkillStageHits(env); },
     processTalentInquisitorMarks() { return runTickCommands(tickPart11.tickProcessTalentInquisitorMarks(env)); },
     convertSkillDamageToChaos(skill) { return tickPart12.tickConvertSkillDamageToChaos(skill); },

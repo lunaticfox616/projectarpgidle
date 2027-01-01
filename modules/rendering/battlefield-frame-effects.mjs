@@ -1,4 +1,5 @@
 import { clampNumber } from '../common/numbers.mjs';
+import { CombatAccents } from './combat-accents.mjs';
 import { bodyCueFromFx, damageBodyY } from './battlefield-body.mjs';
 import { combatScreenPoint } from './combat-effect-geometry.mjs';
 import { hitShot, paintShotImpact } from './enemy-shot.mjs';
@@ -8,6 +9,7 @@ import { drawSkillReaction, drawEmberCell } from './skill-reactions.mjs';
 export class BattlefieldFrameEffects {
     constructor(deps, parts) {
         this.deps = deps; this.parts = parts;
+        this.accents = new CombatAccents(deps);
         const { events, death, travel, telegraphs } = parts;
         this.painters = {
             playerSwing: (ctx, fx, t, v) => deps.tree.swing(ctx, fx, v.now, v.gridProj),
@@ -105,6 +107,7 @@ export class BattlefieldFrameEffects {
 
     observe(fx, view) {
         const { timing, hits, body } = this.parts;
+        this.accents.observe(fx,view);
         this.deps.tree.feedback.observe(fx, view.now);
         if (fx.type === 'hit') this.hit(fx, view);
         else if (fx.type === 'playerHit') {
@@ -127,6 +130,7 @@ export class BattlefieldFrameEffects {
     }
 
     consume(effects, view) {
+        this.accents.begin(view);
         const processed = this.deps.visual().processedFxIds;
         effects.forEach(fx => {
             if (processed.has(fx.id) || view.now < fx.start) return;
@@ -194,5 +198,6 @@ export class BattlefieldFrameEffects {
             const paint = this.painters[fx.type];
             if (paint) paint(ctx, fx, t, view);
         }
+        this.accents.draw(ctx,view);
     }
 }

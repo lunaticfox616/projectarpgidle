@@ -17,6 +17,7 @@ const actExplorationMap={
     forRun(run) {return part0.mapForRun({deps,memo}, run);},
     index(map,cell) {return part1.mapIndex(map,cell);},
     walkable(map,cell,sealed=false) {return part1.mapWalkable(map,cell,sealed);},
+    walkMask: part1.mapWalkMask,
     neighbors(map,cell) {return part1.mapNeighbors(map,cell);},
     route(map,from,to,blocked=new Set()) {return part1.mapRoute(map,from,to,blocked);},
     visibleCells(map,from,radius=ACT_EXPLORATION_VISION.radius) {return part1.mapVisibleCells({deps,memo}, map,from,radius);},

@@ -29,13 +29,14 @@ export function lightFuneralLamp(env, enemy, payload) {
     state.flame = { ...payload };
 }
 
-function lightNewEnemies(env) {
+function* lightNewEnemies(env) {
     const { seen, flame } = lampRoom(env);
     for (const enemy of env.owner.enemies) {
         if (!enemy || !(enemy.hp > 0) || seen.has(enemy)) continue;
         seen.add(enemy);
         if (!flame || !(env.deps.loopMutation.takenMul(enemy, 'fire') > 0)) continue;
-        inheritFlame(enemy, flame);
+        if (inheritFlame(enemy, flame) && !env.owner.isBackgroundCalculation)
+            yield {kind:'addBattleFx',args:['relicPulse',{relic:'funeralLamp',enemyId:enemy.id,duration:380}]};
     }
 }
 
@@ -45,6 +46,8 @@ function inheritFlame(enemy, flame) {
     if (!old) ailments.push({ ...flame });
     else if ((old.ailmentDotScore ?? old.sourceHitDamage) < flame.ailmentDotScore)
         ailments[ailments.indexOf(old)] = { ...flame };
+    else return false;
+    return true;
 }
 
 export function recordObserverStrike(c, h) {
@@ -67,7 +70,7 @@ function replayStrike(env, enemy, row) {
     const damage = env.deps.applyDamageToEnemyResource(enemy, row.amount, '베일라가 감은 눈', row.element);
     if (damage > 0 && !env.owner.isBackgroundCalculation) {
         return { kind:'addBattleFx', args:['hit', { enemyId:enemy.id, color:env.deps.getElementColor(row.element),
-            damage, element:row.element, duration:190, noLine:true }] };
+            damage, element:row.element, duration:190, noLine:true, relic:'veilaEye' }] };
     }
 }
 
@@ -91,7 +94,7 @@ function* replayObserver(env, enemy, stats, record, now) {
 export function* tickSacredBattle(env, stats) {
     const owner = env.owner, kind = stats.sacredRelic;
     if (owner.sacredBattle && owner.sacredBattle.kind !== kind) delete owner.sacredBattle;
-    if (kind === 'funeralLamp') return lightNewEnemies(env);
+    if (kind === 'funeralLamp') return yield* lightNewEnemies(env);
     if (kind !== 'veilaEye' || !owner.sacredBattle) return;
     yield* tickObserverRecords(env, stats);
 }

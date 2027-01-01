@@ -65,6 +65,14 @@ export function showReceivedHit(c, e, h) {
         targetMaxHp: c.deps.getPlayerHpCap(c.pStats),
         meleeContact: h.topDamageEntry.ele === 'phys' && !h.resolvingPendingAttack &&
             !e.enemy.isBoss && e.enemy.attackKind !== 'ranged' });
+    if (!c.owner.isBackgroundCalculation) logReceivedHit(c, h);
+    if (c.owner.playerHp <= 0) {
+        c.deps.lose(c.owner, c.zone, c.pStats, null, { fatalElement: h.topDamageEntry.ele, sourceName: h.damageSource });
+        return 'stop';
+    }
+}
+
+function logReceivedHit(c, h) {
     if (c.owner.settings.showCombatLog && h.dmg > 0) {
         let damageLog = c.deps._t('{icon} {source}의 공격으로 {amount} 피해', { icon: c.deps.getDamageElementIcon(h.topDamageEntry.ele), source: h.damageSource, amount: c.deps.formatNumberKR(h.dmg) });
         if (c.owner.settings.showDetailedDamageLog === true) {
@@ -77,9 +85,5 @@ export function showReceivedHit(c, e, h) {
             damageLog = c.deps._t('🩸 [{ele}] {damageSource}에게 피격 ({dmg} 피해, {breakdownText}{deflectText})', { ele: c.deps.getDamageElementLabel(h.topDamageEntry.ele), damageSource: h.damageSource, dmg: c.deps.formatNumberKR(h.dmg), breakdownText, deflectText });
         }
         c.deps.addLog(damageLog, "attack-monster", { element:h.topDamageEntry.ele });
-    }
-    if (c.owner.playerHp <= 0) {
-        c.deps.lose(c.owner, c.zone, c.pStats, null, { fatalElement: h.topDamageEntry.ele, sourceName: h.damageSource });
-        return 'stop';
     }
 }

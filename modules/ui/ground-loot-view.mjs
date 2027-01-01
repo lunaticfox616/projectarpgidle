@@ -590,11 +590,25 @@ class GroundLootView {
         for (const row of detail.salvaged || []) this.salvagedRows.add(row);
         if (detail.items.length && this.deps.viewSettings().autoEquipEmptySlots && this.salvageMask) this.labelsDirty = true;
         this.revealCollectedUniques(detail);
+        this.revealRareRoll(detail.items);
         if (!this.deps.viewSettings().showLootLog) return;
         // The same lines a drop picked up at once writes (js/combat-kill-rewards.js rollLootForEnemy).
         detail.currencies.forEach(({ key, count }) => this.deps.addLog(`🪙 ${this.deps.styledCurrency(key)} +${count}`,
             this.deps.lootMoments.rank(this.deps.lootMoments.ofCurrency(key)) >= 1 ? 'loot-unique' : 'loot-magic'));
         detail.items.forEach(item => this.deps.addLog(this.deps._t("🛡️ <span class='loot-{rarity}'>[{name}]</span> 획득!{item}", { rarity: item.rarity, name: this.deps._t(item.name), item: this.presentation.fineNote(item) }), '', { item }));
+    }
+
+    revealRareRoll(items) {
+        if (!this.presentation.fxOn('notices','treasure'))return;
+        for(const item of items) {
+            const reason=this.deps.policy.rareRoll(item);
+            if(!reason)continue;
+            const now=this.deps.document.defaultView.performance.now();
+            if(now<this.nextRareAt)return;
+            this.nextRareAt=now+2400;
+            this.presentation.notice('treasure',this.deps._t('{item}  {reason}',{item:this.deps._t(item.name),reason}),'reward',2300);
+            return;
+        }
     }
 
     revealCollectedUniques({ items, fresh, targets }) {

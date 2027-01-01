@@ -139,7 +139,14 @@ function packFormationPlaceRanks(waiting,formation) {
         const front=formation.front,depth=cell=>Math.abs(cell.gx-front.gx)+Math.abs(cell.gy-front.gy);
         const cells=waiting.map(({gx,gy})=>({gx,gy})).sort((a,b)=>depth(a)-depth(b));
         const rank=enemy=>enemy.attackKind==='ranged'?10+enemy.attackRange:-enemy.attackRange;
-        [...waiting].sort((a,b)=>rank(a)-rank(b)).forEach((enemy,index)=>Object.assign(enemy,cells[index]));
+        const ordered=[...waiting].sort((a,b)=>rank(a)-rank(b));
+        // Keep the captain at the centre of the escort. The forward rank goes to the guards.
+        if(formation.escort && waiting[0]?.isElite) {
+            const captain=waiting[0];
+            cells.splice(cells.findIndex(c=>c.gx===captain.gx && c.gy===captain.gy),1);
+            ordered.splice(ordered.indexOf(captain),1);
+        }
+        ordered.forEach((enemy,index)=>Object.assign(enemy,cells[index]));
     }
 
 export function createExplorationPackFormation(deps) {

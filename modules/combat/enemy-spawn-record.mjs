@@ -5,14 +5,14 @@ export function buildBuildEnemyRecord(env, zone, marker, spawn) {
     const { look, mods, defence, rolled } = spawn;
     const pressure = buildGetEnemyPressureRecord(env, zone, mods.cosmosMods, spawn);
     const guards = buildGetEnemyGuardRecord(env, look.trait, mods.cosmosMods, spawn.isBoss);
-    return {
-        ...buildGetEnemyIdentityRecord(env, marker, spawn),
-        ...(look.chaosRuler ? { chaosActRuler: true } : {}),
-        ele: spawn.enemyEle,
-        ...buildGetEnemyResistRecord(defence, look.trait, spawn.abyssScale, look.wispDefense),
+    const enemy = buildGetEnemyIdentityRecord(env, marker, spawn);
+    if (look.chaosRuler) enemy.chaosActRuler = true;
+    Object.assign(enemy, {
+        ele: spawn.enemyEle
+    }, buildGetEnemyResistRecord(defence, look.trait, spawn.abyssScale, look.wispDefense), {
         armor: defence.baseArmor,
-        evasion: defence.baseEvasion,
-        ...buildGetEnemyOffenceRecord(env, zone, mods, spawn),
+        evasion: defence.baseEvasion
+    }, buildGetEnemyOffenceRecord(env, zone, mods, spawn), {
         regenRate: pressure.regenRate,
         regenSuppressPct: 0,
         penetration: pressure.penetration,
@@ -27,12 +27,10 @@ export function buildBuildEnemyRecord(env, zone, marker, spawn) {
         patternAttackCount: 0,
         nextPatternState: null,
         patternTelegraphKey: null,
-        patternTelegraphStartedAt: 0,
-        ...buildGetEnemyCapRecord(zone),
-        ...buildGetEnemyTraitRecord(look.trait, spawn.isElite),
-        ...buildGetEnemyRewardRecord(env, zone, mods),
-        isSky: spawn.isSky
-    };
+        patternTelegraphStartedAt: 0
+    }, buildGetEnemyCapRecord(zone), buildGetEnemyTraitRecord(look.trait, spawn.isElite), buildGetEnemyRewardRecord(env, zone, mods));
+    enemy.isSky = spawn.isSky;
+    return enemy;
 }
 
 /** The record's head: the next id, level, life, name, rank, boss art, spawn place, swing rhythm and look. */

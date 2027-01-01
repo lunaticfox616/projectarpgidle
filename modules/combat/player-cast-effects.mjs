@@ -16,6 +16,8 @@ export function* castAddPlayerHitVisualFx(env, pStats, options, targetEnemy, hit
     yield { kind: 'addBattleFx', args: ['hit', {
         enemyId: targetEnemy.id, targetCell: env.deps.hasGridCell(targetEnemy) ? env.deps.getGridUnitCenter(targetEnemy) : null, channelId: options.channelId, color: env.deps.getElementColor(hitElement), crit: hitCrit,
         ...contactShape(pStats.sSkill, stageKind),
+        echoWeapon: options.echoWeapon,
+        firstStrike: pStats.cosmosAlwaysFirstHit && pStats.firstHitDamageMorePct>0,
         stageKind, stageLabel, stageIndex: Math.max(0, Math.floor(Number(options.stageIndex) || 0)),
         repeatIndex: hitIdx, stageCount, chainFromEnemyId: options.chainFromEnemyId,
         skillName: pStats.sSkill.visualName || skillName, damage: dealtToEnemy, rawDamage: dmg,

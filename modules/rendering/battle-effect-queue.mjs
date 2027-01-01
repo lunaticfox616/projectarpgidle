@@ -70,6 +70,7 @@ export class BattleEffectQueue {
         existing.damage = Math.max(0, Number(existing.damage) || 0) + Math.max(0, Number(payload.damage) || 0);
         existing.rawDamage = Math.max(0, Number(existing.rawDamage) || 0) + Math.max(0, Number(payload.rawDamage) || 0);
         existing.crit = !!(existing.crit || payload.crit);
+        if (payload.echoWeapon) existing.echoWeapon = payload.echoWeapon;
         existing.duration = Math.max(Number(existing.duration) || 0, Number(payload.duration) || 0);
         Object.assign(existing, this.hitFeedback(existing));
     }
@@ -87,6 +88,7 @@ export class BattleEffectQueue {
     }
 
     getBattleSpawnStamp() {
+        if (this.deps.game?.isSeededReplay) return 0;
         let visualNow = this.runtime.scene && Number(this.runtime.scene.visualNow);
         return Number.isFinite(visualNow) && visualNow > 0 ? visualNow : this.deps.performance.now();
     }

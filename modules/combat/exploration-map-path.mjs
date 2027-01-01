@@ -15,9 +15,32 @@ export function mapWalkable(map,cell,sealed=false) {
     return map.tiles[mapIndex(map,cell)]===1&&!(sealed&&mapOnGate(map,cell));
 }
 
+// Batch form of mapWalkable for the grid. A sealed gate can cover multiple cells.
+export function mapWalkMask(map,sealed) {
+    const mask = new Uint8Array(map.columns * map.rows);
+    for (let i = 0; i < mask.length; i++) if (map.tiles[i] === 1) mask[i] = 1;
+    if (sealed) for (const gate of map.gates || [map.gate]) {
+        if (gate && mapInBounds(map,gate)) mask[mapIndex(map,gate)] = 0;
+    }
+    return mask;
+}
+
+// Left, right, up, down. Both the route finder and placement flood must visit
+// these in the same order. Never wrap across the edge of a row.
+export function mapCardinalIndices(map,gx,gy,out=[]) {
+    const {columns,rows,tiles}=map, i=gy*columns+gx;
+    if(gx>0 && tiles[i-1]===1)out.push(i-1);
+    if(gx+1<columns && tiles[i+1]===1)out.push(i+1);
+    if(gy>0 && tiles[i-columns]===1)out.push(i-columns);
+    if(gy+1<rows && tiles[i+columns]===1)out.push(i+columns);
+    return out;
+}
+
 export function mapNeighbors(map,cell) {
-    const around=[{gx:cell.gx-1,gy:cell.gy},{gx:cell.gx+1,gy:cell.gy},
-        {gx:cell.gx,gy:cell.gy-1},{gx:cell.gx,gy:cell.gy+1}].filter(p=>mapWalkable(map,p));
+    const around=mapInBounds(map,cell)
+        ? mapCardinalIndices(map,cell.gx,cell.gy).map(i=>({gx:i%map.columns,gy:Math.floor(i/map.columns)}))
+        : [{gx:cell.gx-1,gy:cell.gy},{gx:cell.gx+1,gy:cell.gy},
+            {gx:cell.gx,gy:cell.gy-1},{gx:cell.gx,gy:cell.gy+1}].filter(p=>mapWalkable(map,p));
     // 방 단위 지도의 문 칸은 이어진 방의 문 안쪽으로도 통한다(js/act-exploration-rooms.js).
     const beyond=map.portals&&map.portals.get(mapIndex(map,cell));
     if(beyond)around.push(beyond);

@@ -11,7 +11,7 @@
  * 공허 소켓 장신구(equipmentSockets.openVoidSocket), 타락(드랍 변형의 corrupt).
  */
 import { AUCTION_HOUSE } from '../data/auction-house.mjs';
-import { createSeededRng } from '../common/numbers.mjs';
+import { createSeededRng, withRandomSource } from '../common/numbers.mjs';
 import { marketTradeGetBlackMarketUniquePool, marketTradeCreateBlackMarketUniqueOffer } from './black-market-uniques.mjs';
 import { createEquipmentDropVariants } from './loot-variants.mjs';
 
@@ -19,14 +19,7 @@ const GEAR = AUCTION_HOUSE.gear;
 
 /** Runs run() with Math.random replaced by a seeded stream; the original is back afterwards whatever happens. Synchronous only. */
 export function auctionWithSeededRandom(seedText, run) {
-    const own = Object.prototype.hasOwnProperty.call(Math, 'random'), original = Math.random;
-    Math.random = createSeededRng(seedText);
-    try {
-        return run();
-    } finally {
-        if (own) Math.random = original;
-        else delete Math.random;
-    }
+    return withRandomSource(createSeededRng(seedText), run);
 }
 
 /** The zones the lots are rolled over, top first: lotZone (the batch's zone) and the ordinary zones just before it (ids lotZone - 1, lotZone - 2: story acts

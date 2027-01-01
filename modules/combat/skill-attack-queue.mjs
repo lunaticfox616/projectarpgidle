@@ -29,8 +29,16 @@ export function* tickQueuePlayerAttackSequence(env, pStats, stages, context) {
     let damageTextGroupId = env.runtime.nextPlayerDamageTextGroupId++;
     if (env.runtime.nextPlayerDamageTextGroupId > 1000000000) env.runtime.nextPlayerDamageTextGroupId = 1;
     env.deps.noteCombatTacticAttack(duration);
+    if (!env.owner.isBackgroundCalculation) yield swingCommand(env,pStats,context,{tags,duration,delayMs});
+    const queued = yield* tickQueuePendingSkillStageHits(env, isChannel ? env.deps.createContinuousChannelStages(stages, cycleMs) : stages, pStats, {
+        ...context, channelId, channelCycleMs: cycleMs, baseDelayMs: delayMs, damageTextGroupId
+    });
+    witnessAttack(env.owner, pStats, context, queued);
+}
+
+function swingCommand(env,pStats,context,{tags,duration,delayMs}) {
     const delivery = tickGetSkillCombatDelivery(pStats.sSkill);
-    (yield { kind: 'addBattleFx', args: ['playerSwing', {
+    return { kind: 'addBattleFx', args: ['playerSwing', {
         color: env.deps.getElementColor(context.forcedElement), element: context.forcedElement,
         crit: context.forcedCrit, projectile: tags.includes('projectile'), kickoff: !!context.kickoff,
         combatTravel: delivery !== 'instantTarget',
@@ -38,11 +46,7 @@ export function* tickQueuePlayerAttackSequence(env, pStats, stages, context) {
         skillName: context.skillName, sourceCell:tickCopyCombatGridCell(env, env.owner.gridPlayer), duration, impactDelayMs: Math.max(0, delayMs),
         // 옆으로만 치는 룬이 대상을 고를 때 정한 쪽(js/combat-grid.js band): 대상이 바로 위나 아래여도 무대의 주인공이 그 쪽을 본다
         bandSide: env.deps.getSkillBandSide(context.skillName, pStats.sSkill)
-    }] });
-    const queued = yield* tickQueuePendingSkillStageHits(env, isChannel ? env.deps.createContinuousChannelStages(stages, cycleMs) : stages, pStats, {
-        ...context, channelId, channelCycleMs: cycleMs, baseDelayMs: delayMs, damageTextGroupId
-    });
-    witnessAttack(env.owner, pStats, context, queued);
+    }] };
 }
 
 /** When a stage leaves and lands. A pierce is one shot: a victim past the first is hit when that shot reaches it, timed from the
@@ -97,7 +101,7 @@ function tickBuildQueuedStage(env, stage, stageOffset, batch) {
     let row = {
         at, launchAt, holdMs: stage.holdMs,
         zoneId: env.owner.currentZoneId, pStats, delivery: stageDelivery, patternKind, sourceCell, targetCells, targetEntries, shot: stage.shot,
-        contactState: {resolved: false}, whirl: stage.whirl, wave: stage.wave, advanceHero: !!stage.advanceHero,
+        contactState: {resolved: false}, whirl: stage.whirl, wave: stage.wave,
         aimCell: tickCopyCombatGridCell(env, stage.aimCell),
         waveDurationMs: Math.max(0, Number(stage.waveDurationMs) || 0),
         channelId: Math.max(0, Math.floor(Number(attackContext.channelId) || 0)),
@@ -124,6 +128,7 @@ function tickQueuedStageFieldDuration(batch) {
 function tickQueuedStageOptions(sourceCell, stage, stageOffset, attackContext, stageDelay) {
     return {
         sourceCell, stageReplay: true, skipSlamEcho: stageOffset > 0, skillName: attackContext.skillName, channelId: attackContext.channelId, // 강타 여진은 첫 타격에서만
+        echoWeapon: attackContext.echoWeapon,
         forcedCrit: !!attackContext.forcedCrit, forcedElement: stage.element || attackContext.forcedElement,
         talentAttackMultiplier: tickStageAttackMultiplier(attackContext.talentAttackMultiplier),
         stageKind: stage.kind, stageLabel: stage.label, stageIndex: tickGetStageIndexInShot(stage, stageOffset), stageDelayMs: stageDelay, targetLimit: stage.targetLimit,

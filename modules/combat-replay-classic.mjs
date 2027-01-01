@@ -31,6 +31,14 @@ const replay = new CombatReplay(window.GameModules.state, {
         cancelAnimationFrame: typeof cancelAnimationFrame === 'function' ? windowCancelAnimationFrame : undefined,
         requestAnimationFrame: typeof requestAnimationFrame === 'function' ? windowRequestAnimationFrame : undefined })
 });
+// A recording belongs to this build and stays outside save/settlement data.
+window.GameModules.combat.replay = Object.freeze({
+    capture: (elapsedMs, seed) => replay.capture(elapsedMs, seed),
+    play: recording => replay.simulateBackgroundCombat(recording),
+    start: recording => replay.createCombatReplay(recording.elapsedMs, recording.snapshot, recording.startNowMs, recording),
+    step: session => replay.advanceCombatReplay(session, 0),
+    finish: session => replay.rules.finishCombatReplay(session)
+});
 // Remove these legacy entry names when the settlement UI and diagnostic consumers import the application instance.
 safeExposeGlobals({
     cloneBackgroundCombatState: (...args) => replay.rules.cloneBackgroundCombatState(...args),

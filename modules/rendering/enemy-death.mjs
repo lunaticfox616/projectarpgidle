@@ -15,9 +15,9 @@ function knockbackDirection(enemy, player) {
     return { x: x / length, y: y / length };
 }
 
-function deathMotion(enemy, player, progress, boss, elite) {
+function deathMotion(enemy, player, progress, boss, fx) {
     const t = clampNumber(Number(progress) || 0, 0, 1), direction = knockbackDirection(enemy, player);
-    const impactPhase = clampNumber(t / 0.16, 0, 1), distance = boss ? 4 : (elite ? 6 : 8);
+    const impactPhase = clampNumber(t / 0.16, 0, 1), distance = boss ? 4 : (fx.elite ? 6 : 8)+(fx.push || 0);
     const knockback = (1 - Math.pow(1 - impactPhase, 3)) * distance;
     const dissolve = clampNumber((t - 0.08) / 0.92, 0, 1), scale = 1 - dissolve * (boss ? 0.035 : 0.055);
     return {
@@ -75,7 +75,7 @@ export class EnemyDeathRenderer {
         if (!enemy) return;
         const dead = enemy.enemy || {}, boss = !!(fx.boss || dead.isBoss), elite = !!fx.elite;
         const legacyT = boss ? Math.min(1, t * fx.duration / LEGACY_BOSS_DEATH_MS) : t;
-        const motion = deathMotion(enemy, at.playerPos, legacyT, boss, elite);
+        const motion = deathMotion(enemy, at.playerPos, legacyT, boss, fx);
         if (this.deps.reducedEffects()) Object.assign(motion, { x: enemy.x, y: enemy.y, scaleX: 1, scaleY: 1, impactAlpha: 0 });
         const look = { color: fx.defeatStyle ? defeatInk(fx)[1] : fx.color, boss, elite };
         groundReaction(ctx, enemy, motion, look);

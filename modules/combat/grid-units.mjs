@@ -39,7 +39,9 @@ export function cellGetGridFootprintCells(env, gx, gy, footprint, size = cellGet
 
 export function cellHasGridCell(env, unit, size) {
     if (!unit) return false;
-    return cellIsGridFootprintInside(unit.gx, unit.gy, cellGetGridUnitFootprint(env, unit), size && typeof size === 'object' ? size : cellGetCombatGridSize(env));
+    const map = size && typeof size === 'object' ? size : cellGetCombatGridSize(env);
+    if (!unit.isBoss) return cellIsGridCellInBounds(env, unit.gx, unit.gy, map);
+    return cellIsGridFootprintInside(unit.gx, unit.gy, cellGetGridUnitFootprint(env, unit), map);
 }
 
 export function cellIsGridFootprintInside(gx, gy, footprint, map) {
@@ -65,7 +67,14 @@ export function cellGetGridUnitCenter(env, unit) {
 }
 
 export function cellGetGridUnitDistance(env, first, second) {
-    if (!cellHasGridCell(env, first) || !cellHasGridCell(env, second)) return Infinity;
+    const map = cellGetCombatGridSize(env);
+    if (!cellHasGridCell(env, first, map) || !cellHasGridCell(env, second, map)) return Infinity;
+    return cellDistanceInside(env, first, second);
+}
+
+/** Both units have already passed the same map's bounds check. */
+export function cellDistanceInside(env, first, second) {
+    if (!first.isBoss && !second.isBoss) return cellGridChebyshevDist(first.gx, first.gy, second.gx, second.gy);
     let firstSize = cellGetGridUnitFootprint(env, first), secondSize = cellGetGridUnitFootprint(env, second);
     let dx = Math.max(0, second.gx - (first.gx + firstSize.columns - 1), first.gx - (second.gx + secondSize.columns - 1));
     let dy = Math.max(0, second.gy - (first.gy + firstSize.rows - 1), first.gy - (second.gy + secondSize.rows - 1));

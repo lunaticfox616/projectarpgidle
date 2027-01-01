@@ -104,7 +104,11 @@ function stateApplyMonsterDamageToSummon(c, input) {
     if (c.deps.resolveEntropyEvasion(summon, evade, c.deps.getCombatTime())) return 0;
     const attackElement = c.deps.enemyAttackRules.element(enemy, bossPattern);
     const damage = mitigateSummonHit(summon, rawDamage, attackElement);
-    if (pStats.sacredRelic === 'motherEmbrace') return damage;
+    if (pStats.sacredRelic === 'motherEmbrace') {
+        if (damage > 0 && !c.owner.isBackgroundCalculation)
+            c.deps.addBattleFx('relicPulse', { relic:'motherEmbrace', sourceCell:{gx:summon.gx,gy:summon.gy}, duration:310 });
+        return damage;
+    }
     summon.hp = Math.max(0, summon.hp - damage);
     if (damage > 0) {
         c.deps.addBattleFx('summonHit', {
