@@ -132,6 +132,18 @@ export class WorldZoneCatalog {
     }
 
     getChaosDepthZone(id) {
+        const state = this.deps.game;
+        if (!state?.isBackgroundCalculation) return this.buildChaosDepthZone(id);
+        // A chaos route is seeded by depth, season and the next enemy ID. Keep
+        // only the most recent definition; never keep the simulation owner.
+        const { season, nextEnemyId } = state, cached = this.lastAwayDepth;
+        if (cached && cached.id === id && cached.season === season && cached.nextEnemyId === nextEnemyId) return cached.zone;
+        const zone = this.buildChaosDepthZone(id);
+        this.lastAwayDepth = { id, season, nextEnemyId, zone };
+        return zone;
+    }
+
+    buildChaosDepthZone(id) {
         let depth = this.difficulty.getAbyssDepthFromZoneId(id);
         let displayDepth = depth;
         let baseZone = this.data.MAP_ZONES[Math.min(id, this.difficulty.getAbyssZoneIdForDepth(20))];
@@ -151,6 +163,8 @@ export class WorldZoneCatalog {
     }
 
     getZone(id) {
+        // Acts and chaos depths are numeric. Every content run and special floor uses a string id.
+        if (Number.isFinite(id)) return id >= this.data.ABYSS_START_ZONE_ID ? this.getChaosDepthZone(id) : this.data.MAP_ZONES[id];
         let zone = this.getRunZone(id);
         if (zone === undefined) zone = this.getFloorZone(id);
         if (zone !== undefined) return zone;
@@ -159,7 +173,6 @@ export class WorldZoneCatalog {
             let seasonBossZone = this.deps.SEASON_BOSS_ZONES.find(t => t.id === id);
             if (seasonBossZone) return this.deps.contentMaps.withArena(seasonBossZone, this.deps.contentMaps.bossBiome(seasonBossZone));
         }
-        if (Number.isFinite(id) && id >= this.data.ABYSS_START_ZONE_ID) return this.getChaosDepthZone(id);
         return this.data.MAP_ZONES[id];
     }
 }

@@ -13,6 +13,8 @@ export function* playerGrantStoneShieldOnBlock(env, stats) {
 export function* playerGrantEliteTraitOnKill(env, enemy, stats) {
     const trait = stealEliteTrait(env.owner, enemy, stats, env.deps.getCombatTime);
     if (!trait) return;
+    if (stats.uniqueStealEliteTrait.collect && !env.owner.isBackgroundCalculation)
+        yield {kind:'addBattleFx',args:['relicPulse',{relic:'hunger',sourceCell:{gx:enemy.gx,gy:enemy.gy},duration:350}]};
     if (env.owner.settings && env.owner.settings.showCombatLog !== false) yield {
         kind: 'addLog', args: [env.deps._t('🩸 정예 특성 흡수: {name}', { name: env.deps._t(trait.name || '정예 특성') }), 'loot-unique', { noToast: true }]
     };

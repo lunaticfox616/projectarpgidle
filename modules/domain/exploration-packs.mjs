@@ -43,7 +43,7 @@ export function packCreateExplorationPacks(c, zone, map, bossStages) {
     if (zone.pocket) return expeditionPacks(c, zone, map);
     const own=roomPackKind(zone);
     if(own)return ROOM_BUILDERS[own](c,zone,map);
-    const packs=[],encounters=c.deps.atlasEncounters.rooms(zone,map),arranger=c.deps.arranger.forMap(map);
+    const packs=[],encounters=c.deps.atlasEncounters.rooms(zone,map),arranger=c.deps.arranger.forMap(map,zone);
     const {counts,patrol}=c.deps.formation.plan(zone,map),rescueRoom=packStarterRescueRoom(c, zone,map);
     for(const room of map.rooms) {
         if(packOwnsNoPack(room,rescueRoom))continue;
@@ -149,7 +149,7 @@ export function packArrangedRoomFormation(c, arranger, zone, room, {encounter, f
     const pack=encounter || room.host ? null : rollHuntPack(c.owner,zone,count,c.deps.random);
     const shape=pack ? {...formation,count:pack.count,huntRule:pack.rule,originalCount:count} : formation;
     const cells=arranger.cells(room,0,pack?.count ?? count);
-    return cells ? {...shape,cells,front:arranger.front(room)} : shape;
+    return cells ? {...shape,cells,front:arranger.front(room),escort:room.role==='elite' && !encounter} : shape;
 }
 
 /** Packs beside the one each room has: the quiet-road group, and on a room-by-room stage the packs added to every room. */

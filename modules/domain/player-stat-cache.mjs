@@ -14,6 +14,9 @@ class PlayerStatCache {
     }
 
     zonePrint(state) {
+        // For numeric acts and chaos depths only the exploration seed varies at
+        // a fixed id. It is excluded from the stat context on every map.
+        if (Number.isFinite(state.currentZoneId) && this.settlementStates.has(state)) return state.currentZoneId;
         return JSON.stringify(this.deps.zone(state.currentZoneId) || null, (key, value) => (key === 'exploration' ? undefined : value));
     }
 
@@ -47,6 +50,21 @@ class PlayerStatCache {
         return slots;
     }
 
+    // Buff stacks often cycle back to a recent value. Retain at most eight combat
+    // answers for ONE validated build and zone, only on the detached away state.
+    // Never reuse across contexts, or skip a conditional reader on a cache hit.
+    findRecent(entry, tick) {
+        if (this.deps.tick.matches(tick, entry.reads)) return entry;
+        return entry.recent?.find(row => this.deps.tick.matches(tick, row.reads));
+    }
+
+    remember(state, entry, previous) {
+        if (!previous || !this.settlementStates.has(state)) return entry;
+        const { core, reads, answers, recent } = previous;
+        entry.recent = [{ core, reads, answers }, ...(recent || []).slice(0, 6)];
+        return entry;
+    }
+
     /** A fresh calculation, kept under its context for the next call. includeBreakdowns goes on as the caller gave it. */
     recalculate(slots, includeBreakdowns, current, tick, state) {
         this.health.misses++;
@@ -56,17 +74,17 @@ class PlayerStatCache {
         return this.deps.finish(core, includeBreakdowns);
     }
 
-    read(includeBreakdowns, memo, status, state) {
+    read(includeBreakdowns, memo, status, state, signature) {
         const tick = this.deps.tick.create(state);
         if (!this.usable(state)) {
-            if (!this.disabled && this.settlementStates.has(state)) return this.readSigned(includeBreakdowns, tick, state, null);
+            if (!this.disabled && this.settlementStates.has(state)) return this.readSigned(includeBreakdowns, tick, state, null, signature);
             this.health.bypassed++;
             return this.deps.finish(this.calculate(includeBreakdowns, tick, state), includeBreakdowns);
         }
         const slots = this.slotsOf(state), slot = includeBreakdowns ? 1 : 0, current = this.context(includeBreakdowns, memo, status, state);
         const entry = slots[slot];
         if (entry && this.sameContext(entry.context, current) && this.deps.tick.matches(tick, entry.reads)) return this.answer(entry, includeBreakdowns, state);
-        if (this.settlementStates.has(state)) return this.readSigned(includeBreakdowns, tick, state, current);
+        if (this.settlementStates.has(state)) return this.readSigned(includeBreakdowns, tick, state, current, signature);
         return this.recalculate(slots, includeBreakdowns, current, tick, state);
     }
 
@@ -92,9 +110,13 @@ class PlayerStatCache {
             current.memo = status;
             current.generation = this.viewRevision;
         }
-        const entry = slots[includeBreakdowns ? 1 : 0];
-        if (entry && this.sameContext(entry.context, current) && this.deps.tick.matches(tick, entry.reads)) return this.answer(entry, includeBreakdowns, state);
-        return this.recalculate(slots, includeBreakdowns, current, tick, state);
+        const slot = includeBreakdowns ? 1 : 0, entry = slots[slot];
+        const same = entry && this.sameContext(entry.context, current);
+        const hit = same && this.findRecent(entry, tick);
+        if (hit) return this.answer(hit, includeBreakdowns, state);
+        const result = this.recalculate(slots, includeBreakdowns, current, tick, state);
+        if (same) this.remember(state, slots[slot], entry);
+        return result;
     }
 
     settlementContext(includeBreakdowns, state, current) {
@@ -103,25 +125,28 @@ class PlayerStatCache {
         return '[' + !!includeBreakdowns + ',' + fields + ']' + (current?.zone ?? this.zonePrint(state));
     }
 
-    matchesSigned(entry, settlement, tick, state) {
-        return !!entry && entry.settlement === settlement && this.deps.tick.matches(tick, entry.reads)
-            && entry.signature === this.deps.signature(state);
+    sameSettlement(entry, settlement, state, fresh) {
+        return entry && entry.settlement === settlement && entry.signature === (fresh ?? this.deps.signature(state));
     }
 
-    readSigned(includeBreakdowns, tick, state, current) {
+    readSigned(includeBreakdowns, tick, state, current, fresh) {
         let slots = this.signed.get(state);
         if (!slots) this.signed.set(state, slots = [null, null]);
         const slot = includeBreakdowns ? 1 : 0, settlement = this.settlementContext(includeBreakdowns, state, current), entry = slots[slot];
-        if (this.matchesSigned(entry, settlement, tick, state)) {
-            if (current) this.slotsOf(state)[slot] = { context: current, core: entry.core, reads: entry.reads, answers: 0 };
-            return this.answer(entry, includeBreakdowns, state);
+        const same = this.sameSettlement(entry, settlement, state, fresh);
+        const hit = same && this.findRecent(entry, tick);
+        if (hit) {
+            const stats = this.answer(hit, includeBreakdowns, state);
+            if (current) this.slotsOf(state)[slot] = { context: current, core: hit.core, reads: hit.reads, answers: 0 };
+            return stats;
         }
         if (current) this.health.misses++; else this.health.bypassed++;
         tick.restart();
         const core = this.calculate(includeBreakdowns, tick, state), reads = tick.reads();
         if (current) this.slotsOf(state)[slot] = { context: current, core, reads, answers: 0 };
         // Keep the last full evaluation across kill boundaries, including the first normal read.
-        slots[slot] = { settlement, signature: this.deps.signature(state), core, reads, answers: 0 };
+        const signature = this.deps.signature(state);
+        slots[slot] = this.remember(state, { settlement, signature, core, reads, answers: 0 }, same && entry.signature === signature && entry);
         return this.deps.finish(core, includeBreakdowns);
     }
 

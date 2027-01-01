@@ -79,7 +79,7 @@ export function coreGetPlayerHitDetailParts(env, summary, hit) {
  * colour and hands its number to the log, which colours only that ("치명타는 그냥 숫자 색만 바꿔도 충분할거같은데?"). Repeats merge
  * per target, crits apart. null when there is nothing to write (log off, or 0 damage: review 5). */
 export function coreGetPlayerHitCombatLog(env, summary, hit) {
-    if (!env.owner.settings.showCombatLog || summary.totalDamage <= 0) return null;
+    if (env.owner.isBackgroundCalculation || !env.owner.settings.showCombatLog || summary.totalDamage <= 0) return null;
     let amount = coreFormatNumberKR(env, summary.totalDamage);
     let line = env.deps._t('{icon} {skill} {target}에게 {amount} 피해', { icon: env.deps.getDamageElementIcon(hit.swingElement), skill: env.deps.withDirectionParticle(env.deps._t(hit.skillName)), target: coreGetPlayerHitTargetLabel(env, summary), amount });
     if (env.owner.settings.showDetailedDamageLog === true) line = [line, ...coreGetPlayerHitDetailParts(env, summary, hit)].join(' / ');

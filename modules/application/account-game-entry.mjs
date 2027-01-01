@@ -1,4 +1,5 @@
 import { escapeHTML } from '../common/text.mjs';
+import { MIN_OFFLINE_MS, offlineCombatEligible } from '../domain/away-progress.mjs';
 
 export class AccountGameEntry {
     constructor(account, deps, links) {
@@ -37,7 +38,7 @@ export class AccountGameEntry {
             (0, this.deps.setStartupOverlayActive)(false);
             if (typeof this.deps.syncInitialPlayerProfile === 'function') (0, this.deps.syncInitialPlayerProfile)(); // 이 계정의 캐릭터로 들어섰다(js/social.js profileSnapshotIsOwn)
             this.showBattlefieldOnEntry();
-            await this.closeLoadingOnEntry();
+            await this.closeLoadingOnEntry(context.owner);
             if (this.disposed) return;
             this.links.runtime.assertCloudSaveContext(context);
             (0, this.deps.ensureInitialHeroSelection)();
@@ -88,7 +89,14 @@ export class AccountGameEntry {
         }
     }
 
-    async closeLoadingOnEntry() {
+    async closeLoadingOnEntry(owner) {
+        // The next progress card takes over immediately. Do not wait on a second
+        // "100%" screen. The settlement still owns eligibility and the save clock.
+        const playedUntil = Number(owner.saveMeta?.playedUntil);
+        if (playedUntil > 0 && Date.now() - playedUntil >= MIN_OFFLINE_MS && offlineCombatEligible(owner)) {
+            (0, this.deps.setLoadingOverlayState)(false);
+            return;
+        }
         try {
             await (0, this.deps.finishLoadingOverlay)();
         } catch (error) {

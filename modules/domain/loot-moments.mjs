@@ -23,6 +23,7 @@ class LootMoments {
         return cap >= rules.minCap && Array.isArray(item.stats) ? item.stats.filter(stat => Number(stat.tier) >= floor).length : 0;
     }
     ofRare(item) {
+        if(this.policy.rollRank(item))return 'great';
         const lines = this.fineLines(item), rules = this.tables.LOOT_OMENS.fineRare;
         return lines >= rules.good ? 'good' : null;
     }

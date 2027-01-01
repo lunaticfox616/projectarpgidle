@@ -218,7 +218,8 @@ class EquipmentLootPolicy {
     // roll exceptional fairly often, so require at least two independent rolls.
     returnFind(item, before, info) {
         if (isSacredRelic(item)) return 'relic';
-        if (info.targetUnique) return 'target';
+        if (info.priority === 3) return 'target';
+        if (info.rareRoll) return 'rareRoll';
         if (item.exceptionalAllLines && item.baseStats?.length >= 2) return 'exceptional';
         if (this.isNewUnique(item, before)) return 'first';
         return '';
@@ -230,21 +231,55 @@ class EquipmentLootPolicy {
             || ['corrupted','influence','voidSocket','encroached','chaosInfusion','exceptionalBase',
                 'exceptionalAllLines','regionFind','blankBase','dualBirth'].some(key => item[key]);
     }
+    // Presentation only. The existing fineRare filter still uses its wider band.
+    rareRoll(item) {
+        const rank=this.rollRank(item);
+        if(rank==='honey')return this.deps.translate('최고 등급 최대치 벌꿀 고정');
+        if(rank==='fossil')return this.deps.translate('화석 전용 옵션 2줄');
+        if(rank>=2)return this.deps.translate('최고 등급 옵션 {count}줄',{count:rank});
+        if(rank===1)return this.deps.translate('특출 베이스에 최고 등급 옵션');
+        return '';
+    }
+    rollRank(item) {
+        const cap=Number(item.affixTierCap);
+        if (item.rarity!=='rare' || !(cap>=this.tables.LOOT_OMENS.fineRare.minCap) || !Array.isArray(item.stats))return 0;
+        const {top,fossil,honey}=this.rollLines(item,cap);
+        if(honey)return 'honey';
+        if(fossil>=2)return 'fossil';
+        return top>=2 || item.exceptionalBase ? top : 0;
+    }
+    rollLines(item,cap) {
+        let top=0,fossil=0,honey=false;
+        for(const stat of item.stats) {
+            if (!stat) continue;
+            if (stat.fossilExclusive || stat.fossilExclusiveDrop || stat.fossilExclusiveSpore)fossil++;
+            if (Number(stat.tier)!==cap) continue;
+            top++;
+            if (stat.lockedByHoney && Number(stat.valMax)>0 && Number(stat.val)>=Number(stat.valMax))honey=true;
+        }
+        return {top,fossil,honey};
+    }
     floorPriority(row, state) {
         const item = row.item;
         if (this.targetTone(item, state)) return 5;
         if (item.rarity === 'unique') return 4;
-        if (row.kind !== 'jewel' && this.specialBase(item)) return 3;
+        if (row.kind !== 'jewel' && (this.rollRank(item) || this.specialBase(item))) return 3;
         return { rare: 2, magic: 1 }[item.rarity] || 0;
     }
     targetTone(item, state) {
-        const match = this.highlight(item, state);
-        return match?.priority === 3 ? match.color : null;
+        return this.targetHighlight(item,state)?.color || null;
     }
-    highlight(item, targetGame) {
+    targetHighlight(item, targetGame) {
         if (item.rarity === 'unique' && (targetGame.uniqueHuntTargets || []).includes(this.deps.getUniqueCodexKeyByItem(item))) return { targetUnique: true, reason: this.deps.translate('목표 고유 획득'), color: '#7fffd2', priority: 3 };
         if (this.matches(item, targetGame)) return { reason: this.deps.translate('목표 옵션 일치'), color: '#7fffd2', priority: 3 };
+        return null;
+    }
+    highlight(item, targetGame) {
+        const target=this.targetHighlight(item,targetGame);
+        if(target)return target;
         if (item.rarity === 'unique') return { reason: this.deps.translate('고유 장비 획득'), color: '#ffbb69', priority: 2 };
+        const rareRoll=this.rareRoll(item);
+        if (rareRoll) return { reason:rareRoll, rareRoll:true, color:'#f3d779', priority:2 };
         if (item.exceptionalBase) return { reason: this.deps.translate('특출 베이스 발견'), color: '#f3d779', priority: 1 };
         if (item.corrupted) return { reason: this.deps.translate('타락 장비 발견'), color: '#e7685c', priority: 1 };
         return null;
@@ -267,7 +302,7 @@ class EquipmentLootPolicy {
     collectHighlights(before, after) {
         const seen = new Set(this.ownedItems(before).map(item => String(item.id)));
         const rows = [], retained = [], locations = this.returnLocations(after);
-        const order = ['relic', 'target', 'exceptional', 'first', ''];
+        const order = ['relic', 'target', 'rareRoll', 'exceptional', 'first', ''];
         for (const item of this.ownedItems(after)) {
             const id = String(item.id);
             if (seen.has(id)) continue;

@@ -670,8 +670,9 @@
     function doubleStrikes(owner, stats, options) {
         const chance = Math.max(0, stats.ds || 0);
         const extraHits = Math.floor(chance / 100) + (Math.random() * 100 < chance % 100 ? 1 : 0);
+        const echoWeapon = extraHits && !owner.isBackgroundCalculation ? stanceOf() : '';
         for (let chain = 0; chain < extraHits && owner.enemies.length; chain++) {
-            const repeat = { ...options, repeatChannelCast: true };
+            const repeat = { ...options, repeatChannelCast: true, echoWeapon };
             if (w.hasKeystone('bd4')) repeat.forcedCrit = true;
             w.performPlayerAttack(stats, repeat);
             if (w.hasKeystone('g2')) stackRhythm(owner, 'gladiatorFlurry', 12, 3000);
@@ -1016,6 +1017,7 @@
             state.mainLastCastAt = now;
         }
         if (!owner.isBackgroundCalculation && !document.hidden && !w.uiDisplay?.reducedEffects?.()) {
+            if (cost) w.addBattleFx('relicPulse', { relic: 'fallenFruit', duration: 360 });
             flash(hud?.main, 'just-cast', 180);
             if (owner.settings?.cameraShake !== false) {
                 const stage = document.querySelector('.battle-canvas-box, #battle-canvas-wrap, #battlefield-wrap');
@@ -1662,7 +1664,20 @@
         };
     }
 
+    // Keep cooldowns and pending inputs with their simulation. Do not retain
+    // the live game in a replay or bind its queues to a different owner.
+    function captureSplit() {
+        const { ownerRef, stats, ...timers } = state;
+        return { bound: !!ownerRef && ownerRef === liveOwner(), timers, stats: { ...stats } };
+    }
+    function restoreSplit(snapshot) {
+        Object.assign(state, snapshot.timers);
+        state.stats = { ...snapshot.stats };
+        state.ownerRef = snapshot.bound ? liveOwner() : null;
+    }
+
     const api = Object.freeze({
+        capture: captureSplit, restore: restoreSplit,
         getState() {
             const owner = liveOwner(), now = w.getCombatTime();
             syncRoomAndClock(owner, now);
@@ -1676,7 +1691,7 @@
                 manualBasicPending: !isAutoBasic(owner) && state.manualBasicQueued,
                 cooldownInfo, stats: { ...state.stats }, lastRoomKey: state.lastRoomKey };
         },
-        isBasicRune, defaultWeaponBasicSkill, getBasicDamageMul, getMainSkillCooldownInfo, resolveBasicAttackSkill, SCALED_SKILL_RANGES,
+        isBasicRune, defaultWeaponBasicSkill, getBasicDamageMul, getMainSkillCooldownInfo, mainLifeCost, resolveBasicAttackSkill, SCALED_SKILL_RANGES,
         PROMOTED_BASIC_SKILLS: [...PROMOTED_BASIC_SKILLS], CLASS_STARTER_MAIN_POOLS,
         getOwnedUsableBasicSkills: () => getOwnedUsableBasicSkills(liveOwner()),
         equipBasicSkill: name => equipBasicSkill(liveOwner(), name),

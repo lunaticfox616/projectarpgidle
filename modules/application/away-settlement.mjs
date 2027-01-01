@@ -1,13 +1,11 @@
-import { awayProgressLimits, calculateBackgroundProgressMs, getBackgroundCombatSignature, offlineCombatEligible } from '../domain/away-progress.mjs';
+import { MIN_OFFLINE_MS, awayProgressLimits, calculateBackgroundProgressMs, getBackgroundCombatSignature, offlineCombatEligible } from '../domain/away-progress.mjs';
 import { AwayPauseGate } from './away-pause-gate.mjs';
 import { backgroundRewardSummary } from './away-rewards.mjs';
 import { visibleRestMs, savedRestMs } from '../common/rest-time.mjs';
 
-const MIN_REAL_MS=60*1000;
-
 function combatTime(elapsed, limits) {
     const full = limits.visibleRestMs;
-    return full + calculateBackgroundProgressMs(elapsed - full, full ? 0 : MIN_REAL_MS, limits.efficiencyRate, limits.effectiveLimitMs);
+    return full + calculateBackgroundProgressMs(elapsed - full, full ? 0 : MIN_OFFLINE_MS, limits.efficiencyRate, limits.effectiveLimitMs);
 }
 
 /** One settlement owner. Replay produces a candidate; persistence commits it before result presentation. */

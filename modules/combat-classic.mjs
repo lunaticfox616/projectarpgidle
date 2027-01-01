@@ -309,6 +309,7 @@ const state = createCombatRuntime(combatControls.createCombatTacticsRuntime());
 window.GameModules.state.combat = state;
 const clock = window.GameModules.state.session;
 const participants = {
+    get splitSkills() { return window.BasicMainSplit; },
     get mobilitySkill() { return mobilitySkill; },
     get wispSummons() { return wispSummons; },
     get ascendancyNodeRules() { return ascendancyNodeRules; }

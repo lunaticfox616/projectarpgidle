@@ -1,4 +1,5 @@
 import { COSMOS_BOSS_EQUIPMENT_DROP_CHANCE, COSMOS_BOSS_JEWEL_DROP_CHANCE, COSMOS_BOSS_TALISMAN_DROP_CHANCE } from '../data/cosmos-atlas.mjs';
+import { combatRewardTime } from '../common/combat-clock.mjs';
 
 /** Native atlas rewards; no DOM or renderer dependency. */
 export class CosmosAtlasRewards {
@@ -32,7 +33,7 @@ export class CosmosAtlasRewards {
             tier: 1,
             statName: typeof this.deps.getStatName === 'function' ? this.deps.getStatName(stat.id) : stat.id
         }));
-        const jewel = { id: Date.now() + Math.floor(Math.random() * 100000), uniqueId: row.id, name: row.name, rarity: 'unique', uniqueEffect: row.uniqueEffect || '', source: 'cosmosBoss', stats };
+        const jewel = { id: combatRewardTime(this.deps.game) + Math.floor(Math.random() * 100000), uniqueId: row.id, name: row.name, rarity: 'unique', uniqueEffect: row.uniqueEffect || '', source: 'cosmosBoss', stats };
         if (row.cosmosKeystoneJewel) {
             jewel.cosmosKeystoneJewel = true;
             // 드랍 시 무작위 전직 키스톤을 고정 배정한다. (균형/심판 주얼이 같은 키스톤이면 할당)
@@ -130,7 +131,7 @@ export class CosmosAtlasRewards {
     cloneCosmosBossRelic(spec, node) {
         const galaxy = Math.max(1, Math.min(5, Math.floor(node.orbit || 1)));
         return {
-            id: `${spec.id}-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+            id: `${spec.id}-${combatRewardTime(this.deps.game)}-${Math.floor(Math.random() * 100000)}`,
             relicId: spec.id,
             bossId: node.id,
             galaxy: galaxy,

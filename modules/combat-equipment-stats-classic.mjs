@@ -21,7 +21,7 @@ const requirements = createEquipmentRequirements({
     copySpecialization: state => window.GameModules.passives.rules.copyPassiveSpecializationState(state),
     attributes: owner => withEquipmentCalculationOwner(owner, () => equipmentStatCalculator(false, true, true)),
     inspectBuild: inspectSavedRuneBuild, get runes() { return window.GameModules.skills.loadouts; },
-    readStats: (owner, includeBreakdowns, memo, status) => playerStatCache.read(includeBreakdowns, memo, status, owner)
+    readStats: (owner, includeBreakdowns, memo, status, signature) => playerStatCache.read(includeBreakdowns, memo, status, owner, signature)
 });
 const finishBuildLoadout = owner => {
     if (owner !== game) return;

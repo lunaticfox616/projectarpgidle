@@ -42,7 +42,7 @@ function hashSeed(value) {
 function createSeededRng(seedValue) {
     let state = hashSeed(seedValue) || 1;
     return function() {
-        state += 0x6D2B79F5;
+        state = (state + 0x6D2B79F5) >>> 0;
         let t = state;
         t = Math.imul(t ^ (t >>> 15), t | 1);
         t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -61,6 +61,19 @@ function getAdditiveDropBonusMultiplier(codexBonusPct, challengeBonusPct) {
     let codexRatio = Math.max(0, Number(codexBonusPct) || 0) / 100;
     let challengeRatio = Math.max(0, Number(challengeBonusPct) || 0) / 100;
     return 1 + codexRatio + challengeRatio;
+}
+
+// Legacy combat and loot read Math.random directly. Borrow it only during a
+// synchronous calculation, never across an await, paint or progress callback.
+export function withRandomSource(random, run) {
+    const own = Object.prototype.hasOwnProperty.call(Math, 'random'), original = Math.random;
+    Math.random = random;
+    try {
+        return run();
+    } finally {
+        if (own) Math.random = original;
+        else delete Math.random;
+    }
 }
 
 export { normalizeUiSkin, normalizeUiScale, clampNumber, pixelFontSize, lerpNumber, approachNumber, rndChoice, hashSeed, createSeededRng, getAdditiveDropBonusMultiplier };

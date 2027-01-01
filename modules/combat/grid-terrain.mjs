@@ -1,4 +1,4 @@
-import { cellGetCombatGridSize, cellIsGridFootprintInside, cellGridCellKey, cellGetGridUnitKeys } from './grid-units.mjs';
+import { cellHasGridCell, cellGetCombatGridSize, cellIsGridFootprintInside, cellGridCellKey, cellGetGridUnitKeys } from './grid-units.mjs';
 
 export function cellGetGridPlacementTerrain(env) {
     const run=env.deps.actExplorationState.current(env.owner);
@@ -24,42 +24,60 @@ export function cellGridWalkMask(env, map, sealed) {
     if (!masks) env.memo.gridWalkMasks.set(map, masks = [null, null]);
     const slot = sealed ? 1 : 0;
     if (masks[slot]) return masks[slot];
-    const mask = new Uint8Array(map.columns * map.rows), cell = { gx: 0, gy: 0 };
-    for (let at = 0; at < mask.length; at++) {
-        cell.gx = at % map.columns; cell.gy = Math.floor(at / map.columns);
-        mask[at] = env.deps.actExplorationMap.walkable(map, cell, sealed) ? 1 : 0;
-    }
+    const mask = env.deps.actExplorationMap.walkMask(map, sealed);
     masks[slot] = mask;
     return mask;
 }
 
-export function cellGetGridBlockedCells(env, excludeUnit) {
+// Most units occupy one tile. Avoid allocating an array and a footprint per
+// waiting monster on every step. An overlapping boss still releases its whole footprint.
+function reserveUnit(env, unit, size, blocked, own) {
+    if (!unit?.isBoss) {
+        if (!cellHasGridCell(env, unit, size)) return;
+        const key = cellGridCellKey(unit.gx, unit.gy);
+        if (!own?.has(key)) blocked.add(key);
+        return;
+    }
+    const keys = cellGetGridUnitKeys(env, unit, size);
+    if (!own || !keys.some(key => own.has(key))) for (const key of keys) blocked.add(key);
+}
+
+export function cellGetGridBlockedCells(env, excludeUnit, waiting = 'keys') {
     let blocked = new Set(), size = cellGetCombatGridSize(env);
     let addUnit = unit => {
         if (unit === excludeUnit) return;
-        for (const key of cellGetGridUnitKeys(env, unit, size)) blocked.add(key);
+        reserveUnit(env, unit, size, blocked, null);
     };
     addUnit(env.owner.gridPlayer);
     (env.owner.enemies || []).forEach(enemy => { if (enemy && enemy.hp > 0) addUnit(enemy); });
-    cellAddExplorationGridReservations(env, blocked,excludeUnit);
+    cellAddExplorationGridReservations(env, blocked, excludeUnit, waiting);
     env.deps.woodsmanStumps.cells(excludeUnit).forEach(cell => blocked.add(cellGridCellKey(cell.gx, cell.gy)));
     (env.owner.summons || []).forEach(summon => { if (summon && !summon.isGhost && summon.alive && (summon.hp || 0) > 0) addUnit(summon); });
     return blocked;
 }
 
-export function cellAddExplorationGridReservations(env, blocked,excludeUnit) {
+export function cellAddExplorationGridReservations(env, blocked, excludeUnit, waiting = 'keys') {
     const run=env.deps.actExplorationState.current(env.owner);if(!run)return;
     env.deps.actExplorationState.objects.solidCells(run).forEach(key=>blocked.add(key));
     env.deps.actExplorationDoors.guideCells(run).forEach(key=>blocked.add(key)); // 이야기 NPC가 선 칸: 아무도 그 칸에 서지 않는다
     cellReserveColonyDefenseCore(env, blocked,run);
     // 기다리는 무리의 자리는 비워 둔다. 다만 그 자리에 이미 서 있는 유닛(같은 자리에서 차례를 기다리는 다음 단계의 보스 위에 선 지금의
     // 보스: 액트 4)은 가두지 않는다. 가두면 어느 쪽으로 한 칸을 가도 그 자리와 겹쳐 한 걸음도 떼지 못했다(2026-10-14, 보스가 걷게 되며 드러남).
-    const size=cellGetCombatGridSize(env),own=new Set(excludeUnit?cellGetGridUnitKeys(env, excludeUnit,size):[]);
-    run.packs.forEach(pack=>pack.waiting.forEach(enemy=>{
-        const keys=cellGetGridUnitKeys(env, enemy,size);
-        if(!keys.some(key=>own.has(key)))keys.forEach(key=>blocked.add(key));
-    }));
+    if (waiting !== 'ignore') reserveWaiting(env, blocked, run, excludeUnit, waiting);
     if(run.motion && excludeUnit!==env.owner.gridPlayer)blocked.add(cellGridCellKey(run.motion.to.gx,run.motion.to.gy));
+}
+
+// Only the internal route search consumes numeric indices. Preserve the public
+// Set of "x,y" keys and the overlap rule for either unit's multi-cell footprint.
+function reserveWaiting(env, blocked, run, unit, waiting) {
+    const size = cellGetCombatGridSize(env), indexed = waiting === 'indices' && !unit.isBoss;
+    const own = new Set(cellGetGridUnitKeys(env, unit, size));
+    for (const pack of run.packs) for (const enemy of pack.waiting) {
+        if (!indexed || enemy?.isBoss) reserveUnit(env, enemy, size, blocked, own);
+        else if (cellHasGridCell(env, enemy, size) && (enemy.gx !== unit.gx || enemy.gy !== unit.gy)) {
+            blocked.add(enemy.gy * size.columns + enemy.gx);
+        }
+    }
 }
 
 export function cellReserveColonyDefenseCore(env, blocked,run) {

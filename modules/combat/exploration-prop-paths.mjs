@@ -1,3 +1,4 @@
+import { mapCardinalIndices, mapIndex } from './exploration-map-path.mjs';
 import { propCellKey } from './exploration-prop-rules.mjs';
 
 /** A cell's row-major index in the map, -1 outside it. */
@@ -11,26 +12,43 @@ function propKeyIndex(map,key) {const comma=key.indexOf(',');return propCellInde
 function propAdjacency(env, map) {
     let rows=env.memo.adjacencies.get(map);
     if(rows)return rows;
-    const count=map.columns*map.rows,next=new Array(count),open=new Uint8Array(count);
+    // Continuous edge list in the same cardinal / portal order. One queue per
+    // map serves every synchronous search during object placement.
+    const count=map.columns*map.rows,shut=new Uint8Array(count);
+    const next={length:count,offsets:new Uint32Array(count+1),edges:[],queue:new Uint32Array(count)};
+    const start=mapIndex(map,map.entry);
+    for(const gate of map.gates||[map.gate])shut[mapIndex(map,gate)]=1;
     for(let i=0;i<count;i++) {
         // No path ever expands from a wall. Room maps have wide gaps between rooms.
-        if (map.tiles[i] !== 1 && !map.portals?.has(i) && i !== map.entry.gy*map.columns+map.entry.gx) continue;
-        const cell={gx:i%map.columns,gy:Math.floor(i/map.columns)};
-        next[i]=env.deps.actExplorationMap.neighbors(map,cell).map(n=>propCellIndex(map,n.gx,n.gy)).filter(index=>index>=0);
-        open[i]=env.deps.actExplorationMap.walkable(map,cell,true)?1:0;
+        next.offsets[i]=next.edges.length;
+        const portal=map.portals?.get(i);
+        if(map.tiles[i]!==1) {
+            shut[i]=1;
+            if(!portal && i!==start)continue;
+        }
+        mapCardinalIndices(map,i%map.columns,Math.floor(i/map.columns),next.edges);
+        if(portal)appendPortal(map,next.edges,portal);
     }
-    rows={next,open};
+    next.offsets[count]=next.edges.length;
+    rows={next,shut};
     env.memo.adjacencies.set(map,rows);
     return rows;
 }
 
+function appendPortal(map,edges,portal) {
+    const to=propCellIndex(map,portal.gx,portal.gy);
+    if(to>=0)edges.push(to);
+}
+
 /** Index flood from the entry over next, skipping cells with a shut mark; marks seen. */
 function propFlood(next,start,shut) {
-    const seen=new Uint8Array(next.length),queue=[start];
-    seen[start]=1;
-    for(let i=0;i<queue.length;i++)for(const to of next[queue[i]]) {
+    const seen=new Uint8Array(next.length),{queue,edges,offsets}=next;
+    seen[start]=1;queue[0]=start;
+    let tail=1;
+    for(let i=0;i<tail;i++)for(let k=offsets[queue[i]];k<offsets[queue[i]+1];k++) {
+        const to=edges[k];
         if(seen[to]||shut[to])continue;
-        seen[to]=1;queue.push(to);
+        seen[to]=1;queue[tail++]=to;
     }
     return seen;
 }
@@ -39,7 +57,7 @@ function propFlood(next,start,shut) {
 export function propReachable(env, map) {
     const start=propKeyIndex(map,propCellKey(map.entry));
     if(start<0)return cell=>propCellKey(cell)===propCellKey(map.entry);
-    const {next,open}=propAdjacency(env, map),shut=open.map(flag=>flag?0:1),seen=propFlood(next,start,shut);
+    const {next,shut}=propAdjacency(env, map),seen=propFlood(next,start,shut);
     return cell=>seen[propCellIndex(map,cell.gx,cell.gy)]===1;
 }
 
@@ -63,11 +81,13 @@ function propReachesAll(next,start,way) {
     const want=new Uint8Array(next.length);
     for(const index of required)want[index]=1;
     let left=required.length-want[start];
-    const parent=new Int32Array(next.length),queue=[start];
-    parent[start]=-1;
-    for(let i=0;i<queue.length && left>0;i++)for(const to of next[queue[i]]) {
+    const parent=new Int32Array(next.length),{queue,edges,offsets}=next;
+    parent[start]=-1;queue[0]=start;
+    let tail=1;
+    for(let i=0;i<tail && left>0;i++)for(let k=offsets[queue[i]];k<offsets[queue[i]+1];k++) {
+        const to=edges[k];
         if(parent[to]||shut[to])continue;
-        parent[to]=queue[i]+1;queue.push(to);left-=want[to];
+        parent[to]=queue[i]+1;queue[tail++]=to;left-=want[to];
     }
     if(left>0)return false;
     way.paths=propRequiredPaths(parent,start,required);

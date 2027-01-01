@@ -4,14 +4,19 @@ function replaySignature(state, inputs, lastInputs) {
     // Equipment requirements alternate the original and the disabled-slot view.
     const key = state.equipment || state;
     let previous = lastInputs.get(key);
-    if (!previous) lastInputs.set(key, previous = []);
-    const values = inputs.map((input, i) => {
-        if (input == null || typeof input !== 'object') return JSON.stringify(input) ?? 'null';
-        const raw = JSON.stringify(input);
-        if (previous[i]?.raw !== raw) previous[i] = { raw, value: JSON.stringify(input, statValue) };
-        return previous[i].value;
-    });
-    return '[' + values.join(',') + ']';
+    if (!previous) lastInputs.set(key, previous = { raw: [], values: [], signature: '' });
+    const { raw, values } = previous;
+    let changed = false;
+    for (let i = 0; i < inputs.length; i++) {
+        const input = inputs[i], print = JSON.stringify(input) ?? 'null';
+        if (raw[i] === print) continue;
+        raw[i] = print;
+        const value = input && typeof input === 'object' ? JSON.stringify(input, statValue) : print;
+        if (values[i] !== value) changed = true;
+        values[i] = value;
+    }
+    if (changed) previous.signature = '[' + values.join(',') + ']';
+    return previous.signature;
 }
 
 /** One runtime owns its settlement memos and synchronous foreground evaluation scope. */
@@ -31,9 +36,10 @@ export function createBuildMemo(fields, parts) {
         pass = { owner: state, byEquipment: new WeakMap() };
         try { return draw(); } finally { pass = null; }
     };
+    const buildFields = fields.filter(key => key !== 'inventory'), groups = Object.entries(parts);
     const signature = (state, includeInventory = false) => {
-        const inputs = fields.filter(key => includeInventory || key !== 'inventory').map(key => state[key]);
-        Object.entries(parts).forEach(([key, names]) => inputs.push(names.map(name => state[key]?.[name])));
+        const inputs = (includeInventory ? fields : buildFields).map(key => state[key]);
+        groups.forEach(([key, names]) => inputs.push(names.map(name => state[key]?.[name])));
         if (state.isBackgroundCalculation && !includeInventory) return replaySignature(state, inputs, lastInputs);
         return JSON.stringify(inputs, statValue);
     };

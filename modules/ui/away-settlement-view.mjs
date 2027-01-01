@@ -7,6 +7,7 @@ export class AwaySettlementView {
         this.deps=deps;
         this.hunt=links.hunt || null;
         this.nextProgressPaint=0;
+        this.nextClockPaint=0;
         for(const name of ["formatBackgroundMasteryLine","formatBackgroundDuration","getBackgroundProgressOverlay","renderBackgroundSpeedControls","updateBackgroundProgressOverlay","backgroundProgressPhaseText","hideBackgroundProgressOverlay","updateBackgroundSkippedTime","formatBackgroundProjection","formatBackgroundSkippedReward","formatBackgroundRealLimits","showBackgroundCombatResult","renderBackgroundResultHeader","formatBackgroundResultTime","renderBackgroundResultTiles","renderBackgroundResultTile","renderBackgroundResultLoot","renderBackgroundResultAtlas","renderBackgroundResultCurrencies","renderBackgroundResultCoin","backgroundResultCurrencyIcon","renderBackgroundResultGrowth","renderBackgroundResultNotes","backgroundNoExpReason","renderBackgroundStoryLine","restoreBattlefieldBeforeBackgroundReplay"]) this[name]=this[name].bind(this);
     }
 
@@ -77,45 +78,58 @@ export class AwaySettlementView {
         const fraction = Math.max(0, doneMs / totalMs);
         const weight = Math.max(0, Math.min(1 - realBudgetMs / totalMs, 1 - realBudgetMs / realCapMs));
         const sample = realMs / (realMs + realBudgetMs);
-        return Math.floor(1000 * (fraction + (1 - fraction) * weight * sample)) / 10;
+        return 100 * (fraction + (1 - fraction) * weight * sample);
     }
     updateBackgroundProgressOverlay(doneMs, totalMs, actualElapsedMs, skippedMs = 0, work = { phase:'', projectedMs:0 }) {
-        let overlay = this.getBackgroundProgressOverlay();
+        const overlay = this.getBackgroundProgressOverlay();
         if (!overlay) return;
         const now = this.deps.performance.now();
-        if (doneMs < totalMs && now < this.nextProgressPaint && overlay.dataset.skipped === String(skippedMs)) return;
-        this.nextProgressPaint = now + 80;
-        overlay.dataset.skipped = String(skippedMs);
-        const { phase, projectedMs } = work;
+        // Refresh immediately on entry, a speed change or completion. Skipped time itself
+        // can grow every replay slice as the run extends, even at a constant speed.
+        const tier = String(this.deps.backgroundCombatRuntime.accelerationTier);
+        const refreshClock = now >= this.nextClockPaint || overlay.dataset.acceleration !== tier || doneMs >= totalMs;
+        if (!refreshClock && now < this.nextProgressPaint) return;
+        this.nextProgressPaint = now + 50;
         const calculated = Math.max(0, doneMs - skippedMs);
-        const estimate = this.progressPercent(doneMs, totalMs, Math.max(0, calculated - projectedMs));
-        // A tab switch can extend the run while the progress card is visible.
-        const pct = doneMs ? Math.max(Number(overlay.dataset.workPercent || 0), estimate) : 0;
-        overlay.dataset.workPercent = String(pct);
-        const signature = `${pct}:${skippedMs}:${phase}:${Math.floor(calculated / 1000)}:${totalMs}`;
-        if (overlay.dataset.progressPercent === signature) return;
-        overlay.dataset.progressPercent = signature;
-        this.updateBackgroundSkippedTime(skippedMs);
-        this.paintWork(pct, phase, actualElapsedMs, calculated, Math.max(0, totalMs - skippedMs));
+        const estimate = this.progressPercent(doneMs, totalMs, Math.max(0, calculated - work.projectedMs));
+        this.paintWork(overlay, doneMs ? estimate : 0, work.phase);
+        if (refreshClock) {
+            this.nextClockPaint = now + 1000;
+            overlay.dataset.acceleration = tier;
+            this.updateBackgroundSkippedTime(skippedMs);
+            this.paintProgressClock(actualElapsedMs, calculated, Math.max(0, totalMs - skippedMs));
+        }
     }
     clock(ms) {
         const seconds = Math.floor(Math.max(0, ms) / 1000);
         return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
             .map(value => String(value).padStart(2, '0')).join(':');
     }
-    paintWork(pct, phase, actualElapsedMs, calculated, targetMs) {
-        let percent = this.deps.document.getElementById('background-combat-progress-percent');
-        let progressBar = this.deps.document.querySelector('.background-combat-progress-track');
-        let progressFill = this.deps.document.getElementById('background-combat-progress-bar-fill');
+    paintWork(overlay, estimate, phase) {
+        // A tab switch can extend the run while the progress card is visible.
+        const previous = overlay.dataset.workPercent;
+        const pct = Math.max(Number(previous || 0), estimate);
+        if (previous !== String(pct)) {
+            overlay.dataset.workPercent = String(pct);
+            const fill = this.deps.document.getElementById('background-combat-progress-bar-fill');
+            if (fill) fill.style.transform = `scaleX(${pct / 100})`;
+        }
+        const whole = Math.floor(pct);
+        const signature = `${whole}:${phase}`;
+        if (overlay.dataset.progressPercent === signature) return;
+        overlay.dataset.progressPercent = signature;
+        const percent = this.deps.document.getElementById('background-combat-progress-percent');
+        const progressBar = this.deps.document.querySelector('.background-combat-progress-track');
+        if (percent) percent.textContent = `${whole}%`;
+        if (progressBar) {
+            progressBar.setAttribute('aria-valuenow', String(whole));
+            progressBar.setAttribute('aria-valuetext', this.deps._t('계산 진행 {pct}%{phase}', { pct: whole, phase: this.backgroundProgressPhaseText(phase) }));
+        }
+    }
+    paintProgressClock(actualElapsedMs, calculated, targetMs) {
         const away = this.deps.document.getElementById('background-combat-away-time');
         const fight = this.deps.document.getElementById('background-combat-sim-time');
         const elapsed = this.clock(actualElapsedMs);
-        if (percent) percent.textContent = `${pct.toFixed(1)}%`;
-        if (progressBar) {
-            progressBar.setAttribute('aria-valuenow', String(pct));
-            progressBar.setAttribute('aria-valuetext', this.deps._t('계산 진행 {pct}%{phase}', { pct, phase: this.backgroundProgressPhaseText(phase) }));
-        }
-        if (progressFill) progressFill.style.width = `${pct}%`;
         if (away && away.textContent !== elapsed) away.textContent = elapsed;
         if (fight) fight.textContent = this.clock(calculated) + ' / ' + this.clock(targetMs);
         this.paintProgressGuide(actualElapsedMs);

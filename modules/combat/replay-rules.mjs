@@ -1,3 +1,5 @@
+import { COMBAT_STEP_MS } from '../common/combat-clock.mjs';
+
 // Pure replay accounting and control. This module never adopts or persists a save.
 export class ReplayRules {
     constructor(deps) {
@@ -100,8 +102,8 @@ export class ReplayRules {
         replay.metrics.storyHunts=replay.game.backgroundStoryHunts;
         delete replay.game.backgroundStoryHunts;
         let projectedMs = replay.projection ? replay.projection.projectedMs : 0;
-        for (let field of ['isBackgroundCalculation', 'backgroundKillMix', 'backgroundStopReason', 'backgroundProjecting', 'backgroundDefeatLaysNoMap']) delete replay.game[field];
-        return { game: replay.game, runtime: replay.runtime, steps: replay.processedMs / 100,
+        for (let field of ['isBackgroundCalculation', 'isSeededReplay', 'backgroundKillMix', 'backgroundStopReason', 'backgroundProjecting', 'backgroundDefeatLaysNoMap']) delete replay.game[field];
+        return { game: replay.game, runtime: replay.runtime, steps: replay.processedMs / COMBAT_STEP_MS,
             simulatedNow: replay.simulatedNow, processedMs: replay.processedMs, metrics: replay.metrics,
             stopped: replay.processedMs < replay.elapsedMs, stopReason,
             skippedMs: replay.skippedMs, estimated: projectedMs > 0, realMs: replay.processedMs - projectedMs, projectedMs,
@@ -114,7 +116,7 @@ export class ReplayRules {
         const tier = Math.max(replay.accelerationTier, Math.min(4, Math.floor(control.tier || 0)));
         const remaining = replay.elapsedMs - replay.processedMs;
         const retained = control.finish ? 0
-            : Math.floor(remaining / (2 ** (tier - replay.accelerationTier)) / 100) * 100;
+            : Math.floor(remaining / (2 ** (tier - replay.accelerationTier)) / COMBAT_STEP_MS) * COMBAT_STEP_MS;
         replay.skippedMs += remaining - retained;
         replay.elapsedMs = replay.processedMs + retained;
         replay.accelerationTier = tier;
@@ -124,7 +126,7 @@ export class ReplayRules {
  * half of the time left then (applyCombatReplayControl). */
     extendCombatReplay(replay, extraMs) {
         if (!(extraMs > 0)) return;
-        const retained = Math.floor(extraMs / (2 ** replay.accelerationTier) / 100) * 100;
+        const retained = Math.floor(extraMs / (2 ** replay.accelerationTier) / COMBAT_STEP_MS) * COMBAT_STEP_MS;
         replay.skippedMs += extraMs - retained;
         replay.elapsedMs += retained;
     }

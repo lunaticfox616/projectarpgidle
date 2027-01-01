@@ -22,6 +22,7 @@ export function* tickAddChainHopTravelFx(env, row, attackContext, now) {
     const source = (env.owner.enemies || []).find(enemy => enemy && enemy.id === from);
     if (!source || !env.deps.hasGridCell(source)) return;
     tickDelayChainHopAfterSource(env, row, from);
+    if (env.owner.isBackgroundCalculation) return;
     const flightMs = Math.max(1, Math.min(CHAIN_HOP_MS, row.at - now));
     (yield { kind: 'addBattleFx', args: ['combatTravel', { owner: 'player', delivery: 'projectileTarget', chainHop: true, stageKind: kind, stageIndex: row.options.stageIndex,
         sourceCell: tickCopyCombatGridCell(env, source), targetCells: row.targetCells, targetIds: row.targetEntries.map(entry => entry.enemyId),
@@ -42,6 +43,7 @@ export function tickDelayChainHopAfterSource(env, row, sourceId) {
 export function* tickAddPendingSkillTravelFx(env, row, attackContext, now) {
     if (!row) return;
     if (row.delivery === 'instantTarget') { yield* tickAddChainHopTravelFx(env, row, attackContext, now); return; }
+    if (env.owner.isBackgroundCalculation) return;
     if (['field', 'channel', 'meteor'].includes(row.patternKind) && row.options.stageIndex > 0) return;
     const visual = tickSkillTravelVisuals(env, row);
     let fx = {

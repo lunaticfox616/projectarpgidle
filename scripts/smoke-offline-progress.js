@@ -68,6 +68,53 @@ runtime.setTimeout = fn => setImmediate(fn);
 const asyncResult = await simulateBackgroundCombatChunked({ elapsedMs: 360000, snapshot });
 assert.strictEqual(asyncResult.processedMs, syncResult.processedMs);
 
+// A recorded auto fight uses the same rules regardless of real time, UI randomness or how often it yields.
+const fixture = require('./lib/replay-fixture')(123);
+fixture.run('game.settings.mapCompleteAction="repeatZone"; game.playerHp=getPlayerStats().maxHp;');
+const client = fixture.runtime, replay = client.GameModules.combat.replay;
+const live = () => JSON.stringify([fixture.run('game'), client.captureCombatRuntime()]);
+const initial = live(), random = client.Math.random;
+const recording = replay.capture(90099, 59);
+const source = JSON.stringify(recording);
+const canonical = result => JSON.parse(JSON.stringify(result));
+const expected = replay.play(recording);
+assert.ok(expected.metrics.kills > 0);
+assert.strictEqual(expected.processedMs, 90000);
+client.Date.now = () => 1888800000000;
+const stepped = replay.start(recording);
+while (replay.step(stepped)) random();
+assert.deepStrictEqual(canonical(replay.finish(stepped)), canonical(expected), 'one tick at a time');
+const chunked = await client.simulateBackgroundCombatChunked({ ...recording, onProgress() {
+    assert.strictEqual(client.Math.random, random);
+    assert.strictEqual(live(), initial);
+    random();
+} });
+assert.deepStrictEqual(canonical(chunked), canonical(expected), 'same fight after yielding');
+assert.strictEqual(JSON.stringify(recording), source);
+assert.strictEqual(replay.play(replay.capture(0, 0)).steps, 0);
+assert.throws(() => replay.capture(10, -1), /uint32/);
+await assert.rejects(client.simulateBackgroundCombatChunked({ ...recording, onProgress() { throw new Error('interrupted'); } }), /interrupted/);
+assert.strictEqual(live(), initial, 'replay does not award loot or spend the live cooldowns');
+assert.strictEqual(client.Math.random, random);
+
+// The initial projectile is still flying when the first support hop would otherwise land.
+const checkChainSchedule = (away) => fixture.run(`(() => {
+    game.isBackgroundCalculation = ${away};
+    game.actExploration = null;
+    game.gridPlayer = {gx:1,gy:3};
+    game.enemies = [3,4,5].map((gx,i) => ({gx,gy:3,id:i+1,hp:100}));
+    GameModules.state.combat.pendingSkillStageHits = [];
+    const stages = game.enemies.map((enemy,i) => ({
+        kind: i ? 'supportChain' : 'primary', delayMs:i*120, damageMultiplier:1,
+        ...(i && {chainFromEnemyId:i,delivery:'instantTarget'}), targets:[{enemy,mult:1}]
+    }));
+    const rows = queuePendingSkillStageHits(stages,{sSkill:SKILL_DB['연발 사격']},{skillName:'연발 사격',baseDelayMs:100});
+    return rows.map(row=>[row.launchAt-getCombatTime(), row.at-getCombatTime()]);
+})()`);
+const liveTimes = checkChainSchedule(false), awayTimes = checkChainSchedule(true);
+assert.ok(liveTimes[1][1]>liveTimes[0][1] && liveTimes[2][1]>liveTimes[1][1], 'chain lands after its source');
+assert.deepStrictEqual(awayTimes,liveTimes, 'away projectiles keep the same chain launch and impact times');
+
 // Away in a root boss fight: the result applies. It was refused after the whole replay, so every retry and reload failed (2026-11-03).
 run("game = mergeDefaults({ season: 2, currentZoneId: 's2_boss_frost', inTicketBossFight: true, heroSelectionInitialized: true, playerHp: 100 })");
 assert.strictEqual(run('shouldApplyBackgroundCombatResult(getBackgroundCombatSignature(game))'), true, 'a ticket boss fight settles');

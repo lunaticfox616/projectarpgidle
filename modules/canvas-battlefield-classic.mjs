@@ -326,6 +326,8 @@ const playerFrame = new BattlefieldPlayerFrame({
     get spawn() { return COMBAT_GRID_CONFIG.playerSpawn; }
 }, timing, movement, playerFacing);
 const frameEffects = new BattlefieldFrameEffects({
+    get gridSize() { return getCombatGridSize; },
+    get walkable() { return actExplorationMap.walkable; },
     get tree() { return worldTreeSkillFx; },
     get ambush() { return enemyAmbushView; },
     visual: () => battleVisualState,

@@ -56,6 +56,7 @@ const tooltipView = createTooltipView({
     get weaponCategorySlotLabel() { return weaponCategorySlotLabel; },
     get formatValue() { return formatValue; },
     get COMPARE_STAT_META() { return COMPARE_STAT_META; },
+    get splitRoles() { return globalThis.BasicMainSplit; },
     get bagItemsUi() { return bagItemsUi; },
     get equipmentInventoryInteraction() { return typeof equipmentInventoryInteraction === 'undefined' ? undefined : equipmentInventoryInteraction; },
     get clearTimeout() { return windowClearTimeout; },

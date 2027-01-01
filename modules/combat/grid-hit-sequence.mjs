@@ -2,7 +2,7 @@ import { skillBuildAuthoredSkillHitSequence, skillBuildEarthSpikeHitSequence } f
 import { skillGetGridAttackAreaCells } from './grid-attack-area.mjs';
 import { skillGetSkillGridProfile } from './grid-skill-profile.mjs';
 import { skillBuildRadialBurstHitSequence } from './grid-hit-wave.mjs';
-import { SIMPLE_HIT_SEQUENCES, skillBuildChannelSkillHitSequence, skillBuildWhirlSkillHitSequence } from './grid-hit-simple.mjs';
+import { SIMPLE_HIT_SEQUENCES, skillBuildWhirlSkillHitSequence } from './grid-hit-simple.mjs';
 import { skillSortSkillHitTargetsByDistance, skillGetSkillHitSequenceProfile, skillGetSkillChainDamageMultiplier } from './grid-hit-profile.mjs';
 
 export function skillBuildConfiguredSkillHitSequence(env, skillName, skill, targets) {
@@ -17,7 +17,6 @@ export function skillBuildConfiguredSkillHitSequence(env, skillName, skill, targ
     }
     const simple = SIMPLE_HIT_SEQUENCES[pattern.kind];
     if (simple) return simple(pattern, impactCells, targets);
-    if (pattern.kind === 'channel') return skillBuildChannelSkillHitSequence(env, skillName, skill, targets, area);
     return skillBuildScheduledHitSequence(env, pattern, targets, area);
 }
 
@@ -30,15 +29,20 @@ function skillGetConfiguredSequenceArea(env, skillName, skill, targets) {
     return { attacker, primary, impactCells, intervalMs };
 }
 
+function repeatHits(pattern, targets, impactCells, intervalMs) {
+    const channel = pattern.kind === 'channel';
+    const count = Math.floor(Number(pattern.hits) || (channel ? 3 : 1));
+    const hits = channel ? Math.max(2, Math.min(8, count)) : Math.max(1, Math.min(12, count));
+    const damageMultiplier = Math.max(0.01, Number(pattern.damagePct) || 100) / 100;
+    return Array.from({ length: hits }, (_, idx) => ({
+        kind: pattern.kind + (idx === 0 ? 'Start' : 'Tick'), label: `${channel ? '집중' : '장판'} ${idx + 1}회`,
+        delayMs: idx * intervalMs, damageMultiplier, singleRepeat: true,
+        ...(!channel && { delivery: 'magicCell' }), impactCells, targets
+    }));
+}
+
 function skillBuildScheduledHitSequence(env, pattern, targets, {impactCells, intervalMs}) {
-    if (pattern.kind === 'field') {
-        let hits = Math.max(1, Math.min(12, Math.floor(Number(pattern.hits) || 1)));
-        let damageMultiplier = Math.max(0.01, Number(pattern.damagePct) || 100) / 100;
-        return Array.from({ length: hits }, (_, idx) => ({
-            kind: idx === 0 ? 'fieldStart' : 'fieldTick', label: `장판 ${idx + 1}회`,
-            delayMs: idx * intervalMs, damageMultiplier, singleRepeat: true, delivery: 'magicCell', impactCells, targets
-        }));
-    }
+    if (pattern.kind === 'field' || pattern.kind === 'channel') return repeatHits(pattern, targets, impactCells, intervalMs);
     if (pattern.kind === 'mine') {
         let delayMs = Math.max(120, Math.floor(Number(pattern.armDelayMs) || 420));
         return [{

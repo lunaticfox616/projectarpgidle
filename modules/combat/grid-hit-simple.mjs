@@ -1,6 +1,3 @@
-import { skillGetSkillGridProfile } from './grid-skill-profile.mjs';
-import { skillGetGridAttackAreaCells } from './grid-attack-area.mjs';
-
 export function skillBuildMeteorSkillHitSequence(pattern, impactCells, targets) {
     let groundHits = Math.max(1, Math.min(8, Math.floor(Number(pattern.groundHits) || 3)));
     let groundIntervalMs = Math.max(160, Math.floor(Number(pattern.groundIntervalMs) || 600));
@@ -31,25 +28,6 @@ export function skillBuildVolleySkillHitSequence(pattern, targets) {
         if (group.length) stages.push({ kind: idx ? 'volleyShot' : 'primary', label: `${idx + 1}번째 사격`, delayMs: Math.max(0, Number(at[idx]) || 0), damageMultiplier: 1, targets: group });
     });
     return stages.length ? stages : [{ kind: 'primary', label: '직격', delayMs: 0, damageMultiplier: 1, targets }];
-}
-
-/** 집중(channel): hits번의 시간차 타격. finisher가 있으면 마지막에 제 피해와 범위로 한 번 더(2026-10-17 인계의 전도성 난격이 썼다),
- * advanceCells가 있으면 중간 타격 때 주인공이 겨눈 쪽으로 한 칸 걸어 나간다(js/combat-tick.js advanceHeroForStage). */
-export function skillBuildChannelSkillHitSequence(env, skillName, skill, targets, area) {
-    const pattern = skill.combatPattern, { attacker, primary, impactCells, intervalMs } = area;
-    const hits = Math.max(2, Math.min(8, Math.floor(Number(pattern.hits) || 3)));
-    const damageMultiplier = Math.max(0.01, Number(pattern.damagePct) || 100) / 100, advanceAt = pattern.advanceCells ? Math.floor(hits / 2) : -1;
-    const stages = Array.from({ length: hits }, (_, idx) => ({
-        kind: idx === 0 ? 'channelStart' : 'channelTick', label: `집중 ${idx + 1}회`,
-        delayMs: idx * intervalMs, damageMultiplier, singleRepeat: true, impactCells, targets, advanceHero: idx === advanceAt
-    }));
-    const finisher = pattern.finisher;
-    if (!finisher) return stages;
-    const profile = { ...skillGetSkillGridProfile(env, skillName, skill), ...(finisher.grid || {}) };
-    stages.push({ kind: 'channelFinisher', label: finisher.label || '마무리', delayMs: hits * intervalMs,
-        damageMultiplier: Math.max(0.01, Number(finisher.damagePct) || 100) / 100, singleRepeat: true, targets,
-        impactCells: attacker && primary ? skillGetGridAttackAreaCells(env, profile, attacker, primary) : impactCells });
-    return stages;
 }
 
 /** 회오리: as many spins as the skill has targets, one per interval. A spin picks its victim when it lands — the nearest

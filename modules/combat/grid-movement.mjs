@@ -66,18 +66,23 @@ export function cellGetGridApproachStep(env, unit, target, avoid) {
     const run = env.deps.actExplorationState.current(env.owner);
     const exploring = !!run && unit === env.owner.gridPlayer;
     const probe = { gx:unit.gx, gy:unit.gy, isBoss:unit.isBoss, footprint:unit.footprint };
-    const blocked = exploring ? cellGetExplorationPlanningBlockedCells(env, run) : cellGetGridBlockedCells(env, unit);
+    const blocked = exploring ? cellGetExplorationPlanningBlockedCells(env, run) : cellGetGridBlockedCells(env, unit, 'indices');
     return cellStepAroundDanger(blocked, avoid, cells => cellGridStepToward(env, probe, {tx:target.gx,ty:target.gy,blocked:cells,diagonal:true})) ? probe : null;
 }
 
 export function cellGetExplorationPlanningBlockedCells(env, run) {
-    const blocked=cellGetHeroStepBlockedCells(env),size=cellGetCombatGridSize(env);
-    run.packs.forEach(pack=>pack.waiting.forEach(enemy=>cellGetGridUnitKeys(env, enemy,size).forEach(key=>blocked.delete(key))));
+    // Waiting units are traversable for planning. Also clear overlapping object cells.
+    const blocked=cellGetHeroStepBlockedCells(env, 'ignore'),size=cellGetCombatGridSize(env);
+    for (const pack of run.packs) for (const enemy of pack.waiting) {
+        if (!blocked.size) return blocked;
+        if (enemy?.isBoss) cellGetGridUnitKeys(env, enemy, size).forEach(key=>blocked.delete(key));
+        else if (cellHasGridCell(env, enemy, size)) blocked.delete(cellGridCellKey(enemy.gx, enemy.gy));
+    }
     return blocked;
 }
 
-export function cellGetHeroStepBlockedCells(env) {
-    const blocked=cellGetGridBlockedCells(env, env.owner.gridPlayer),size=cellGetCombatGridSize(env);
+export function cellGetHeroStepBlockedCells(env, waiting = 'keys') {
+    const blocked=cellGetGridBlockedCells(env, env.owner.gridPlayer, waiting),size=cellGetCombatGridSize(env);
     (env.owner.summons||[]).forEach(summon=>{if(summon)cellGetGridUnitKeys(env, summon,size).forEach(key=>blocked.delete(key));});
     return blocked;
 }

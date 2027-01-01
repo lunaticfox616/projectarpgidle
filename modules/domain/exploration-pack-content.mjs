@@ -23,7 +23,7 @@ export function packCreateMarkerEnemies(c, zone, marker, waitForEntrance) {
 /** 진행 막대의 무리들을 한 줄 지도에 세운다(2026-10-13 밤: 우주계, 심해, 경계 너머). 판에서 진행도에 따라 차례로 나타나던 무리가 방마다
  * 하나씩 서고, 마지막 무리는 끝 방에 선다. 방보다 무리가 많으면(STAGE_BOARD_ROOMS.chainMax) 끝 방 앞의 방에 겹쳐 선다. */
 export function packCreateMarkerRoomPacks(c, zone, map) {
-    const markers=c.deps.generateEncounterPlan(zone),rooms=packChainRoomsOf(map),last=rooms.length-1,groups=rooms.map(()=>[]),arranger=c.deps.arranger.forMap(map);
+    const markers=c.deps.generateEncounterPlan(zone),rooms=packChainRoomsOf(map),last=rooms.length-1,groups=rooms.map(()=>[]),arranger=c.deps.arranger.forMap(map,zone);
     const guard=zone.type==='cosmos' && zone.cosmosHabitat==='guard';
     markers.forEach((marker,index)=>groups[index===markers.length-1?last:Math.min(index,last-1)].push(marker));
     const packs=rooms.map((room,index)=>{

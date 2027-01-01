@@ -136,14 +136,16 @@ function shard(ctx,x,y,dx,dy) {
 // All paths spend the original shard budget. No extra effect queue entries.
 export function drawRemains(ctx,fx,t,point,vectors) {
     const [style,tone,light]=defeatInk(fx);
+    const boost=fx.burst || 0;
     const y=point.y-(fx.elite?27:19),reach=t*(2-t);
     ctx.save();
     ctx.globalAlpha*=Math.min(1,(1-t)*2.2);
     ctx.lineWidth=2;
     for (let i=0;i<vectors.count;i++) {
-        const [vx,lift]=vectors.path[(vectors.start+i)%vectors.path.length];
+        const [vx,baseLift]=vectors.path[(vectors.start+i)%vectors.path.length];
+        const lift=baseLift*(1+.65*boost);
         const r=style==='void'?1-reach:reach;
-        const dx=vx*r,dy=37*t*t-lift*r;
+        const dx=vx*r*(1+.48*boost*Number(fx.push>0)),dy=37*t*t-lift*r;
         const x=Math.round(point.x+dx),sy=Math.round(y+dy);
         ctx.fillStyle=ctx.strokeStyle=i%3?tone:light;
         if (style==='arc') crack(ctx,point.x,y,dx*1.2,dy*(i%2?1:-.58));
