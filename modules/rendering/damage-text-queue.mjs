@@ -31,6 +31,7 @@ export class DamageTextQueue {
         text.readabilityUpdatedAt = start;
         delete text.readabilityFadeStart;
         text.crit = text.crit || !!config.crit;
+        if (config.overkill) text.overkill = true;
         text.x = x;
         text.y = y;
         text.duration = Math.max(text.duration, Number(config.duration) || 0);
@@ -89,6 +90,7 @@ export class DamageTextQueue {
             hitCount: 1,
             aggregateKey: config.aggregateKey || '',
             crit: !!config.crit,
+            overkill: !!config.overkill,
             enemyHit: !!config.enemyHit,
             heroTarget: !!config.heroTarget,
             elementColor: config.elementColor || '',
@@ -133,9 +135,9 @@ export class DamageTextQueue {
         this.spawnDamageText({
             start, x, y, enemyId: fx.enemyId, finishAt: this.endingFor(fx),
             value: Number.isFinite(Number(fx.rawDamage)) ? Number(fx.rawDamage) : fx.damage,
-            crit: !!fx.crit, dot: !!fx.dot, dotType: fx.element || '',
+            crit: !!fx.crit, overkill: !!fx.overkill, dot: !!fx.dot, dotType: fx.element || '',
             ...impact,
-            // Compact normal hits share a short target-and-element window. Other direct hits keep their skill bucket.
+            // Compact normal hits share a short target-and-element window. Keep other direct hits separate by skill and element.
             // Phones: plain hits share a 320 ms window and leave sooner, so numbers over a crowd do not pile up.
             ...(low ? COMPACT_PLAIN_HIT : {}),
             aggregateKey: this.hitGroup(fx, low)
@@ -146,7 +148,7 @@ export class DamageTextQueue {
         const element = fx.element || '';
         if (fx.dot) return `dot:${fx.enemyId}:${element}`;
         if (low) return `compact:${fx.enemyId}:${element}`;
-        return `${fx.skillName}:${fx.enemyId}:${Math.floor(fx.start / 250)}`;
+        return `${fx.skillName}:${fx.enemyId}:${element}:${Math.floor(fx.start / 250)}`;
     }
 
     finishBoss(id, fx) {

@@ -32,6 +32,7 @@ export function getJournalLockedHint(runtime, availability, id) {
 }
 
 export function journalRewardText({ deps }, def, shown) {
+    if (shown && def === deps.JOURNAL_DB.beehive_queen) return deps._t('이벨의 의뢰 「밀실의 날갯소리」 보상');
     const source = def.bonus ? def.bonus.label : def.displayEffect;
     return shown && source ? deps._t(source) : '';
 }

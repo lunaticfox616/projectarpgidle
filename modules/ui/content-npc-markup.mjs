@@ -1,3 +1,5 @@
+import { npcQuestLinks, questDialog } from './npc-quest-view.mjs';
+
 export function view_personal(runtime, text) { return String(text || '').split(/[\s,]+/).pop(); }
 
 export function view_npcHeardKey(runtime, npc, topic) { return `${npc.id}:${topic}`; }
@@ -9,6 +11,7 @@ export function npcNews(runtime, npc) {
 }
 
 export function npcModeBody(runtime, view) {
+    if (view.quest) return questDialog(runtime, view) || npcTalkBody(runtime, view);
     if (view.mode === 'shop') return runtime.deps.npcShopUi.body(view.npc);
     return view.mode === 'exchange' ? runtime.deps.orgaExchangeUi.body() : npcTalkBody(runtime, view);
 }
@@ -24,7 +27,7 @@ export function npcTalkBody(runtime, view) {
     }).join('');
     return `<section class="npc-dialog-speech" aria-live="polite">${topic ? `<h3>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(topic.label || topic.topic))}</h3>` : ''}
             <p>${(0, runtime.deps.escapeHTML)((0, runtime.deps._t)(topic ? topic.line : npcGreeting(runtime, npc)))}</p></section>
-            <nav class="npc-dialog-talk" aria-label="${archived ? heading : runtime.deps._t('이야깃거리')}"><h4>${heading}</h4><ul class="npc-dialog-topics">${keys}</ul></nav>
+            <nav class="npc-dialog-talk" aria-label="${archived ? heading : runtime.deps._t('이야깃거리')}"><h4>${heading}</h4><ul class="npc-dialog-topics">${archived ? '' : npcQuestLinks(runtime,npc)}${keys}</ul></nav>
             ${npcFoot(runtime, view)}`;
 }
 

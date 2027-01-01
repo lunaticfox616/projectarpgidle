@@ -1,3 +1,4 @@
+import { questPaid } from '../state/npc-quests.mjs';
 /** Conservative pre-import checks only. Server validation remains authoritative; unreadable rules reject the import. */
 export class GuestSaveCheck {
     constructor(deps) {
@@ -28,7 +29,7 @@ export class GuestSaveCheck {
         const journal = Object.values(this.deps.JOURNAL_DB).reduce((sum, entry) => sum + this.journalPoints(entry), 0);
         const acts = Object.values(this.deps.ACT_REWARD_DB).reduce((sum, row) => sum + Math.max(0, ...(row.choices || []).map(this.actRewardPoints)), 0);
         const pale = this.deps.passiveRouting.transcendentNodeIds(save, 'paleBlueDot').length * this.deps.GUEST_SAVE_CHECK.passivePerPaleVoid;
-        return Math.max(0, Number(save.level) - 1) + journal + acts + pale + this.deps.GUEST_SAVE_CHECK.passiveSlack;
+        return Math.max(0, Number(save.level) - 1) + journal + (questPaid(save, 'flame') ? 1 : 0) + acts + pale + this.deps.GUEST_SAVE_CHECK.passiveSlack;
     }
 
     passiveProblem(save) {

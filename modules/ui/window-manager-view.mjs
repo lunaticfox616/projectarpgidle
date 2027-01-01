@@ -111,6 +111,9 @@ function initializeGoalState(runtime) {
     runtime.state.GOAL_FLASH_MS = 1400;
     runtime.state.goalRuntime = { signature: '', collapseTimer: null, flashTimer: null, currentGoal: null, pendingAutoExpand: false };
     runtime.state.GOAL_SUBTAB_SWITCHES = [['item-tab-', 'switchItemSubtab'], ['skill-tab-', 'switchSkillSubtab'], ['map-tab-', 'switchMapSubtab']];
-    runtime.state.GOAL_TONES = Object.freeze({ '필수 선택': '#f0a04a', '첫 룬': '#f0a04a', '보상': '#8fd17a', '이야기': '#d6a8ff',
-        '루프': '#b7a3e0', '루프 조건': '#b7a3e0', '다음 주요 해금': '#7fd1c4', '기록 갱신': '#7fb6ef', '저널': '#7fb6ef', '지하계': '#ff8a5c', '우주계': '#8fb8ff' });
+    runtime.state.GOAL_TONES = Object.freeze({
+        'loop-requirement': '#c5a7ff', 'story-progress': '#f0ca83', 'first-weapon-equip': '#f0a04a',
+        'claim-act-reward': '#8fd17a', 'endless-chaos-record': '#b7a3e0', cosmos: '#8fb8ff',
+        pinnacle: '#ff9978', unlock: '#7fd1c4', commission: '#74daca', report: '#a6e583', offer: '#f0ca83'
+    });
 }

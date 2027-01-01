@@ -32,6 +32,7 @@ export const BODY_MARKS = Object.freeze([
     ['shows-story-scene', ['#tutorial-overlay.is-story-scene.active'], '#tutorial-overlay'],
     ['shows-overlay', ['.tutorial-overlay.active'], '.tutorial-overlay'],
     ['shows-loop-overlay', LOOP_OVERLAYS.map(id => id + '.active'), LOOP_OVERLAYS.join(', ')],
+    ['shows-goal-drawer', ['#ui-goal-drawer.expanded'], '#ui-goal-drawer'],
     ['shows-rail-misc', ['#ui-rail-misc-panel:not([hidden])'], '#ui-rail-misc-panel'],
     ['shows-gauge-layout', ['#battle-hud-layout-dialog[open][data-battle-layout-view="gauges"]'], '#battle-hud-layout-dialog'],
     ['shows-map-dock', ['#tab-battle.active #mobile-combat-map-dock:not([hidden])'], TAB + ', #mobile-combat-map-dock'],

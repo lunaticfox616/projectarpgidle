@@ -1113,4 +1113,16 @@ assert.deepEqual(json('[game.currencies.runeShard,game.currencies.underGold]'),[
         runtime.document.createElement = originalCreate;
     }
 }
+// The hive used to grant its bonus at the journal unlock. Preserve it for legacy
+// saves but never pay a newly earned objective on reload or offline reconciliation.
+run("game=mergeDefaults({season:22, journalEntries:['beehive_queen','labyrinth_10']})");
+assert.deepEqual(json('game.npcQuests.claimed'),['doors','hive']);
+run('game=mergeDefaults(JSON.parse(serializeSaveState(game)))');
+assert.equal(run("game.journalBonuses.filter(b=>b.entryId==='beehive_queen').length"),1);
+run("game=mergeDefaults({season:22,npcQuests:{accepted:['hive']}});game.isBackgroundCalculation=true;unlockJournalEntry('beehive_queen');game.isBackgroundCalculation=false");
+run('game=mergeDefaults(JSON.parse(serializeSaveState(game)))');
+assert.deepEqual(json('game.npcQuests.accepted'),['hive']);
+assert.deepEqual(json('game.npcQuests.claimed'),[]);
+assert(run("game.journalEntries.includes('beehive_queen')"));
+assert(!run("game.journalBonuses.some(b=>b.entryId==='beehive_queen')"));
 console.log('smoke-content-progression passed');

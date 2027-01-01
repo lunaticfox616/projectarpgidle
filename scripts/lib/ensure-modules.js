@@ -49,15 +49,15 @@ function writeStamp(outputs) {
     fs.writeFileSync(STAMP_FILE, JSON.stringify({ fingerprint: sourceFingerprint(), outputs }));
 }
 
-/** Builds js/ and data/ when a source is newer than the last build. Returns true when it built. */
-function ensureModules() {
+/** A boot contract run also needs a full lint on a warm checkout. Returns true when built. */
+function ensureModules({ force = false, timeout } = {}) {
     if (checkedThisProcess || process.env.MODULES_ENSURED === '1') return false;
     checkedThisProcess = true;
-    if (isFresh()) return false;
+    if (!force && isFresh()) return false;
     try { require.resolve('esbuild'); } catch {
         throw new Error('js/ and data/ are built from modules/ and esbuild is not installed here. Run npm ci, then try again.');
     }
-    execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-modules.js')], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-modules.js')], { cwd: ROOT, timeout, stdio: ['ignore', 'ignore', 'inherit'] });
     return true;
 }
 

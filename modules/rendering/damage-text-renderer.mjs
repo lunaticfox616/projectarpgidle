@@ -1,15 +1,99 @@
 import { clampNumber } from '../common/numbers.mjs';
 import { formatDamageNumberForDisplay } from '../common/damage-number-format.mjs';
-import { getDamageTextFillColor, isStrongDamageText, getDamageTextPeakAlpha } from './damage-text-style.mjs';
+import { damagePalette, paintDamageLabel } from './damage-text-style.mjs';
+import { damageMotion, prepareDamageMotion } from './damage-text-motion.mjs';
 
-const MAX_LIFT = 207, GAP = 3;
-// Phones keep the newest incoming sum beside the hero; an older one fades out over RETIRE_MS instead of stacking up.
-const HERO_KEEP = 1, RETIRE_MS = 150;
+const font = '"Galmuri11", "Galmuri14", sans-serif';
+const tagFont = '700 11px ' + font;
+const slots = [[0,0], [0,-1], [0,1], [-1,0], [1,0], [0,-2], [0,2], [-1,-1], [1,-1], [-1,1], [1,1], [0,-3], [0,3]];
+const layer = row => row.focus ? 4 : row.finish ? 3 : row.crit ? 2 : row.text.dot ? 0 : 1;
+
+function viewport(ctx, bounds) {
+    const { a, d, e, f } = ctx.getTransform();
+    return {
+        left: (bounds?.left ?? -e / a) + 3, right: (bounds?.right ?? (ctx.canvas.width - e) / a) - 3,
+        top: (bounds?.top ?? -f / d) + 3, bottom: (bounds?.bottom ?? (ctx.canvas.height - f) / d) - 3
+    };
+}
+
+function penalty(left, top, width, height, occupied) {
+    let loss = 0;
+    for (const box of occupied) {
+        const cross = Math.min(left + width, box.r) - Math.max(left, box.l);
+        if (cross <= 0) continue;
+        const depth = Math.min(top + height, box.b) - Math.max(top, box.t);
+        loss += Math.max(0, depth) * box.weight * Math.min(cross, 20);
+    }
+    return loss;
+}
+
+const fits = (view, left, top, width, height) => top >= view.top && top + height <= view.bottom &&
+    left >= view.left && left + width <= view.right;
+const unrelated = (box, x, width) => box.weight < .14 || x + width - 4 <= box.l || x - 4 >= box.r;
+
+// Search only on first appearance or when a new leading hit would obscure the digits.
+function chooseLane(row, width, height, occupied, view) {
+    const current = row.state.lane;
+    if (row.focus && !occupied.length) return { dx: 0, dy: 0 };
+    if (current && !coversLeader(row, width, height, occupied[0])) return current;
+    let best = Infinity, lane = { dx: 0, dy: 0 };
+    for (const [across, down] of slots) {
+        const dx = across * width, dy = down * (height + 3);
+        const left = row.x - 4 + dx, top = row.y + dy - height + 4;
+        if (!fits(view, left, top, width, height)) continue;
+        const loss = Math.abs(dy) + Math.abs(dx) * .91 + penalty(left, top, width, height, occupied);
+        if (loss < best) { lane = { dx, dy }; best = loss; }
+        if (loss === 0) break;
+    }
+    return lane;
+}
+
+function coversLeader(row, width, height, leader) {
+    if (row.focus || !leader?.focus) return false;
+    const left = row.x + row.state.lane.dx, bottom = row.y + row.state.lane.dy;
+    return left + width - 8 > leader.l && left < leader.r && bottom > leader.t && bottom - height + 8 < leader.b;
+}
+
+function seat(row, occupied, view) {
+    const width = Math.ceil(row.contentWidth * row.scale) + 8;
+    const height = Math.ceil(row.size * row.scale) + 5;
+    const lane = chooseLane(row, width, height, occupied, view);
+    row.state.lane = lane;
+    row.x = clampNumber(row.x + lane.dx, view.left + 4, view.right - width + 4);
+    let y = row.y + lane.dy;
+    for (const box of occupied) {
+        if (unrelated(box, row.x, width)) continue;
+        const gap = box.b - (y + 4);
+        if (gap < 0 && gap > -height) y = box.b + height - 4;
+        else if (gap >= 0 && y + 4 > box.t) y = box.t - 4;
+    }
+    y = clampNumber(y, view.top + height - 4, view.bottom - 4);
+    if (Math.abs(y - row.y - lane.dy) <= height) lane.dy = y - row.y;
+    row.y = clampNumber(Math.round(row.y + lane.dy), view.top + height - 4, view.bottom - 4);
+    const box = { l: row.x - 4, r: row.x + width - 4, t: row.y - height + 4, b: row.y + 4,
+        focus: row.focus, weight: row.focus ? 4 : row.alpha };
+    if (row.focus) occupied.unshift(box);
+    else occupied.push(box);
+}
+
+function fit(row, view) {
+    const pad = row.finish ? 9 : 5;
+    const width = row.contentWidth + 2 * pad, height = row.size * 1.25 + 2 * pad;
+    row.scale = Math.min(row.scale, (view.right - view.left) / width, (view.bottom - view.top) / height);
+    if (!(row.scale > 0)) return false;
+    const half = width * row.scale / 2;
+    row.x = clampNumber(row.x, view.left + half, view.right - half) - row.contentWidth * row.scale / 2;
+    row.y = clampNumber(row.y, view.top + (row.size + pad) * row.scale, view.bottom - (row.size * .25 + pad) * row.scale);
+    if (Math.abs(1 - row.scale) < .02) row.x = Math.round(row.x);
+    return true;
+}
 
 export class DamageTextRenderer {
     constructor(deps, runtime) {
         this.deps = deps;
         this.runtime = runtime;
+        this.palette = null;
+        this.motion = new WeakMap();
         this.sizes = new Map();
         this.fonts = deps.document?.fonts;
         this.onFontsLoaded = () => this.sizes.clear();
@@ -21,239 +105,72 @@ export class DamageTextRenderer {
         this.sizes.clear();
     }
 
-    getDamageTextLabel(text) {
-        const format = this.deps.damageNumberFormat || '';
+    label(text, format) {
+        if (text.miss || text.bodyCue) return this.deps.translate(String(text.value));
         const cached = text.labelCache;
         if (cached && cached.value === text.value && cached.format === format) return cached.label;
-        const label = `${text.enemyHit && !text.deflected ? '-' : ''}${formatDamageNumberForDisplay(text.value, format)}`;
+        const sign = text.enemyHit && !text.deflected ? '-' : '';
+        const label = sign + formatDamageNumberForDisplay(text.value, format);
         text.labelCache = { value: text.value, format, label };
         return label;
     }
 
-    font(text, compact) {
-        const large = !text.finishAt && text.impactTier === 'annihilate';
-        return `800 ${large ? (compact ? 18 : 24) : 12}px "Galmuri11", "Malgun Gothic", sans-serif`;
-    }
-
-    appearance(text, t, compact) {
-        const align = text.side > 0 ? 'left' : (text.side < 0 ? 'right' : 'center');
-        const expansion = !compact ? 0.38 : (compact.reduced ? 0 : 0.18);
-        const pop = isStrongDamageText(text) ? 1 + expansion * (1 - clampNumber(t / 0.16, 0, 1)) : 1;
-        const label = text.miss ? String(text.value) : this.getDamageTextLabel(text);
-        return { font: this.font(text, compact), align, pop, label };
-    }
-
-    textSize(ctx, label) {
-        const key = `${ctx.font}|${ctx.textAlign}|${label}`;
-        let size = this.sizes.get(key);
-        if (!size) {
+    width(ctx, face, label) {
+        const key = face + '|' + label;
+        if (!this.sizes.has(key)) {
+            ctx.font = face;
             const m = ctx.measureText(label);
-            size = { left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight, ascent: m.actualBoundingBoxAscent, descent: m.actualBoundingBoxDescent, width: m.width };
+            const width = Math.max(m.width, m.actualBoundingBoxRight || 0) + Math.max(0, m.actualBoundingBoxLeft || 0);
             if (this.sizes.size >= 512) this.sizes.clear();
-            this.sizes.set(key, size);
+            this.sizes.set(key, Math.ceil(width));
         }
-        return size;
+        return this.sizes.get(key);
     }
 
-    measure(ctx, row) {
-        const { text, pop } = row;
-        ctx.font = row.font; ctx.textAlign = row.align;
-        const metrics = this.textSize(ctx, row.label);
-        const count = !text.bodyCue && !text.miss && (!text.dot || row.compact) && text.hitCount > 1 ? this.deps.translate('{floor}타', { floor: Math.floor(text.hitCount) }) : '';
-        // Korean unit glyphs can overhang their advance width; leave a real gap before the hit-count suffix.
-        const countX = metrics.right + GAP * 2;
-        ctx.font = '10px "Galmuri9", "Galmuri11", "Malgun Gothic", sans-serif';
-        const right = Math.max(metrics.right, count ? countX + this.textSize(ctx, count).width : 0);
-        const left = metrics.left + (row.accent ? 10 : 0);
-        const box = { x: row.x - (left + GAP) * pop,
-            y: row.y - (metrics.ascent + GAP) * pop,
-            w: (left + right + GAP * 2) * pop,
-            h: (metrics.ascent + metrics.descent + GAP * 2) * pop };
-        return { ...row, count, countX, markX: -metrics.left - 8, box, flightOpacity: 1 };
-    }
-
-    frame(ctx, text, now, bounds) {
-        const elapsed = now - Number(text.start);
-        if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed > text.duration) return null;
-        const ending = this.endingAlpha(text);
-        if (!ending) return null;
-        const t = clampNumber(elapsed / text.duration, 0, 1);
-        const rise = text.bodyCue ? 10 : ((text.dot ? 14 : 20) + (text.crit ? 5 : 0));
-        const y = text.finishAt ? text.y : text.y - rise * (1 - Math.pow(1 - t, 2));
-        const row = { text, t, now, ending, x: text.x, y, ...this.appearance(text, t, bounds) };
-        return bounds ? this.fitCompact(ctx, row, bounds) : this.measure(ctx, row);
-    }
-
-    endingAlpha(text) {
-        return text.finishAt ? clampNumber((text.finishAt - this.runtime.scene.lastWallNow) / 170, 0, 1) : 1;
-    }
-
-    fitCompact(ctx, row, bounds) {
-        this.anchorCompact(row, bounds);
-        const measured = this.measure(ctx, row);
-        const left = bounds.left + GAP;
-        const right = measured.text.heroTarget && measured.align === 'right' ? bounds.hero.x - bounds.hero.halfWidth : bounds.right;
-        const x = clampNumber(measured.box.x, left, Math.max(left, right - measured.box.w - GAP));
-        measured.x += x - measured.box.x;
-        measured.box.x = x;
-        return measured;
-    }
-
-    anchorCompact(row, bounds) {
-        const { text } = row, { hero } = bounds;
-        row.compact = true;
-        row.reduced = bounds.reduced;
-        row.viewportTop = bounds.top;
-        if (text.finishAt || text.bodyCue || text.miss) return;
-        row.accent = text.elementColor || (text.dotType && this.deps.damageElementColor(text.dotType));
-        if (text.heroTarget) {
-            const side = hero.x - bounds.left > 66 ? -1 : 1;
-            row.x = hero.x + side * (hero.halfWidth + 10);
-            row.y = Math.min(row.y, hero.top + 13);
-            row.align = side < 0 ? 'right' : 'left';
-        } else {
-            row.y -= 8;
+    measure(ctx, row, format) {
+        const { text } = row;
+        row.font = '700 ' + row.size + 'px ' + font;
+        row.label = this.label(text, format);
+        row.width = this.width(ctx, row.font, row.label);
+        row.tagFont = tagFont;
+        row.contentWidth = row.width;
+        if (!row.cue && text.hitCount > 1) {
+            const count = Math.floor(text.hitCount);
+            row.count = text.dot ? this.deps.translate('{count}회', { count }) : this.deps.translate('{floor}타', { floor: count });
+            row.contentWidth += 5 + this.width(ctx, tagFont, row.count);
         }
     }
 
-    place(row, taken, protectedBoxes, airWarnings) {
-        if (row.text.finishAt) return;
-        const limit = Math.min(MAX_LIFT, Math.max(0, row.box.y - (row.viewportTop || 0) - GAP));
-        let lift = Math.min(limit, row.text.readabilityLift || 0);
-        row.box.y -= lift;
-        // Bottom to top: moving above one box cannot re-enter a box already visited. At most 48x48 checks, no search loop.
-        for (const other of taken) {
-            if (row.box.x >= other.x + other.w || row.box.x + row.box.w <= other.x
-                || row.box.y >= other.y + other.h + GAP || row.box.y + row.box.h + GAP <= other.y) continue;
-            const move = Math.min(limit - lift, row.box.y + row.box.h + GAP - other.y);
-            lift += move; row.box.y -= move;
+    placeRows(ctx, view, frame, protectedBoxes) {
+        const rows = [], format = this.deps.damageNumberFormat;
+        for (const text of this.runtime.scene.damageTexts) {
+            const row = damageMotion(text, this.motion.get(text), frame);
+            if (!row) continue;
+            this.measure(ctx, row, format);
+            if (fit(row, view)) rows.push(row);
         }
-        row.y -= lift;
-        row.text.readabilityLift = lift;
-        this.clearBlockedLabel(row, protectedBoxes, taken);
-        this.clearIncomingFlight(row, airWarnings, protectedBoxes, taken);
-        taken.push(row.box);
-        taken.sort((a, b) => b.y + b.h - a.y - a.h);
+        const occupied = protectedBoxes.map(({x, y, w, h}) => ({l: x, r: x + w, t: y, b: y + h, weight: 1}));
+        rows.sort((a,b) => Number(b.focus) - Number(a.focus));
+        for (const row of rows) seat(row, occupied, view);
+        return rows.sort((a,b) => layer(a) - layer(b) || b.age - a.age);
     }
-
-    clearBlockedLabel(row, boxes, taken) {
-        const top = (row.viewportTop || 0) + GAP;
-        if (row.box.y >= top && !boxes.some(box => this.overlaps(row.box, box)) && !taken.some(box => this.overlaps(row.box, box))) return;
-        const edge = Math.max(0, top - row.box.y);
-        row.y += edge; row.box.y += edge;
-        for (const box of [...boxes, ...taken].sort((a, b) => a.y - b.y)) {
-            if (!this.overlaps(row.box, box)) continue;
-            const down = box.y + box.h + GAP - row.box.y;
-            row.y += down; row.box.y += down;
-            row.text.readabilityLift = 0;
-        }
-    }
-
-    clearIncomingFlight(row, warnings, bars, taken) {
-        if (row.text.enemyHit || row.text.miss || row.text.bodyCue || !warnings?.length) return;
-        const blade = warnings.find(box => this.overlaps(row.box, box));
-        if (!blade) return;
-        const y = blade.y - row.box.h - GAP * 2;
-        const shifted = { ...row.box, y };
-        if (!this.canShiftForFlight(row, shifted, [...bars, ...taken, ...warnings])) {
-            row.flightOpacity = 0.21;
-            return;
-        }
-        row.y += y - row.box.y;
-        row.box.y = y;
-    }
-
-    canShiftForFlight(row, shifted, others) {
-        return shifted.y >= (row.viewportTop || 0) + GAP && row.box.y - shifted.y <= 39
-            && !others.some(box => this.overlaps(shifted, box));
-    }
-
-    crowdFade(row) {
-        const { text, now, y } = row;
-        if (text.enemyHit) return 1;
-        // If obstacles force a number a full row below its body anchor, retire it without moving other rows.
-        // Keep the last value for at least 350 visual ms; once fading, it cannot reappear just because the HUD moved.
-        if (!text.bodyCue && !text.miss && y - text.y >= row.box.h && !Number.isFinite(text.readabilityFadeStart)) {
-            text.readabilityFadeStart = Math.max(now, (text.readabilityUpdatedAt ?? text.start) + 350);
-        }
-        return Number.isFinite(text.readabilityFadeStart) ? clampNumber(1 - (now - text.readabilityFadeStart) / 150, 0, 1) : 1;
-    }
-
-    paint(ctx, row) {
-        const { text, t, x, y } = row;
-        ctx.save();
-        ctx.globalAlpha = getDamageTextPeakAlpha(text) * (t < 0.62 ? 1 : Math.max(0, (1 - t) / 0.38)) * this.crowdFade(row);
-        ctx.globalAlpha *= row.ending * row.flightOpacity;
-        ctx.font = row.font; ctx.textAlign = row.align;
-        ctx.translate(x, y); ctx.scale(row.pop, row.pop); ctx.translate(-x, -y);
-        const strong = isStrongDamageText(text);
-        // Strokes straddle the glyph edge, so 2px reads as a 1px dark outline. Only crits and heavy hits keep a glow.
-        // Even widths with square joins keep the outline on whole pixels around the pixel glyphs (2026-10-21).
-        ctx.lineWidth = strong || text.impactTier === 'annihilate' ? 4 : 2;
-        ctx.lineJoin = 'miter';
-        ctx.strokeStyle = 'rgba(2,5,9,0.92)';
-        ctx.shadowColor = text.impactTier === 'annihilate' ? 'rgba(255,155,72,.5)' : (strong ? 'rgba(255,211,102,0.38)' : 'transparent');
-        ctx.shadowBlur = text.bodyCue ? 0 : (text.impactTier === 'annihilate' ? 7 : (strong ? 4 : 0));
-        ctx.shadowBlur *= Number(!row.reduced);
-        this.deps.drawCrispCanvasText(ctx, this.deps.translate(row.label), x, y, 'strokeText');
-        // The fill sits inside the stroke, so the stroke pass already casts the whole glow.
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = getDamageTextFillColor(text);
-        this.deps.drawCrispCanvasText(ctx, this.deps.translate(row.label), x, y);
-        if (row.accent) this.paintAccent(ctx, row);
-        this.paintCount(ctx, row);
-        ctx.restore();
-    }
-
-    paintCount(ctx, row) {
-        if (!row.count) return;
-        const x = row.x + row.countX, y = row.y - 3;
-        ctx.font = '10px "Galmuri9", "Galmuri11", "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.lineWidth = 2;
-        this.deps.drawCrispCanvasText(ctx, row.count, x, y, 'strokeText');
-        ctx.fillStyle = '#c8d9e8';
-        this.deps.drawCrispCanvasText(ctx, row.count, x, y);
-    }
-
-    paintAccent(ctx, row) {
-        const x = Math.round(row.x + row.markX), y = Math.round(row.y - 8);
-        ctx.fillStyle = 'rgba(2,5,9,0.92)';
-        ctx.fillRect(x - 1, y - 1, 5, 7);
-        ctx.fillStyle = row.accent;
-        ctx.fillRect(x, y, 3, 5);
-    }
-
-    /** Compact screens: incoming sums past the newest HERO_KEEP fade out; a faded one takes no room beside the hero. */
-    retireOlderHeroRows(rows, now) {
-        const hero = rows.filter(row => row.text.heroTarget && !row.text.bodyCue && !row.text.miss)
-            .sort((a, b) => (b.text.readabilityUpdatedAt ?? b.text.start) - (a.text.readabilityUpdatedAt ?? a.text.start));
-        hero.forEach((row, index) => {
-            if (index < HERO_KEEP) return;
-            row.text.retireAt ??= now;
-            row.ending *= clampNumber(1 - (now - row.text.retireAt) / RETIRE_MS, 0, 1);
-        });
-        for (let i = rows.length - 1; i >= 0; i--) if (rows[i].ending === 0) rows.splice(i, 1);
-    }
-
-    overlaps(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP; }
 
     render(ctx, now, protectedBoxes = [], bounds = null) {
+        const scene = this.runtime.scene, list = scene.damageTexts;
+        if (!list.length) return;
+        const view = viewport(ctx, bounds);
+        const frame = { now, wallNow: scene.lastWallNow, reduced: bounds?.reduced || this.deps.reducedEffects(),
+            small: view.right - view.left <= 334 };
+        this.palette ??= damagePalette(this.deps.damageElementColor);
+        prepareDamageMotion(list, this.motion, now, bounds);
         ctx.save();
         try {
-            const rows = (this.runtime.scene.damageTexts || []).map(text => this.frame(ctx, text, now, bounds)).filter(Boolean);
-            if (bounds) this.retireOlderHeroRows(rows, now);
-            const taken = [];
-            const bars = [...protectedBoxes];
-            if (bounds) {
-                const { x, top, bottom, halfWidth } = bounds.hero;
-                taken.push({ x: x - halfWidth, y: top, w: halfWidth * 2, h: Math.max(0, bottom - top) });
-            }
-            bars.sort((a, b) => a.y - b.y);
-            // Incoming damage keeps its place before other feedback; stable sorting preserves every category's newest-first order.
-            const placement = [...rows].sort((a, b) => Number(a.text.enemyHit) - Number(b.text.enemyHit));
-            for (let i = placement.length - 1; i >= 0; i--) this.place(placement[i], taken, bars, bounds?.airWarnings);
-            rows.forEach(row => this.paint(ctx, row));
-        } finally { ctx.restore(); }
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            const rows = this.placeRows(ctx, view, frame, protectedBoxes);
+            for (const row of rows) paintDamageLabel(ctx, row, this.palette);
+        } finally {
+            ctx.restore();
+        }
     }
 }

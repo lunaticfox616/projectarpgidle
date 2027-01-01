@@ -1,3 +1,4 @@
+import { questPaid } from './npc-quests.mjs';
 /** state/ocean-progress: native owner; state is read from the supplied current-game port. */
 export class OceanProgressState {
     constructor(deps, data) {
@@ -19,6 +20,7 @@ export class OceanProgressState {
         return {
             unlocked: false,
             depthM: 0,
+            questOxygen: false,
             checkpointM: 0,
             oxygenMax: 100,
             oxygenCur: 100,
@@ -104,8 +106,9 @@ export class OceanProgressState {
     }
 
     getOceanOxygenMax(owner = this.deps.game) {
-        // 산소 최대치는 영구 심해 업그레이드로만 증가합니다.
-        return 100 + this.getOceanPermanentUpgradeEffect('oxygenMax', owner);
+        const capacity = 100 + this.getOceanPermanentUpgradeEffect('oxygenMax', owner);
+        const active=owner.ocean?.diving ? owner.ocean.questOxygen===true : true;
+        return active && questPaid(owner,'light') ? Math.floor(capacity * 103 / 100) : capacity;
     }
 
     normalizeOceanFishingProgress(st) {

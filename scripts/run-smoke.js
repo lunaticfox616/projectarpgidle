@@ -49,6 +49,7 @@ function runOne(file, timeoutMs) {
         // 어디서 npm test를 부르든 같은 파일을 봐야 한다.
         execFile(process.execPath, [path.join(SCRIPT_DIR, file)], {
             cwd: REPO_ROOT,
+            env: { ...process.env, MODULES_ENSURED: '1' },
             timeout: timeoutMs,
             maxBuffer: 16 * 1024 * 1024
         }, (error, stdout, stderr) => {
@@ -102,8 +103,9 @@ async function main() {
 
     console.log(`검사 ${files.length}개 실행 (동시 ${concurrency}, 타임아웃 ${Math.round(timeoutMs / 1000)}초)`);
     let startedAt = Date.now();
-    // One build before the parallel checks, so they do not each rebuild js/ and data/ at the same time.
-    require('./lib/ensure-modules').ensureModules();
+    // Run the boot contract's full compile and lint once, before workers read the generated scripts.
+    const force = files.includes('smoke-boot-script-contract.js');
+    require('./lib/ensure-modules').ensureModules({ force, timeout: timeoutMs });
     let results = await runAll(files, { timeoutMs, concurrency });
     process.stdout.write('\n');
 

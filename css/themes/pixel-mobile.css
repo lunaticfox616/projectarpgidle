@@ -85,6 +85,9 @@
   :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle .game-toast-region { top: calc(60px + env(safe-area-inset-top)); right: 10px; bottom: auto; left: 10px; width: auto; }
   :root body[data-ui-skin].mobile-battle-tab.shows-tab-battle .game-toast { background-color: #12100d; }
   }
+  /* 짧은 화면에서 쌓인 알림이 목표 서랍의 머리글과 조작을 덮지 않게 한다. */
+  body.mobile-primary-navigation.shows-goal-drawer #game-toast-region { z-index: 13140; }
+  body.mobile-primary-navigation.shows-goal-drawer #mobile-toast-root { --combat-notice-layer: 13140; }
   /* 전체 메뉴 서랍이나 확인 창이 열려 있는 동안 알림은 감춘다(닫으면 남은 알림이 다시 보인다) — 알림이 서랍의 기록 단추를
      덮어, 누르면 기록이 아니라 알림만 닫혔다(검토 2026-10-01). */
   :root body[data-ui-skin]:is(.mobile-tab-drawer-open, .game-dialog-open) :is(#mobile-toast-root, .game-toast-region) { visibility: hidden; }
@@ -92,9 +95,9 @@
   :root body[data-ui-skin].mobile-battle-tab:not(.combat-log-collapsed).shows-tab-battle #mobile-toast-root { visibility: hidden; }
   /* 안내 카드(z 13250)가 떠 있으면 전투 기록 알림은 카드 아래로 — 같은 뜻의 예전 규칙(ui-game-overhaul.css)은 알림 판의
      인라인 z-index 22000(js/ui.js getMobileToastRoot, 루프 오버레이보다 위)에 져서 알림이 카드 글과 확인 단추를 덮었다. */
-  :root body[data-ui-skin].shows-tutorial #mobile-toast-root {
-    /* Overrides inline presentation from the runtime: the toast root sets its layer inline; the guide card must stay on top. */
-    z-index: 13200 !important;
+  :root body[data-ui-skin]:is(.shows-tutorial, .mobile-primary-navigation.shows-goal-drawer) #mobile-toast-root {
+    /* Overrides inline presentation from getMobileToastRoot. Keep both the tracker and the tutorial above log lines. */
+    z-index: var(--combat-notice-layer, 13200) !important;
   }
   /* 목표는 실제 44px 자리로 둔다. 아래로 넓힌 가상 누름 영역이 아틀라스 단추를 가로채던 문제를 막는다.
      귀환은 보이지 않는 누름 자리를 넓히고 공통 overflow:hidden에 잘리지 않게 한다. */
@@ -199,7 +202,7 @@
     background: #e4a44b;
     box-shadow: none;
   }
-  /* 전체 메뉴 서랍·목표 서랍: 무거운 도트 판(목표 서랍의 화면 어둡게 막은 그대로) */
+  /* 전체 메뉴 서랍·목표 서랍: 도트 판 */
   :root body[data-ui-skin].mobile-primary-navigation.mobile-tab-drawer-open #tab-header-main,
   :root body[data-ui-skin].mobile-primary-navigation .ui-goal-drawer.expanded .ui-goal-panel {
     border: var(--px-plate-border) solid transparent;
@@ -209,10 +212,9 @@
     background-clip: padding-box;
     image-rendering: pixelated;
   }
-  /* 목표 서랍의 높이 상한(css/ui-reliquary-shell.css)은 안쪽 높이라 판 테두리가 더해져, 내용이 상한을 넘는 가로 화면에서 판 아래가 메뉴 띠를
-     19px 덮었다. 테두리까지 상한에 넣고, 본문은 아래 "목표" 손잡이(46px)와 테두리를 뺀 만큼 */
+  /* 접는 단추는 머리글에 있다. 작은 화면에서도 본문 하나만 스크롤한다. */
   :root body[data-ui-skin].mobile-primary-navigation .ui-goal-drawer.expanded .ui-goal-panel { box-sizing: border-box; }
-  :root body[data-ui-skin].mobile-primary-navigation .ui-goal-drawer.expanded #ui-goal-body { max-height: calc(min(68dvh, 620px) - 2 * var(--px-plate-border) - 46px); }
+  :root body[data-ui-skin].mobile-primary-navigation .ui-goal-drawer.expanded #ui-goal-body { max-height: calc(min(66dvh, 560px) - 2 * var(--px-plate-border)); }
   :root body[data-ui-skin].mobile-primary-navigation.mobile-tab-drawer-open #tab-header-main { box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); }
   /* 전체 메뉴 서랍의 높이: 화면의 72%로 묶으면 짧은 화면(390×664)에서 마지막 줄(완료 후 행동)이 13px 잘려 스크롤이 생겼다.
      위쪽 지역 이름 줄(64px)만 남기고 쓴다 */
@@ -230,7 +232,7 @@
     box-shadow: inset -1px 0 0 var(--px-bronze-lo);
     color: var(--px-copy-muted);
   }
-  :root body[data-ui-skin].mobile-primary-navigation .ui-goal-drawer.expanded .ui-goal-panel { box-shadow: 0 -100vh 0 100vh rgba(0, 0, 0, .58); }
+  :root body[data-ui-skin].mobile-primary-navigation .ui-goal-drawer.expanded .ui-goal-panel { box-shadow: 0 -6px 14px #0008; }
   :root body[data-ui-skin].mobile-primary-navigation #tab-header-main > .mobile-tab-drawer-head {
     border-bottom: 1px solid var(--px-ink);
     background: var(--px-wood-dark), var(--px-stone-raised);

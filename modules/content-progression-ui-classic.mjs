@@ -27,6 +27,8 @@ const contentUnlockUi = createContentUnlockView({
     get unlockTabUi() { return typeof unlockTabUi === 'undefined' ? undefined : unlockTabUi; },
     get addLog() { return addLog; },
     get updateStaticUI() { return updateStaticUI; },
+    get playerStatCache() { return playerStatCache; },
+    get runGoalSystemRefresh() { return runGoalSystemRefresh; },
     get saveGame() { return saveGame; },
     get refreshPassiveConnectivity() { return refreshPassiveConnectivity; },
     get disclosure() { return window.GameModules.uiRuntime.disclosure; },

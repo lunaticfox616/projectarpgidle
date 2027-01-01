@@ -1,3 +1,4 @@
+import { questDialogAction } from './npc-quest-view.mjs';
 import { npcHeard, view_npcHeardKey, npcTopics, npcModeBody, npcReachedAct } from './content-npc-markup.mjs';
 import { listenView, releaseViewTarget } from './view-events.mjs';
 
@@ -10,6 +11,10 @@ export function npcClick(runtime, dialog, view, event) {
     const control = event.target.closest('button');
     if (!control) return;
     if (control.dataset.npcClose !== undefined) { dialog.close(); return; }
+    if (questDialogAction(runtime, view, control)) {
+        if (dialog.open) renderNpc(runtime, dialog, view);
+        return;
+    }
     if (control.dataset.npcTopic) { npcPickTopic(runtime, view, control.dataset.npcTopic); renderNpc(runtime, dialog, view); }
 }
 
@@ -25,14 +30,14 @@ export function npcPickTopic(runtime, view, topic) {
     if (known) hearNpcTopic(runtime, view.npc, topic);
 }
 
-export function openNpc(runtime, npc, mode = 'talk') {
+export function openNpc(runtime, npc, mode = 'talk', quest) {
     syncNpcOwner(runtime);
     const old = runtime.deps.document.getElementById('npc-dialog');
     if (!npc || (old && old.open)) return false;
     if (!runtime.deps.contentProgression.opening.canOpen(runtime.deps.game, 'tab-trade') || (mode === 'exchange' && npc.id !== runtime.deps.NPC_CURRENCY_EXCHANGE.npc)) mode = 'talk';
     if (old) old.remove(); // closed a moment ago, its close event (which removes it) not yet run
     closeNpcView(runtime);
-    const view = { npc, mode, topic: null, owner: runtime.deps.game };
+    const view = { npc, mode, quest, topic: null, owner: runtime.deps.game };
     const dialog = runtime.deps.document.createElement('dialog');
     dialog.id = 'npc-dialog';
     dialog.className = 'npc-dialog';
@@ -66,6 +71,7 @@ function syncNpcOwner(runtime) {
 export function renderNpc(runtime, dialog, view) {
     const npc = view.npc;
     const title = npc.id === 'bern' && npcReachedAct(runtime) < 7 && !runtime.deps.game.journalEntries.includes('act_6') ? '' : npc.title;
+    dialog.classList.toggle('is-commission', !!view.quest);
     dialog.classList.toggle('is-shop', view.mode !== 'talk');
     dialog.innerHTML = `<figure class="npc-dialog-figure"><img class="npc-dialog-portrait" src="${runtime.deps.STAGE_NPC_ART.path}${npc.id}-portrait.webp" alt=""></figure>
             <div class="npc-dialog-main"><header class="npc-dialog-head"><div class="npc-dialog-who">

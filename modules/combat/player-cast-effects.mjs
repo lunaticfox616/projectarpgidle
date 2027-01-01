@@ -21,6 +21,7 @@ export function* castAddPlayerHitVisualFx(env, pStats, options, targetEnemy, hit
         stageKind, stageLabel, stageIndex: Math.max(0, Math.floor(Number(options.stageIndex) || 0)),
         repeatIndex: hitIdx, stageCount, chainFromEnemyId: options.chainFromEnemyId,
         skillName: pStats.sSkill.visualName || skillName, damage: dealtToEnemy, rawDamage: dmg,
+        overkill: targetEnemy.hp <= 0 && targetEnemy.lastOverkillDamage > 0,
         requiem, damageTextGroupId: requiem ? '' : options.damageTextGroupId || '', attackFootprint: options.attackFootprint, sourceCell: options.sourceCell,
         duration: 320, element: hitElement, syncToSwing: !isStageReplay, resolvedSkillContact: isStageReplay
     }] };

@@ -5,6 +5,8 @@ import { getBattleHitFeedback } from './battle-hit-feedback.mjs';
 /** 휘두름, 적의 시전 모션, 투사체처럼 공격 그림을 이끄는 기록. */
 const SKILL_CUES = new Set(['playerSwing', 'combatTravel', 'enemyCastRelease']);
 
+const stageKind = hit => String(hit.stageKind || '');
+
 /** Owns cue ordering and expiry; CombatFeedbackRenderer alone advances the visual clock. */
 export class BattleEffectQueue {
     constructor(deps, runtime) {
@@ -60,9 +62,10 @@ export class BattleEffectQueue {
     samePendingHit(fx, payload, now) {
         return fx && fx.type === 'hit'
             && fx.damageTextGroupId === payload.damageTextGroupId
+            && fx.element === payload.element
             && fx.repeatIndex === payload.repeatIndex
             && fx.enemyId === payload.enemyId
-            && String(fx.stageKind || '') === String(payload.stageKind || '')
+            && stageKind(fx) === stageKind(payload)
             && now - (Number(fx.queuedAt) || 0) <= 180;
     }
 
@@ -70,6 +73,7 @@ export class BattleEffectQueue {
         existing.damage = Math.max(0, Number(existing.damage) || 0) + Math.max(0, Number(payload.damage) || 0);
         existing.rawDamage = Math.max(0, Number(existing.rawDamage) || 0) + Math.max(0, Number(payload.rawDamage) || 0);
         existing.crit = !!(existing.crit || payload.crit);
+        if (payload.overkill) existing.overkill = true;
         if (payload.echoWeapon) existing.echoWeapon = payload.echoWeapon;
         existing.duration = Math.max(Number(existing.duration) || 0, Number(payload.duration) || 0);
         Object.assign(existing, this.hitFeedback(existing));

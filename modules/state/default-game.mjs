@@ -1,3 +1,5 @@
+import { newQuestBook } from './npc-quests.mjs';
+
 /**
  * @typedef {object} ActExplorationPendingLoot
  * @property {number} version Schema version (8).
@@ -425,6 +427,7 @@ const DEFAULT_GAME_BLUEPRINT = {
     seenUnlocks: [],
     // The NPC window's keywords already heard, "npcId:keyword" (js/content-progression-ui.js npcHeard): kept across loops.
     npcHeard: [],
+    npcQuests: newQuestBook(),
     // NPCs met on the maps, { npcId: { count, loop, zoneId, tone } } (js/npc-shop.js meet), kept across loops: the NPC tab lists them.
     npcMet: {},
     // Each NPC's shop stock, rolled at each meeting: { npcId: { loop, zoneId, offers } } (js/npc-shop.js); an earlier loop's is gone.

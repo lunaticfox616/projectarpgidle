@@ -1,3 +1,4 @@
+import { questPaid } from '../state/npc-quests.mjs';
 
 
 /** 체크포인트부터 잠수를 시작한다. 떠오르면 지금 있던 사냥터로 돌아온다(takeOceanReturnZone). auto: 자동 재잠수(js/combat.js
@@ -16,6 +17,7 @@ export function* oceanEnterOceanDive(env, owner, { auto = false, shallow = false
     st.diveStartProgress = env.deps.getOceanDiveRecord(st);
     st.lastSurfaceReason = '';
     st.depthM = oceanGetOceanDiveStartM(env, st, shallow);
+    st.questOxygen = questPaid(owner,'light');
     st.oxygenMax = Math.max(1, Math.floor(env.deps.getOceanOxygenMax(owner)));
     st.oxygenCur = st.oxygenMax;
     st.descentPendingM = 0;

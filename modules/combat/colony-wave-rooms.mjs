@@ -1,3 +1,4 @@
+import { questPaid } from '../state/npc-quests.mjs';
 
 
 /** 군락지가 걷는 방 단위 지도(방 단위 무대). 판에서 싸우면 null. */
@@ -15,6 +16,7 @@ export function runEnsureColonyDefenseCore(env, zone) {
     }
     const estimate=env.deps.estimateMapZonePowerRequirements(zone);
     colony.coreMaxHp=Math.max(1000,Math.round((estimate?.ehp || 400)*2.5));
+    if (questPaid(env.owner,'wall')) colony.coreMaxHp=Math.round(colony.coreMaxHp*1.05);
     colony.coreHp=colony.coreMaxHp;
 }
 

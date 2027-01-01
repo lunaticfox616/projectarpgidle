@@ -1,87 +1,74 @@
-import { nextGoalClampCount } from './goal-actions.mjs';
+import { nextGoalBuildTabAction } from './goal-actions.mjs';
 
-export function nextGoalHasEquippableInventoryItem(env, g) {
-    if (!g || !Array.isArray(g.inventory) || !g.equipment || typeof g.equipment !== 'object') return false;
-    return g.inventory.some(item => {
-        if (!item) return false;
-        let slots = [];
-        if (typeof env.deps.getEquipCandidateSlots === 'function') slots = env.deps.getEquipCandidateSlots(item) || [];
-        else if (item.slot) slots = [item.slot];
-        return slots.some(slot => Object.prototype.hasOwnProperty.call(g.equipment, slot) && !g.equipment[slot]);
-    });
-}
-
-export function nextGoalHasAffordableGemUpgrade(env, g) {
-    if (!g || !g.gemEnhanceUnlocked || Math.max(1, Math.floor(Number(g.season) || 1)) < 2) return false;
-    if (typeof env.deps.SKILL_DB === 'undefined' || !env.deps.SKILL_DB || !Array.isArray(g.skills)) return false;
-    let currencies = g.currencies || {};
-    return g.skills.some(name => {
-        if (!env.deps.SKILL_DB[name] || !env.deps.SKILL_DB[name].isGem) return false;
-        let gem = (g.gemData && g.gemData[name]) || {};
-        let level = Math.max(0, Math.floor(Number(gem.enhanceLevel) || 0));
-        return level < env.deps.GEM_CORE_FORGE.maxLevel && nextGoalClampCount(currencies[env.deps.GEM_CORE_FORGE.materialKey]) >= env.deps.GEM_CORE_FORGE.costs[level];
-    });
-}
-
-export function nextGoalGetAstraProgress(g) {
-    if (!g || Math.max(1, Math.floor(Number(g.season) || 1)) < 31) return null;
-    const { atlas, underworld } = nextGoalCosmosRecords(g);
-    if (!nextGoalAstraUnlocked(atlas, underworld)) return null;
-    let required = ['planet-45', 'planet-46', 'planet-47', 'planet-48', 'planet-49'];
-    let cleared = new Set(atlas && Array.isArray(atlas.bossClears) ? atlas.bossClears : []);
-    let clearedCount = required.filter(id => cleared.has(id)).length;
-    let keyCount = nextGoalClampCount(g.currencies && g.currencies.cosmosSovereignKey);
-    return {
-        clearedCount,
-        total: required.length,
-        ready: clearedCount === required.length,
-        keyCount,
-        canChallenge: clearedCount === required.length && keyCount > 0
+export function cosmosJourney(env,g,alternate) {
+    const d=env.deps, t=d._t;
+    const open=d.contentProgression.canOpen('map-tab-cosmos',g) && d.isMapPrimaryContentUnlocked(g,'map-tab-cosmos');
+    if (!open && g.season<24 && !alternate) return null;
+    const row={
+        id:'cosmos', track:'cosmos', type:'progression',
+        categoryLabel: alternate ? t('{n}루프',{n:g.season}) : t('우주계'),
+        title:alternate ? t('에니프론 돌파') : t('우주계 해금')
     };
+    if (!open) return cosmosGate(env,g,row);
+    return readyJourney(env,row,alternate);
 }
 
-export function nextGoalGetCosmosJourney(g) {
-    if (!g) return null;
-    const journal = Array.isArray(g.journalEntries) ? g.journalEntries : [];
-    if (!journal.includes('woodsman_echo')) return null;
-    const { atlas, underworld } = nextGoalCosmosRecords(g);
-    const highestFloor = Math.max(0, Math.floor(Number(underworld && underworld.highestFloor) || 0));
-    if (highestFloor < 30) return { stage: 'unlock', highestFloor };
-    const bosses = new Set(atlas && Array.isArray(atlas.bossClears) ? atlas.bossClears : []);
-    const bossIds = ['planet-46', 'planet-47', 'planet-48', 'planet-49', 'planet-45'];
-    const nextGalaxy = bossIds.findIndex(id => !bosses.has(id)) + 1;
-    return { stage: nextGalaxy > 0 ? 'atlas' : 'complete', highestFloor, nextGalaxy };
+function readyJourney(env,row,alternate) {
+    const d=env.deps,t=d._t;
+    const guide=d.getCosmosProgressGuide(true);
+    row.stage=guide.stage+'-'+(guide.galaxy || 0);
+    const title=alternate ? row.title : guide.title;
+    if (guide.stage==='stabilize') {
+        row.current=guide.current;
+        row.target=guide.target;
+        row.progressText=guide.title;
+        const heading=alternate ? title : t('G{n} 은하 보스까지',{n:guide.galaxy});
+        return nextGoalBuildTabAction(env,{...row,title:heading},t('우주계 열기'),'tab-map','map-tab-cosmos');
+    } else if (alternate) {
+        row.description=['key','capstone','season'].includes(guide.stage) ? t('이번 루프에 남서은하 보스 처치') : guide.title;
+    } else row.description=t(guide.detail);
+    return nextGoalBuildTabAction(env,{...row,title},t('우주계 열기'),'tab-map','map-tab-cosmos');
 }
 
-export function nextGoalGetPinnacleJourney(env, g) {
-    if (!g || Math.max(1, Math.floor(Number(g.season) || 1)) < 31) return null;
-    const ids = ['pinnacle_underking', 'pinnacle_leviathan', 'pinnacle_sky', 'pinnacle_observer'];
-    const zones = ids.map(id => env.deps.SEASON_BOSS_ZONES.find(zone => zone.id === id)).filter(Boolean);
-    const cleared = new Set(Array.isArray(g.clearedRootBosses) ? g.clearedRootBosses : []);
-    const next = zones.find(zone => !cleared.has(zone.id));
-    if (!next) return { complete: true };
-    // 최종 관문의 조건인 네 수호자(아리안로드 포함)를 센다. 셋만 세어 3/3 옆에 관문 조건 3/4가 함께 보였다.
-    const guardians = (zones.find(zone => zone.pinnacleCapstone) || {}).requiresPinnacles || [];
-    const guardiansCleared = guardians.filter(id => cleared.has(id)).length;
-    return { complete: false, next, gate: env.deps.getSeasonBossProgressGate(next, g), guardiansCleared, guardianTotal: guardians.length };
+function cosmosGate(env,g,row) {
+    const d=env.deps, t=d._t;
+    const missing=d.getCosmosUnlockChecks(g).find(check=>!check[1]);
+    if (!missing) return unlockAction(env,row,t('우주계 해금 조건 확인'));
+    row.description=t(missing[0]);
+    if (missing[2]==='map-tab-underworld') {
+        const block=d.getUnderworldEntryBlock(g);
+        if (block) return entryBlock(env,g,row,block);
+        row.current=Math.max(1,Number(g.underworldProgress?.highestFloor)||1);
+        row.target=30;
+    }
+    if (!d.contentProgression.canOpen(missing[2],g)) return unlockAction(env,row,row.description);
+    return nextGoalBuildTabAction(env,row,t('지도 열기'),'tab-map',missing[2]);
 }
 
-function nextGoalCosmosRecords(g) {
-    return {
-        atlas: g.cosmosAtlas && typeof g.cosmosAtlas === 'object' ? g.cosmosAtlas : null,
-        underworld: g.underworldProgress && typeof g.underworldProgress === 'object' ? g.underworldProgress : null
-    };
+function unlockAction(env,row,description) {
+    row.description=description;
+    return nextGoalBuildTabAction(env,row,env.deps._t('해금 확인'),'tab-unlocks');
 }
 
-function nextGoalAstraUnlocked(atlas, underworld) {
-    return !!(atlas && atlas.unlocked) || Math.max(0, Math.floor(Number(underworld && underworld.highestFloor) || 0)) >= 30;
+export function entryBlock(env,g,row,block) {
+    row.description=block.label;
+    if (!block.route.startsWith('map-') || !env.deps.contentProgression.canOpen(block.route,g)) return unlockAction(env,row,block.label);
+    return nextGoalBuildTabAction(env,row,env.deps._t('선행 지역 열기'),'tab-map',block.route);
 }
 
-export function nextGoalGetPinnacleJourneySubtab(journey, g) {
-    if (!journey || !journey.next || journey.gate.met) return 'map-explore-root-boss';
-    if (journey.next.pinnacleTrack === 'underworld') return 'map-tab-underworld';
-    if (journey.next.pinnacleTrack === 'ocean') return 'map-tab-ocean';
-    if (journey.next.pinnacleTrack === 'sky') return 'map-tab-sky';
-    const cleared = new Set(Array.isArray(g && g.clearedRootBosses) ? g.clearedRootBosses : []);
-    return cleared.has('cosmos_astra') ? 'map-explore-root-boss' : 'map-tab-cosmos';
+export function pinnacleJourney(env,g) {
+    if (g.season<31) return null;
+    const d=env.deps, t=d._t;
+    const done=new Set(g.clearedRootBosses);
+    const zones=['pinnacle_underking','pinnacle_leviathan','pinnacle_sky','cosmos_astra','pinnacle_observer']
+        .map(id=>d.SEASON_BOSS_ZONES.find(zone=>zone.id===id)).filter(zone=>zone && !done.has(zone.id));
+    if (!zones.length) return null;
+    const zone=zones.find(row=>d.getSeasonBossProgressGate(row,g).met) || zones[0];
+    const gate=d.getSeasonBossProgressGate(zone,g);
+    const row={ id:'pinnacle',track:'pinnacle',stage:zone.id,type:'progression',categoryLabel:t('수호자'),
+        title:t('{name} 도전',{name:t(zone.name)}), description:gate.met?'':t(gate.label) };
+    const route=gate.met ? 'map-explore-root-boss' : (zone.pinnacleTrack ? 'map-tab-'+zone.pinnacleTrack : 'map-tab-cosmos');
+    if (route==='map-tab-underworld' && d.getUnderworldEntryBlock(g)) return entryBlock(env,g,row,d.getUnderworldEntryBlock(g));
+    if (!d.contentProgression.canOpen(route,g)) return unlockAction(env,row,row.description);
+    return nextGoalBuildTabAction(env,row,t('지도 열기'),'tab-map',route);
 }

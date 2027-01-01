@@ -1,5 +1,6 @@
 // Frequency, end frequency, decay (seconds) and peak gain for each inharmonic partial.
 const floorSounds = Object.freeze({
+    goalComplete: { group:'goalComplete', cooldown:700, priority:2, tones:[[1030,1020,.42,.14],[2072,2048,.26,.046],[3140,3090,.13,.024]] },
     relicImpact: { group:'relic', cooldown:850, priority:4, tones:[[790,759,1.13,.21],[1940,1874,.69,.093],[3240,2960,.36,.045],[340,155,.085,.16]] },
     lootGather: { group:'gather', cooldown:180, priority:1, tones:[[770,1330,.089,.095],[1750,2740,.064,.04]] },
     lootBreak: { group:'gather', cooldown:180, priority:1, tones:[[2360,920,.058,.07],[1450,460,.09,.07]] }

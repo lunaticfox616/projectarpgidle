@@ -1,3 +1,4 @@
+import { questPaid } from '../state/npc-quests.mjs';
 import { stumpOf } from './stump-box-state.mjs';
 import { stumpHighestLoop } from './stump-box-geometry.mjs';
 import { stumpHarvestRows, stumpCodexStorage } from './stump-box-harvest-records.mjs';
@@ -38,6 +39,7 @@ export function stumpBreedingOpen(env, state) { return stumpOpenUnlocks(env, sta
 export function stumpUnlockMet(env, state, when) {
     if (when.loop && stumpHighestLoop(state) < when.loop) return false;
     if (when.content && !env.deps.contentProgression.holds(when.content, state)) return false;
+    if (when.journal === 'labyrinth_10') return questPaid(state, 'doors');
     if (when.journal && !(Array.isArray(state.journalEntries) && state.journalEntries.includes(when.journal))) return false;
     return stumpHarvestMet(env, state, when);
 }

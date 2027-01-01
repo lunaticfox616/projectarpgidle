@@ -1,0 +1,288 @@
+@layer overrides {
+  /* One tracker for the PC flyout and the compact touch sheet. */
+  #ui-goal-drawer {
+    --goal-line: color-mix(in srgb, var(--px-bronze) 46%, transparent);
+    --goal-hairline: color-mix(in srgb, var(--px-bronze) 24%, transparent);
+    --goal-pad: 15px;
+    --goal-step: 40px;
+    --goal-copy: var(--px-copy);
+  }
+  #ui-goal-drawer #ui-goal-body {
+    padding: 8px var(--goal-pad);
+    box-sizing: border-box;
+    font-size: 12px;
+    line-height: 1.45;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+    min-width: 0;
+  }
+  body.desktop-windowed-ui #ui-goal-drawer {
+    --goal-step: 32px;
+    --goal-pad: 5px;
+  }
+  body.desktop-windowed-ui #ui-goal-drawer #ui-goal-body {
+    padding-block: 3px;
+    max-height: min(62dvh, 510px);
+    overflow-y: auto;
+  }
+  #ui-goal-drawer.expanded #ui-goal-body:has(#ui-goal-menu:not([hidden])) {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  #ui-goal-menu { min-height: 0; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+  #ui-goal-drawer :is(button,summary):focus-visible { outline: 2px solid var(--px-gold-bright); outline-offset: -2px; }
+  #ui-goal-drawer .ui-goal-head-row {
+    display: flex;
+    gap: 5px;
+    flex: none;
+    margin: 0;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  #ui-goal-drawer .goal-heading { flex: 1 1 auto; min-width: 0; text-align: left; }
+  @media (min-width: 540px) {
+    body.mobile-primary-navigation #ui-goal-drawer.expanded { max-width: 420px; margin-left: auto; }
+  }
+  #ui-goal-drawer #ui-goal-title { font-size: 15px; line-height: 1.4; color: var(--px-gold-bright); margin: 0; }
+  #ui-goal-drawer #ui-goal-badge { display: block; text-align: left; font-size: 12px; letter-spacing: 0; }
+  #ui-goal-emblem, #ui-goal-drawer .goal-token,
+  #npc-dialog.is-commission .npc-dialog-figure {
+    flex: none;
+    width: 38px;
+    aspect-ratio: 1;
+    position: relative;
+    overflow: hidden;
+    margin-right: 3px;
+    background: radial-gradient(ellipse at bottom, color-mix(in srgb, var(--row-tone, var(--goal-tone)) 32%, var(--px-ink)), var(--px-ink));
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--px-bronze), 0 0 0 2px var(--px-ink);
+    pointer-events: none;
+  }
+  #ui-goal-drawer .goal-token { width: 27px; }
+  #ui-goal-drawer :is(#ui-goal-emblem,.goal-token) img,
+  #npc-dialog.is-commission .npc-dialog-portrait {
+    position: absolute;
+    width: 196%;
+    max-width: none;
+    height: auto;
+    left: -48%;
+    top: -4%;
+    image-rendering: auto;
+  }
+  #ui-goal-drawer .goal-mark { display: block; height: 100%; background-position: center; background-size: 100%; image-rendering: pixelated; }
+  .goal-mark-loop { background-image: url('../assets/ui/pixel/nav-clean/loop-normal.png'); }
+  .goal-mark-map { background-image: url('../assets/ui/pixel/nav-clean/map-normal.png'); }
+  .goal-mark-explore { background-image: url('../assets/ui/pixel/nav-clean/explore-normal.png'); }
+  .goal-mark-equipment { background-image: url('../assets/ui/pixel/nav-clean/equipment-normal.png'); }
+  .goal-mark-passive { background-image: url('../assets/ui/pixel/nav-clean/passive-normal.png'); }
+  .goal-mark-battle { background-image: url('../assets/ui/pixel/nav-clean/battle-normal.png'); }
+  #ui-goal-drawer #ui-goal-choose {
+    flex: none; margin: 0; padding: 4px 6px; min-height: var(--goal-step);
+    font-size: 12px; line-height: 1.4; max-width: 34%; white-space: normal;
+  }
+  #ui-goal-drawer.expanded :is(#ui-goal-pin, #ui-goal-toggle) {
+    width: 38px; min-width: 0; height: 40px; min-height: 0; border: 0; padding: 0; margin: 0;
+    border-image: none; box-shadow: none; background: none; flex: none; color: var(--px-copy-muted);
+  }
+  #ui-goal-drawer .goal-tool-face {
+    box-sizing: border-box; width: 32px; height: 32px; margin: auto;
+    display: grid; place-items: center; pointer-events: none;
+    image-rendering: pixelated; background-color: var(--px-stone-raised);
+    border: 1px solid var(--goal-line);
+    border-image: var(--portrait-compact-normal) var(--portrait-compact-slice);
+  }
+  #ui-goal-drawer .goal-tool-face svg { width: 18px; height: 18px; filter: drop-shadow(0 2px var(--px-ink)); }
+  #ui-goal-pin[aria-pressed="false"] .goal-pin-set,
+  #ui-goal-pin[aria-pressed="true"] .goal-pin-free { display: none; }
+  #ui-goal-drawer #ui-goal-pin[aria-pressed="true"]:not(:focus-visible) { outline: 0; }
+  #ui-goal-drawer :is(#ui-goal-pin[aria-pressed="true"],button:active) .goal-tool-face {
+    border-image-source: var(--portrait-compact-pressed); color: var(--px-gold-bright);
+    background-color: var(--px-ink);
+  }
+  #ui-goal-drawer #ui-goal-pin[aria-pressed="true"] .goal-tool-face {
+    border-image-source: var(--portrait-compact-hover);
+    box-shadow: 0 0 0 1px var(--px-bronze);
+  }
+  #ui-goal-drawer button:active .goal-tool-face svg { transform: translateY(1px); }
+  body:not(.desktop-windowed-ui) #ui-goal-drawer.expanded .ui-goal-head-row { padding-right: 33px; gap: 3px; align-items: flex-start; }
+  #ui-goal-drawer :is(#ui-goal-emblem,.goal-heading) { align-self: center; }
+  body:not(.desktop-windowed-ui) #ui-goal-drawer.expanded #ui-goal-toggle {
+    position: absolute; right: 6px; top: 8px; display: grid; place-items: center; gap: 0; color: var(--px-gold);
+  }
+  #ui-goal-drawer.expanded :is(.ui-goal-handle-title, .ui-goal-handle-icon, .ui-goal-handle-bar) { display: none; }
+  #ui-goal-drawer .goal-track {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-block: 6px 1px;
+  }
+  .goal-track-data { flex: 1; min-width: 0; }
+  #ui-goal-drawer #ui-goal-desc { color: var(--goal-copy); margin: 0; line-height: 1.45; font-size: 12px; }
+  #ui-goal-drawer #ui-goal-progress { color: var(--goal-tone); margin: 1px 0 0; font-size: 12px; line-height: 1.45; }
+  #ui-goal-drawer #ui-goal-bar { position: relative; margin: 4px 0 2px; height: 6px; border-radius: 0; background: var(--px-ink); overflow: hidden; }
+  #ui-goal-drawer #ui-goal-bar-fill { box-shadow: inset 0 1px #fff4, inset -2px 0 #fff6, inset 0 -1px #0007; }
+  #ui-goal-drawer .goal-sheen {
+    position: absolute; inset: 0 auto 0 0; width: 32%; transform: translateX(-110%);
+    background: linear-gradient(105deg,transparent,#fff6ce 48%,white 54%,transparent);
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #ui-goal-drawer #ui-goal-bar-fill { transition: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #ui-goal-drawer #ui-goal-bar-fill { transition: width .2s ease-out; }
+  }
+  #ui-goal-drawer #ui-goal-action {
+    width: auto; min-width: 80px; max-width: 49%; min-height: var(--goal-step);
+    white-space: normal; margin: 0; padding: 6px 12px; font-size: 12px; line-height: 1.4;
+  }
+  #ui-goal-drawer #ui-goal-notices {
+    display: flex; align-items: stretch; gap: 0; margin-top: 7px; padding: 3px 0 0;
+    border-top: 1px solid var(--goal-line); font-size: 12px;
+  }
+  #ui-goal-drawer :is(.ui-goal-notice-action,.goal-choice) {
+    box-sizing: border-box; display: flex; align-items: center; justify-content: start;
+    min-width: 0; gap: 6px; text-align: left; color: var(--goal-copy);
+    border: 0; border-radius: 0; background: none; box-shadow: none;
+    font-size: 12px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; word-break: keep-all;
+    padding: 4px; min-height: var(--goal-step);
+  }
+  #ui-goal-drawer .ui-goal-notice-action { flex: 1; width: auto; }
+  #ui-goal-drawer .ui-goal-notice-action + .ui-goal-notice-action { border-left: 1px solid var(--goal-hairline); padding-left: 10px; }
+  #ui-goal-drawer .goal-entry { min-width: 0; flex: 1; }
+  #ui-goal-drawer .ui-goal-notice-action:has(.goal-token) { flex-grow: 1.2; gap: 4px; }
+  #ui-goal-drawer .ui-goal-notice-action small { display: flex; flex-wrap: wrap; }
+  #ui-goal-drawer .goal-entry .goal-contact { margin-left: 4px; color: var(--px-copy-muted); font-weight: 400; }
+  #ui-goal-drawer .goal-entry small { display: block; font-size: 12px; color: var(--row-tone); line-height: 1.4; }
+  #ui-goal-drawer :is(.ui-goal-notice-action,.goal-choice)::after {
+    content: ''; width: 5px; height: 5px; border: solid var(--row-tone); border-width: 1px 1px 0 0;
+    transform: rotate(45deg); margin-right: 3px; flex: none;
+  }
+  #ui-goal-drawer .ui-goal-notice-action:only-child .goal-entry {
+    display: flex; gap: 6px; justify-content: space-between; align-items: center; flex-direction: row-reverse;
+  }
+  #ui-goal-drawer .goal-pages {
+    display: flex; position: sticky; top: 0; z-index: 1; margin-top: 3px;
+    background: var(--px-stone-raised); border-bottom: 1px solid var(--goal-line);
+  }
+  #ui-goal-menu .goal-pages button {
+    flex: 1; min-height: var(--goal-step); font-size: 12px; line-height: 1.4;
+    border: 0; box-shadow: none; background: none; color: var(--px-copy-muted);
+  }
+  #ui-goal-menu .goal-pages [aria-pressed="true"] {
+    background: linear-gradient(transparent, color-mix(in srgb, var(--goal-tone) 16%, transparent));
+    box-shadow: inset 0 -2px var(--goal-tone); color: var(--px-gold-bright);
+  }
+  #ui-goal-menu .goal-pages b, #ui-goal-menu .goal-choice > small { color: var(--row-tone,var(--px-gold)); font-size: 12px; }
+  #ui-goal-menu .goal-quest-line { display: flex; align-items: baseline; gap: 5px; line-height: 16px; }
+  #ui-goal-menu .goal-quest-line :is(.goal-area,strong) { margin-left: auto; flex: none; max-width: 38%; }
+  #ui-goal-menu .goal-area { color: var(--px-copy-muted); font-weight: 400; }
+  #ui-goal-menu .goal-quest-line small { min-width: 36px; line-height: inherit; }
+  :is(#ui-goal-menu,.npc-dialog-topics) .quest-benefit {
+    display: block; font-size: 12px; line-height: 16px;
+    color: color-mix(in srgb, var(--px-copy) 42%, var(--px-copy-muted));
+    font-weight: 400; letter-spacing: 0;
+  }
+  :is(#ui-goal-menu,.npc-dialog-topics) .quest-benefit b {
+    color: var(--px-gold-bright); white-space: nowrap; font-weight: 400;
+  }
+  #ui-goal-menu :is(h4,summary) {
+    font-size: 12px; line-height: 1.5; color: var(--row-tone,var(--px-gold)); text-align: left;
+    padding: 6px 2px 3px; margin: 0; border: 0; background: none;
+  }
+  #ui-goal-menu h4 { display: flex; align-items: center; gap: 5px; }
+  #ui-goal-menu h4::after { content: ""; background: var(--goal-hairline); height: 1px; flex: 1; }
+  #ui-goal-menu summary { cursor: pointer; padding-block: 11px; }
+  #ui-goal-menu .goal-auto { width: 100%; min-height: var(--goal-step); font-size: 12px; margin-top: 5px; }
+  #ui-goal-drawer .goal-choice { width: 100%; min-height: 40px; border-bottom: 1px solid var(--goal-hairline); padding: 3px 6px; }
+  #ui-goal-drawer .goal-choice[aria-current="true"] {
+    background: linear-gradient(90deg,color-mix(in srgb, var(--row-tone) 18%, transparent),transparent);
+    box-shadow: inset 2px 0 var(--row-tone);
+  }
+  #ui-goal-menu .goal-choice[aria-current="true"]::after { display: none; }
+  #ui-goal-menu .goal-choice strong { color: var(--row-tone); font-size: 12px; }
+  @media (hover: hover) {
+    #ui-goal-drawer button:not([aria-pressed="true"]):hover .goal-tool-face {
+      color: var(--px-gold-bright); border-image-source: var(--portrait-compact-hover);
+    }
+    #ui-goal-drawer :is(.goal-choice,.ui-goal-notice-action,.goal-pages button):hover {
+      background-color: color-mix(in srgb, var(--row-tone,var(--goal-tone)) 12%, transparent);
+      color: var(--px-gold-bright);
+    }
+  }
+  @media (max-width: 1080px) {
+    #ui-goal-menu .goal-choice { min-height: 44px; }
+  }
+  @media (max-width: 355px) {
+    #ui-goal-drawer { --goal-pad: 13px; }
+    #ui-goal-drawer #ui-goal-emblem { width: 28px; }
+    #ui-goal-drawer #ui-goal-title { font-size: 13px; }
+    #ui-goal-drawer #ui-goal-choose { padding-inline: 5px; }
+  }
+}
+@layer features {
+  /* Keep the same round portrait as the tracker beside the speaker’s name. */
+  #npc-dialog.is-commission[open] {
+    --quest-gap: clamp(10px, 3.3vw, 18px);
+    box-sizing: border-box;
+    width: min(584px, 100vw);
+    height: fit-content;
+    max-height: min(640px, 92dvh);
+    margin-inline: auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  #npc-dialog.is-commission .npc-dialog-main { display: contents; }
+  #npc-dialog.is-commission .npc-dialog-figure {
+    --goal-tone: var(--npc-tone);
+    grid-row: 1; align-self: center; height: auto;
+    margin: 10px 0 4px var(--quest-gap); border: 0;
+  }
+  #npc-dialog.is-commission .npc-dialog-portrait { transform: none; filter: none; }
+  #npc-dialog.is-commission :is(.npc-dialog-figure,.npc-dialog-who)::after,
+  #npc-dialog.is-commission .npc-dialog-speech::before { display: none; }
+  #npc-dialog.is-commission .npc-dialog-head {
+    padding: 10px var(--quest-gap) 4px 6px; gap: 6px; align-items: center;
+  }
+  #npc-dialog.is-commission .npc-dialog-who h2 { font-size: 15px; line-height: 1.4; word-break: keep-all; }
+  #npc-dialog.is-commission .npc-dialog-title { margin: 1px 0 0; font-size: 12px; line-height: 1.4; }
+  #npc-dialog.is-commission .npc-dialog-close { padding-inline: 10px; min-height: 36px; font-size: 12px; }
+  #npc-dialog.is-commission .npc-dialog-speech {
+    grid-column: 1 / -1; margin: 0; padding: 6px var(--quest-gap) 12px;
+    align-self: center; border: 0; background: none;
+  }
+  #npc-dialog.is-commission .npc-dialog-speech h3 { margin-bottom: 4px; font-size: 12px; color: var(--px-gold-bright); }
+  #npc-dialog.is-commission .npc-dialog-speech p { line-height: 1.5; text-wrap: balance; }
+  #npc-dialog.is-commission .npc-commission {
+    padding: 10px var(--quest-gap); border-top: 1px solid var(--skin-line);
+    overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .npc-commission h4 { margin-bottom: 4px; font-size: 12px; }
+  .npc-commission ul { padding: 0; margin: 0 0 10px; list-style: none; }
+  .npc-commission li { display: flex; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; gap: 12px; justify-content: space-between; line-height: 1.5; font-size: 15px; color: var(--color-text); }
+  .npc-commission li small { flex: none; font-size: 12px; }
+  .npc-commission li.met { color: var(--color-text-secondary); }
+  .npc-commission p { margin: 0; text-wrap: balance; color: var(--npc-tone); line-height: 1.5; font-size: 15px; word-break: keep-all; }
+  #npc-dialog .npc-commission-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 9px var(--quest-gap) 12px; }
+  #npc-dialog .npc-commission-actions button { min-height: 44px; flex: 1; font-size: 14px; }
+  #npc-dialog .npc-commission-actions [data-decide] { flex: 2; color: var(--npc-tone); }
+  @media (max-height: 510px) {
+    #npc-dialog.is-commission[open] { max-height: 96dvh; }
+    #npc-dialog.is-commission .npc-commission { padding-block: 6px; }
+    .npc-commission ul { margin-bottom: 6px; }
+    .npc-commission li { line-height: 1.4; }
+    #npc-dialog .npc-commission-actions { padding-block: 6px; }
+  }
+  @media (min-width: 540px) and (max-height: 510px) {
+    #npc-dialog.is-commission[open] { width: min(704px, 96vw); }
+    #npc-dialog.is-commission .npc-dialog-figure { margin-block: 6px 0; }
+    #npc-dialog.is-commission .npc-dialog-who { display: flex; gap: 8px; align-items: baseline; }
+    #npc-dialog.is-commission .npc-dialog-head { padding-block: 6px 0; }
+    #npc-dialog.is-commission .npc-dialog-speech { padding-block: 0 6px; }
+    .npc-commission ul:has(li:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+  }
+  @media (max-height: 290px) {
+    #npc-dialog.is-commission[open] { grid-template-rows: auto auto auto auto; overflow-y: auto; }
+    #npc-dialog.is-commission .npc-commission { overflow: visible; }
+  }
+}
