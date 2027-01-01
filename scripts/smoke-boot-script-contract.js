@@ -7,9 +7,9 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const espree = require('espree');
+// Standalone runs compile and lint before loading the runtime. The suite already did this before fan-out.
+require('./lib/ensure-modules').ensureModules({ force: true });
 const { LOAD_ORDER } = require('./lib/game-runtime');
-// The generated runtime files must come from the ESM sources as they are now (a full build: it also lints every module).
-require('node:child_process').execFileSync(process.execPath, [require.resolve('./build-modules')], { stdio: 'pipe' });
 
 const html = fs.readFileSync('index.html', 'utf8');
 const sources = [];
