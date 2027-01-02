@@ -37,37 +37,17 @@ function lifetime(text, focus, group) {
     return group ? 580 : 690;
 }
 
-function fanIndex(text, index, list, now) {
-    let near = 0;
-    for (let i = 0; i < index; i++) {
-        const peer = list[i];
-        if (text.start - peer.start > 280 || now >= peer.start + peer.duration) continue;
-        const dx = text.x - peer.x, dy = text.y - peer.y;
-        if (dx * dx + dy * dy <= 34 * 34) near++;
-    }
-    return near % 5;
-}
-
-function placement(text, index, best, bounds) {
-    const dx = text.x - (bounds?.hero?.x ?? best?.x ?? text.x);
-    return Math.abs(dx) > 12 ? Math.sign(dx) : index % 2 ? -1 : 1;
-}
-
 const cluster = (text, best, count) => direct(text) && text !== best && (count >= 3 || !!best);
 
-export function prepareDamageMotion(list, states, now, bounds) {
+export function prepareDamageMotion(list, states, now) {
     const { best, count } = priority(list, states, now);
-    for (let index = 0; index < list.length; index++) {
-        const text = list[index];
+    for (const text of list) {
         if (text.start > now) continue;
         const prior = states.get(text);
         if (prior && prior.hits === text.hitCount) continue;
         const focus = best === text;
         const group = cluster(text, best, count);
-        const side = placement(text, index, best, bounds);
-        const fan = prior?.fan ?? fanIndex(text, index, list, now);
-        states.set(text, { focus, group, side, fan, life: lifetime(text, focus, group),
-            hits: text.hitCount, lane: prior?.lane });
+        states.set(text, { focus, group, life: lifetime(text, focus, group), hits: text.hitCount });
     }
 }
 
@@ -85,25 +65,14 @@ function opacity(text, state) {
     return direct(text) ? 1 : .88;
 }
 
-function verticalTravel(row, progress, travel, lift) {
-    if (row.focus) return 17 * travel + 8 * lift;
-    if (row.group) return 27 * travel - 11 * progress ** 3;
-    return row.direct ? 19 * travel + 10 * lift : 21 * lift;
+// A sum has one origin and one rise, regardless of later hits or nearby labels.
+function offsetY(text, age, reduced) {
+    const start = text.dot ? 15 : 0;
+    if (reduced || text.finishAt) return start;
+    const distance = text.dot ? 10 : text.enemyHit ? 16 : 23;
+    const travel = unit(age / (text.dot ? 460 : 600));
+    return start - distance * (1 - (1 - travel) ** 2);
 }
-
-function trajectory(row, progress, kick) {
-    const { text, state, focus, group, crit, finish } = row;
-    if (text.finishAt || row.reduced) return;
-    const lift = 1 - (1 - progress) ** 2;
-    const travel = 1 - (1 - unit((row.now - text.start) / Math.min(315, state.life * .55))) ** 3;
-    const spread = focus ? 3 : group ? 30 : 11;
-    if (row.direct) row.x += state.side * spread * lift + (crit ? 5 * travel : 0);
-    const rise = verticalTravel(row, progress, travel, lift);
-    row.y += (finish ? -5 : crit ? 5 : 0) * kick - rise;
-}
-
-const fanX = [0, -11, 11, -19, 19];
-const fanY = [0, -10, -6, -16, -12];
 
 function visibility(text, state, now, wallNow) {
     if (!state || now < text.start || !Number.isFinite(text.x) || !Number.isFinite(text.y)) return 0;
@@ -120,15 +89,13 @@ export function damageMotion(text, state, frame) {
     const { now, wallNow, reduced, small } = frame;
     const alpha = visibility(text, state, now, wallNow);
     if (!alpha) return null;
-    const { focus, group, fan } = state;
+    const { focus, group } = state;
     const hit = direct(text), crit = hit && text.crit, finish = hit && text.overkill;
     const age = Math.max(0, now - stamp(text));
-    const kick = reduced ? 0 : (1 - unit(age / (focus ? 154 : 106))) ** 3;
+    const kick = reduced || text.dot ? 0 : (1 - unit((now - text.start) / (focus ? 154 : 106))) ** 3;
     const scale = 1 + emphasis(focus, crit, hit) * kick;
     const size = labelSize(text, state);
-    const row = { text, state, focus, group, crit, finish, direct: hit, cue: text.miss || text.bodyCue,
+    return { text, state, focus, group, crit, finish, direct: hit, cue: text.miss || text.bodyCue,
         age, now, reduced, scale, alpha, size: compact(small, size),
-        x: text.x + (focus ? 0 : fanX[fan]), y: text.y + (focus ? 0 : fanY[fan]) };
-    trajectory(row, unit((now - text.start) / Math.min(text.duration, state.life)), kick);
-    return row;
+        x: text.x, y: Math.round(text.y + offsetY(text, now - text.start, reduced)) };
 }

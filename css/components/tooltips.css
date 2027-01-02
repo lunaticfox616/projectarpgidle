@@ -45,6 +45,16 @@ body #info-tooltip.item-compare-tooltip {
   }
 }
 /* 장비 툴팁의 보조 줄과 구획 제목. 색은 스킨이 바꿀 수 있게 인라인이 아니라 여기서 소유한다. */
+.tooltip-line.gear-note { text-align: left; overflow-wrap: anywhere; }
+.tooltip-line.gear-note b { color: var(--color-reward-gold-bright); margin-right: 4px; }
+.tooltip-line.gear-note .gear-value { color: var(--color-reward-gold-bright); }
+.tooltip-line.gear-active b { color: var(--color-positive-muted); }
+.tooltip-line.gear-suffix b, .tooltip-line.gear-flow b { color: #9fd3ff; }
+.tooltip-line.gear-risk b { color: #ff9088; }
+.tooltip-line.gear-prefix .gear-value, .tooltip-line.gear-suffix .gear-value,
+.tooltip-line.gear-dormant b { color: var(--color-reading-muted); }
+:root body .tooltip-line.gear-prefix, :root body .tooltip-line.gear-suffix,
+:root body .tooltip-line.gear-dormant { color: var(--color-reading-muted); }
 body .tooltip-line.tooltip-meta-base { color: var(--copy-muted); }
 body .tooltip-line.tooltip-section { margin-top: 6px; font-weight: 800; }
 body .tooltip-line.tooltip-section-base { color: #f1c40f; }

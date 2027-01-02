@@ -4,7 +4,7 @@ import { addChannel, addRing, weaponStyle, ringPower } from './story-channels.mj
 // Combat-only buffers are deliberately not part of saves or stat snapshots.
 // Shared by separately bundled attack, recovery and stat readers on this owner only.
 const families = {cocoon:[2,4,6],palm:[3,5]};
-export const nativePalm=item=>Object.hasOwn(families,item?.baseId?.split('_')[0]);
+export const nativePalm=item=>!!weaponStyle(item) && Object.hasOwn(families,item.baseId.split('_')[0]);
 export function palmOptions(item) {
     const prefix=item?.baseId?.split('_')[0];
     if (nativePalm(item)) return families[prefix];
@@ -35,8 +35,8 @@ function addEquipment(result,item) {
         result.awakened=item.palmAwake===true;
         result.lesson=learnedPalm(item);
         result.foreign=!nativePalm(item);
-        if (!result.foreign) result.nativeStyle=weaponStyle(item);
         if (item.firstPalm===true) result.style=weaponStyle(item);
+        else if (!result.foreign) result.nativeStyle=weaponStyle(item);
     }
     else return channel;
     return true;
@@ -158,7 +158,7 @@ function openGate(env,stats,b) {
     b.gateTime=0;
 }
 
-// Independent 100 ms tick windows. All three together can bank at most 12% of maximum life.
+// The strongest return route sets the duration in 100 ms ticks.
 const refunds=[['fastRefund',10],['refund',20],['slowRefund',30]];
 const flowGain=g=>1+0.15*(g.spring||0);
 

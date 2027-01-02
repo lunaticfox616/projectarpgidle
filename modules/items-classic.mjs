@@ -62,6 +62,7 @@ const rules = createItemRules({
     get updateItemName() { return updateItemName; },
 });
 const visuals = createItemVisuals({
+    get getWeaponBaseId() { return getWeaponBaseId; },
     get ORB_DB() { return ORB_DB; },
     get ITEM_VISUAL_ASSET_DB() { return typeof ITEM_VISUAL_ASSET_DB === 'undefined' ? undefined : ITEM_VISUAL_ASSET_DB; },
     get bagItems() { return bagItems; },

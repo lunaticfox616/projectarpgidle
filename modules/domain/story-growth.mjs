@@ -24,7 +24,7 @@ export function branchChannels(g,item) {
     const parts=forks(item);
     for (const key of ['guard','edge','spring']) {
         const count=Number(parts.includes(key))+Number(parts.includes('crown'));
-        if (count) g[key]=Math.min(2,(g[key]||0)+count);
+        if (count) g[key]=Math.max(g[key]||0,count);
     }
 }
 

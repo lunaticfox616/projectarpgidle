@@ -20,16 +20,11 @@ export class BattlefieldBars {
         this.labels = labels;
         this.text = text;
         this.tops = new Map();
-        this.bossRects = [];
-        this.barRects = [];
         this.placement = new BattlefieldBossBarPlacement();
         this.positions = new Map();
     }
 
-    dispose() { this.tops.clear(); this.bossRects.length = 0; this.barRects.length = 0; this.positions.clear(); }
-    /** Boxes damage numbers keep off: boss bars, DOM overlays and, on compact screens, every shown enemy bar. */
-    exclusions(extra, compact = false) { return this.bossRects.concat(compact ? this.barRects : [], extra); }
-    reserve(enemy, rect) { (enemy.isBoss ? this.bossRects : this.barRects).push(rect); }
+    dispose() { this.tops.clear(); this.positions.clear(); }
 
     shown(enemy) {
         if (this.deps.woodsmanActive(enemy)) return false;
@@ -45,7 +40,6 @@ export class BattlefieldBars {
         const { x, y } = shift ? shiftedBossBar(shift, width) : { x: Math.round(entry.x - width / 2), y: baseY };
         const reserved = this.deps.readability.place({ x: x - 3, y: y - nameHeight, w: width + 6, h: nameHeight + 10 }, !enemy.isBoss);
         this.tops.set(enemy, reserved.y);
-        this.reserve(enemy, reserved);
         return { x, y: reserved.y + nameHeight, width, baseY };
     }
 
@@ -177,7 +171,6 @@ export class BattlefieldBars {
         ctx.save();
         const width = enemy.isBoss ? 84 : 60;
         const { x, y } = this.castPosition(ctx, entry, width, placed?.box, false);
-        this.reserve(enemy, { x: x - 3, y: y - 3, w: width + 6, h: 14 });
         const edge = cast.cancelled ? '#a8706a' : '#8e7951';
         ctx.globalAlpha = 0.96;
         ctx.fillStyle = '#111310';
@@ -201,7 +194,6 @@ export class BattlefieldBars {
     fatalCast(ctx, entry, enemy, cast, shift) {
         const width = 116;
         const { x, y } = this.castPosition(ctx, entry, width, shift, true);
-        this.reserve(enemy, { x, y: y - 21, w: width, h: 32 });
         ctx.save();
         ctx.fillStyle = '#230b15';
         ctx.fillRect(x, y, width, 10);

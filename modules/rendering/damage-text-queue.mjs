@@ -13,7 +13,7 @@ export class DamageTextQueue {
             && !!row.dot === !!config.dot && this.inMergeWindow(row, config, start));
         let nextValue = Number(config.value);
         if (!text || !Number.isFinite(nextValue)) return false;
-        this.updateMergedLabel(text, config, start, x, y);
+        this.updateMergedLabel(text, config, start);
         if (!config.dot) this.updateImpactTier(text, config);
         return true;
     }
@@ -23,17 +23,13 @@ export class DamageTextQueue {
         return !limit || (start >= row.start && start - row.start <= limit);
     }
 
-    updateMergedLabel(text, config, start, x, y) {
+    updateMergedLabel(text, config, start) {
         const nextValue = Number(config.value);
         text.value = Math.max(0, Number(text.value) || 0) + Math.max(0, nextValue);
         text.hitCount = Math.max(1, Math.floor(Number(text.hitCount) || 1)) + 1;
-        // A newly updated sum must remain readable even if its previous value was fading below a HUD/bar.
         text.readabilityUpdatedAt = start;
-        delete text.readabilityFadeStart;
         text.crit = text.crit || !!config.crit;
         if (config.overkill) text.overkill = true;
-        text.x = x;
-        text.y = y;
         text.duration = Math.max(text.duration, Number(config.duration) || 0);
     }
 
@@ -82,10 +78,6 @@ export class DamageTextQueue {
             y: y,
             enemyId: config.enemyId,
             finishAt: config.finishAt,
-            offsetX: 0,
-            offsetY: 0,
-            driftX: 0,
-            side: Math.sign(Number(config.side) || 0),
             value: config.value || 0,
             hitCount: 1,
             aggregateKey: config.aggregateKey || '',

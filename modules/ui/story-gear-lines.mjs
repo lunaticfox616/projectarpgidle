@@ -4,20 +4,23 @@ import { channelRank, ringRank, ringLimit, socketLink, sapBases, weaponStyle,
     ringPower, flowProfile, activeFlow, pairKind, relationKeys } from '../domain/story-channels.mjs';
 import { palmAction, nativePalm, sapGrade, gateTicks } from '../domain/story-gear.mjs';
 
+import { palmPower } from '../data/story-materials.mjs';
+import { gearNote } from './gear-note.mjs';
+
 const actions={
-    2:'과열  기본 스킬 3회 후 주요 첫 적중에 피해 25% 추가',
-    3:'응고  주요 스킬 뒤 기본 첫 타로 깎은 보호막의 30% 회복 (최대 보호막의 5% 한도)',
-    4:'탐식  기본 스킬로 처치 후 주요 첫 적중 피해만큼 생명력 흡수 (최대 3%)',
-    5:'허상  주요 스킬 뒤 기본 첫 타가 이전 착탄 칸의 다른 적에게 35% 피해',
-    6:'역류  기본 스킬의 점화와 중독이 남은 적에게 주요 스킬로 남은 피해 20%를 앞당김'
+    2:['과열','기본 스킬 3회 후 주요 스킬 첫 타에 피해 {overheat}% 추가'],
+    3:['응고','주요 스킬 후 기본 첫 타로 깎은 보호막의 {shield}% 회복 (최대 보호막의 {shieldCap}% 한도)'],
+    4:['탐식','기본 스킬로 처치 후 주요 첫 타 피해만큼 생명력 회복 (최대 생명력의 {leech}% 한도)'],
+    5:['허상','주요 스킬 후 기본 첫 타 피해의 {mirror}%를 직전 주요 스킬이 맞은 칸의 다른 적에게 전달'],
+    6:['역류','주요 첫 타로 기본 스킬이 남긴 점화와 중독 피해의 {advance}%를 앞당김']
 };
 const nativeEffects={
-    greatsword:'대검  적 생명력이 35% 이하면 타격 피해 25% 추가',
-    scimitar:'한손검  4초 안에 같은 적에게 다시 발동하면 타격 피해 20% 추가',
-    shortbow:'단궁  4칸 이상 떨어진 적에게 타격 피해 18% 추가',
-    orb:'오브  직전 손금과 다른 속성으로 발동하면 타격 피해 20% 추가',
-    flask:'플라스크  점화 또는 중독 중인 적에게 발동하면 최대 생명력의 2% 회복',
-    censer:'향로  첫 생존 소환수가 3칸 내 가장 가까운 적에게 타격 피해의 20% 전달'
+    greatsword:'생명력 35% 이하인 적에게 피해 {n}% 추가',
+    scimitar:'4초 안에 같은 적에게 다시 발동하면 피해 {n}% 추가',
+    shortbow:'4칸 이상 떨어진 적에게 피해 {n}% 추가',
+    orb:'직전 손금과 다른 속성이면 피해 {n}% 추가',
+    flask:'점화 또는 중독된 적에게 발동하면 최대 생명력의 {n}% 회복',
+    censer:'첫 생존 소환수와 가장 가까운 3칸 내 적에게 피해의 {n}% 전달'
 };
 const flows={steady:'균형',swift:'급류',deep:'저수'};
 const pairs={
@@ -33,20 +36,35 @@ export function pairHelp(item,changes,t) {
 }
 
 const styles={
-    greatsword:'대검  대상 2칸 안의 다른 적 2명까지 타격 피해의 25%로 휩씁니다.',
-    scimitar:'한손검  3초 안에 같은 적을 기본 스킬 첫 타로 다시 베면 피해 35% 추가',
-    shortbow:'단궁  대상 6칸 안에서 가장 먼 다른 적에게 타격 피해의 45%를 보냅니다.',
-    orb:'오브  3초 안에 다른 속성으로 시전한 첫 타격 피해 40% 추가',
-    flask:'플라스크  적에게 걸린 점화와 중독 한 종류마다 피해 20% 추가, 최대 보호막의 2% 회복',
-    censer:'향로  소환수마다 최대 생명력의 5% 회복, 쓰러진 소환수는 부활 1초 단축'
+    greatsword:'2칸 안의 다른 적 최대 2명에게 피해의 {n}% 전달',
+    scimitar:'3초 안에 같은 적을 기본 첫 타로 다시 베면 피해 {n}% 추가',
+    shortbow:'6칸 안에서 가장 먼 다른 적에게 피해의 {n}% 전달',
+    orb:'3초 안에 다른 속성으로 시전하면 첫 타 피해 {n}% 추가',
+    flask:'점화와 중독 하나당 피해 {n}% 추가, 최대 보호막의 1% 회복',
+    censer:'소환수마다 생명력 {n}% 회복, 쓰러진 소환수는 부활 1초 단축'
 };
 
 function masteryLine(item,t) {
-    return t('손금 발동 시 (재사용 2초)')+' '+t(styles[weaponStyle(item)]);
+    const key=weaponStyle(item);
+    return t('최초의 손자국')+'  '+t(styles[key],{n:palmPower.mastery[key]});
+}
+
+function actionDetail(item,t) {
+    const seconds=nativePalm(item)?palmPower.nativeSeconds:palmPower.ordinarySeconds;
+    return t(actions[palmAction(item)][1],palmPower)+' ('+t('재사용 {seconds}초',{seconds})+')';
 }
 
 function actionLine(item,t) {
-    return t(actions[palmAction(item)])+' / '+t(nativePalm(item)?'전용 무기  재사용 제한 없음':'일반 무기  재사용 3초');
+    return t(actions[palmAction(item)][0])+'  '+actionDetail(item,t);
+}
+
+function palmLines(item,t,compact) {
+    if (!palmAction(item)) return [];
+    const key=weaponStyle(item), lines=[gearNote('active',t(actions[palmAction(item)][0]),actionDetail(item,t))];
+    if (item.firstPalm) lines.push(gearNote('active',t('최초의 손자국'),t(styles[key],{n:palmPower.mastery[key]})));
+    else if (nativePalm(item)) lines.push(gearNote('active',t('손금 발동 시 (재사용 3초)'),t(nativeEffects[key],{n:palmPower.native[key]})));
+    if (!compact) lines.push(gearNote('dormant',t('손금, 기억, 나이테 추가 피해 중 최댓값만 적용')));
+    return lines;
 }
 
 function ringLine(t,kind,rank) {
@@ -68,15 +86,20 @@ function homeLine(item,t) {
     return t('겹나이테 홈')+'  '+ringLine(t,item.skyLink,1)+' / '+extra;
 }
 
-function channelLine(item,t) {
+function channelTitle(item,t) {
+    const rank=channelRank(item);
+    return t('수로 {rank}/3',{rank})+(rank===3?' '+t(flows[activeFlow(item)]):'');
+}
+
+function channelLine(item,t,detail=false) {
     const rank=channelRank(item), lines=[], profile=flowProfile(item);
     const twin=rank===3 && item.sapHeart===true;
     if (item.sapYield) lines.push(t('접두어 1칸 사용 / 효율 {n}%',{n:item.sapYield}));
     if (item.sapRoute==='store' || (twin && item.sapRoute==='return')) lines.push(t('저장  초과 회복의 {rate}%를 모아 피격 직후 잃은 생명력만큼 방출 (최대 생명력의 {cap}% 한도)',{rate:profile.store,cap:profile.cap}));
     extendedStorage(item,lines,profile,t);
     if (item.sapRoute==='return' || twin) lines.push(t('회귀  첫 피격부터 {seconds}초간 잃은 생명력의 {rate}%를 모아 회복 (합산 한도 12%)',{seconds:profile.seconds,rate:profile.refund}));
-    const flow=rank===3?' '+t(flows[activeFlow(item)]):'';
-    return t('수로 {rank}/3',{rank})+flow+'  '+lines.join(' / ');
+    const effect=lines.join(' / ');
+    return detail?effect:channelTitle(item,t)+'  '+effect;
 }
 
 function extendedStorage(item,lines,profile,t) {
@@ -84,25 +107,25 @@ function extendedStorage(item,lines,profile,t) {
     if (item.sapRoute==='evade') lines.push(t('초과 회복의 {rate}%를 저장해 회피 시 생명력 회복 (최대 생명력의 {cap}%까지 저장)',{rate:profile.store,cap:profile.cap}));
 }
 
-function baseLine(item,t) {
+function baseLine(item,t,detail=false) {
     const text=item.baseId==='sap_gate' ? t('흡혈의 30%를 {seconds}초 뒤 방출. 생명력이 절반 이하면 즉시 방출',{seconds:gateTicks(item)/10})
         : t('초과 회복 {rate}% 저장 (생명력의 {cap}% 한도). 생존한 피격에서 잃은 만큼 방출',{rate:25+sapGrade(item),cap:5+Math.floor(sapGrade(item)/5)});
-    return t('품질 {grade}/15',{grade:sapGrade(item)})+'  '+text+' / '+t(item.sapShield?'보호막 70%':'생명력 100%');
+    const effect=text+' / '+t(item.sapShield?'보호막 70%':'생명력 100%');
+    return detail?effect:t('수액 품질 {grade}/15',{grade:sapGrade(item)})+'  '+effect;
 }
 
-export function storyItemLine(item,t) {
-    const lines=[];
-    if (sapBases.includes(item.baseId)) lines.push(baseLine(item,t));
-    if (channelRank(item)) lines.push(channelLine(item,t));
-    if (palmAction(item)) {
-        lines.push(actionLine(item,t));
-        if (nativePalm(item)) lines.push(t('손금 발동 시 (재사용 3초)')+' '+t(nativeEffects[weaponStyle(item)]));
-        if (item.firstPalm) lines.push(masteryLine(item,t));
+export function storyItemLine(item,t,compact=false) {
+    const lines=palmLines(item,t,compact);
+    if (sapBases.includes(item.baseId)) lines.push(gearNote('flow',t('수액 품질 {grade}/15',{grade:sapGrade(item)}),baseLine(item,t,true)));
+    const rank=channelRank(item);
+    if (rank) {
+        lines.push(gearNote('flow',channelTitle(item,t),channelLine(item,t,true)));
+        if (!compact) lines.push(gearNote('dormant',t('같은 수로는 가장 높은 비율만 적용')));
     }
-    if (ringRank(item)) lines.push(jewelLine(item,t),t('한 개만 적용. 겹나이테 조합 우선, 그다음 높은 단계 우선'));
-    lines.push(...growthLines(item,t),...seasonGearLines(item,t));
-    if (socketLink(item)) lines.push(homeLine(item,t));
-    return lines.map(line=>'<div class="tooltip-line">'+line+'</div>').join('');
+    if (ringRank(item)) lines.push(gearNote('active',t('주얼'),jewelLine(item,t)),gearNote('dormant',t('한 개만 적용. 겹나이테 조합 우선, 그다음 높은 단계 우선')));
+    if (socketLink(item)) lines.push(gearNote('active',t('홈'),homeLine(item,t)));
+    if (!compact) lines.push(...growthLines(item,t).map(line=>gearNote('active',t('강화'),line)),...seasonGearLines(item,t));
+    return lines.join('');
 }
 
 export function storyEffect(item,changes,t) {
@@ -112,8 +135,13 @@ export function storyEffect(item,changes,t) {
     return growthChange(item,changes,t) || equipmentEffect(item,changes,t);
 }
 
+function currentResponse(item,t) {
+    const key=weaponStyle(item);
+    return nativePalm(item)?t(nativeEffects[key],{n:palmPower.native[key]}):t('추가 동작 없음');
+}
+
 function equipmentEffect(item,changes,t) {
-    if (changes.firstPalm) return item.firstPalm?masteryLine(item,t):t('추가 동작 없음');
+    if (changes.firstPalm) return item.firstPalm?masteryLine(item,t):currentResponse(item,t);
     if (changes.palmAction) return palmAction(item)?actionLine(item,t):t('손금 없음');
     return channelRank(item)?channelLine(item,t):t('수로 없음');
 }
@@ -146,7 +174,7 @@ function ringOption(item,c,t) {
 
 function extraOption(item,c,t) {
     if (c.skyLink) return t('겹나이테 홈  {name}',{name:t(names[c.skyLink])});
-    if (c.firstPalm) return t('무기 동작 열기');
+    if (c.firstPalm) return t(nativePalm(item)?'무기 전용 효과 교체':'손금 후속 효과 추가');
     if (c.sapHeart) return t('저장과 회귀 연결');
     return palmAction(item)?t('손금 교체'):t('손금 새기기');
 }

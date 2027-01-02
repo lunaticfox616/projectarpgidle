@@ -1,6 +1,6 @@
 import { active, secondary, cue } from './skill-reactions.mjs';
 import { relicTargets } from './incident-after-hit.mjs';
-import { restoreRelicLife } from './incident-guard.mjs';
+import { storyStrike } from './story-mastery.mjs';
 
 const fireSchool={ignite:'fire',poison:'chaos'};
 
@@ -37,7 +37,7 @@ function arc(c,h) {
     if (!active(h.targetEnemy,'shock')) return;
     const [other]=relicTargets(c,h.targetEnemy,1,3,false);
     if (!other) return;
-    secondary(c,other,h.dealtToEnemy*0.25,'light');
+    storyStrike(h,other,h.dealtToEnemy*0.25,'light');
     cue(c,'relay',h.targetEnemy,[other]);
 }
 
@@ -47,22 +47,22 @@ const memories={
         if (flame) flame.time=Math.max(flame.time,flame.duration||0);
     },
     venom(c,h) {
-        if (poisonCount(h.targetEnemy)>=3) secondary(c,h.targetEnemy,h.dealtToEnemy*0.15,'chaos');
+        if (poisonCount(h.targetEnemy)>=3) storyStrike(h,h.targetEnemy,h.dealtToEnemy*0.15,'chaos');
     },
     drain(c,h,b) {
         if (!active(h.targetEnemy,'poison')) return;
         const now=c.deps.getCombatTime();
         if (b.siphonUntil>now) return;
-        restoreRelicLife(c.owner,c.pStats,c.deps,0.015);
+        h.palmLife=0.015;
         b.siphonUntil=now+1500;
     },
     frost(c,h) {
-        if (active(h.targetEnemy,'chill') || active(h.targetEnemy,'freeze')) secondary(c,h.targetEnemy,h.dealtToEnemy*0.12,'cold');
+        if (active(h.targetEnemy,'chill') || active(h.targetEnemy,'freeze')) storyStrike(h,h.targetEnemy,h.dealtToEnemy*0.12,'cold');
     },
     arc,
     cleave(c,h) {
         if (h.targetEnemy.hp>h.targetEnemy.maxHp*0.3) return;
-        for (const other of relicTargets(c,h.targetEnemy,2,2,false)) secondary(c,other,h.dealtToEnemy*0.20,'phys');
+        for (const other of relicTargets(c,h.targetEnemy,2,2,false)) storyStrike(h,other,h.dealtToEnemy*0.20,'phys');
     }
 };
 
@@ -76,7 +76,7 @@ function changedElement(cast,h) {
 
 function weaveHit(c,h,g,cast) {
     const n=g.weave, id=g.pattern, enemy=h.targetEnemy;
-    const add=(pct,ele)=>secondary(c,enemy,h.dealtToEnemy*pct/100,ele);
+    const add=(pct,ele)=>storyStrike(h,enemy,h.dealtToEnemy*pct/100,ele);
     if (id==='storm') {
         if (active(enemy,'freeze')) add(15+5*n,'light');
     } else if (id==='cycle') {

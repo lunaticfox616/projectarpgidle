@@ -37,8 +37,25 @@ function addStorage(g,item,profile,twin) {
     const route=item.sapRoute;
     if(route==='return' && !twin)return;
     const bucket=route==='shield'?'shieldPool':route==='evade'?'evadePool':'store';
-    g[bucket+'Rate']=(g[bucket+'Rate']||0)+profile.store/100;
-    g[bucket+'Limit']=(g[bucket+'Limit']||0)+profile.cap/100;
+    const rate=profile.store/100, limit=profile.cap/100;
+    const current=g[bucket+'Rate']||0;
+    if (current>rate || (current===rate && g[bucket+'Limit']>=limit)) return;
+    g[bucket+'Rate']=rate;
+    g[bucket+'Limit']=limit;
+}
+
+// One recovery window per effect. Keep rate and duration from the same piece.
+function addRefund(g,profile) {
+    const slots=['','fastRefund','refund','slowRefund'];
+    const old=slots.findIndex(slot=>slot && g[slot]>0);
+    const rate=profile.refund/100;
+    if (old>0) {
+        const current=g[slots[old]];
+        if (current>rate || (current===rate && old<=profile.seconds)) return;
+        delete g[slots[old]];
+    }
+    g.hasRefund=true;
+    g[slots[profile.seconds]]=rate;
 }
 
 export function addChannel(g,item) {
@@ -49,9 +66,7 @@ export function addChannel(g,item) {
     branchChannels(g,item);
     addStorage(g,item,profile,twin);
     if (twin || item.sapRoute==='return') {
-        g.hasRefund=true;
-        const slot=['','fastRefund','refund','slowRefund'][profile.seconds];
-        g[slot]=(g[slot]||0)+profile.refund/100;
+        addRefund(g,profile);
     }
     return true;
 }

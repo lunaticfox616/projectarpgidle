@@ -1,3 +1,5 @@
+import { equipmentArt } from '../common/equipment-art.mjs';
+
 function itemVisualAsset(deps, item, kind) {
     return itemVisualPickAsset(deps, item, kind);
 }
@@ -25,9 +27,8 @@ function itemVisualEquipmentAsset(deps, item) {
 function itemVisualPickEquipmentAsset(deps, item) {
     const visuals = deps.ITEM_VISUAL_ASSET_DB;
     if (!item) return visuals.equipment.default;
-    const grid = visuals.equipmentGrid;
-    if ((item.rarity || item.type) === 'unique' && Object.hasOwn(grid.uniqueAssets, item.name)) return grid.uniqueAssets[item.name];
-    const exact = grid.baseAssets[item.baseId];
+    const baseId = item.baseId || (item.slot === '무기' && deps.getWeaponBaseId(item));
+    const exact = equipmentArt(visuals.equipmentGrid,item,baseId);
     if (exact) return exact;
     const slot = String(item.slot || '').replace(/[123]$/, '');
     if (slot === '무기') {

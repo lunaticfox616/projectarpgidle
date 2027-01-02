@@ -154,8 +154,7 @@ export class BattlefieldRenderer {
         const { ctx, now, gridProj, width, height, renderScale, cameraShake } = view;
         this.parts.screen.finish(ctx, scene);
         if (typeof this.deps.stageScene === 'object') this.deps.stageScene.drawMarks(ctx, gridProj);
-        const exclusions = view.box.enemyOverlays.map(rect => ({ ...rect, x: rect.x - cameraShake.x, y: rect.y - cameraShake.y }));
-        this.deps.drawDamage(ctx, now, this.parts.bars.exclusions(exclusions, view.compactDamageLabels), this.compactDamageBounds(view));
+        this.deps.drawDamage(ctx, now, this.compactDamageBounds(view));
         const impact = this.deps.director.finishImpact(ctx);
         // Story bubbles, the narration band and the act card stay at their size: drawn without the camera, anchors through it.
         scene.screen = this.deps.director.screen(target => {
@@ -177,13 +176,9 @@ export class BattlefieldRenderer {
 
     compactDamageBounds(view) {
         if (!view.compactDamageLabels) return null;
-        const player = view.playerPos;
         const { a, d, e, f } = view.ctx.getTransform();
         return { left: -e / a, right: (view.width * view.renderScale - e) / a, top: -f / d,
-            reduced: this.deps.display.reducedEffects(), airWarnings: view.airWarnings, hero: {
-            x: player.x, top: player.y - this.parts.hits.body.heroHeight(player, view.now), bottom: player.y,
-            halfWidth: Math.max(18, Math.min(35, view.gridProj.tileW * 0.32))
-        } };
+            reduced: this.deps.display.reducedEffects() };
     }
 
     monstersLeft() {
