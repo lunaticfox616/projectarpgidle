@@ -1,3 +1,4 @@
+import { fieldAttire, fieldSize } from './field-flourish.mjs';
 import { drawSiphon } from './act-ground.mjs';
 import { shelter } from './crossing-cocoon.mjs';
 import { wearJar } from './courier-jar.mjs';
@@ -521,7 +522,7 @@ class StageRoster {
 
     /** Keep body bounds, health bars and every pose at the same field size. */
     bodyDot(enemy, actor, tile) {
-        const size=isBellVisitor(enemy) ? .8 : enemy?.fieldForm==='brood' ? 1.22 : 1;
+        const size=isBellVisitor(enemy) ? .8 : fieldSize(enemy);
         return this.deps.stageActors.scaleFor(tile) * this.lookScale(actor) * size;
     }
 
@@ -651,6 +652,7 @@ class StageRoster {
         if(enemy.fieldForm==='reflection')this.reflectedPose(ctx,size,clip,{left,top,dot});
         const at = { x: left, y: top, scale: dot };
         this.deps.stageDots.blit(ctx, size.canvas, clip, at, size.fixed);
+        if (!enemy.isBoss) fieldAttire(ctx,enemy,{x:position.x,y:position.y-hop*dot},actor.height*dot,dot);
         if (enemy.isBoss) this.propsInFront(ctx, actor, pose, { dot, position, hop, west, p },
             () => this.deps.stageDots.blit(ctx, size.canvas, clip, at, size.fixed));
         if (acting) this.castAccent(ctx, {acting,actor,enemy,west}, {x:position.x,y:position.y-hop*dot,axis:p.x,dot:effects.dot,projection:p.projection});

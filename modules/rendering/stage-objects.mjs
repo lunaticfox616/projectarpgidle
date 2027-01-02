@@ -7,6 +7,11 @@ import { suppliedStagePropCell } from './stage-prop-materials.mjs';
  */
 const MOBILE_LAYOUT = { cell: 24, feet: [12, 21], scale: 2, mobile: true };
 const SUPPLIED_PROPS = Object.freeze({ ...MOBILE_LAYOUT, cols: 8, file: 'assets/objects/stage/pixellab-breakables-16.png' });
+// In the field kit, one dot is 1/32 of a tile in either art mode.
+const FIELD_PROPS = Object.freeze({ cell: 32, feet: [16, 28], scale: 2, cols: 4, mobile: true,
+    file: 'assets/objects/stage/field-relics.png' });
+const FIELD_CELLS = Object.freeze({ nest: 0, tracks: 1, sealed: 2, bell: 3, mirror: 4, forge: 5,
+    forgeCold: 6, forgeOff: 7, bellSpent: 8, mirrorSpent: 9, embers: 10 });
 const MOBILE_KITS = Array.from({ length: 10 }, (_, index) => {
     const material = index === 0 ? 'root' : `act-${String(index + 1).padStart(2, '0')}`;
     return Object.freeze({ ...MOBILE_LAYOUT, file: `assets/objects/stage/objects-${material}-16.png` });
@@ -26,6 +31,7 @@ class StageObjects {
     }
 
     paintLayout(owner, look) {
+        if (look && Object.hasOwn(FIELD_CELLS,look.name)) return {kit:FIELD_PROPS,index:FIELD_CELLS[look.name]};
         const run = this.deps.actExplorationState.current(owner), map = run ? this.deps.actExplorationMap.forRun(run) : null;
         if (this.deps.mobileArt && look) {
             const index = suppliedStagePropCell(map, run, look);

@@ -12,8 +12,25 @@ function openEnemySource(c, e) {
     if (c.owner.currentZoneId !== c.zone.id || c.owner.playerHp <= 0) return 'stop';
     e.pendingAttack = c.deps.flights.take(c.owner, e.enemy.id, c.deps.getCombatTime());
     if (c.deps.engagement.resolveObserverFatal(c.owner, e.pendingAttack, c.zone, c.pStats)) return 'stop';
-    if (e.enemy.hp <= 0 && !e.pendingAttack) return 'skip';
-    if ((e.enemy.noAttack || c.deps.actExplorationState.inArrivalGrace(c.deps.actExplorationState.current(c.owner), c.deps.getCombatTime())) && !e.pendingAttack) return 'skip';
+    if (!e.pendingAttack && waitingEnemy(c,e.enemy)) return 'skip';
+}
+
+function fleeing(run,enemy) {
+    return enemy.flightMs>0 && enemy.flightMs<=2200 && run?.objects?.entries.some(row=>
+        row.phase==='active' && (row.play==='gold'||row.play==='theft') && enemy.explorationPack===row.id+':1');
+}
+
+function carryingSap(h,enemy) {
+    return h?.pursuit && h.kind==='sap' && !h.unique && h.target===enemy.id && !h.paid;
+}
+
+function waitingEnemy(c,enemy) {
+    if (enemy.hp<=0 || enemy.noAttack) return true;
+    const run=c.deps.actExplorationState.current(c.owner);
+    if (enemy.fieldForm==='runner' && fleeing(run,enemy)) return true;
+    const hunt=run?.storyHunt;
+    if (carryingSap(hunt,enemy)) return true;
+    return c.deps.actExplorationState.inArrivalGrace(run,c.deps.getCombatTime());
 }
 
 function recoverEnemySource(c, e) {

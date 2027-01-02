@@ -1,4 +1,5 @@
-import { fieldProcession, incidentGroups, objectWaveCount } from '../common/field-groups.mjs';
+import { fieldCast, fieldMarker, fieldAnchor, dressFieldGroup, waveInterval } from './field-play.mjs';
+import { fieldProcession, incidentGroups, objectWaveCount, hatchSide, quenchedForge } from '../common/field-groups.mjs';
 import { fieldEnemies, relics } from '../data/field-incidents.mjs';
 import { inheritWave, shieldLeader } from '../common/last-echo.mjs';
 import { encounterRoll, rollEncounterEnemy, rollEncounterGroup } from '../common/encounter-roll.mjs';
@@ -13,7 +14,39 @@ export function objectSpawnCells(env, run,row,count=objectWaveSize(run,row)) {
         const c={gx:room.gx+x,gy:room.gy+y};
         if(env.deps.actExplorationMap.walkable(map,c,true)&&objectDistance(c,env.owner.gridPlayer)>1&&!occupied.has(`${c.gx},${c.gy}`))cells.push(c);
     }
-    return cells.sort((a,b)=>objectDistance(a,row)-objectDistance(b,row)).slice(0,count);
+    return formation(cells,row,env.owner.gridPlayer,count);
+}
+
+// Choose from the same legal cells as the warning pass. A wall can shorten a
+// pincer or displace a reflection, never prevent the wave from entering.
+function formation(cells,row,hero,count) {
+    if (!['ambush','mirror','nest','sealed'].includes(row.kind))
+        return cells.sort((a,b)=>objectDistance(a,row)-objectDistance(b,row)).slice(0,count);
+    const chosen=[];
+    while (cells.length && chosen.length<count) {
+        const at=fieldAnchor(row,hero,chosen.length) || waveAnchor(row,hero,chosen.length);
+        let best=0, cost=Infinity;
+        for (let i=0;i<cells.length;i++) {
+            const d=objectDistance(at,cells[i])*4+objectDistance(cells[i],row);
+            if (d<cost) { best=i; cost=d; }
+        }
+        chosen.push(cells.splice(best,1)[0]);
+    }
+    return chosen;
+}
+
+function waveAnchor(row,hero,i) {
+    const side=i%2 ? 1 : -1;
+    if (row.kind==='ambush') return {gx:hero.gx+2*side,gy:hero.gy+Math.floor(i/2)};
+    if (row.kind==='nest') return {gx:row.gx+hatchSide(row),gy:row.gy};
+    const dx=Math.sign(row.gx-hero.gx),dy=Math.sign(row.gy-hero.gy);
+    if (row.kind==='mirror') {
+        const direction=row.wave%2 ? -2 : 2;
+        return {gx:hero.gx+dx*direction,gy:hero.gy+dy*direction};
+    }
+    // Keep the key guard by the chest, with the escort arrayed to either side.
+    const wing=side*Math.ceil(i/2);
+    return {gx:row.gx-dx+dy*wing,gy:row.gy-dy-dx*wing};
 }
 
 export function objectWaveSize(run,row) {
@@ -57,9 +90,13 @@ export function objectWavePlan(env, run,row,zone) {
     const act=zone.type==='act'?run.act:(run.source?.style==='act'?run.source.act:null);
     if(!Number.isInteger(act)||!Object.hasOwn(env.deps.MONSTER_COMBAT_ROLES.objectEncounters,act))throw Error('탐험 사건의 액트 생태가 잘못되었습니다.');
     const recipe=env.deps.MONSTER_COMBAT_ROLES.objectEncounters[act];
-    const fixed=assignedRoles(recipe,row);
+    const fixed=chooseRoles(recipe,row);
     return {at:Math.abs(env.deps.hashSeed(`${run.objects.seed}:${row.id}:${row.kind==='mirror'?0:row.wave}:${run.zoneId}:object-wave`))%100,
         roster:fixed || waveRoster(recipe,row),fixed:!!fixed};
+}
+
+function chooseRoles(recipe,row) {
+    return (row.play && fieldCast(row,recipe)) || assignedRoles(recipe,row);
 }
 
 function objectWaveMarker(row,index,plan) {
@@ -69,7 +106,7 @@ function objectWaveMarker(row,index,plan) {
         if(plan.fixed)marker.fieldVisualId=id;
         else marker.packVisualId=id;
     }
-    return marker;
+    return fieldMarker(row,marker,index);
 }
 
 export function objectCreateMember(env,zone,row,index,plan) {
@@ -82,9 +119,10 @@ export function objectCreateWave(env, run,row,zone,plan) {
         env.deps.createEnemy(zone,objectWaveMarker(row,index,plan),index));
     const roll=encounterRoll(row);
     rollEncounterGroup(group,roll);
-    if(row.kind==='nest' && group.length===1 && row.wave>0)group[0].fieldForm='brood';
+    if(!row.play && row.kind==='nest' && group.length===1 && row.wave>0)group[0].fieldForm='brood';
     if(relics[row.kind] || row.kind==='nest' && row.wave>1)group.forEach(enemy=>shapeRelicWave(enemy,row));
     if(fieldProcession(row)) dressProcession(group,row,roll);
+    if(row.play) dressFieldGroup(row,group);
     return group;
 }
 
@@ -105,7 +143,7 @@ function dressProcession(group,row,roll) {
     if(row.wave>0 && (base==='treasure' || row.kind==='ambush'))
         group.forEach(e=>{e.attackTimer=Math.max(e.attackTimer,.8);});
     lead.encounterSparks=roll.base.color;
-    if(row.wave>0)inheritWave(lead,row.lastEcho);
+    if(!row.play && row.wave>0 && !quenchedForge(row))inheritWave(lead,row.lastEcho);
 }
 
 function shapeRelicWave(enemy,row) {
@@ -119,13 +157,16 @@ function shapeRelicWave(enemy,row) {
         enemy.attackTimer=row.wave===4?1:.2*row.wave;
         enemy.encounterSparks='#d8abff';
     }
-    if(last && (row.kind==='forge'||enemy.fieldForm==='brood')) {
-        enemy.maxHp*=2;
-        enemy.hp=enemy.maxHp;
-        enemy.damageMul*=1.2;
-        enemy.encounterSparks='#ffc960';
-        if(row.kind==='forge')enemy.encounterOutline='#ff862c';
-    }
+    if(last && (row.kind==='forge'||enemy.fieldForm==='brood')) shapeGuardian(enemy,row);
+}
+
+function shapeGuardian(enemy,row) {
+    enemy.maxHp*=2;
+    enemy.hp=enemy.maxHp;
+    const cold=quenchedForge(row);
+    if (!cold && !row.play) enemy.damageMul*=1.2;
+    enemy.encounterSparks=cold?'#92e3fc':'#ffc960';
+    if(row.kind==='forge')enemy.encounterOutline=cold?'#92e3fc':'#ff862c';
 }
 
 export function* objectSpawn(env, run,row) {
@@ -138,6 +179,7 @@ export function* objectSpawn(env, run,row) {
         {explorationPack:key,gridMoveTimer:0,regenBank:0,spawnStamp:env.deps.getBattleSpawnStamp()}));
     if(plan)env.deps.explorationPackFormation.placeRanks(enemies,{front:env.owner.gridPlayer});
     run.packs.push({key,roomId:row.roomId,stage:null,waiting:[],aliveIds:enemies.map(e=>e.id),eliteIds:[],objectId:row.id,objectWave:row.wave+1});
-    env.owner.enemies.push(...enemies);row.wave++;row.phase='active';row.remainingMs=0;
+    env.owner.enemies.push(...enemies);row.wave++;row.phase='active';row.remainingMs=waveInterval(row);
+    if (row.play==='hosts' && row.wave>1) row.husks?.shift();
     (yield {kind:'dispatchRuntimeEvent',args:['exploration-object',{kind:'spawn',objectKind:row.kind,encounterRoll:row.encounterRoll,wave:row.wave,name:env.deps.state.name(row)}]});
 }

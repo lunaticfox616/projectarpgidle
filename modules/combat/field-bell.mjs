@@ -1,3 +1,4 @@
+import { shieldLeader } from '../common/last-echo.mjs';
 import { encounterRoll, rollEncounterGroup } from '../common/encounter-roll.mjs';
 import { bellBossPending } from '../common/field-groups.mjs';
 import { objectDistance } from './exploration-object-rules.mjs';
@@ -16,7 +17,10 @@ function available(pack,roomId) {
 function bellSources(run,row,map) {
     const rooms=new Map(map.rooms.map(room=>[room.id,room]));
     const distance=p=>objectDistance(rooms.get(p.roomId),row);
-    const sorted=run.packs.filter(p=>available(p,row.roomId)).sort((a,b)=>distance(a)-distance(b));
+    // Don't pull a recording or hunt group away from its shrine and stack the bell's affixes.
+    const hunt=run.storyHunt;
+    const sorted=run.packs.filter(p=>p.key!==hunt?.pack && p.key!==hunt?.record && available(p,row.roomId))
+        .sort((a,b)=>distance(a)-distance(b));
     const chosen=[];
     let count=0;
     for (const pack of sorted) {
@@ -53,7 +57,8 @@ export function ringFieldBell(env,run,row) {
 function arrivalCells(env,run,row,visitor) {
     const map=env.deps.actExplorationMap.forRun(run),room=map.rooms.find(r=>r.id===row.roomId);
     const doors=map.doors.filter(d=>d.room===room.index);
-    const gate=doors[row.chime.entered%doors.length]?.landings[0] || room;
+    const index=row.play==='peal' ? Number(!!row.chime.answer) : row.chime.entered;
+    const gate=doors[index%doors.length]?.landings[0] || room;
     const blocked=env.deps.getGridBlockedCells(),spots=[];
     const size=env.deps.getGridUnitFootprint(visitor),terrain=env.deps.getGridPlacementTerrain();
     for (let y=-room.radiusY;y<=room.radiusY-size.rows+1;y++) {
@@ -105,7 +110,10 @@ function sendVisitors(env,run,row,pack,roomLeft) {
     const spots=arrivalCells(env,run,row,pack.waiting[0]);
     if (!spots.length) return null;
     const group=pack.stage===0 ? bellVisitor(env,run,row,pack) : pack.waiting.splice(0,Math.min(spots.length,4,roomLeft));
-    if (pack.stage===null) rollEncounterGroup(group,encounterRoll(row));
+    if (pack.stage===null) {
+        rollEncounterGroup(group,encounterRoll(row));
+        if (row.play==='vigil') vigilGuard(group);
+    }
     group.forEach((enemy,i)=>Object.assign(enemy,spots[i],{
         spawnStamp:env.deps.getBattleSpawnStamp(),gridMoveTimer:0,attackTimer:Math.max(.55,enemy.attackTimer)
     }));
@@ -153,6 +161,24 @@ export function* advanceFieldBell(env,run,row) {
     const message=sendVisitors(env,run,row,pack,roomLeft);
     if (!message && pack.stage===0 && !env.owner.enemies.length) return yield* leaveBossBehind(env,run,row,pack);
     if (!message) return;
-    row.remainingMs=env.deps.state.warningMs.bell;
+    row.remainingMs=bellInterval(row,env.deps.state.warningMs.bell);
     yield {kind:'dispatchRuntimeEvent',args:['exploration-object',message]};
+}
+
+function bellInterval(row,normal) {
+    if (bellBossPending(row)) return normal;
+    if (row.play==='toll') return Math.max(300,normal-25*row.chime.entered);
+    if (row.play==='peal') {
+        row.chime.answer=!row.chime.answer;
+        return row.chime.answer ? 260 : 860;
+    }
+    return normal;
+}
+
+function vigilGuard(group) {
+    group[0].encounterOutline='#d8abff';
+    for (const enemy of group.slice(1)) {
+        shieldLeader(enemy,.22);
+        enemy.bellGuard=group[0].id;
+    }
 }

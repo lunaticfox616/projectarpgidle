@@ -1,3 +1,4 @@
+import { chooseFieldPlay } from '../common/field-groups.mjs';
 import { encounterSeed } from '../common/encounter-roll.mjs';
 import { incidentPrizes } from '../data/incident-prizes.mjs';
 import { propCellKey, propNear, propSolid, propExtraChests, propChestGrade, propRandom, propEventKind } from './exploration-prop-rules.mjs';
@@ -126,6 +127,7 @@ export function propCreate(env, run,config) {
     if (site) {
         site.encounterRoll = encounterSeed(config.seed, site.kind + '/' + site.id);
         site.procession = 1;
+        if (map.stage) site.play=chooseFieldPlay(config.seed,site);
     }
     return {version:1,seed:config.seed,rotation:map.rotation,quantity:config.quantity,rarity:config.rarity,pendingId:null,entries};
 }

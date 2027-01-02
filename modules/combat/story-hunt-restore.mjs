@@ -1,3 +1,5 @@
+import { storyRoll } from '../common/encounter-roll.mjs';
+
 // A damaged optional encounter is disposable. The map, equipment and banked rewards are not.
 const colors = ['physical','lightning','fire','cold','chaos'];
 const elements = ['phys','fire','cold','light','chaos'];
@@ -8,7 +10,14 @@ function boardValid(h) {
     const b=h.board;
     if (!b || !list(b.cells,[...colors,null],9) || !b.cells.some(Boolean)) return false;
     if (!list(b.links,['resonance','feed','discipline'],3)) return false;
-    return !h.active || list(h.colors,colors,3) && h.colors.length===h.saved;
+    return knotsValid(h);
+}
+
+function knotsValid(h) {
+    if (new Set(h.marks).size!==3 || h.saved+h.lost!==h.step) return false;
+    if (!h.active) return !h.step;
+    if (!list(h.spent,h.marks,h.step) || new Set(h.spent).size!==h.spent.length) return false;
+    return list(h.colors,colors,3) && h.colors.length===h.saved;
 }
 
 function shapesValid(h) {
@@ -39,9 +48,17 @@ function timingValid(h) {
 
 function pendingRemnant(h) { return h.paid===true && h.kind==='sky' && colors.includes(h.remnant) && Number.isFinite(h.finish); }
 
+function restoreHuntMode(h) {
+    if (!storyRoll(h)) delete h.encounterRoll;
+    if (typeof h.pursuit!=='boolean') delete h.pursuit;
+    if (h.pursuit && h.kind!=='birth' && ![0,1,2].includes(h.variant)) h.variant=0;
+    if (!Number.isFinite(h.severed?.at)) delete h.severed;
+}
+
 export function resumeStoryHunt(env,run) {
     const h=run.storyHunt;
     if (h==null) return;
+    restoreHuntMode(h);
     const pack=run.packs.find(p=>p.key===h.pack && p.stage===null);
     if (h.paid===true && !h.remnant) { delete run.storyHunt; return; }
     if (pendingRemnant(h)) return;

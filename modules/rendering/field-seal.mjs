@@ -4,6 +4,8 @@ import { paintGlow } from './fx-particles.mjs';
 // One cut per prefix (left) and reward (right). These are the actual effect
 // and reward ids, never localized names or re-decoded save numbers.
 const cuts = {
+    regrowth:['..#..','..#..','....#','##.##','..##.','..#..','..#..'],
+    bait:  ['#...#','.#.##','..##.','#.#..','.#.#.','..#..','..#..'],
     ward:  ['..#..','.###.','##.##','#...#','#.#.#','.#.#.','..#..'],
     hoard: ['.###.','#...#','#...#','.###.','..#..','..##.','..#..'],
     brood: ['..#..','.###.','.#.#.','#...#','#.#.#','#...#','.###.'],
@@ -93,8 +95,8 @@ export function drawFieldSeal(ctx,at,r,roll,time) {
     } else {
         const left=Object.hasOwn(cuts,roll.effects[0])?roll.effects[0]:'knot';
         const right=rewardCuts.get(roll.suffix) ?? 'knot';
-        ctx.drawImage(stamp(ctx,id,left,colour),-dx-6,-14);
-        ctx.drawImage(stamp(ctx,id,right,colour),dx-6,-14);
+        if (roll.effects.length) ctx.drawImage(stamp(ctx,id,left,colour),-dx-6,-14);
+        if (roll.suffix) ctx.drawImage(stamp(ctx,id,right,colour),dx-6,-14);
     }
     ctx.restore();
 }

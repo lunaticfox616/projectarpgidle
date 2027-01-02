@@ -81,7 +81,7 @@ function harvestStock(ctx,picked) {
 function huntFocusNote(ctx,focus) {
     const { game, _t, ORB_DB } = ctx.deps;
     if (!focus) return _t('다음 탐험부터 우선 등장 / 전용 최상위 재화 확률 2배');
-    if (focus==='birth' && !game.journalEntries.includes('rival_masterwork')) return _t('탄생 우선 / 완성작 처치 후 빈손 등장');
+    if (focus==='birth' && !game.journalEntries.includes('rival_masterwork')) return _t('고치 우선 / 완성작 처치 후 빈손 등장');
     return _t('{name} 성공 시 {prize} {chance}%', {
         name:_t(storyHuntNames[focus][1]), prize:_t(ORB_DB[storyPrizes[focus]].name), chance:100*storyPrizeChance.focused
     });
@@ -92,11 +92,10 @@ function huntFocusHtml(ctx) {
     const kinds = unlockedStoryHunts(game);
     if (!kinds.length) return '';
     const focus = kinds.includes(game.craftingWorkspace.huntFocus) ? game.craftingWorkspace.huntFocus : '';
-    const short = { sap:_t('황금 길'), birth:_t('탄생'), sky:_t('하늘') };
     const buttons = kinds.map(kind => {
         const prize = ORB_DB[storyPrizes[kind]];
         const label = esc(ctx, _t(storyHuntNames[kind][0]));
-        return `<button type="button" class="psd-btn" data-hunt-focus="${kind}" aria-pressed="${focus === kind}" aria-label="${label} / ${esc(ctx, _t(prize.name))}"><img alt="" src="${esc(ctx, prize.icon)}">${esc(ctx,short[kind])}</button>`;
+        return `<button type="button" class="psd-btn" data-hunt-focus="${kind}" aria-pressed="${focus === kind}" aria-label="${label} / ${esc(ctx, _t(prize.name))}"><img alt="" src="${esc(ctx, prize.icon)}">${label}</button>`;
     });
     const note = huntFocusNote(ctx, focus);
     return `<div class="cl-hunt-focus"><strong>${_t('집중 사냥')}</strong>${buttons.join('')}<small aria-live="polite">${esc(ctx,note)}</small></div>`;

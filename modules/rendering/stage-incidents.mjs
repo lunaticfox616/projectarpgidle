@@ -1,4 +1,4 @@
-import { drawStoryHunt } from './story-hunt-scene.mjs';
+import { drawStoryHunt, drawStoryMark } from './story-hunt-scene.mjs';
 /**
  * 잔잔한 사건의 그림(js/combat-incidents.js): 별똥별. 처음 들어선 방의 빈 칸에 별 하나가 오른쪽 위에서 비스듬히 떨어지고(fallMs), 닿은
  * 자리에서 네 갈래 빛이 퍼졌다가 사라진다(burstMs, 둘 다 data/act-exploration-maps.js ACT_EXPLORATION_INCIDENTS.star). 바닥 효과 층에서
@@ -67,7 +67,7 @@ class StageIncidents {
 
     /** 바닥 효과 층: battleFx의 'fallingStar'(js/combat-incidents.js dropStar)마다. view: { now, gridProj } */
     ground(ctx, view) {
-        drawStoryHunt(ctx,view,this.deps);
+        view.storyMark=drawStoryHunt(ctx,view,this.deps);
         const { fallMs, burstMs } = this.deps.ACT_EXPLORATION_INCIDENTS.star, k = Math.min(1.6, Math.max(1, (Number(view.gridProj.tileW) || 40) / 40));
         for (const fx of this.deps.battleFx) {
             if (fx.type !== 'fallingStar' || !fx.cell || view.now < fx.start || view.now - fx.start >= fallMs + burstMs) continue;
@@ -84,5 +84,5 @@ class StageIncidents {
 
 export function createStageIncidents(deps) {
     const instance = new StageIncidents(deps);
-    return Object.freeze({ ground: instance.ground.bind(instance) });
+    return Object.freeze({ ground: instance.ground.bind(instance), mark: drawStoryMark });
 }

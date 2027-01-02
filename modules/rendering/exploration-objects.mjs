@@ -1,14 +1,22 @@
+import { fieldDetail } from './field-flourish.mjs';
 import { drawRelic } from './field-relics.mjs';
 import { relics } from '../data/field-incidents.mjs';
 import { drawEncounterSeal } from './encounter-sigil.mjs';
 import { drawFieldSeal } from './field-seal.mjs';
 import { encounterRoll, encounterTitle } from '../common/encounter-roll.mjs';
-import { bellBossPending, incidentGroups, objectWaveCount } from '../common/field-groups.mjs';
+import { bellBossPending, incidentGroups, objectWaveCount, hatchSide, quenchedForge } from '../common/field-groups.mjs';
 import { drawHatching, drawLock, drawAmbushDust } from './field-warning.mjs';
 // Exploration objects on the stage (js/canvas-stage-objects.js draws the sheet). Standing objects are actors sorted with the hero; broken
 // pots and crates, a spent nest and ambush tracks are ground decals drawn on the terrain, under the fog, the loot and every actor.
 // Until the sheet has arrived (it is fetched again after a failure, js/stage-asset-retry.js) nothing is drawn: the top-down field's
 // 16-dot sprites that stood in were removed on 2026-11-11 (사용자: 구버전 맵 방식은 쓰지 않는다). DOM buttons provide touch/keyboard hit areas only.
+const spentLooks={pot:'potBroken',crate:'crateBroken',bell:'bellSpent',mirror:'mirrorSpent',nest:'nestSpent'};
+function forgeLook(row) {
+    if(row.phase==='ready')return 'embers';
+    if(row.phase==='spent')return 'forgeOff';
+    return quenchedForge(row)?'forgeCold':'forge';
+}
+
 class ExplorationObjectView {
     constructor(deps, interaction) {
         this.bellMeters = new WeakMap();
@@ -30,10 +38,10 @@ class ExplorationObjectView {
     look(row) {
         const spent=row.phase==='spent';
         if(row.kind==='chest')return {name:spent?'chestOpen':'chest',standing:true,tint:row.grade};
-        if(row.kind==='sealed')return {name:spent?'sealedOpen':'sealed',standing:true};
-        if(row.kind==='nest')return {name:spent?'nestSpent':'nest',standing:!spent};
+        if(row.kind==='sealed')return {name:spent || (row.play && row.phase!=='ready')?'sealedOpen':'sealed',standing:true};
         if(row.kind==='ambush')return {name:'tracks',standing:false};
-        return {name:spent?(row.kind==='pot'?'potBroken':'crateBroken'):row.kind,standing:!spent};
+        if(row.kind==='forge')return {name:forgeLook(row),standing:!spent};
+        return {name:spent?spentLooks[row.kind]:row.kind,standing:!spent};
     }
 
     /** Actor pass: standing objects join the sort, and the clickable ones are noted for flushButtons. */
@@ -96,15 +104,31 @@ class ExplorationObjectView {
         if(row.phase==='spent')return 1;
         const total=objectWaveCount(row);
         if(row.phase==='warning') {
-            const duration=this.deps.actExplorationState.objects.warningMs[row.kind];
-            const charge=1-row.remainingMs/duration;
+            const duration=row.play && row.wave ? 280 : this.deps.actExplorationState.objects.warningMs[row.kind];
+            const charge=Math.max(0,1-row.remainingMs/duration);
             return (row.wave+.5*charge)/total;
         }
+        if (row.play) return this.activeProgress(run,row,meter,total);
+        return this.legacyProgress(run,row,meter,total);
+    }
+
+    legacyProgress(run,row,meter,total) {
         if(meter.pack?.objectWave!==row.wave)
             meter.pack=run.packs.find(p=>p.objectId===row.id && p.objectWave===row.wave);
         const count=incidentGroups(row)?.[row.wave-1];
         const alive=count && meter.pack ? meter.pack.aliveIds.length/count : 1;
         return (row.wave-.5*alive)/total;
+    }
+
+    activeProgress(run,row,meter,total) {
+        if (meter.waveNumber!==row.wave) {
+            meter.waveNumber=row.wave;
+            meter.groups=run.packs.filter(p=>p.objectId===row.id);
+        }
+        const sizes=incidentGroups(row);
+        let deficit=0;
+        for (const p of meter.groups) deficit+=p.aliveIds.length/sizes[p.objectWave-1];
+        return (row.wave-.5*deficit)/total;
     }
 
     canClick(run,row) {return row.phase==='ready'&&row.kind!=='ambush'&&!run.arrival&&!run.completionApplied&&run.status==='active';}
@@ -179,7 +203,7 @@ class ExplorationObjectView {
         this.objectShadow(ctx,at,tile,mobile);
         ctx.fill();
         if(actor.ready && this.RIM[row.kind])this.drawStagedRim(owner,ctx,row,at);
-        this.drawObject(owner,ctx,row,at,{tile,now,mobile,fill:actor.meter?.fill});
+        this.drawObject(owner,ctx,row,at,{tile,now,fill:actor.meter?.fill});
         if(row.phase==="warning" && this.countTotal(row)===1) {
             const width = tile * (mobile ? 0.54 : 0.7), left = at.x - width / 2, top = at.y - tile * (mobile ? 0.62 : 0.78);
             ctx.fillStyle = "#1a120d", ctx.fillRect(left - dot, top - dot, width + dot * 2, dot * 4), ctx.fillStyle = row.kind === "sealed" ? "#b47ae0" : "#dfae75", ctx.fillRect(left, top, width * (1 - row.remainingMs / this.deps.actExplorationState.objects.warningMs[row.kind]), dot * 2);
@@ -221,13 +245,19 @@ class ExplorationObjectView {
         return Math.max(36,actor.y-tile*meter.lift);
     }
 
-    drawObject(owner,ctx,row,at,{tile,now,mobile,fill=0}) {
-        if(relics[row.kind])return drawRelic(ctx,row,at,tile*(mobile ? .78 : .95),{now:this.reduced()?0:now,fill});
-        this.deps.stageObjects.draw(owner,ctx,this.look(row),at);
-        if(!fill || row.phase==='spent')return;
-        const size=tile*(mobile?.56:.72);
-        if(row.kind==='nest')drawHatching(ctx,at,size,fill);
-        if(row.kind==='sealed')drawLock(ctx,at,size,fill);
+    drawObject(owner,ctx,row,at,view) {
+        const {tile,fill=0}=view;
+        if(!this.deps.stageObjects.draw(owner,ctx,this.look(row),at) || row.phase==='spent')return;
+        const now=this.reduced()?0:view.now;
+        if(relics[row.kind])drawRelic(ctx,row,at,tile/32,{now,fill});
+        if(row.play)fieldDetail(ctx,row,at,tile/32,now);
+        if(fill)this.drawOpening(ctx,row,at,tile,fill);
+    }
+
+    drawOpening(ctx,row,at,tile,fill) {
+        const size=tile*.65;
+        if(row.kind==='nest')drawHatching(ctx,{x:at.x+hatchSide(row)*size*.19,y:at.y},size,fill);
+        if(row.kind==='sealed' && !row.play)drawLock(ctx,at,size,fill);
     }
 
     objectShadow(ctx, at, tile, mobile) {
@@ -338,7 +368,7 @@ class ExplorationObjectView {
             ctx.globalAlpha=row.kind==='ambush'&&row.phase==='ready'?.75:1;
             if (row.phase!=='spent') this.seal(ctx,row,point,p.tileW*.66,run.motionTimeMs);
             const at={x:point.x,y:point.y+p.actorGroundOffsetY,dot:this.deps.stageActors.scaleFor(p.tileW)};
-            this.drawObject(owner,ctx,row,at,{tile:p.tileW,now:run.motionTimeMs,mobile:this.deps.stageActors.mobileArt});
+            this.drawObject(owner,ctx,row,at,{tile:p.tileW,now:run.motionTimeMs});
             if(row.kind==='ambush')this.ambushWarning(ctx,run,row,p);
         }
         ctx.globalAlpha=1;

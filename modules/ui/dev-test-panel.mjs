@@ -1,4 +1,6 @@
-import { storyMaterials } from '../data/story-materials.mjs';
+import { encounterRoll, encounterSeed } from '../common/encounter-roll.mjs';
+import { fieldPlays } from '../data/field-plays.mjs';
+import { storyHuntNames, storyMaterials } from '../data/story-materials.mjs';
 import { placeStoryEncounter } from '../domain/story-hunt-plan.mjs';
 // Local-only test controls. This module is excluded from release bundles.
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
@@ -404,9 +406,58 @@ export class DevTestPanel {
         this.note(hunt.record?'앞 방에서 시전을 기록한 뒤 다음 방에 고치가 열립니다.':'다음 일반 무리에 사건을 배치했습니다.');
     }
 
+    fieldTestRow() {
+        const options=[];
+        for (const [kind,plays] of Object.entries(fieldPlays)) {
+            for (const [play,info] of Object.entries(plays)) {
+                const label=info.name || '고유 알집';
+                const textContent=kind==='ambush' ? label+' / '+info.hint.split(' ')[0] : label;
+                options.push(this.el('option',{value:kind+'/'+play,textContent}));
+            }
+        }
+        const select=this.el('select',{id:'dtp-field-play'},options);
+        return this.row([select,this.button('필드에 배치',()=>this.prepareField(select.value))]);
+    }
+
+    prepareField(value) {
+        const owner=this.deps.game,run=owner.actExploration;
+        if (!run?.rooms || run.source || run.status!=='active' || !run.objects)
+            return this.note('일반 액트 지도에 입장하세요.');
+        const rows=run.objects.entries;
+        const existing=rows.find(e=>Object.hasOwn(fieldPlays,e.kind));
+        if (existing && existing.phase!=='ready') return this.note('이미 시작한 사건이 있어요. 새 지도에서 시도하세요.');
+        const [kind,play]=value.split('/');
+        const spot=this.testFieldSpot(owner,existing,kind);
+        if (!spot) return this.note('배치할 자리가 없어요. 새 지도에서 시도하세요.');
+        const roll=this.testFieldSeed(run.objects.seed,spot.id,kind,play);
+        if (roll===undefined) return this.note('사건 등급을 뽑지 못했어요.');
+        const {id,gx,gy,roomId}=spot;
+        rows[rows.indexOf(spot)]={id,gx,gy,roomId,kind,play,procession:1,encounterRoll:roll,phase:'ready',wave:0,remainingMs:0};
+        this.note('사건 배치 완료. 전체 탐색으로 진행하거나 현장에서 시작하세요.');
+    }
+
+    testFieldSpot(owner,existing,kind) {
+        const {entries,pendingId}=owner.actExploration.objects;
+        if (existing) {
+            if (existing.id===pendingId || (existing.kind==='ambush' && kind!=='ambush')) return;
+            return existing;
+        }
+        const distance=r=>Math.abs(r.gx-owner.gridPlayer.gx)+Math.abs(r.gy-owner.gridPlayer.gy);
+        const spots=entries.filter(r=>r.phase==='ready' && r.id!==pendingId);
+        return spots.sort((a,b)=>distance(a)-distance(b))[0];
+    }
+
+    testFieldSeed(seed,id,kind,play) {
+        for(let i=0;i<1000;i++) {
+            const roll=encounterSeed(seed+i,kind+'/'+id);
+            const result=encounterRoll({kind,encounterRoll:roll});
+            if(result && !!result.unique===(play==='devour'))return roll;
+        }
+    }
+
     storyEncounterRow(unique) {
-        const names=unique ? ['마지막 공납','빈손','누가 뚜껑을 닫는가'] : ['황금 길의 끝','여섯 번의 탄생','함 안의 하늘'];
-        const buttons=['sap','birth','sky'].map((key,i)=>this.button(names[i],()=>this.prepareStoryEncounter(key,unique)));
+        const buttons=['sap','birth','sky'].map(key=>
+            this.button(storyHuntNames[key][unique ? 1 : 0],()=>this.prepareStoryEncounter(key,unique)));
         return this.row([this.el('label',{textContent:unique?'고유 사건':'시즌 사건'}),...buttons]);
     }
 
@@ -424,10 +475,10 @@ export class DevTestPanel {
             this.row([this.el('label', { htmlFor: 'dtp-cinema' }, [cinema, ' 연출 보강']),
                 this.el('label', { htmlFor: 'dtp-cinema-full' }, [fullShots, ' 컷씬 전체판 고정'])]),
             this.row(SPEEDS.map(value => this.button(`×${value}`, () => this.setSpeed(value), { dataset: { speed: String(value) } }))),
-            this.storyEncounterRow(false), this.storyEncounterRow(true),
+            this.fieldTestRow(), this.storyEncounterRow(false), this.storyEncounterRow(true),
             this.row([this.button('시즌 제작 재료 10개씩',()=>{
                 for (const key of storyMaterials) this.deps.awardCurrency(key,10);
-                this.note('제작실 재화 보관함에서 시즌을 열어 보세요.');
+                this.note('제작실 재화 보관함에 재료를 넣었어요.');
             })]),
             // 잔잔한 사건(js/combat-incidents.js): 지금 싸우는 무리 곁에 슬라임을 바로 세운다
             this.row([this.el('label', { textContent: '사건' }), this.button('금빛 슬라임', () => this.spawnCritter(false)), this.button('무지갯빛 슬라임', () => this.spawnCritter(true)),

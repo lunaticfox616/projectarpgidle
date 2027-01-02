@@ -1,5 +1,7 @@
 import { storyFocusChance } from '../data/story-materials.mjs';
+import { encounterSeed } from '../common/encounter-roll.mjs';
 const types = ['sap','birth','sky'];
+const storyProfiles={sap:'storySap',birth:'storyBirth',sky:'storySky'};
 const secondBirths = ['overheat','dull','glutton','afterimage','backedge'];
 const relationNames = ['feed','resonance','discipline'];
 
@@ -78,7 +80,7 @@ export function rescueKinds(hunt) {
 
 const occupied=['objectId','ambush','encounter','anchor','alert','rescue','sleep','invader','treasure','wave'];
 function storyPack(pack) {
-    return pack.stage === null && !occupied.some(key=>pack[key]) &&
+    return pack.stage === null && pack.encounterRoll===undefined && !occupied.some(key=>pack[key]) &&
         pack.waiting.length >= 3 && !pack.waiting.some(enemy => enemy.isBoss || enemy.incident);
 }
 
@@ -125,6 +127,11 @@ export function planStoryHunt(c,run,zone) {
     placeStoryEncounter(c,run,unlocked);
 }
 
+function planAffixes(run,hunt) {
+    if (hunt.unique) return;
+    hunt.encounterRoll=encounterSeed(run.objects?.seed ?? hunt.lead,storyProfiles[hunt.kind]+'/'+hunt.pack);
+}
+
 export function placeStoryEncounter(c,run,unlocked) {
     const eligible=unlocked.eligible || [unlocked.kind];
     const selected=choosePacks(c,run.packs.filter(storyPack),eligible,!!unlocked.kind,unlocked.focus);
@@ -135,12 +142,13 @@ export function placeStoryEncounter(c,run,unlocked) {
     const others = [2,3,4,5,6].filter(n => n!==variant);
     const ids = pack.waiting.map(e => e.id);
     run.storyHunt = {
-        kind, variant, unique, focused:kind===unlocked.focus, pack:pack.key, room:pack.roomId, record:recordKey(record), casts:[],
+        kind, variant, unique, pursuit:!!run.rooms, focused:kind===unlocked.focus, pack:pack.key, room:pack.roomId, record:recordKey(record), casts:[],
         variants:unique && record ? [variant,pick(others)] : [variant],
         known:secondBirths.map(key => journal.includes('rival_'+key)),
         board:kind==='sky' ? skyImprint(c.owner,c.deps.stumpBox) : null,
         left:ids, lead:ids[0], marks:kind==='sap' ? ids.slice(1,4) : ids.slice(0,3),
         step:0, saved:0, lost:0, paid:false, active:false
     };
+    planAffixes(run,run.storyHunt);
     return run.storyHunt;
 }

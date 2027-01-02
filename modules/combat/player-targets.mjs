@@ -13,7 +13,7 @@ export function buildGetSkillTargetPreference(env, tactics, now) {
     const locked = env.deps.actExplorationState.lockedEnemy(env.deps.actExplorationState.current(env.owner));
     if (!tactics && !locked) return null;
     const held = tactics && now < env.runtime.combatTacticsRuntime.targetLockedUntil ? env.runtime.combatTacticsRuntime.targetId : null;
-    return { targetPriority: tactics ? tactics.targetPriority : undefined, preferredEnemyId: locked ? locked.id : held };
+    return { targetPriority: tactics ? tactics.targetPriority : undefined, preferredEnemyId: locked ? locked.id : held, manualLock: !!locked };
 }
 
 /** options.dormant: monsters that have not noticed the hero, which the area may catch but the gem never aims at. */

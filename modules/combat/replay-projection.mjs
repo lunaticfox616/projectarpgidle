@@ -46,9 +46,13 @@ export class ReplayProjection {
         return !!(state.inTicketBossFight || state.woodsmanBuildLock || rift || state.settings.mapCompleteAction === 'stop');
     }
 
-    needsBellCombat(run,full) {
-        return !!run.rooms && !run.source && !!run.objects?.entries.some(row =>
-            row.kind === 'bell' && (row.chime || (row.phase === 'ready' && full)));
+    needsFieldCombat(run,full) {
+        if (!run.rooms) return false;
+        return !!run.objects?.entries.some(row => {
+            if (!run.source && row.kind==='bell') return row.chime || (row.phase==='ready' && full);
+            // Broods stop at the queen's death. The killing element chooses a forge drop.
+            return full && (row.play==='brood' || (row.play && row.kind==='forge')) && row.phase!=='spent';
+        });
     }
 
     // Hand a newly discovered entrance back to movement, keeping already resolved kills.
@@ -56,7 +60,7 @@ export class ReplayProjection {
         const run = state.actExploration;
         if (!run) return false;
         const full = run.mode === 'full' || (run.mode === 'manual' && state.settings.actExplorationMode === 'full');
-        if (run.zoneId !== 'atlas_map') return this.needsBellCombat(run,full);
+        if (run.zoneId !== 'atlas_map') return this.needsFieldCombat(run,full);
         if (run.source.pocket) return true;
         return full && state.atlas.run?.passages?.sites.some(site => !site.used);
     }

@@ -15,7 +15,8 @@ export function gemStart(env, state,input) {
     if(env.registry.SINGLE_CAST.has(id) && state.casts.some(c=>c.id===id))return false;
     // 잠근 몬스터(js/act-exploration-state.js lockOn)가 닿으면 그 몬스터를, 아니면 가장 가까운 몬스터를 노린다(다른 룬과 같다).
     const locked=env.deps.actExplorationState.lockedEnemy(env.deps.actExplorationState.current(env.owner));
-    const target=(locked && options.find(enemy=>enemy.id===locked.id)) || env.deps.findNearestGridEnemy(source,options);
+    const target=(locked && options.find(enemy=>enemy.id===locked.id)) ||
+        options.find(enemy=>enemy.storyPriority) || env.deps.findNearestGridEnemy(source,options);
     const cast={id,name,stats,attackOptions:input.attackOptions,source:gemCell(source),aim:env.deps.getGridUnitCenter(target),targetId:target.id,
         speed:Math.max(.5,Math.min(2.5,stats.aspd)),key:'gem-'+(++state.sequence),at:now,index:0,nextAt:now};
     state.lastSkill=name;

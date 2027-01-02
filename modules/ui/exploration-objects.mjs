@@ -1,6 +1,6 @@
 import { prizeHint } from '../common/incident-prize.mjs';
 import { relics } from '../data/field-incidents.mjs';
-import { fieldProcession, incidentGroups } from '../common/field-groups.mjs';
+import { fieldPlay, fieldProcession, incidentGroups } from '../common/field-groups.mjs';
 import { encounterRoll, encounterTitle, encounterTip, uniqueSpoilText } from '../common/encounter-roll.mjs';
 import { createExplorationObjectView } from '../rendering/exploration-objects.mjs';
 
@@ -84,23 +84,33 @@ class ExplorationObjectActions {
     }
 
     eventTip(row,owner) {
+        if (!this.deps.actExplorationState.objects.isEvent(row)) return '';
         const run=owner.actExploration;
-        if (row.kind==='bell' && run?.rooms && !run.source && !encounterRoll(row)?.unique)
-            return this.bellTip(row,owner);
-        return this.incidentTip(row,owner);
+        const bell=row.kind==='bell' && run?.rooms && !run.source && !encounterRoll(row)?.unique;
+        const detail=bell ? this.bellTip(row,owner) : this.incidentTip(row,owner);
+        if (row.kind!=='ambush') return detail;
+        return [this.deps._t('두 칸 안에 다가가면 전투가 시작됩니다.'),detail].filter(Boolean).join('\n');
     }
 
     incidentTip(row,owner) {
         const t=this.deps._t, groups=incidentGroups(row);
-        const hint=fieldProcession(row)?.[1] || relics[row.kind]?.hint;
-        return [hint && t(hint),groups && t('적 출현 순서')+'  '+groups.join(' → '),
-            fieldProcession(row) && t('마지막 적을 쓰러뜨린 속성을 다음 선봉이 이어받습니다.'),
+        const play=fieldPlay(row);
+        const hint=play?.hint || fieldProcession(row)?.[1] || relics[row.kind]?.hint;
+        return [hint && t(hint),!play && groups && t('적 출현 순서')+'  '+groups.join(' → '),
+            this.waveHint(row),
             encounterTip(encounterRoll(row),t),prizeHint(encounterRoll(row),owner,t)].filter(Boolean).join('\n');
+    }
+
+    waveHint(row) {
+        if (row.play || !fieldProcession(row)) return;
+        if (row.kind==='forge') return this.deps._t('수호자 직전의 마지막 적을 냉기로 처치하면 수호자의 공격 강화가 사라집니다.');
+        return this.deps._t('마지막 적을 쓰러뜨린 속성을 다음 선봉이 이어받습니다.');
     }
 
     bellTip(row,owner) {
         const t=this.deps._t,roll=encounterRoll(row);
-        return [t('다른 방의 적을 불러옵니다. 모두 쓰러뜨리면 전리품이 한꺼번에 떨어집니다.'),
+        const play=fieldPlay(row);
+        return [play && t(play.hint),t('다른 방의 적을 불러옵니다. 모두 쓰러뜨리면 전리품이 한꺼번에 떨어집니다.'),
             t('부를 적이 없으면 망자가 깨어납니다.'),encounterTip(roll,t),prizeHint(roll,owner,t)].filter(Boolean).join('\n');
     }
 

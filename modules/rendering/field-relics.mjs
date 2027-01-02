@@ -1,121 +1,9 @@
 import { paintGlow } from './fx-particles.mjs';
+import { quenchedForge } from '../common/field-groups.mjs';
 
-// One 25-dot silhouette per interactive relic. Each row holds the left half through the centre.
-// Shared brass trim, deep ink and coloured enamel. Bright pixels pulse without resampling the sprite.
-const silhouettes={
-    mirror:[
-        '............k',
-        '...........kw',
-        '..........kgb',
-        '.......kkkbbg',
-        '.....kkwgbbwg',
-        '....kggbmkkkm',
-        '....kbmkLHHHH',
-        '...kgbkLHHwHP',
-        '...kbkLHwwHPD',
-        '..kgbkHwwHPDD',
-        '..kbmkHwHPDDP',
-        '.kkbmkHHPDDPL',
-        'kwkbbkHPDDDLP',
-        'kgkkmkHPDDPLw',
-        'kbkgbkHPDPLwL',
-        'kmkbbkDPPLwLP',
-        'kmbkgbkPLwLPD',
-        '.kbkgbmkPLPDH',
-        '.kbkkgbmkkkHH',
-        '.kbkmkggbbmkk',
-        '.kbk.kmmbggbb',
-        '.kbk..kkkmmkb',
-        'kgbbk...kgggb',
-        'kmmmk..kbbbbm',
-        'kkkkkkkkkkkkk'
-    ],
-    forge:[
-        '.........k...',
-        '.........kL..',
-        '........kLk.D',
-        '.....k..kHL.D',
-        '.....kL.kLHPP',
-        '....kHPkLHPHL',
-        '..k.kLPLHPLHw',
-        '..kPLHHLPLHww',
-        '...PLPLHHLwww',
-        '.kkkkLHLHwwww',
-        'kwgggkkkkkkkk',
-        'kbgwwgggggggg',
-        '.kmbbbbbgmmgb',
-        '.kmkkmmkkHHkk',
-        '..kgbkggkHHkg',
-        '..kmbkbbkLLkb',
-        '...kmkmmkPPkm',
-        '...kgbkkgkkgb',
-        '....kmbbbggbb',
-        '....kmmkkmmkk',
-        '...kgmk..kggb',
-        '..kggbk.kbbmm',
-        '.kbbbbkkmmkkk',
-        '.kmmmkkk.....'
-    ],
-    bell:[
-        '...........kk',
-        '..........kgw',
-        '..........kbk',
-        '.......kkkbbg',
-        '...kkkkgwwggg',
-        '..kwwggbbmmmb',
-        '..kbmmmmkkkbk',
-        '...kkgbk.kgbg',
-        '....kmbkkggbb',
-        '....kbkkwgkkk',
-        '....kbkgkggwg',
-        '....kbkbkgbbm',
-        '....kbkkbgmbm',
-        '....kbkkbgmbk',
-        '....kbkgbgmkP',
-        '....kbkbgmkPL',
-        '....kkgbbggkw',
-        '....kkmbbbgkk',
-        '....kbkkkkkkb',
-        '....kbk......',
-        '....kbk......',
-        '...kgmbk.....',
-        '..kggbbk.....',
-        '.kbbbmmmk....',
-        '.kkkkkkkk....'
-    ]
-};
-const ink={k:'#21151c',m:'#573033',b:'#985a32',g:'#e7a24a',w:'#ffedb1'};
-const enamel={
-    mirror:{D:'#153249',P:'#246579',L:'#50c9d0',H:'#c5fffc'},
-    forge:{D:'#9c352c',P:'#d24927',L:'#ff862c',H:'#ffd35b'},
-    bell:{P:'#66458c',L:'#b697f2',H:'#f7dbff'}
-};
-const dots={};
-
-function pixelRuns(kind) {
-    if(dots[kind])return dots[kind];
-    const colors={...ink,...enamel[kind]},rows=silhouettes[kind];
-    const runs=[];
-    rows.forEach((half,y)=>{
-        const line=half+half.slice(0,12).split('').reverse().join('');
-        for(const m of line.matchAll(/([a-zA-Z])\1*/g))
-            runs.push([m.index-12,y-rows.length,m[0].length,colors[m[1]],m[1]==='H']);
-    });
-    dots[kind]=runs;
-    return runs;
-}
-
-function gleam(ctx,kind,unit,now) {
-    const c=enamel[kind];
-    ctx.fillStyle=c.H;
-    for(let i=0;i<3;i++) {
-        const t=(now/1400+i*.333)%1;
-        ctx.globalAlpha=.82*Math.sin(t*Math.PI);
-        const x=Math.round(Math.sin(t*6+i*2.1)*5);
-        const y=kind==='mirror' ? -10 : -17;
-        ctx.fillRect(x*unit,Math.round(y-t*10)*unit,unit,unit*2);
-    }
-}
+// The Field kit owns the silhouettes. Only live details move relative to the feet.
+const enamel={bell:{L:'#d0a677',H:'#fff1c5'},forge:{L:'#ff862c',H:'#ffd35b'}};
+const ink={k:'#211824',g:'#eaa965',w:'#fff7a9'};
 
 // The warning can last through an entire fight. Only a new arrival moves
 // the clapper. A restored wave or a 200ms retry is not a new strike.
@@ -137,14 +25,14 @@ function bellFrame(row,now) {
 
 function clapper(ctx,row,unit,now) {
     const frame=bellFrame(row,now),dx=swing[frame] ?? 0;
-    const dot=Math.max(1,Math.round(unit)), x=Math.round(dx*unit);
-    const y=Math.round((Math.abs(dx)===3?-5:-3)*unit);
+    const dot=Math.max(1,Math.round(unit)), x=Math.round((3+dx)*unit);
+    const y=Math.round((Math.abs(dx)===3?-6:-4)*unit);
     const top=Math.round(-7*unit);
     ctx.fillStyle=ink.k;
-    ctx.fillRect(Math.round(x/2)-dot,top,3*dot,y-top);
+    ctx.fillRect(Math.round((3+dx/2)*unit)-dot,top,3*dot,y-top);
     ctx.fillStyle=ink.g;
-    ctx.fillRect(Math.round(x/2),top,dot,y-top);
-    ctx.fillStyle=enamel.bell.P;
+    ctx.fillRect(Math.round((3+dx/2)*unit),top,dot,y-top);
+    ctx.fillStyle=ink.k;
     ctx.fillRect(x-dot,y-dot,3*dot,3*dot);
     ctx.fillStyle=frame<3?enamel.bell.H:enamel.bell.L;
     ctx.fillRect(x-dot,y,3*dot,dot);
@@ -162,9 +50,9 @@ function clapper(ctx,row,unit,now) {
 }
 
 function stoke(ctx,unit,fill,now) {
-    const d=Math.max(1,Math.round(unit)),base=Math.round(-19*unit);
+    const d=Math.max(1,Math.round(unit)),base=Math.round(-14*unit);
     for(let i=-1;i<=1;i++) {
-        const h=Math.round((11-Math.abs(i)*4+Math.sin(now/135+i)*2)*fill);
+        const h=Math.round((9-Math.abs(i)*4+Math.sin(now/135+i)*2)*fill);
         const x=Math.round(i*5*unit);
         for(let y=0;y<h;y++) {
             const t=y/h, r=Math.round(2*unit*(1-t));
@@ -179,25 +67,22 @@ function stoke(ctx,unit,fill,now) {
     }
 }
 
-function animateRelic(ctx,row,unit,now,fill) {
-    if(row.kind==='forge' && fill)stoke(ctx,unit,fill,now);
-    if(row.kind==='bell')clapper(ctx,row,unit,now);
-    else if(now)gleam(ctx,row.kind,unit,now);
+function reflect(ctx,unit,now) {
+    const t=(now%2500)/2500;
+    if(t>.33)return;
+    const y=Math.round((-6-t*22)*unit);
+    const x=Math.round((2-t*8)*unit);
+    const dot=Math.max(1,Math.round(unit));
+    ctx.globalAlpha*=Math.sin(t*3*Math.PI);
+    ctx.fillStyle='#e2fcff';
+    for(let i=-2;i<=2;i++)ctx.fillRect(x+i*dot,y-i*dot,dot,dot);
 }
 
-export function drawRelic(ctx,row,at,size,{now,fill}) {
-    const unit=size/25,spent=row.phase==='spent';
+export function drawRelic(ctx,row,at,unit,{now,fill}) {
     ctx.save();
     ctx.translate(Math.round(at.x),Math.round(at.y));
-    const alpha=ctx.globalAlpha, pulse=.84+.16*Math.sin(now/185);
-    for(const [x,y,width,color,hot] of pixelRuns(row.kind)) {
-        if(spent && y < -4)continue;
-        ctx.globalAlpha=alpha*(hot ? pulse : 1);
-        ctx.fillStyle=color;
-        const left=Math.round(x*unit), top=Math.round(y*unit);
-        ctx.fillRect(left,top,Math.round((x+width)*unit)-left,Math.round((y+1)*unit)-top);
-    }
-    ctx.globalAlpha=alpha;
-    if(!spent)animateRelic(ctx,row,unit,now,fill);
+    if(row.kind==='bell')clapper(ctx,row,unit,now);
+    if(now && row.kind==='mirror')reflect(ctx,unit,now);
+    if(now && row.kind==='forge' && fill && !quenchedForge(row))stoke(ctx,unit,fill,now);
     ctx.restore();
 }

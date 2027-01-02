@@ -1,4 +1,4 @@
-import { objectWaveCount } from '../common/field-groups.mjs';
+import { fieldPlay, objectWaveCount } from '../common/field-groups.mjs';
 import { validEcho } from '../common/last-echo.mjs';
 import { encounterRoll } from '../common/encounter-roll.mjs';
 import { propGrade, propCellKey, propIsEvent, propActive } from './exploration-prop-rules.mjs';
@@ -10,6 +10,7 @@ function propValidateRowShape(env, row,ids) {
     if(row.kind==='chest'?!propGrade(env, row):row.grade!==undefined)throw Error('잘못된 보급 상자 등급');
     if (!propIsEvent(row) || !encounterRoll(row)) delete row.encounterRoll;
     restoreProcession(row);
+    restorePlay(row);
     propValidatePhase(row);
     ids.add(row.id);
 }
@@ -17,6 +18,46 @@ function propValidateRowShape(env, row,ids) {
 function restoreProcession(row) {
     if (row.procession!==1 || row.encounterRoll===undefined) delete row.procession;
     if (!row.procession || !validEcho(row.lastEcho)) delete row.lastEcho;
+}
+
+function restorePlay(row) {
+    if (!fieldPlay(row) || !!encounterRoll(row)?.unique!==(row.play==='devour')) delete row.play;
+    restoreBrood(row);
+    restoreGlass(row);
+    restorePurse(row);
+}
+
+function restoreBrood(row) {
+    if (row.play!=='brood' || row.broodDead!==true) delete row.broodDead;
+    if (row.play!=='hosts' || !validHusks(row.husks)) delete row.husks;
+}
+
+function restoreGlass(row) {
+    if (row.kind!=='mirror' || !validGlass(row.glass)) delete row.glass;
+    if (row.kind!=='forge' || !validCoals(row.coals)) delete row.coals;
+}
+
+function validCoals(coals) {
+    return Array.isArray(coals) && coals.length<=3 && coals.every(validEcho);
+}
+
+function validHusks(husks) {
+    return Array.isArray(husks) && husks.length<=3 &&
+        husks.every(c=>Number.isSafeInteger(c?.gx) && Number.isSafeInteger(c.gy));
+}
+
+function validGlass(glass) {
+    return Array.isArray(glass) && glass.length<=4 && glass.every(c=>
+        typeof c?.look==='string' && /^[a-z0-9_-]{1,96}$/i.test(c.look) &&
+        (c.ele==null || validEcho(c.ele)) && (c.trait==null || typeof c.trait==='string'));
+}
+
+function restorePurse(row) {
+    delete row.scatterAt;
+    const limit=row.play==='gold'?3:Number(row.kind==='sealed' && !!row.play);
+    if (row.play!=='gold' || !Number.isInteger(row.goldKilled)) delete row.goldKilled;
+    if (!Number.isInteger(row.advanced) || row.phase==='ready' || !limit) delete row.advanced;
+    else row.advanced=Math.min(limit,Math.max(0,row.advanced));
 }
 
 function propValidateRow(env, run,row,ids,cells) {

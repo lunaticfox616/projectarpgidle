@@ -35,8 +35,9 @@ const opening={
 };
 
 export function applyEncounterTraits(enemy,roll,index,group) {
-    enemy.encounterRank=index;
-    enemy.encounterSize=group.length;
+    // A bell may pull an already rolled pack in parts. Keep its original formation.
+    enemy.encounterRank??=index;
+    enemy.encounterSize??=group.length;
     for (const key of roll.effects) opening[key]?.(enemy,index,group);
 }
 
@@ -83,11 +84,16 @@ const response={
     bait:(e,c)=>{if(c.leader)e.damageMul*=1.3;}
 };
 
-export function encounterLoss(roll,pack,fallen,enemies) {
+export function encounterLoss(roll,pack,fallen,enemies,includeWaiting=true) {
     if(!roll?.effects || !pack.aliveIds.length)return;
+    if(!roll.unique && !roll.effects.length)return;
     const living=enemies.filter(e=>e.hp>0 && e.explorationPack===pack.key);
-    living.push(...pack.waiting.filter(e=>e.hp>0));
+    if (includeWaiting) living.push(...pack.waiting.filter(e=>e.hp>0));
     if(roll.unique)return uniqueLoss(fallen,living);
+    respondToLoss(roll,pack,fallen,living);
+}
+
+function respondToLoss(roll,pack,fallen,living) {
     const ranks=living.map(e=>e.encounterRank);
     const after=ranks.filter(i=>i>fallen.encounterRank);
     const next=Math.min(...(after.length ? after : ranks));

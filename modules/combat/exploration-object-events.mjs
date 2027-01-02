@@ -1,10 +1,11 @@
+import { fieldReinforcement, scatterLoot } from './field-play.mjs';
 import { lastHoard } from '../common/encounter-traits.mjs';
 import { ringFieldBell, advanceFieldBell, bellWaitingForKills } from './field-bell.mjs';
 import { objectWaveCount } from '../common/field-groups.mjs';
 import { encounterRoll } from '../common/encounter-roll.mjs';
 import { objectInteractive, objectEntries, objectDistance, objectCancel } from './exploration-object-rules.mjs';
 import { objectRemember } from './exploration-object-setup.mjs';
-import { objectReward } from './exploration-object-rewards.mjs';
+import { objectReward, advancePurse } from './exploration-object-rewards.mjs';
 import { objectSpawn, objectWavePlan, objectCreateWave, objectWaveSize, objectCreateMember } from './exploration-object-waves.mjs';
 import { progressRunMode } from './exploration-progress-rules.mjs';
 
@@ -24,6 +25,7 @@ function* objectUse(env, run,row) {
     if(env.deps.state.isEvent(row)) {
         row.phase='warning';row.remainingMs=env.deps.state.warningMs[row.kind];
         ringFieldBell(env,run,row);
+        if (row.kind==='sealed' && row.play) advancePurse(env,run,row,1);
         objectRemember(env, run);
     }
     else (yield* objectReward(env, run,row));
@@ -50,8 +52,12 @@ function* objectAutoStep(env, run) {
 }
 
 function* objectAdvanceEvent(env, run,row,elapsedMs) {
-    if(row.phase==='ready'&&row.kind==='ambush'&&objectDistance(env.owner.gridPlayer,row)<=2&&env.deps.state.visible(run,row)) {
+    if(row.phase==='ready' && tripsAmbush(env,run,row)) {
         row.phase='warning';row.remainingMs=env.deps.state.warningMs.ambush;
+    }
+    if(row.phase==='active' && row.play) {
+        scatterLoot(env,run,row,elapsedMs);
+        if(fieldReinforcement(row,elapsedMs)) yield* objectSpawn(env,run,row);
     }
     if(row.phase==='warning') {
         row.remainingMs=bellWaitingForKills(run,row) ? env.deps.state.warningMs.bell : Math.max(0,row.remainingMs-elapsedMs);
@@ -60,14 +66,27 @@ function* objectAdvanceEvent(env, run,row,elapsedMs) {
     (yield* objectFinishWave(env, run,row));
 }
 
+function tripsAmbush(env,run,row) {
+    return row.kind==='ambush' && objectDistance(env.owner.gridPlayer,row)<=2 && env.deps.state.visible(run,row);
+}
+
 function* spawnDue(env,run,row) {
     if (row.chime) yield* advanceFieldBell(env,run,row);
     else yield* objectSpawn(env,run,row);
 }
 
 function* objectFinishWave(env, run,row) {
-    if(row.phase==='active'&&!run.packs.some(p=>p.objectId===row.id&&p.aliveIds.length)) {
-        if(row.wave<objectWaveCount(row)){row.phase='warning';row.remainingMs=env.deps.state.warningMs[row.kind];}
+    if(row.phase!=='active')return;
+    const alive=run.packs.some(p=>p.objectId===row.id&&p.aliveIds.length);
+    if(row.play==='gold') {
+        advancePurse(env,run,row,Math.min(3,row.goldKilled||0),row.scatterAt);
+        delete row.scatterAt;
+    }
+    if(!alive) {
+        if(!row.broodDead && row.wave<objectWaveCount(row)){
+            row.phase='warning';
+            row.remainingMs=row.play?280:env.deps.state.warningMs[row.kind];
+        }
         else (yield* objectReward(env, run,row));
     }
 }
@@ -119,7 +138,7 @@ export function* objectSettleProjected(env, run,row,kill) {
     if(row.phase!=='ready')return;
     if(env.deps.state.isEvent(row)) {
         const zone=env.deps.getZone(run.zoneId);
-        const count=objectWaveCount(row);
+        const count=row.play==='brood'?1:objectWaveCount(row);
         for(;row.wave<count;row.wave++)resolveProjectedWave(env,run,row,zone,kill);
     }
     (yield* objectReward(env,run,row));

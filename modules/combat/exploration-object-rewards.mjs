@@ -1,3 +1,4 @@
+import { forgeTemper } from '../data/field-plays.mjs';
 import { grantIncidentPrize } from '../domain/incident-prize-drop.mjs';
 import { encounterRoll } from '../common/encounter-roll.mjs';
 import { objectCancel, objectDistance } from './exploration-object-rules.mjs';
@@ -51,11 +52,17 @@ function objectRollItems(env, run,row,enemy,rng) {
     for(let i=0;i<count;i++) {
         if(!always&&i>=grade.guaranteed&&rng()>=.45)continue;
         const rare=i<grade.rare||rng()<Math.min(.65,.18+run.objects.rarity/1000+roll.quality*.5);
-        const drop=env.deps.equipmentDropVariants.expand(env.deps.generateEquipmentDrop(enemy,{zone,minimumRarity:rare?'rare':'magic'}),{rng,scale:grade.variantScale});
+        const slot=temperedSlot(row,i);
+        const drop=env.deps.equipmentDropVariants.expand(env.deps.generateEquipmentDrop(enemy,{zone,slot,minimumRarity:rare?'rare':'magic'}),{rng,scale:grade.variantScale});
         items.push(...drop.items);
     }
     addUniquePicks(env,roll,zone,enemy,items);
     return items;
+}
+
+function temperedSlot(row,i) {
+    if (row.kind!=='forge' || !row.play || i!==0) return;
+    return forgeTemper[row.coals?.at(-1)]?.slot;
 }
 
 function addUniquePicks(env,roll,zone,enemy,items) {
@@ -78,6 +85,18 @@ function dropEventPrize(env,run,row,enemy) {
     if(roll?.unique && roll.profile.kind===row.kind)grantIncidentPrize(env.deps,env.owner,roll,enemy,env.deps.getZone(run.zoneId));
 }
 
+// Pay part of the existing, guaranteed three units. Save this debit on the
+// object so reopening a save or finishing the encounter cannot pay it twice.
+export function advancePurse(env,run,row,count,at=row) {
+    if (count<=(row.advanced||0)) return;
+    const key=env.deps.contentProgression.canDropCurrency('magicBud')?'magicBud':'formlessDew';
+    if(!env.deps.contentProgression.canDropCurrency(key))return;
+    const enemy=objectChestEnemy(env,run,objectSpillCells(env,run,row)[0]);
+    enemy.lootOrigin={gx:at.gx,gy:at.gy};
+    env.deps.combatLootReceipts.capture(env.owner,()=>env.deps.keepCurrencyDrop(enemy,key,count-(row.advanced||0)));
+    row.advanced=count;
+}
+
 function objectPay(env, run,row,drop) {
     const {prop,items,enemy,rng,cells}=drop;
     items.forEach((item,i)=>{
@@ -87,11 +106,15 @@ function objectPay(env, run,row,drop) {
     dropEventPrize(env,run,row,enemy);
     objectPayChestContent(env, run,row,enemy,rng);
     if(prop&&rng()>=env.deps.EXPLORATION_PROP_LOOT.currencyChance)return;
+    payCurrency(env,run,row,drop);
+}
+
+function payCurrency(env,run,row,{enemy,prop,rng}) {
     const key=env.deps.contentProgression.canDropCurrency('magicBud')?'magicBud':'formlessDew';
     if(!env.deps.contentProgression.canDropCurrency(key))return;
     const base=prop?1:env.deps.state.isEvent(row)?3:env.deps.state.grade(row).currency;
     const scaled=base*run.objects.quantity+(encounterRoll(row)?.money||0),amount=Math.floor(scaled)+Number(rng()<scaled%1);
-    env.deps.keepCurrencyDrop(enemy,key,amount);
+    if (amount>(row.advanced||0)) env.deps.keepCurrencyDrop(enemy,key,amount-(row.advanced||0));
 }
 
 /** An atlas map's golden supply chest also holds one find of the map's content rooms (js/atlas-encounters.js chestReward). */
