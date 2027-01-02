@@ -13,6 +13,13 @@ export const palmKeys = ['palmTrace2','palmTrace3','palmTrace4','palmTrace5','pa
 // Percent per eligible variant, protected target or expedition grain. Never per kill.
 export const materialOdds=/* @__PURE__ */ Object.freeze({birth:10,sap:5,sky:5,grain:10});
 export const palmDecayPercent=10;
+// Combat percentages, separate from the odds of changing a crafted affix tier.
+export const palmPower = /* @__PURE__ */ Object.freeze({
+    overheat:12, shield:15, shieldCap:3, leech:1.5, mirror:20, advance:12,
+    nativeSeconds:2, ordinarySeconds:3,
+    native:{greatsword:15,scimitar:14,shortbow:14,orb:14,flask:1,censer:12},
+    mastery:{greatsword:15,scimitar:18,shortbow:25,orb:20,flask:10,censer:3}
+});
 export const storyPrizes = /* @__PURE__ */ Object.freeze({sap:'sapHeart',birth:'firstPalm',sky:'skySeed'});
 export const storyMaterials = /* @__PURE__ */ (() =>
     Object.freeze(['sapElbow', ...palmKeys, 'skyDew', ...Object.values(storyPrizes),...seasonToolKeys]))();

@@ -1,3 +1,4 @@
+import { gearNote } from './gear-note.mjs';
 import { byAffixSide, shownAffixes } from './equipment-affix-kind.mjs';
 import { forgeWindows,workLoops } from '../data/region-work.mjs';
 import { lineText } from '../common/region-work.mjs';
@@ -34,29 +35,29 @@ function sourceNotes(item,t) {
     const lines=[];
     const find=forgeWindows.find(([key])=>key===item.regionFind);
     if(item.regionFind==='votive')lines.push(t('순교목  신성 옵션 수치 50% 증가, 추가 옵션 1줄 소실, 타락'));
-    if(item.regionFind==='remembrance')lines.push(t('회상목  기본 옵션 1줄 감소, 뒤집힌 나이테로 한 줄만 반전 가능'));
-    if(item.regionFind==='crossGrain')lines.push(t('엇결 장비  기본 옵션 1줄 감소, 추가 옵션 1줄이 최댓값으로 고정됨'));
+    else if(item.regionFind==='remembrance')lines.push(t('회상목  기본 옵션 1줄 감소, 뒤집힌 나이테로 한 줄만 반전 가능'));
+    else if(item.regionFind==='crossGrain')lines.push(t('엇결 장비  기본 옵션 1줄 감소, 추가 옵션 1줄이 최댓값으로 고정됨'));
     else if(find)lines.push(t(find[1])+'  '+t(find[2]));
     return lines;
 }
 
 export function workNotes(item,t) {
-    const lines=sourceNotes(item,t);
-    if(item.blankBase)lines.push(t('빈 기본 옵션  고동치는 심재와 황금 관절 3개로 한 줄 정착 가능'));
-    if(item.baseStats?.some(s=>s.settled))lines.push(t('고정된 기본 옵션'));
-    if(item.emberWorked)lines.push(t('타락 재세공 완료'));
-    if(item.dualBirth)lines.push(t('최초의 손자국으로 보스전 접미어 새김 가능'));
-    if(item.backLines?.length)lines.push(t('보스 생존 중 일반 접미어를 순서대로 대체')+'  '+item.backLines.map(lineText).join(' / '));
+    const lines=sourceNotes(item,t).map(note=>gearNote('craft',t('출처'),note));
+    if(item.blankBase)lines.push(gearNote('craft',t('빈 기본 옵션'),t('추가 옵션 1줄을 기본 옵션으로 고정 (고동치는 심재 1개, 황금 관절 3개)')));
+    if(item.baseStats?.some(s=>s.settled))lines.push(gearNote('craft',t('기본 옵션 고정')));
+    if(item.emberWorked)lines.push(gearNote('craft',t('타락 재세공 완료')));
+    if(item.dualBirth)lines.push(gearNote('craft',t('두 얼굴'),t('최초의 손자국으로 보스전 접미어 새김 가능')));
+    if(item.backLines?.length)lines.push(gearNote('active',t('보스전 접미어'),t('일반 접미어 대신 적용')+'  '+item.backLines.map(lineText).join(' / ')));
     return lines.concat(latentNotes(item,t));
 }
+
 function latentNotes(item,t) {
-    const lines=[];
-    if(item.latent?.length) {
-        for(const s of byAffixSide(item.latent,line=>line.side))lines.push((s.side==='prefix'?t('잠재 접두어'):t('잠재 접미어'))+'  '+lineText(s)+'  T'+s.tier);
-        lines.push(item.latent.length===1
-            ? t('해당 쪽에 빈칸이 있을 때 수액 봉오리를 쓰면 이 옵션이 발현됩니다.')
-            : t('수액 봉오리로 빈칸에 맞는 한 줄 발현. 양쪽이 비면 각 50%, 나머지는 사라집니다. 허기의 뿌리로 방향 지정 가능.'));
-    }
+    if(!item.latent?.length) return [];
+    const lines=byAffixSide(item.latent,line=>line.side).map(s=>gearNote(s.side==='prefix'?'prefix':'suffix',
+        s.side==='prefix'?t('잠재 접두어'):t('잠재 접미어'),lineText(s)+'  T'+s.tier));
+    lines.push(gearNote('dormant',t('미적용'),item.latent.length===1
+        ? t('해당 쪽에 빈칸이 있을 때 수액 봉오리로 발현')
+        : t('수액 봉오리로 빈칸에 1줄만 발현. 양쪽이 비면 각 50%, 나머지는 소멸')));
     return lines;
 }
 

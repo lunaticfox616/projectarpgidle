@@ -1,5 +1,6 @@
 import { growthHit, readImitation } from './story-growth-effects.mjs';
-import { triggerPalm, followPalm, nativeResponse } from './story-mastery.mjs';
+import { triggerPalm, followPalm, nativeResponse, storyStrike, resolveStoryHit } from './story-mastery.mjs';
+import { palmPower } from '../data/story-materials.mjs';
 import { ringPower } from './story-channels.mjs';
 import { storyBuffer } from './story-gear.mjs';
 import { secondary } from './skill-reactions.mjs';
@@ -101,7 +102,7 @@ function advanceDots(c,target,mul,key) {
     let advanced=false;
     for (const ail of target.ailments||[]) {
         if (ail.fromPalm!==key || ail.time<=0 || !['ignite','poison'].includes(ail.type)) continue;
-        const seconds=ail.time*0.2*mul, element=ail.type==='ignite'?'fire':'chaos';
+        const seconds=ail.time*palmPower.advance/100*mul, element=ail.type==='ignite'?'fire':'chaos';
         const resist=c.deps.getEffectiveEnemyMitigation(element,c.zoneTier,target,c.pStats);
         const raw=hitGetEnemyDamageAilmentDps(c,ail,c.pStats)*seconds*Math.max(1,ail.stacks||1);
         const damage=raw*Math.max(0,1-resist/100)*c.deps.loopMutation.takenMul(target,element);
@@ -117,7 +118,7 @@ function mirror(c,h,spot,mul) {
     if (!spot) return false;
     const other=c.owner.enemies.find(e=>e!==h.targetEnemy && e.hp>0 && e.gx===spot.gx && e.gy===spot.gy);
     if (!other) return false;
-    secondary(c,other,h.dealtToEnemy*0.35*mul,h.hitElement);
+    storyStrike(h,other,h.dealtToEnemy*palmPower.mirror/100*mul);
     return true;
 }
 
@@ -128,10 +129,10 @@ function inherit(c,h,g,b,mul) {
     if (g.action===3) {
         const drained=(h.relicShield||0)-(enemy.energyShield||0);
         if (!(drained>0)) return false;
-        restoreRelicShield(c.owner,c.pStats,c.deps,Math.min(c.pStats.energyShield*0.05,drained*0.3)*mul);
+        h.palmShield=Math.min(c.pStats.energyShield*palmPower.shieldCap,drained*palmPower.shield)/100*mul;
     }
-    if (g.action===4) restoreRelicLife(c.owner,c.pStats,c.deps,Math.min(0.03,h.dealtToEnemy/c.pStats.maxHp)*mul);
-    if (g.action===2) secondary(c,enemy,h.dealtToEnemy*0.25*mul,h.hitElement);
+    if (g.action===4) h.palmLife=Math.max(h.palmLife||0, Math.min(palmPower.leech/100,h.dealtToEnemy/c.pStats.maxHp)*mul);
+    if (g.action===2) storyStrike(h,enemy,h.dealtToEnemy*palmPower.overheat/100*mul);
     return true;
 }
 
@@ -140,9 +141,9 @@ function armed(n,b) {return n===2 ? b.count===3 : n===6 || b.ready;}
 function finishPalm(c,h,g,b,now) {
     b.count=0;
     b.ready=false;
-    if (g.foreign) b.palmDue=3000+now;
-    nativeResponse(c,h,b,g.nativeStyle,now);
-    triggerPalm(c,h,b,g.style,now);
+    b.palmDue=now+1000*(g.foreign?palmPower.ordinarySeconds:palmPower.nativeSeconds);
+    if (g.style) triggerPalm(c,h,b,g.style,now);
+    else nativeResponse(c,h,b,g.nativeStyle,now);
 }
 
 function spend(c,h,g,b) {
@@ -171,10 +172,14 @@ function transfer(c,h,g,b,cast) {
     if (cast.hit) return;
     cast.hit=true;
     growthHit(c,h,g,b,cast);
+    if (cast.burst) storyStrike(h,h.targetEnemy,h.dealtToEnemy*cast.burst);
+    if (g.action) applyHandprint(c,h,g,b,cast);
+    resolveStoryHit(c,h);
+}
+
+function applyHandprint(c,h,g,b,cast) {
     followPalm(c,h,b,cast.main);
-    if (cast.burst) secondary(c,h.targetEnemy,h.dealtToEnemy*cast.burst,h.hitElement);
-    if (!g.action) return;
-    const fromMain=[3,5].includes(g.action);
+    const fromMain=g.action===3 || g.action===5;
     if (fromMain && cast.main) {
         b.ready=true;
         b.spot={gx:h.targetEnemy.gx,gy:h.targetEnemy.gy};

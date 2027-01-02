@@ -1,3 +1,4 @@
+import { gearNote } from './gear-note.mjs';
 /** The crafting workspace's use state for the selected item: { enabled, reason }. */
 export function useState(ctx, key, item) {
     if (ctx.deps.game.woodsmanBuildLock) return { enabled: false, reason: (0, ctx.deps._t)('나무꾼 전투 중에는 쓸 수 없습니다.') };
@@ -26,6 +27,6 @@ export function qualityHtml(ctx, item) {
     const value = Math.max(0, Math.floor(Number(item && item.quality) || 0));
     if (!value) return '';
     const mode = (0, ctx.deps.getItemQualityAttributeMode)(item);
-    const grows = mode === 'base' ? '베이스 옵션' : (0, ctx.deps._t)('{mode} 태그 줄', { mode: (0, ctx.deps.getItemQualityAttributeLabel)(mode) });
-    return `<div class="tooltip-line" style="margin-top:6px; color:#9fd3ff;">${(0, ctx.deps._t)('💧 품질 {value}%: {grows} +{value2}%', { value, grows, value2: value })}</div>`;
+    const grows = mode === 'base' ? ctx.deps._t('기본 옵션') : (0, ctx.deps._t)('{mode} 태그 줄', { mode: (0, ctx.deps.getItemQualityAttributeLabel)(mode) });
+    return gearNote('flow',ctx.deps._t('품질 {value}%', { value }), ctx.deps._t('{grows} 수치 +{value}%',{grows,value}));
 }

@@ -22,9 +22,10 @@ export function createShowItemTooltip(runtime) {
         const stats = { item, affixClass, resolveItemStatTone, compact, rollRange };
         let html = itemIdentityHtml(runtime, { item, isEquip, idx, compact });
         html = appendItemBaseStats(runtime, html, stats);
+        html += runtime.deps.sapCatalystsUi.qualityHtml(item);
         html = appendItemExplicitStats(runtime, html, stats);
         html = appendItemEncroachment(runtime, html, { item });
-        if (!compact) html += runtime.deps.sapCatalystsUi.qualityHtml(item) + runtime.deps.gardenOilsUi.tooltipHtml(item) + runtime.deps.emberCorruptionUi.tooltipHtml(item) + runtime.deps.weaponMasteryUi.tooltipHtml(item);
+        if (!compact) html += runtime.deps.gardenOilsUi.tooltipHtml(item) + runtime.deps.emberCorruptionUi.tooltipHtml(item) + runtime.deps.weaponMasteryUi.tooltipHtml(item);
         runtime.handlers.presentItemTooltip(context, event, item, html, isEquip);
     };
 }
@@ -213,7 +214,7 @@ function appendItemUniqueEffect(runtime, html, context) {
     const { item, isEquip, idx } = context;
     if (isSacredRelic(item)) html += `<div class="tooltip-line loot-unique">${runtime.deps._t('성유물  한 점만 장착 가능')}</div>`;
     if (item.offeringSealed) html += `<div class="tooltip-line loot-unique">${runtime.deps._t('봉헌 완료  제작 불가')}</div>`;
-    if (!context.compact) html += storyItemLine(item, runtime.deps._t);
+    html += storyItemLine(item, runtime.deps._t,context.compact);
     if (item.rarity === 'unique' && item.uniqueEffect) {
         if (context.compact) return html + `<div class="tooltip-line peek-unique">${runtime.deps.escapeHTML(runtime.deps._t(item.uniqueEffect))}</div>`;
         let uniqueGlow = 'display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid rgba(198,162,255,0.55);background:linear-gradient(135deg, rgba(73,52,108,0.45) 0%, rgba(31,23,56,0.5) 100%);color:#f0dcff;font-weight:700;text-shadow:0 0 6px rgba(196,154,255,0.8),0 0 12px rgba(142,109,214,0.55);box-shadow:0 0 10px rgba(140,94,220,0.4),inset 0 0 10px rgba(229,205,255,0.2);';

@@ -1,3 +1,4 @@
+import { gearNote } from './gear-note.mjs';
 import { offeringTitle, offeringPreview } from './offerings.mjs';
 import { byAffixSide, storedKind, shownAffixes } from './equipment-affix-kind.mjs';
 import { lineText } from '../common/region-work.mjs';
@@ -19,14 +20,14 @@ const shape=(item,t)=>{
 
 export function seasonGearLines(item,t) {
     const lines=workNotes(item,t);
-    if (item.barkSide) lines.push(t('두 번째 껍질')+'  '+shape(item,t));
-    if (Object.hasOwn(invaders,item.rootLine)) lines.push(t('침범 후보  {name}',{name:t(invaders[item.rootLine])}));
-    if (item.seasonSeal) lines.push(t('빈칸 {n}개 봉인, 일반 수치 효과 +{pct}%',{n:item.seasonSeal,pct:vacancyPercent[item.seasonSeal]}));
-    if (item.twinSplit) lines.push(t('분할됨  재분할 불가'));
-    if (item.hiveFixed && item.stats.some(s=>s.lockedByHoney)) lines.push(t('벌집에서 고정된 옵션'));
-    if (item.twistedRoll) lines.push(t('뒤틀린 잉걸  타락'));
-    if (item.cocoonSpent) lines.push(t('고치 제련 불가'));
-    else if (item.cocoonUses) lines.push(t('다음 고치 제련 실패 확률 {pct}%',{pct:riskOf(item)}));
+    if (item.barkSide) lines.push(gearNote('craft',t('두 번째 껍질'),shape(item,t)));
+    if (Object.hasOwn(invaders,item.rootLine)) lines.push(gearNote('craft',t('침범 후보'),t(invaders[item.rootLine])));
+    if (item.seasonSeal) lines.push(gearNote('active',t('빈칸 {n}개 봉인',{n:item.seasonSeal}),t('일반 수치 효과 +{pct}%',{pct:vacancyPercent[item.seasonSeal]})));
+    if (item.twinSplit) lines.push(gearNote('craft',t('분할됨'),t('재분할 불가')));
+    if (item.hiveFixed && item.stats.some(s=>s.lockedByHoney)) lines.push(gearNote('craft',t('벌집에서 고정된 옵션')));
+    if (item.twistedRoll) lines.push(gearNote('risk',t('뒤틀린 잉걸'),t('타락')));
+    if (item.cocoonSpent) lines.push(gearNote('risk',t('고치 제련 종료'),t('이 장비에는 미완의 고치를 더 쓸 수 없어요.')));
+    else if (item.cocoonUses) lines.push(gearNote('risk',t('다음 고치 제련 실패 {pct}%',{pct:riskOf(item)}),t('실패하면 선택한 옵션이 사라지고 고치 제련이 끝나요.')));
     return lines;
 }
 
