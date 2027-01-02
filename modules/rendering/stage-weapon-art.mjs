@@ -43,9 +43,6 @@ const WEAPONS = {
     launcher: { grip: [2, 3], rows: [
         '......KL..', '.....KL...', 'KLLRKLHK..', 'KWWMEEMKKK', '..KWKKK...', '.....KL...', '......KL..'
     ] },
-    staff: { grip: [3, 2], rows: [
-        '........KKK.', '.......KLHHK', 'KWWWWRKHEEMK', '.......KMMKK', '........KKK.'
-    ] },
     retort: { grip: [2, 1], rows: [
         '.KRK...', '..LM...', '..LM...', '..KMLKK', '.KLEKHK', 'KLEEMMK', 'KMEEMKK', '.KKKKK.'
     ] }
@@ -58,8 +55,6 @@ const SHAPE_BY_BASE = new Map(Object.entries({
     kris: { stance: 'sword', bases: ['fang_kris', 'venom_kris', 'serpent_kris'] },
     longbow: { stance: 'bow', bases: ['hunting_longbow', 'hawk_longbow', 'skyhunter_longbow'] },
     launcher: { stance: 'bow', bases: ['stormbolt_launcher', 'seeker_railgun', 'starfall_ballista', 'tempest_volley', 'meteor_repeater'] },
-    staff: { stance: 'orb', bases: ['nova_rod', 'rift_scepter', 'gravebind_scepter', 'void_archon_staff', 'ritual_familiar_staff',
-        'abyss_chant_staff', 'astral_familiar_staff', 'archon_familiar_staff', 'genesis_void_staff', 'spark_rod', 'storm_rod', 'tempest_scepter'] },
     retort: { stance: 'flask', bases: ['alchemist_retort'] }
 }).flatMap(([shape, { stance, bases }]) => bases.map(base => [base, { stance, shape }])));
 
@@ -77,13 +72,9 @@ const DELIVERY_BLADES = {
     shortBow: { file: deliveryFile('bow-02'), grip: [18, 15], trim: [17, 13, 19, 17], accent: [16, 4, 19, 26], bowstring: { x: 13, top: 7, bottom: 22, preserveOutline: true } },
     narrowBow: { file: deliveryFile('bow-02-16'), grip: [9, 8], trim: [8, 7, 9, 9], accent: [7, 0, 9, 15], bowstring: { x: 5, top: 2, bottom: 13 } }
 };
-/** @type {Record<string, SpriteSpec>} */
-const DELIVERY_STAVES = Object.fromEntries(Array.from({ length: 7 }, (_, index) => [index + 1, {
-    file: deliveryFile(`staff-0${index + 1}`), grip: [15, 25], angle: QUARTER,
-    trim: [14, 14, 16, 19], accent: [12, 1, 18, 11]
-}]));
-// 한 그림을 지팡이와 향로에 함께 쓴다. 연기 위치는 향로 자세에서만 읽는다.
-const CENSER_STAFF = { ...DELIVERY_STAVES[1], head: [15, 8] };
+/** @type {SpriteSpec} */
+const CENSER_STAFF = { file: deliveryFile('staff-01'), grip: [15,25], angle: QUARTER, head: [15,8],
+    trim: [14,14,16,19], accent: [12,1,18,11] };
 
 const DELIVERY_SPRITE_BY_BASE = {
     greatsword: new Map(Object.entries({
@@ -91,13 +82,7 @@ const DELIVERY_SPRITE_BY_BASE = {
         apocalypse_greatblade: DELIVERY_BLADES.executioner
     })),
     kris: new Map([['venom_kris', DELIVERY_BLADES.longDagger], ['serpent_kris', DELIVERY_BLADES.longDagger]]),
-    bow: new Map([['needle_recurve', DELIVERY_BLADES.shortBow]]),
-    staff: new Map(Object.entries({
-        spark_rod: CENSER_STAFF, storm_rod: DELIVERY_STAVES[2], tempest_scepter: DELIVERY_STAVES[2],
-        rift_scepter: DELIVERY_STAVES[3], ritual_familiar_staff: DELIVERY_STAVES[3], gravebind_scepter: DELIVERY_STAVES[4],
-        void_archon_staff: DELIVERY_STAVES[5], abyss_chant_staff: DELIVERY_STAVES[5], astral_familiar_staff: DELIVERY_STAVES[6],
-        archon_familiar_staff: DELIVERY_STAVES[7], genesis_void_staff: DELIVERY_STAVES[7]
-    }))
+    bow: new Map([['needle_recurve', DELIVERY_BLADES.shortBow]])
 };
 
 /** @type {Record<string, SpriteSpec>} */
@@ -108,8 +93,7 @@ const SPRITES = {
     maul: { file: 'mace-censer-outlined32.png', grip: [15, 25], angle: QUARTER, head: [15, 7], trim: [14, 22, 16, 22], accent: [9, 1, 21, 16], outline: 0x191312 },
     censer: CENSER_STAFF,
     bow: DELIVERY_BLADES.narrowBow,
-    longbow: DELIVERY_BLADES.bow,
-    staff: CENSER_STAFF
+    longbow: DELIVERY_BLADES.bow
 };
 
 const FLASK_COLORS_BY_ELEMENT = new Map(Object.entries({ fire: 'orange', cold: 'teal', light: 'purple', chaos: 'magenta', poison: 'green' }));

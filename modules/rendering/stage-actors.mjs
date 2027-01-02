@@ -4,6 +4,9 @@
  * (attackPose). 피격은 그림 없이 붉은 외곽선과 밀림이다(규격의 hit).
  * 그림은 지금 쓰는 직업 × 무기 묶음만 들고 있는다. 그리기만 하고 전투 상태는 바꾸지 않는다.
  */
+import { classicFrame } from './classic-equipment-art.mjs';
+import { equipmentArt } from '../common/equipment-art.mjs';
+import { heldShape, equippedArt, drawEquippedArt, drawEquippedGlow } from './held-equipment-art.mjs';
 import { lowerSleeve, offerFrame, offerPalm } from './parting-hand.mjs';
 import { MOBILE_HERO_ART_DOT, scaleForStageArt } from '../common/stage-art-scale.mjs';
 import { drawStageCenser, stageCenserArt, stageCenserSprite, drawStageWeapon, drawStageWeaponGlow, stageWeaponHead, stageWeaponShape, stageWeaponSprite, stageWeaponSpriteFiles, stageWeaponSpriteSpec, STAGE_WEAPON_SPRITE_DIR } from './stage-weapon-art.mjs';
@@ -163,6 +166,7 @@ class StageActors {
     isReady(classId, stance) {
         const set = this.setOf(classId, stance);
         if (!set) return false;
+        this.weaponPicture(stance);
         this.retain(classId, stance);
         if (this.deps.mobileArt) {
             this.image(set.walk.file);
@@ -421,7 +425,25 @@ class StageActors {
         return { x: axis - (clip.ax + 0.5) * scale, y: y - clip.ay * scale, scale };
     }
 
-    /** 속성 오브의 타격 프레임은 미리 연다. 파일을 기다리는 동안은 대기 그림과 발광을 사용한다. */
+    // The classic sheet reads the inventory art; the 16px actor holds a separate sprite.
+    weaponPicture(stance) {
+        const item = this.deps.equippedWeapon;
+        const url = item && this.stanceFor(item) === stance
+            ? equipmentArt(this.deps.equipmentGrid, item, this.deps.getWeaponBaseId(item)) : '';
+        if (url === this.equippedUrl) return;
+        this.equippedUrl = url;
+        if (this.deps.mobileArt) {
+            this.heldArt = url ? equippedArt(this.deps.document, url, stance) : null;
+            return;
+        }
+        if (this.equippedPicture) this.deps.stagePictures.closePicture(this.equippedPicture);
+        this.equippedPicture = url ? this.deps.stagePictures.openPicture(url) : null;
+    }
+
+    equippedShape(appearance) {
+        return heldShape(appearance.stance,this.equippedUrl,stageWeaponShape(appearance));
+    }
+
     mobileWeaponSprite(appearance, shape, attack, now) {
         const spec = stageWeaponSpriteSpec(appearance);
         if (!spec) return null;
@@ -446,6 +468,8 @@ class StageActors {
     }
 
     mobileWeaponArtwork(appearance, shape, art, attack, now) {
+        const icon = this.heldArt;
+        if (icon) return { icon, file:icon.url, sprite:icon };
         const censer = this.mobileCenser(art, attack, now);
         const sprite = censer ? null : this.mobileWeaponSprite(appearance, shape, attack, now);
         return { censer, sprite, file: (censer ?? sprite)?.file ?? null };
@@ -501,7 +525,7 @@ class StageActors {
     mobileWeaponStringPull({ volleyLaunches, shape, sprite, attack, now }) {
         if (volleyLaunches && sprite?.bowstring) return this.volleyStringPull(volleyLaunches, now);
         this.volleyRenderFrame = null;
-        return shape === 'bow' && !sprite?.bowstring?.preserveOutline ? stageBowStringPull(attack, now) : 0;
+        return (shape === 'bow' || sprite?.string) && !sprite?.bowstring?.preserveOutline ? stageBowStringPull(attack, now) : 0;
     }
 
     volleyStringPull(launches, now) {
@@ -518,6 +542,8 @@ class StageActors {
         const groundY = shaftEnd === undefined ? undefined : (y - grip.y - bob) / dot - shaftEnd;
         const motion = stageWeaponPose(stance, attack, now, shape, { ...view, facingLeft: figure.left, groundY });
         if (!motion) return null;
+        // A suspended censer hangs below the grip, then swings out towards the target.
+        if (this.heldArt?.chain) motion.angle = -Math.PI - motion.angle;
         const anchorY = motion.carried || groundY !== undefined ? grip.y + bob : grip.y;
         return { pose: { ...motion, x: grip.x + motion.x * dot, y: anchorY + motion.y * dot }, grip, dot };
     }
@@ -528,17 +554,22 @@ class StageActors {
         return { ...trail, x: grip.x + trail.x * dot, y: trail.shape === 'plant' ? y : grip.y + trail.y * dot };
     }
 
+    canHoldWeapon(state) {
+        return this.deps.mobileArt && state.stance !== 'unarmed' && !this.rise && !Number.isFinite(state.downProgress);
+    }
+
     /** 손은 발 기준 16px 좌표에 둔다. 무기 앞뒤 순서는 몸의 좌우 반전과 함께 적용된다. */
     mobileWeapon(figure, y, state, now, bodyPose) {
-        if (!this.deps.mobileArt || state.stance === 'unarmed' || this.rise || Number.isFinite(state.downProgress)) {
+        if (!this.canHoldWeapon(state)) {
             this.weaponChain = null;
             return null;
         }
         const item = this.deps.equippedWeapon;
         const appearance = stageWeaponAppearance(item, state.stance, this.deps.getWeaponBaseId(item));
-        const shape = stageWeaponShape(appearance);
+        const shape = this.equippedShape(appearance);
         const art = stageCenserArt(appearance);
-        const shaftEnd = art?.shaftEnd, stance = state.stance;
+        const shaftEnd = art?.shaftEnd === undefined ? undefined : this.heldArt?.shaftEnd ?? art.shaftEnd;
+        const stance = state.stance;
         const motionShape = shaftEnd === undefined ? shape : 'censerPlant';
         const { attack, view } = this.mobileWeaponAction(state, now, motionShape, appearance.baseKey);
         const position = this.mobileWeaponPose({ figure, y, stance, bodyPose, shaftEnd }, attack, now, motionShape, view);
@@ -595,7 +626,8 @@ class StageActors {
     }
 
     drawHeldWeapon(ctx, weapon) {
-        if (weapon.censer) drawStageCenser(ctx, weapon.pose, weapon.dot, weapon.censer);
+        if (weapon.icon) drawEquippedArt(ctx, weapon);
+        else if (weapon.censer) drawStageCenser(ctx, weapon.pose, weapon.dot, weapon.censer);
         else drawStageWeapon(ctx, weapon.appearance, weapon.pose, weapon.dot, weapon.sprite);
     }
 
@@ -626,7 +658,7 @@ class StageActors {
         if (figure.left) { ctx.translate(figure.axis * 2, 0); ctx.scale(-1, 1); }
         ctx.globalAlpha = figure.alpha;
         if (weapon?.trail) this.drawWeaponTrail(ctx, weapon);
-        if (weapon?.pose.glow) drawStageWeaponGlow(ctx, weapon.pose, weapon.dot, weapon.sprite);
+        if (weapon?.pose.glow) this.weaponLight(ctx,weapon);
         if (tilt) { ctx.translate(figure.axis, y); ctx.rotate(-tilt); ctx.translate(-figure.axis, -y); }
         const bodyX = figure.axis + (bodyPose.shift || 0) * (bodyPose.clip.dot || MOBILE_HERO_ART_DOT) * figure.scale;
         this.drawBody(ctx, sheet, { pose: bodyPose, look, dest: this.cellCorner(bodyPose.clip, bodyX, y, figure.scale) });
@@ -635,10 +667,15 @@ class StageActors {
         ctx.restore();
     }
 
+    weaponLight(ctx, weapon) {
+        if (weapon.icon) drawEquippedGlow(ctx,weapon);
+        else drawStageWeaponGlow(ctx,weapon.pose,weapon.dot,weapon.sprite);
+    }
+
     weaponHead(weapon, figure, y) {
         if (!weapon) return null;
-        const dot = weapon.dot * (weapon.censer?.scale ?? 1);
-        const head = stageWeaponHead(weapon.appearance, weapon.pose, dot, weapon.censer ?? weapon.sprite);
+        const dot = weapon.dot * (weapon.icon?.scale ?? weapon.censer?.scale ?? 1);
+        const head = stageWeaponHead(weapon.appearance, weapon.pose, dot, weapon.icon ?? weapon.censer ?? weapon.sprite);
         return head && {
             x: (head.x - figure.axis) * (figure.left ? -1 : 1) / figure.scale,
             y: (head.y - y) / figure.scale, rear: weapon.pose.behind
@@ -650,7 +687,8 @@ class StageActors {
         if (!sheet.ready) return;
         if (!o.look || !o.look.outline) this.drawAura(ctx, sheet, o.pose, o.dest);
         this.drawOutline(ctx, sheet, o.pose, o.dest, o.look);
-        this.blit(ctx, sheet.source, o.pose.clip, o.pose.frame, o.dest);
+        const frame = this.deps.mobileArt ? null : classicFrame(this.deps.document, this.equippedPicture, sheet, o.pose);
+        this.blit(ctx, frame || sheet.source, o.pose.clip, frame ? 0 : o.pose.frame, o.dest);
     }
 
     /**

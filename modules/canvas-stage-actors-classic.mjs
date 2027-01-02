@@ -10,6 +10,7 @@ const native = createStageActors({
     get stageSkillKit() { return typeof stageSkillKit === 'undefined' ? undefined : stageSkillKit.catalog; },
     get STAGE_SKILL_VFX() { return typeof STAGE_SKILL_VFX === 'undefined' ? undefined : STAGE_SKILL_VFX; },
     get stagePictures() { return stagePictures; },
+    get equipmentGrid() { return ITEM_VISUAL_ASSET_DB.equipmentGrid; },
     get equippedWeapon() { return game.equipment?.['무기']; },
     get getWeaponCategoryId() { return getWeaponCategoryId; },
     get getWeaponBaseId() { return getWeaponBaseId; },
