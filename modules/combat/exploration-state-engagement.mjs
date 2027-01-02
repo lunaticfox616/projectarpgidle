@@ -1,5 +1,6 @@
+import { fieldDeath, fieldRoomDeath } from './field-play.mjs';
 import { isProgressionBoss } from '../common/boss-role.mjs';
-import { encounterRoll } from '../common/encounter-roll.mjs';
+import { encounterRoll, rollEncounterGroup, storyRoll } from '../common/encounter-roll.mjs';
 import { encounterLoss } from '../common/encounter-traits.mjs';
 import { inheritWave, waveElement } from '../common/last-echo.mjs';
 import { fieldProcession } from '../common/field-groups.mjs';
@@ -56,6 +57,18 @@ function stateHoldBoss(env, state,run,o) {
 /** @returns {?{key:string, at:number, holdMs:number}} The boss entrance in progress (combat ms), if any. */
 export function stateEntrance(env, run) {return run && env.memo.entrances.get(run) || null;}
 
+// Apply to the entire waiting group on first contact, even on a ranged pull.
+// The pack's saved index prevents reapplying the modifiers on later joins.
+function startHuntGroup(run,pack) {
+    const hunt=run.storyHunt;
+    if (hunt?.pack!==pack.key || pack.encounterRoll!==undefined || hunt.paid) return;
+    const roll=storyRoll(hunt);
+    if (!roll) return;
+    pack.encounterRoll=hunt.encounterRoll;
+    rollEncounterGroup(pack.waiting,roll);
+    if (roll.money) pack.waiting[0].encounterRoll=pack.encounterRoll;
+}
+
 /** Transfers the waiting enemies that notice the hero (noticer) into combat without re-rolling or respawning them. now = combat ms. */
 export function stateEngage(env, state,now=env.deps.getCombatTime()) {
     const run=stateCurrent(state);if(!run || run.status!=='active')return [];
@@ -64,6 +77,7 @@ export function stateEngage(env, state,now=env.deps.getCombatTime()) {
         if(!pack.waiting.length || !stateBossReady(run,pack))continue;
         const ready=pack.waiting.filter(noticed);
         if(!ready.length || stateHoldBoss(env, state,run,{map,pack,now}))continue;
+        startHuntGroup(run,pack);
         env.deps.groundLoot.beginBoss(run,pack,ready);
         const ids=new Set(ready.map(enemy=>enemy.id));
         pack.waiting=pack.waiting.filter(enemy=>!ids.has(enemy.id));
@@ -103,6 +117,7 @@ export function stateWake(env,state,enemies) {
     for(const pack of run.packs.filter(row=>row.stage===null && !row.invader)) {
         const struck=pack.waiting.filter(enemy=>ids.has(enemy.id));
         if(!struck.length)continue;
+        startHuntGroup(run,pack);
         env.deps.groundLoot.beginBoss(run,pack,struck);
         pack.waiting=pack.waiting.filter(enemy=>!ids.has(enemy.id));
         added.push(...struck);
@@ -141,7 +156,8 @@ export function stateRecordDeath(env, state,enemy) {
 }
 
 function answerIncidentKill(state,run,pack,enemy) {
-    const site=pack.objectId ? fieldSite(run,pack,enemy) : pack;
+    fieldRoomDeath(run,pack,enemy,state.enemies);
+    const site=pack.objectId ? fieldSite(run,pack,enemy,state.enemies) : pack;
     const burst=!!pack.reserve && !pack.aliveIds.length;
     answerExpeditionKill(state,run,pack,enemy);
     if (!site || site.encounterRoll===undefined) return;
@@ -150,8 +166,9 @@ function answerIncidentKill(state,run,pack,enemy) {
     else if(roll?.effects?.includes('brood'))pack.waiting.forEach(e=>{e.attackTimer=1;});
 }
 
-function fieldSite(run,pack,enemy) {
+function fieldSite(run,pack,enemy,enemies) {
     const site=run.objects.entries.find(row=>row.id===pack.objectId);
+    if (site?.play) fieldDeath(site,enemy,enemies,pack);
     if (site && !pack.aliveIds.length && fieldProcession(site)) site.lastEcho=waveElement(enemy);
     return site;
 }

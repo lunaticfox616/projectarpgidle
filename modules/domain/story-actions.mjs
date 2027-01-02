@@ -1,6 +1,6 @@
 import { growthHit, readImitation } from './story-growth-effects.mjs';
 import { triggerPalm, followPalm, nativeResponse, storyStrike, resolveStoryHit } from './story-mastery.mjs';
-import { palmPower } from '../data/story-materials.mjs';
+import { palmPower, echoCounterMs } from '../data/story-materials.mjs';
 import { ringPower } from './story-channels.mjs';
 import { storyBuffer } from './story-gear.mjs';
 import { secondary } from './skill-reactions.mjs';
@@ -73,11 +73,27 @@ function castState(c) {
     return cast;
 }
 
-function isDull(hunt,enemy) {return hunt?.kind==='birth' && hunt.lead===enemy.id && hunt.variants.includes(3);}
+// A copied basic cast leaves an opening for a main skill and vice versa.
+// Each echo can only shed its own ward once, including on a multi-hit attack.
+function answerEcho(c,hunt,enemy,cast) {
+    const echo=hunt.echo;
+    if (!hunt.barrier || !echo || echo.answeredAt!=null || cast.main===echo.main) return;
+    const now=c.deps.getCombatTime();
+    if (now<echo.at || now-echo.at>echoCounterMs || !(enemy.energyShield>0)) return;
+    const amount=Math.min(hunt.barrier,enemy.energyShield,enemy.maxHp*.15);
+    hunt.barrier-=amount;
+    enemy.energyShield-=amount;
+    echo.answeredAt=now;
+}
 
 function crackBirth(c,h,cast) {
     const hunt=c.owner.actExploration?.storyHunt;
-    if (!isDull(hunt,h.targetEnemy)) return;
+    if (hunt?.kind!=='birth' || hunt.lead!==h.targetEnemy.id) return;
+    if (!hunt.variants.includes(3)) return answerEcho(c,hunt,h.targetEnemy,cast);
+    breakHardenedShell(hunt,h,cast);
+}
+
+function breakHardenedShell(hunt,h,cast) {
     if (!cast.main || (hunt.element && hunt.element!==h.hitElement)) {
         hunt.cracked=true;
         h.targetEnemy.energyShield=Math.max(0,(h.targetEnemy.energyShield||0)-(hunt.barrier||0));

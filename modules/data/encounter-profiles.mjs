@@ -36,45 +36,51 @@ export const encounterProfiles = {
     witheredGarden: {id:34, names:['가시를 숨긴','꽃잎이 지는','마지막 꽃의 장례'], effects:['bait','moult'], rewards:['ash','shell'], signature:'compost'},
     treasure: {id:35, names:['금화를 삼킨','함정이 있는','도둑왕의 비밀 창고'], effects:['hoard','bait'], rewards:['mint','vault']},
     redAltar: {id:36, names:['희생을 부르는','성화를 잇는','검은 태양의 제단'], effects:['heat','relay'], rewards:['ash','hunt']},
-    blueAltar: {id:37, names:['심연의 숨결이 깃든','곡소리의','허기를 마시는 잔'], effects:['pressure','dirge'], rewards:['shell','echo']}
+    blueAltar: {id:37, names:['심연의 숨결이 깃든','곡소리의','허기를 마시는 잔'], effects:['pressure','dirge'], rewards:['shell','echo']},
+    // These encounters have their own unique roll and requirements in story-hunt-plan.
+    storySap: {id:38, hunt:'sap', names:['끓어오르는','응어리진'], effects:['heat','hoard'], rewards:['mint','ash']},
+    storyBirth: {id:39, hunt:'birth', names:['허물을 벗는','겹겹이 감긴'], effects:['moult','ward'], rewards:['silk','shell']},
+    storySky: {id:40, hunt:'sky', names:['싹트는','가시 돋친'], effects:['regrowth','bait'], rewards:['prism','hunt']}
 };
 
+// chance is conditional on the candidate already drawn (1 of 2 for each side).
+// The more disruptive enemy traits and more valuable loot bonuses appear less often.
 export const encounterEffects = {
-    ward: '선봉 생명력 +45%, 선봉 사망 시 동료 피해 -20%',
-    hoard: '혼자 남은 적이 생명력 25% 회복, 장비 수량 +30%',
-    brood: '선봉이 쓰러지면 무리가 즉시 공격 준비',
-    moult: '생명력 +20%, 동료가 죽을 때마다 남은 생명력 10%를 잃고 공속 +15%',
-    aim: '후열이 첫 공격을 빠르게 준비, 피해 +18%',
-    pincer: '동료가 죽으면 3칸 밖의 적이 즉시 공격 준비',
-    twin: '짝수 번째 적이 앞 동료의 공속을 복제하고 피해 +25%',
-    glass: '피해 +22%, 사망 시 주변 2칸 동료 생명력 18% 손실',
-    smith: '각 무리의 선봉이 생명력 +35%, 공속 -15%, 피해 +24%',
-    heat: '사망 시 주변 2칸 동료의 피해 +14%',
-    dirge: '동료가 죽을 때마다 선봉이 생명력 15% 회복, 피해 +10%',
-    toll: '동료가 죽을 때마다 공격 준비 35% 충전',
-    dream: '첫 공격 준비가 느리지만 사망 시 동료 피해 +12%',
-    rushdown: '빠른 첫 공격, 생명력 -12%, 공속 +22%',
-    wander: '선봉 공속 +25%, 나머지는 생명력 +15%',
-    survivor: '혼자 남으면 피해 +25%, 공속 +20%',
-    orbit: '홀수 번째 적은 생명력 +28%, 짝수 번째 적은 공속 +28%',
-    siphon: '사망 시 주변 2칸 동료가 생명력 14% 회복',
-    tide: '동료가 죽으면 먼 적은 공속 +20%, 가까운 적은 공격 준비 초기화',
-    pressure: '생명력 +30%, 첫 사망 시 나머지 적의 공속 +15%',
-    relay: '동료가 죽으면 다음 순번이 공격 준비, 피해 +18%',
-    rewind: '첫 사망 시 나머지 적의 생명력 30% 회복, 공격 준비 초기화',
-    regrowth: '초당 생명력 1% 재생, 사망할 때마다 동료 재생 +0.5%',
-    bait: '선봉 생명력 -30%, 선봉 사망 시 나머지 적 피해 +30%',
-    riposte: '생명력 +20%, 첫 공격을 늦추고 피해 +23%'
+    ward: {chance:.72, info:'선봉 생명력 +45%, 선봉 사망 시 동료 피해 -20%'},
+    hoard: {chance:.12, info:'혼자 남은 적이 생명력 25% 회복, 장비 수량 +30%'},
+    brood: {chance:.54, info:'선봉이 쓰러지면 무리가 즉시 공격 준비'},
+    moult: {chance:.66, info:'생명력 +20%, 동료가 죽을 때마다 남은 생명력 10%를 잃고 공속 +15%'},
+    aim: {chance:.34, info:'후열이 첫 공격을 빠르게 준비, 피해 +18%'},
+    pincer: {chance:.62, info:'동료가 죽으면 3칸 밖의 적이 즉시 공격 준비'},
+    twin: {chance:.42, info:'짝수 번째 적이 앞 동료의 공속을 복제하고 피해 +25%'},
+    glass: {chance:.74, info:'피해 +22%, 사망 시 주변 2칸 동료 생명력 18% 손실'},
+    smith: {chance:.38, info:'각 무리의 선봉이 생명력 +35%, 공속 -15%, 피해 +24%'},
+    heat: {chance:.46, info:'사망 시 주변 2칸 동료의 피해 +14%'},
+    dirge: {chance:.26, info:'동료가 죽을 때마다 선봉이 생명력 15% 회복, 피해 +10%'},
+    toll: {chance:.60, info:'동료가 죽을 때마다 공격 준비 35% 충전'},
+    dream: {chance:.76, info:'첫 공격 준비가 느리지만 사망 시 동료 피해 +12%'},
+    rushdown: {chance:.30, info:'빠른 첫 공격, 생명력 -12%, 공속 +22%'},
+    wander: {chance:.52, info:'선봉 공속 +25%, 나머지는 생명력 +15%'},
+    survivor: {chance:.44, info:'혼자 남으면 피해 +25%, 공속 +20%'},
+    orbit: {chance:.22, info:'홀수 번째 적은 생명력 +28%, 짝수 번째 적은 공속 +28%'},
+    siphon: {chance:.68, info:'사망 시 주변 2칸 동료가 생명력 14% 회복'},
+    tide: {chance:.70, info:'동료가 죽으면 먼 적은 공속 +20%, 가까운 적은 공격 준비 초기화'},
+    pressure: {chance:.16, info:'생명력 +30%, 첫 사망 시 나머지 적의 공속 +15%'},
+    relay: {chance:.36, info:'동료가 죽으면 다음 순번이 공격 준비, 피해 +18%'},
+    rewind: {chance:.28, info:'첫 사망 시 나머지 적의 생명력 30% 회복, 공격 준비 초기화'},
+    regrowth: {chance:.60, info:'초당 생명력 1% 재생, 사망할 때마다 동료 재생 +0.5%'},
+    bait: {chance:.48, info:'선봉 생명력 -30%, 선봉 사망 시 나머지 적 피해 +30%'},
+    riposte: {chance:.24, info:'생명력 +20%, 첫 공격을 늦추고 피해 +23%'}
 };
 
 export const encounterRewards = {
-    vault: {name:'왕실 유산', money:.5, gear:0, quality:.26},
-    mint: {name:'주화 더미', money:1.25, gear:0, quality:0},
-    shell: {name:'단단한 껍질', money:0, gear:.4, quality:0},
-    silk: {name:'비단실', money:.6, gear:.18, quality:0},
-    hunt: {name:'사냥의 전리품', money:0, gear:.2, quality:.15},
-    blades: {name:'벼린 날', money:0, gear:.34, quality:.06},
-    prism: {name:'빛의 굴절', money:0, gear:0, quality:.32},
-    ash: {name:'잉걸의 재', money:.88, gear:0, quality:.1},
-    echo: {name:'사라진 메아리', money:.32, gear:.08, quality:.18}
+    vault: {chance:.12, name:'왕실 유산', money:.5, gear:0, quality:.26},
+    mint: {chance:.42, name:'주화 더미', money:1.25, gear:0, quality:0},
+    shell: {chance:.24, name:'단단한 껍질', money:0, gear:.4, quality:0},
+    silk: {chance:.76, name:'비단실', money:.6, gear:.18, quality:0},
+    hunt: {chance:.58, name:'사냥의 전리품', money:0, gear:.2, quality:.15},
+    blades: {chance:.40, name:'벼린 날', money:0, gear:.34, quality:.06},
+    prism: {chance:.20, name:'빛의 굴절', money:0, gear:0, quality:.32},
+    ash: {chance:.64, name:'잉걸의 재', money:.88, gear:0, quality:.1},
+    echo: {chance:.50, name:'사라진 메아리', money:.32, gear:.08, quality:.18}
 };

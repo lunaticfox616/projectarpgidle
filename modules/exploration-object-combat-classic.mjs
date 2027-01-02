@@ -9,6 +9,7 @@ const deps={
     get actExplorationMap(){return actExplorationMap;},
     get getPlayerStats(){return getPlayerStats;},
     get ATLAS(){return ATLAS;},
+    get advanceGridUnitMovement(){return advanceGridUnitMovement;},
     get getGridBlockedCells(){return getGridBlockedCells;},
     get getGridPlacementTerrain(){return getGridPlacementTerrain;},
     get canPlaceGridFootprint(){return canPlaceGridFootprint;},

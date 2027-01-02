@@ -61,7 +61,9 @@ function wispElementDefences(elements) {
 export function buildGetEnemyLook(env, zone, marker, ctx) {
     const { isBoss, isElite, enemyEle, variantSeed } = ctx;
     const art = buildGetEnemyBossArt(env, zone, marker, isBoss, variantSeed);
-    const trait = buildRollEnemyTrait(env, zone, isElite, isBoss, variantSeed);
+    const trait = marker.reflectedTrait
+        ? env.deps.ENEMY_TRAIT_POOL.find(t=>t.id===marker.reflectedTrait) || null
+        : buildRollEnemyTrait(env, zone, isElite, isBoss, variantSeed);
     const realmVisualSet = typeof env.deps.getRealmMonsterVisualSet === 'function' ? env.deps.getRealmMonsterVisualSet(zone) : null;
     const realmVisual = buildGetRealmVisualFor(env, realmVisualSet, { isBoss, isElite, variantSeed }, marker.packVisualId);
     const monsterVariant = !realmVisual && !isBoss && typeof env.deps.getMonsterVariantDefinition === 'function'

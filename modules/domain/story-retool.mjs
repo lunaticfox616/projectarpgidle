@@ -129,7 +129,7 @@ function storyBlock(owner,item) {
 function weaponReason(item,key) {
     if (item.slot!=='무기') return '무기를 선택하세요.';
     if (key==='firstPalm') return item.firstPalm ? '이미 무기 고유 동작이 열렸습니다.' : '손금 동작이 있는 고치 또는 손자국 무기가 필요합니다.';
-    if (item.palmAwake && palmAction(item)) return '여섯 번의 탄생에서 각성한 무기로 첫 무리를 공격하면 새 기억을 배웁니다.';
+    if (item.palmAwake && palmAction(item)) return '「고치」에서 각성한 무기로 첫 무리를 공격하면 새 기억을 배웁니다.';
     if (key==='palmTrace'+palmAction(item)) return '이미 같은 손금이 새겨져 있습니다.';
     return '이 무기와 손금의 방향이 맞지 않습니다. 고치 무기는 과열, 탐식, 역류를, 손자국 무기는 응고, 허상을 받습니다.';
 }

@@ -1,7 +1,7 @@
 // The slot or cache payout is separate from the exclusive in incident-prizes.mjs. Slot keys are internal.
 export const uniqueIncidents = {
     sealed: {rule:'열쇠지기를 처치하면 호위의 보호막이 깨지고 공격 준비가 멈춥니다.', slots:['무기','갑옷']},
-    nest: {rule:'마지막 부화체는 알껍질 여섯 겹으로 첫 6번의 피해를 60% 줄입니다.', slots:['갑옷','방패']},
+    nest: {rule:'알껍질이 처음 여섯 번의 피해를 60% 줄입니다.', slots:['갑옷','방패']},
     ambush: {rule:'두 번째 매복대는 선봉이 죽으면 동시에 공격합니다. 후열부터 쓰러뜨리면 선봉이 약해집니다.', slots:['신발','장갑']},
     mirror: {rule:'쌍둥이가 받은 피해의 절반이 다른 쪽에도 전해집니다. 반사된 피해로는 죽지 않습니다.', slots:['반지','반지']},
     forge: {rule:'마지막 수호자를 세 번 타격할 때마다 균열이 터져 최대 생명력의 20%를 잃습니다.', slots:['무기','무기']},

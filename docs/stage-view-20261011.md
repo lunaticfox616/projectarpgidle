@@ -318,8 +318,9 @@ js/canvas-stage-scene.js가 조립하고, 위 표의 임시 그림(코드로 그
   앞쪽 반이 굵다. 적은 붉은 고리, 소환수는 초록 고리. 무대 몬스터의 그림자도 같은 도트 타원이다.
 
 ## 캐릭터 밀도로 다시 그린 것 (사용자 "몬스터, 상자, 항아리 등등 새로운 캐릭터에 맞게")
-- 탐험 물체(js/canvas-stage-objects.js, 그림 assets/objects/stage/objects.png): 나무 상자, 항아리, 보급 상자 세 등급, 봉인된 보물함,
-  알집과 그 부서지거나 열린 모습, 매복 흔적. 그리는 도구는 `node scripts/build-stage-objects.cjs [--write]`(정의 scripts/stage-monsters/objects.cjs,
+- 사건 소품은 두 화풍 모두 `node scripts/build-field-props.cjs`로 만든다. 알집, 매복 흔적, 봉인함, 종, 거울, 화로는 `assets/objects/stage/field-relics.png`, 세 시즌의 소품과 대상 표시는 `assets/stage-story/story-shrines.png`에 있다.
+- 탐험 물체(js/canvas-stage-objects.js, 그림 assets/objects/stage/objects.png): 나무 상자, 항아리, 보급 상자 세 등급, 열린 봉인함,
+  부서진 알집. 그리는 도구는 `node scripts/build-stage-objects.cjs [--write]`(정의 scripts/stage-monsters/objects.cjs,
   몬스터와 같은 render.cjs에 상자, 원기둥, 고리, 결정 입체를 더했다). 누를 수 있는 물체의 숨 쉬는 테와 도화선 막대는 그대로다.
 - 속성 위습 여섯 장(불씨, 서리, 전광, 독안개, 성광, 공허: scripts/stage-monsters/wisps.cjs): 위습 외형 18종이 속성에 따라 나눠 쓴다
   (data/wisp-sprites.js WISP_SPRITE_BY_VISUAL). 이로써 액트 1의 일반 몬스터는 모두 무대 그림이다. 보스와 다른 액트의 몬스터는 예전 그림이다.

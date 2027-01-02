@@ -1,3 +1,4 @@
+import { fieldPlay } from '../common/field-groups.mjs';
 import { optionalIncidents } from '../data/field-incidents.mjs';
 import { labels, events } from './exploration-objects-values.mjs';
 
@@ -43,7 +44,7 @@ export function propExtraChests(chest) {return chest?Math.max(0,Math.floor(Numbe
 export function propGrade(env, row) {return row.kind==='chest'?env.deps.EXPLORATION_CHEST_GRADES.find(g=>g.id===row.grade)||null:null;}
 
 /** What the player reads: the chest's grade name, else the kind's label. */
-export function propName(env, row) {return propGrade(env, row)?.label||labels[row.kind];}
+export function propName(env, row) {return fieldPlay(row)?.name||propGrade(env, row)?.label||labels[row.kind];}
 
 export function propIsEvent(row) {return events.includes(row.kind);}
 

@@ -46,7 +46,7 @@ export function palmLine(item,t) {
     if (item.palmAwake!==true) return t('각성 전');
     const learned=learnedPalm(item);
     if (learned) return t('각성한 손금')+'  '+t(imprints[learned]);
-    return t('각성한 손금  여섯 번의 탄생에서 첫 무리에게 쓴 기술을 적이 배웁니다. 처치하면 그 기억을 계승할 수 있습니다.');
+    return t('각성한 손금  「고치」에서 첫 무리에게 쓴 기술을 적이 배웁니다. 처치하면 그 기억을 계승할 수 있습니다.');
 }
 
 function forkLine(part,t) {return t(forkNames[part])+'  '+t(forkTips[part]);}

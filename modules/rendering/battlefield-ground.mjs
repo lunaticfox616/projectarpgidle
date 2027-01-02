@@ -222,10 +222,15 @@ export class BattlefieldGround {
     }
 
     drawGroundWarningAir(ctx, view) {
+        if (view.storyMark) this.deps.incidents.mark(ctx,view.storyMark);
         if (this.deps.tree.feedback.reduced()) return;
         this.drawChorusContacts(ctx,view);
         const pending = this.deps.pendingAttacks();
         if (!pending.length) return;
+        return this.drawPendingAir(ctx,view,pending);
+    }
+
+    drawPendingAir(ctx,view,pending) {
         const map = this.deps.gridSize(), run = this.deps.exploration.current(this.deps.game());
         const sealed = !!run && this.deps.exploration.gateSealed(run);
         let airWarnings;

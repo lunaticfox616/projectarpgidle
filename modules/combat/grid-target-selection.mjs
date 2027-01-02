@@ -73,13 +73,18 @@ export function skillGetGridDensityScore(env, candidate, candidates, profile, at
     return candidates.reduce((count, row) => count + (cellIsGridUnitInCellSet(env, row.enemy, areaKeys) ? 1 : 0), 0);
 }
 
+// Explicit aim wins. The short automatic hold must still yield to a time-limited hunt.
+function encounterTarget(inRange,options) {
+    const id=options?.preferredEnemyId;
+    const preferred=id==null ? null : inRange.find(row=>String(row.enemy.id)===String(id));
+    if (preferred && options.manualLock) return preferred;
+    return inRange.find(row=>row.enemy.storyPriority) || preferred;
+}
+
 export function skillSelectGridPrimaryCandidate(env, candidates, profile, attackerCell, options) {
     let inRange = candidates.filter(row => skillIsGridPrimaryInReach(env, row, profile, attackerCell));
     if (inRange.length === 0) return null;
-    const urgent = inRange.find(row => row.enemy.storyPriority);
-    if (urgent) return urgent;
-    let preferredId = options && options.preferredEnemyId;
-    let preferred = inRange.find(row => String(row.enemy.id) === String(preferredId));
+    const preferred=encounterTarget(inRange,options);
     if (preferred) return preferred;
     let priority = options && options.targetPriority;
     if (priority === 'weakest') {

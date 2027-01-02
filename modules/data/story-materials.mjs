@@ -1,5 +1,5 @@
 import { seasonToolKeys } from './season-forge.mjs';
-export const storyHuntNames={sap:['황금 길의 끝','마지막 공납'],birth:['여섯 번의 탄생','빈손'],sky:['함 안의 하늘','누가 뚜껑을 닫는가']};
+export const storyHuntNames={sap:['수액','마지막 공납'],birth:['고치','빈손'],sky:['가지','누가 뚜껑을 닫는가']};
 // The older saved source id for the sap hunt is 'tribute'.
 export const storyKeepsakes={
     sap:{name:'가장 낮은 가지',dropOnly:{type:'storyHunt',id:'tribute'}},
@@ -42,3 +42,4 @@ export const orderTargets={
     birth:['greatsword','scimitar','shortbow','orb','flask','censer'],
     sky:relationKeys
 };
+export const echoCounterMs=1400;
